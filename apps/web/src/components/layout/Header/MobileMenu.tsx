@@ -8,7 +8,7 @@ import { ChevronRight } from 'lucide-react'
 import { useStorefrontSettings } from '@/components/providers/StorefrontSettingsProvider'
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap'
 import { useOverlayScrollLock } from '@/hooks/useOverlayScrollLock'
-import { DURATION, EASE_EXPO_OUT } from '@/lib/motion/config'
+import { EASE_EXPO_OUT } from '@/lib/motion/config'
 import { isNavActive } from '@/lib/navigation/is-nav-active'
 import { cn } from '@/lib/utils/cn'
 import { usePathname } from 'next/navigation'
@@ -54,12 +54,12 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
 
   const backdropTransition = reduceMotion
     ? { duration: 0 }
-    : { duration: DURATION.fast, ease: EASE_EXPO_OUT }
+    : { duration: 0.22, ease: EASE_EXPO_OUT }
 
   // Horizontal slide — matches cart drawer (no vertical jump / fade pop).
   const panelTransition = reduceMotion
     ? { duration: 0 }
-    : { type: 'tween' as const, duration: 0.34, ease: EASE_EXPO_OUT }
+    : { type: 'tween' as const, duration: 0.28, ease: EASE_EXPO_OUT }
 
   const handleDrawerTouchStart = (event: TouchEvent) => {
     touchStartX.current = event.touches[0]?.clientX ?? 0
@@ -75,35 +75,36 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
   return createPortal(
     <AnimatePresence mode="sync">
       {isOpen ? (
-        <>
-          <motion.button
-            key="mm-backdrop"
-            type="button"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={backdropTransition}
-            className="mm-drawer-backdrop z-menu-backdrop fixed inset-x-0 bottom-0"
-            aria-label="Close menu"
-            onClick={onClose}
-          />
+        <motion.button
+          key="mm-backdrop"
+          type="button"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={backdropTransition}
+          className="mm-drawer-backdrop z-menu-backdrop fixed inset-x-0 bottom-0"
+          aria-label="Close menu"
+          onClick={onClose}
+        />
+      ) : null}
 
-          <motion.aside
-            key="mm-drawer"
-            ref={drawerRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile menu"
-            tabIndex={-1}
-            initial={reduceMotion ? { x: 0 } : { x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={reduceMotion ? { x: 0 } : { x: '-100%' }}
-            transition={panelTransition}
-            className="mm-drawer mm-drawer--left z-menu-panel fixed left-0 flex flex-col"
-            data-lenis-prevent
-            onTouchStart={handleDrawerTouchStart}
-            onTouchEnd={handleDrawerTouchEnd}
-          >
+      {isOpen ? (
+        <motion.aside
+          key="mm-drawer"
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile menu"
+          tabIndex={-1}
+          initial={reduceMotion ? { x: 0 } : { x: '-100%' }}
+          animate={{ x: 0 }}
+          exit={reduceMotion ? { x: 0 } : { x: '-100%' }}
+          transition={panelTransition}
+          className="mm-drawer mm-drawer--left z-menu-panel fixed left-0 flex flex-col"
+          data-lenis-prevent
+          onTouchStart={handleDrawerTouchStart}
+          onTouchEnd={handleDrawerTouchEnd}
+        >
             <p className="mm-drawer__eyebrow">Menu</p>
 
             <nav className="mm-drawer__nav" data-lenis-prevent aria-label="Mobile navigation">
@@ -217,7 +218,6 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
               </ul>
             </nav>
           </motion.aside>
-        </>
       ) : null}
     </AnimatePresence>,
     document.body,

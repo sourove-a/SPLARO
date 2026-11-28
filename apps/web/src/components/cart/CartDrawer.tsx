@@ -81,23 +81,23 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
   return createPortal(
     <AnimatePresence mode="sync">
       {isOpen ? (
-        <>
-          {/* Opacity-only dim — blur is static via CSS so it doesn't recompute every frame */}
-          <motion.button
-            key="cart-backdrop"
-            type="button"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={backdropTransition}
-            className="cart-drawer__backdrop z-drawer-backdrop"
-            onClick={onClose}
-            aria-label="Dismiss cart overlay"
-          />
+        <motion.button
+          key="cart-backdrop"
+          type="button"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={backdropTransition}
+          className="cart-drawer__backdrop z-drawer-backdrop"
+          onClick={onClose}
+          aria-label="Dismiss cart overlay"
+        />
+      ) : null}
 
-          <motion.aside
-            key="cart-panel"
-            ref={drawerRef}
+      {isOpen ? (
+        <motion.aside
+          key="cart-panel"
+          ref={drawerRef}
             initial={reducedMotion ? { x: 0 } : { x: '100%' }}
             animate={{ x: 0 }}
             exit={reducedMotion ? { x: 0, opacity: 0 } : { x: '100%' }}
@@ -200,7 +200,6 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
 
             {items.length > 0 ? <CartSummary subtotal={subtotal} onClose={onClose} /> : null}
           </motion.aside>
-        </>
       ) : null}
     </AnimatePresence>,
     document.body,

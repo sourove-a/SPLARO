@@ -248,10 +248,10 @@ export function MobileFilterDrawer({
       const last = nodes[nodes.length - 1]!
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault()
-        last.focus()
+        last.focus({ preventScroll: true })
       } else if (!event.shiftKey && document.activeElement === last) {
         event.preventDefault()
-        first.focus()
+        first.focus({ preventScroll: true })
       }
     }
     document.addEventListener('keydown', onKey)
@@ -315,22 +315,25 @@ export function MobileFilterDrawer({
     resultCount === 0 ? 'No matching items' : `Show ${pluralize(resultCount, 'result')}`
 
   const panel = (
-    <AnimatePresence>
+    <AnimatePresence mode="sync">
       {open ? (
-        <>
-          <motion.button
-            type="button"
-            className="mfs__backdrop"
-            aria-label="Close filters"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={fadeTransition}
-            onClick={onClose}
-          />
+        <motion.button
+          key="mfs-backdrop"
+          type="button"
+          className="mfs__backdrop"
+          aria-label="Close filters"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={fadeTransition}
+          onClick={onClose}
+        />
+      ) : null}
 
-          <motion.aside
-            ref={drawerRef}
+      {open ? (
+        <motion.aside
+          key="mfs-drawer"
+          ref={drawerRef}
             className="mfs"
             role="dialog"
             aria-modal="true"
@@ -552,7 +555,6 @@ export function MobileFilterDrawer({
               </footer>
             </div>
           </motion.aside>
-        </>
       ) : null}
     </AnimatePresence>
   )

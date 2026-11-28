@@ -42,7 +42,7 @@ export function MobileSortSheet({ open, sortBy, onClose, onSortChange }: MobileS
     const raf = requestAnimationFrame(() => {
       sheetRef.current
         ?.querySelector<HTMLElement>('button[aria-selected="true"], button')
-        ?.focus()
+        ?.focus({ preventScroll: true })
     })
 
     const onKey = (event: KeyboardEvent) => {
@@ -63,21 +63,25 @@ export function MobileSortSheet({ open, sortBy, onClose, onSortChange }: MobileS
     : { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.75 }
 
   const panel = (
-    <AnimatePresence>
+    <AnimatePresence mode="sync">
       {open ? (
-        <>
-          <motion.button
-            type="button"
-            className="shop-filter-sheet__backdrop"
-            aria-label="Close sort"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={fade}
-            onClick={onClose}
-          />
-          <motion.aside
-            ref={sheetRef}
+        <motion.button
+          key="mss-backdrop"
+          type="button"
+          className="shop-filter-sheet__backdrop"
+          aria-label="Close sort"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={fade}
+          onClick={onClose}
+        />
+      ) : null}
+
+      {open ? (
+        <motion.aside
+          key="mss-sheet"
+          ref={sheetRef}
             className="shop-filter-sheet shop-mobile-sort-sheet"
             role="dialog"
             aria-modal="true"
@@ -134,7 +138,6 @@ export function MobileSortSheet({ open, sortBy, onClose, onSortChange }: MobileS
               </div>
             </div>
           </motion.aside>
-        </>
       ) : null}
     </AnimatePresence>
   )

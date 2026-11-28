@@ -107,7 +107,7 @@ export function OverlayScrollLockAttr() {
     const remember = () => {
       if (document.documentElement.getAttribute('data-scroll-lock') === 'overlay') return
       const y = readY()
-      if (y > 0) stableScrollY.current = y
+      stableScrollY.current = y
       window.clearTimeout(settleTimer)
       settleTimer = window.setTimeout(() => {
         if (document.documentElement.getAttribute('data-scroll-lock') === 'overlay') return
