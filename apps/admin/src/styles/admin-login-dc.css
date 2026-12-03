@@ -5,6 +5,10 @@
  */
 
 .admin-auth-shell--dc {
+  /* Sign-in is the one dark bar in the admin, so gold leads here instead of the
+     black primary fill the rest of the panel uses. */
+  --violet-solid: var(--admin-accent-fill);
+  --violet: var(--admin-accent-ink);
   position: relative;
   display: grid;
   grid-template-columns: minmax(31rem, 1.08fr) minmax(31rem, 0.92fr);
@@ -591,19 +595,12 @@ body.admin-auth-page:has(.admin-auth-shell--dc) {
 .admin-auth-shell--dc .admin-auth-submit {
   min-height: 3.55rem;
   margin-top: 0.35rem;
-  border: 1px solid color-mix(in srgb, var(--violet-solid) 72%, var(--admin-color-white)) !important;
+  /* Flat gold on the dark card, with ink type — white on gold is 2.2:1. */
+  border: 1px solid var(--admin-accent-fill) !important;
   border-radius: 0.9rem;
-  color: var(--on-violet) !important;
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--violet-solid) 84%, var(--admin-color-white)),
-      var(--violet-solid) 48%,
-      var(--admin-c-5b1fd9)
-    ) !important;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--admin-color-white) 26%, transparent),
-    0 0.9rem 2.2rem color-mix(in srgb, var(--violet-solid) 22%, transparent) !important;
+  color: var(--admin-color-ink-near) !important;
+  background: var(--admin-accent-fill) !important;
+  box-shadow: none !important;
   font-size: 0.86rem;
   font-weight: 650 !important;
   letter-spacing: 0;
@@ -612,17 +609,9 @@ body.admin-auth-page:has(.admin-auth-shell--dc) {
 }
 
 .admin-auth-shell--dc .admin-auth-submit:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--violet-solid) 66%, var(--admin-color-white)) !important;
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--violet-solid) 78%, var(--admin-color-white)),
-      var(--violet-solid) 44%,
-      var(--admin-c-5b1fd9)
-    ) !important;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--admin-color-white) 32%, transparent),
-    0 1.05rem 2.5rem color-mix(in srgb, var(--violet-solid) 27%, transparent) !important;
+  border-color: var(--admin-c-dcc7a4) !important;
+  background: var(--admin-c-dcc7a4) !important;
+  box-shadow: none !important;
   transform: translateY(-1px) !important;
 }
 

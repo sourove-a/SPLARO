@@ -8,6 +8,7 @@ import { apiFetch } from '@/lib/api/client'
 import { toastOk, toastFail } from '@/lib/admin/feedback'
 import { DcHubFrame, hubCard } from './DcHubKit'
 import { DcIcon } from '@/components/dc/DcIcon'
+import { DcModal } from '@/components/dc/DcModal'
 import { funnelStorefrontUrl } from '@/lib/admin/funnel-storefront-url'
 import { formatTaka } from '@/components/dc/tokens'
 
@@ -526,11 +527,10 @@ export function DcFunnelHub() {
     setViewMode('EDITOR')
   }
 
+  const [deleteUniverseTarget, setDeleteUniverseTarget] = useState<FunnelUniverseSummary | null>(null)
+
   const handleDeleteUniverse = (universe: FunnelUniverseSummary) => {
-    const ok = window.confirm(`Are you sure you want to delete "${universe.name}"?`)
-    if (ok) {
-      deleteMutation.mutate(universe.id)
-    }
+    setDeleteUniverseTarget(universe)
   }
 
   const handleAddBullet = () => {
@@ -2742,6 +2742,23 @@ export function DcFunnelHub() {
           </div>
         )}
       </div>
+
+      <DcModal
+        open={Boolean(deleteUniverseTarget)}
+        title={`Delete "${deleteUniverseTarget?.name ?? ''}"?`}
+        subtitle="This removes the funnel landing configuration and cannot be undone."
+        confirmLabel="Delete funnel"
+        danger
+        busy={deleteMutation.isPending}
+        busyLabel="Deleting…"
+        onClose={() => setDeleteUniverseTarget(null)}
+        onConfirm={() => {
+          if (!deleteUniverseTarget) return
+          deleteMutation.mutate(deleteUniverseTarget.id, {
+            onSettled: () => setDeleteUniverseTarget(null),
+          })
+        }}
+      />
     </DcHubFrame>
   )
 }

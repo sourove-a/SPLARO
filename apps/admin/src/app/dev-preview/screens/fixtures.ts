@@ -1187,3 +1187,71 @@ export const funnelProductPicker = [
     variants: [{ id: 'v2', stock: 4, size: 'L' }],
   },
 ]
+
+/** Orders list — enough rows to exercise every stage, courier state and tone. */
+const ORDER_SEED: Array<[string, string, string, string, string, number, number, string | null]> = [
+  ['SPL-1042', 'Nusrat Jahan', '01711204556', 'bKash', 'PENDING', 12400, 0, null],
+  ['SPL-1041', 'Rumana Akter', '01822903661', 'COD', 'CONFIRMED', 2890, 0, null],
+  ['SPL-1040', 'Tanvir Hasan', '01933115578', 'COD', 'PROCESSING', 8600, 1, null],
+  ['SPL-1039', 'Sadia Islam', '01644220097', 'Nagad', 'PACKED', 14050, 1, null],
+  ['SPL-1038', 'Mehedi Hasan', '01577881203', 'COD', 'SHIPPED', 9260, 2, 'STD-884102'],
+  ['SPL-1037', 'Farhana Yasmin', '01311447790', 'bKash', 'DELIVERED', 6400, 3, 'STD-884077'],
+  ['SPL-1036', 'Imran Kabir', '01799002244', 'COD', 'CANCELLED', 3200, 4, null],
+  ['SPL-1035', 'Shabnam Ara', '01855667711', 'SSLCommerz', 'RETURNED', 11800, 6, 'STD-883901'],
+]
+
+export const orders = {
+  orders: ORDER_SEED.map(([invoiceNumber, name, phone, pay, status, total, daysAgo, track], i) => ({
+    id: `ord-${i + 1}`,
+    invoiceNumber,
+    shippingName: name,
+    shippingPhone: phone,
+    shippingAddress: 'Mirpur 10, Dhaka',
+    paymentMethod: pay,
+    paymentStatus: status === 'DELIVERED' ? 'PAID' : 'PENDING',
+    status,
+    total,
+    subtotal: total - 80,
+    deliveryCharge: 80,
+    createdAt: iso(daysAgo),
+    trafficSource: i === 0 ? 'D2C_FUNNEL' : 'ORGANIC',
+    landingPage: i === 0 ? 'Lifestyle Drop' : null,
+    items: [],
+    courier: track ? { provider: 'Steadfast', consignmentId: track, trackingCode: track } : null,
+  })),
+  total: 1274,
+  page: 1,
+  limit: 25,
+}
+
+export const orderStats: { total: number; byStatus: Record<string, number> } = {
+  total: 1274,
+  byStatus: {
+    PENDING: 9,
+    CONFIRMED: 14,
+    PROCESSING: 7,
+    PACKED: 12,
+    SHIPPED: 59,
+    DELIVERED: 1121,
+    CANCELLED: 34,
+    RETURNED: 18,
+  },
+}
+
+/** A session with full rights, so permission-gated controls are visible. */
+export const adminSession = {
+  id: 'harness-admin',
+  email: 'harness@splaro.local',
+  name: 'Harness Owner',
+  role: 'SUPER_ADMIN',
+  permissions: ['*'],
+}
+
+/** Tallies above the catalog table — matches `productsList` above. */
+export const productStats = {
+  total: 196,
+  published: 168,
+  draft: 24,
+  outOfStock: 4,
+  lowStock: 11,
+}

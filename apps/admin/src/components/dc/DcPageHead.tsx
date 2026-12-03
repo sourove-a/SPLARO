@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 
 import { DcIcon } from './DcIcon'
-import { FONT, toneStyle, type DcTone } from './tokens'
+import { DISPLAY, FONT, toneStyle, type DcTone } from './tokens'
 
 /**
  * Dev-only preview toggle for a screen's four states.
@@ -170,7 +170,7 @@ export function DcPageHead({
             className="dc-page-head__title"
             style={{
               margin: 0,
-              font: `700 21px/1.15 ${FONT}`,
+              font: `650 21px/1.15 ${DISPLAY}`,
               letterSpacing: '-.022em',
               color: 'var(--ink)',
             }}

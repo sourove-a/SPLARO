@@ -16,7 +16,7 @@
   --admin-neutral-800: var(--admin-c-242a35);
   --admin-neutral-900: var(--admin-c-11131a);
 
-  /* Legacy brass names now point to canonical SPLARO interaction violet. */
+  /* Legacy brass names now point to the canonical SPLARO primary. */
   --admin-accent-brass: var(--admin-foundation-primary);
   --admin-accent-brass-muted: var(--admin-foundation-primary-soft);
   --admin-accent-brass-border: var(--admin-foundation-primary-border);

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { AdminButton } from '@/components/ui/AdminButton'
 import { FONT } from '@/components/dc/tokens'
+import { DcField, DcModal } from '@/components/dc/DcModal'
 import { PartnerSetupCard } from '@/components/finance/PartnerSetupCard'
 import { toastFail, toastOk, toastApiSaved, toastWarn } from '@/lib/admin/feedback'
 import { verifyNumberEquals, verifyPersisted, verifyStringEquals } from '@/lib/admin/mutation-verify'
@@ -219,6 +220,8 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
   const [apiOnline, setApiOnline] = useState(true)
   const [uploadingSlug, setUploadingSlug] = useState<string | null>(null)
   const [savingSlug, setSavingSlug] = useState<string | null>(null)
+  const [rejectTarget, setRejectTarget] = useState<string | null>(null)
+  const [rejectReason, setRejectReason] = useState('')
 
   const [expenseForm, setExpenseForm] = useState({
     category: 'MISC',
@@ -451,12 +454,20 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
     }
   }
 
-  const handleRejectTxn = async (id: string) => {
+  const handleRejectTxn = (id: string) => {
     if (!canEditFinance) {
       toastFail(`${PERMISSION_DENIED_TITLE} — rejection requires Admin or Owner`)
       return
     }
-    const reason = window.prompt('Reject reason (optional)') ?? 'Rejected by admin'
+    setRejectTarget(id)
+    setRejectReason('')
+  }
+
+  const submitRejectTxn = async () => {
+    const id = rejectTarget
+    if (!id) return
+    const reason = rejectReason.trim() || 'Rejected by admin'
+    setRejectTarget(null)
     try {
       const rejected = await rejectTransaction(id, reason, 'admin')
       if (!verifyPersisted(rejected.status === 'REJECTED', 'Transaction rejection did not persist on server')) return
@@ -1068,6 +1079,22 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
           </div>
         </section>
       ) : null}
+      <DcModal
+        open={rejectTarget !== null}
+        title="Reject this transaction?"
+        subtitle="The partner sees the reason on their ledger. Rejecting does not move any money."
+        confirmLabel="Reject transaction"
+        danger
+        onClose={() => setRejectTarget(null)}
+        onConfirm={() => void submitRejectTxn()}
+      >
+        <DcField
+          label="Reject reason (optional)"
+          value={rejectReason}
+          onChange={setRejectReason}
+          placeholder="Rejected by admin"
+        />
+      </DcModal>
     </div>
   )
 }

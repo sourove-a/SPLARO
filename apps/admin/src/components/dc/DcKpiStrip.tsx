@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 
-import { FONT, MONO } from '@/components/dc/tokens'
+import { DISPLAY, FONT } from '@/components/dc/tokens'
 
 const card: CSSProperties = {
   border: '1px solid var(--line)',
@@ -58,7 +58,7 @@ export function DcKpiStrip({ items, columns = 4 }: { items: DcKpiItem[]; columns
             <p
               style={{
                 margin: '8px 0 0',
-                font: `700 20px/1.15 ${MONO}`,
+                font: `650 20px/1.15 ${DISPLAY}`,
                 color: TONE_FG[tone],
               }}
             >

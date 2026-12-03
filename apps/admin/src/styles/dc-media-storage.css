@@ -26,7 +26,7 @@
 }
 
 :root[data-t='dark'] .dc-mstore {
-  --viz-indexed: var(--admin-color-violet-bright);
+  --viz-indexed: var(--admin-accent-fill);
   --viz-derived: var(--ok);
   --viz-trash: var(--warn);
   --viz-orphan: var(--bad);

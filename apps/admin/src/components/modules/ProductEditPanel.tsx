@@ -27,6 +27,7 @@ import {
   splitBilingualDescription,
 } from '@/lib/admin/product-description-draft'
 import { AdminButton, AdminLinkButton } from '@/components/ui/AdminButton'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import { toastOk, toastFail, toastWarn } from '@/lib/admin/feedback'
 import { locateAndFocusFormError } from '@/lib/admin/form-error-locator'
 import { BrandSelectChips } from '@/components/modules/product-form/BrandSelectChips'
@@ -136,11 +137,17 @@ export function ProductEditPanel({
   const [variantUnsaved, setVariantUnsaved] = useState(0)
   const saveVariantsRef = useRef<(() => Promise<void>) | null>(null)
   const zeroStockMutation = useZeroProductStock()
+  const { confirm, confirmDialog } = useDcConfirm()
   const [zeroingProduct, setZeroingProduct] = useState(false)
 
   const handleZeroProductStock = async () => {
     if (!product) return
-    const confirmed = window.confirm(`দোকানে কি “${product.name}” এর স্টক শেষ? ওয়েবসাইট থেকেও স্টক ০ হয়ে যাবে।`)
+    const confirmed = await confirm({
+      title: `“${product.name}” এর স্টক ০ করবেন?`,
+      subtitle: 'ওয়েবসাইট থেকেও এই প্রোডাক্ট Out of stock হয়ে যাবে।',
+      confirmLabel: 'হ্যাঁ, স্টক ০ করুন',
+      danger: true,
+    })
     if (!confirmed) return
     setZeroingProduct(true)
     try {
@@ -498,7 +505,7 @@ export function ProductEditPanel({
     setDirty(true)
   }
 
-  const applyDescriptionDraft = () => {
+  const applyDescriptionDraft = async () => {
     const categoryName = categories.find((c) => c.id === form.categoryId)?.name ?? ''
     const full = buildDescriptionDraft({
       name: form.name,
@@ -513,7 +520,12 @@ export function ProductEditPanel({
     const hasExisting = Boolean(form.descriptionEn.trim() || form.descriptionBn.trim())
     if (
       hasExisting &&
-      !window.confirm('Replace the current English + Bangla description with a fresh draft?')
+      !(await confirm({
+        title: 'Replace the current description?',
+        subtitle: 'The English and Bangla copy on this product is overwritten by a fresh draft.',
+        confirmLabel: 'Replace description',
+        danger: true,
+      }))
     ) {
       return
     }
@@ -807,7 +819,13 @@ export function ProductEditPanel({
   }, [saving, canEditProducts])
 
   const handleArchive = async () => {
-    if (!window.confirm(`Archive "${form.name}"? It will be hidden from storefront.`)) return
+    const confirmed = await confirm({
+      title: `Archive "${form.name}"?`,
+      subtitle: 'The product is hidden from the storefront. Existing orders keep their items.',
+      confirmLabel: 'Archive product',
+      danger: true,
+    })
+    if (!confirmed) return
     const ok = await confirmProductArchived(productId, form.name, () => deleteProduct.mutateAsync(productId))
     if (ok) navigate(moduleHref)
   }
@@ -818,7 +836,14 @@ export function ProductEditPanel({
       return
     }
     if (!product) return
-    if (dirty && !window.confirm('You have unsaved changes. Clone the last saved product anyway?')) {
+    if (
+      dirty &&
+      !(await confirm({
+        title: 'Clone the last saved version?',
+        subtitle: 'This product has unsaved changes. The clone copies what is saved on the server.',
+        confirmLabel: 'Clone saved version',
+      }))
+    ) {
       return
     }
     setCloning(true)
@@ -1387,14 +1412,18 @@ export function ProductEditPanel({
                       type="button"
                       disabled={restoreVersion.isPending}
                       onClick={() => {
-                        if (
-                          !window.confirm(
-                            `Restore product to v${v.version}? Reverts catalog fields, pricing, SEO, codes, and visibility from that snapshot (variants/images unchanged).`,
-                          )
-                        ) {
-                          return
-                        }
                         void (async () => {
+                          if (
+                            !(await confirm({
+                              title: `Restore product to v${v.version}?`,
+                              subtitle:
+                                'Catalog fields, pricing, SEO, codes and visibility revert to that snapshot. Variants and images are unchanged.',
+                              confirmLabel: `Restore v${v.version}`,
+                              danger: true,
+                            }))
+                          ) {
+                            return
+                          }
                           const ok = await confirmProductRestored(productId, () =>
                             restoreVersion.mutateAsync({
                               productId,
@@ -1787,6 +1816,7 @@ export function ProductEditPanel({
           ) : null}
         </div>
       </div>
+      {confirmDialog}
     </div>
   )
 }

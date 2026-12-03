@@ -28,9 +28,9 @@ html:not(.dark) .product-create-hero,
 
 .product-page .product-form-tabs__tab--active,
 .product-page .product-size-chip--active {
-  background: var(--admin-foundation-primary-soft, rgba(113, 46, 255, 0.1)) !important;
-  border-color: var(--admin-foundation-primary-border, rgba(113, 46, 255, 0.28)) !important;
-  color: var(--admin-foundation-primary, var(--admin-c-712eff)) !important;
+  background: var(--admin-foundation-primary-soft, rgba(200, 169, 126, 0.1)) !important;
+  border-color: var(--admin-foundation-primary-border, rgba(200, 169, 126, 0.28)) !important;
+  color: var(--admin-foundation-primary) !important;
   box-shadow: none !important;
 }
 

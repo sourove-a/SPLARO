@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { CheckCircle2, Mail, Plus, Power, Server, Trash2, XCircle } from 'lucide-react'
 import { sendSmtpTestEmail, verifySmtpConnection } from '@/lib/api/settings'
 import { toastFail, toastOk } from '@/lib/admin/feedback'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import { SectionCard, SectionPageHeader, FieldGrid, Field, Toggle, SaveBar, type SectionProps } from './shared'
 
 const HOSTINGER_SMTP = {
@@ -35,6 +36,7 @@ interface Props extends SectionProps {
 export function NotificationsSection({ draft, setDraft, save, saving, apiOnline, subscriberData, onRefreshSubscribers }: Props) {
   const [showPass, setShowPass] = useState(false)
   const [testing, setTesting] = useState<'verify' | 'send' | null>(null)
+  const { confirm, confirmDialog } = useDcConfirm()
   const [testEmailTo, setTestEmailTo] = useState('')
   const [accountHealth, setAccountHealth] = useState<Record<string, { ok: boolean; message: string }>>({})
 
@@ -219,19 +221,22 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
                           className="smtp-account__delete"
                           onClick={() => {
                             const label = account.label || account.fromEmail || 'this account'
-                            if (
-                              !window.confirm(
-                                `Remove SMTP account "${label}"? This saves immediately.`,
+                            void (async () => {
+                              const ok = await confirm({
+                                title: `Remove SMTP account "${label}"?`,
+                                subtitle:
+                                  'This saves immediately — mail stops going out through this account.',
+                                confirmLabel: 'Remove account',
+                                danger: true,
+                              })
+                              if (!ok) return
+                              updateSmtpAccounts(
+                                draft.smtpAccounts
+                                  .filter((item) => item.id !== account.id)
+                                  .map((item, i) => ({ ...item, priority: i + 1 })),
+                                'SMTP account removed',
                               )
-                            ) {
-                              return
-                            }
-                            updateSmtpAccounts(
-                              draft.smtpAccounts
-                                .filter((item) => item.id !== account.id)
-                                .map((item, i) => ({ ...item, priority: i + 1 })),
-                              'SMTP account removed',
-                            )
+                            })()
                           }}
                         >
                           <Trash2 size={14} strokeWidth={1.75} />
@@ -435,6 +440,7 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
           <p style={{ fontSize: '0.875rem', color: 'var(--admin-text-muted)', textAlign: 'center', padding: '1.5rem 0' }}>No subscribers yet.</p>
         )}
       </SectionCard>
+      {confirmDialog}
     </div>
   )
 }

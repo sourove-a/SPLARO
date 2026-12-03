@@ -8,6 +8,7 @@ import { toastCourierResult, toastOk, toastFail } from '@/lib/admin/feedback'
 import { useBookCourier } from '@/lib/api/hooks'
 import { DcHubFrame, hubCard, hubTh } from './DcHubKit'
 import { DcIcon } from '@/components/dc/DcIcon'
+import { DcModal } from '@/components/dc/DcModal'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { formatTaka } from '@/components/dc/tokens'
 import { DcOrderDrawer } from '@/components/orders/DcOrderDrawer'
@@ -196,24 +197,35 @@ function DcFunnelOrdersBody() {
     )
   }
 
+  const [orderActionModal, setOrderActionModal] = useState<{
+    mode: 'cancel' | 'delete'
+    order: FunnelOrderRow
+  } | null>(null)
+
   const handleStatusChange = (order: FunnelOrderRow, newStatus: string) => {
     if (newStatus === order.status) return
     updateStatusMutation.mutate({ id: order.id, status: newStatus })
   }
 
   const handleCancelOrder = (order: FunnelOrderRow) => {
-    const ok = window.confirm(`Are you sure you want to cancel order ${order.invoiceNumber}?`)
-    if (ok) {
-      updateStatusMutation.mutate({ id: order.id, status: 'CANCELLED' })
-    }
+    setOrderActionModal({ mode: 'cancel', order })
   }
 
   const handleDeleteOrder = (order: FunnelOrderRow) => {
-    const ok = window.confirm(
-      `Are you sure you want to permanently delete order ${order.invoiceNumber}? This action cannot be undone.`,
-    )
-    if (ok) {
-      deleteOrderMutation.mutate(order.id)
+    setOrderActionModal({ mode: 'delete', order })
+  }
+
+  const confirmOrderAction = () => {
+    if (!orderActionModal) return
+    if (orderActionModal.mode === 'cancel') {
+      updateStatusMutation.mutate(
+        { id: orderActionModal.order.id, status: 'CANCELLED' },
+        { onSettled: () => setOrderActionModal(null) },
+      )
+    } else {
+      deleteOrderMutation.mutate(orderActionModal.order.id, {
+        onSettled: () => setOrderActionModal(null),
+      })
     }
   }
 
@@ -706,6 +718,26 @@ function DcFunnelOrdersBody() {
           }}
         />
       )}
+
+      <DcModal
+        open={Boolean(orderActionModal)}
+        title={
+          orderActionModal?.mode === 'delete'
+            ? `Delete order ${orderActionModal.order.invoiceNumber}?`
+            : `Cancel order ${orderActionModal?.order.invoiceNumber ?? ''}?`
+        }
+        subtitle={
+          orderActionModal?.mode === 'delete'
+            ? 'This action permanently deletes the order and cannot be undone.'
+            : 'Order status will be marked as CANCELLED.'
+        }
+        confirmLabel={orderActionModal?.mode === 'delete' ? 'Delete permanently' : 'Cancel order'}
+        danger
+        busy={updateStatusMutation.isPending || deleteOrderMutation.isPending}
+        busyLabel={orderActionModal?.mode === 'delete' ? 'Deleting…' : 'Cancelling…'}
+        onClose={() => setOrderActionModal(null)}
+        onConfirm={confirmOrderAction}
+      />
     </DcHubFrame>
   )
 }

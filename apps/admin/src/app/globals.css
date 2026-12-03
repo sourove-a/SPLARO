@@ -37,15 +37,15 @@
   --admin-text-muted: var(--admin-c-71717a);
   --admin-text-strong: var(--admin-color-zinc-950);
 
-  /* Linear calm — muted violet accent only */
-  --admin-accent: var(--admin-c-712eff);
-  --admin-accent-strong: var(--admin-c-5b1fd9);
-  --admin-accent-ink: var(--admin-c-712eff);
-  --admin-accent-muted: rgba(113, 46, 255, 0.08);
-  --admin-accent-soft: rgba(113, 46, 255, 0.08);
-  --admin-accent-border: rgba(113, 46, 255, 0.22);
+  /* Gold accent. Fill / ink / icon values live in admin-tokens.css, so
+     --admin-accent-ink is inherited from there rather than redefined here. */
+  --admin-accent: var(--admin-accent-fill);
+  --admin-accent-strong: var(--admin-accent-icon);
+  --admin-accent-muted: rgba(200, 169, 126, 0.08);
+  --admin-accent-soft: rgba(200, 169, 126, 0.08);
+  --admin-accent-border: rgba(200, 169, 126, 0.22);
   --admin-accent-glow: transparent;
-  --admin-accent-cyan: var(--admin-c-712eff);
+  --admin-accent-cyan: var(--admin-accent-icon);
 
   --admin-surface: var(--admin-color-white);
   --admin-surface-hover: var(--admin-c-fafafa);
@@ -54,10 +54,10 @@
   --admin-sidebar-bg: var(--admin-color-white);
   --admin-header-bg: var(--admin-color-white);
 
-  /* Legacy gold aliases → violet (flat) */
-  --admin-gold: var(--admin-c-712eff);
-  --admin-gold-muted: rgba(113, 46, 255, 0.08);
-  --admin-gold-soft: rgba(113, 46, 255, 0.08);
+  /* Legacy gold aliases — gold again under the 2026-12 redesign. */
+  --admin-gold: var(--admin-accent-fill);
+  --admin-gold-muted: rgba(200, 169, 126, 0.08);
+  --admin-gold-soft: rgba(200, 169, 126, 0.08);
   --admin-gold-glow: transparent;
   --admin-success: var(--admin-c-22c55e);
   --admin-warning: var(--admin-c-d97706);
@@ -97,8 +97,8 @@
   --admin-table-foot-bg: var(--admin-color-white);
   --admin-table-thead-bg: linear-gradient(180deg, var(--admin-color-white) 0%, var(--admin-color-white) 100%);
   --admin-table-row-border: rgba(15, 23, 42, 0.05);
-  --admin-table-row-hover: rgba(113, 46, 255, 0.035);
-  --admin-table-row-selected: rgba(113, 46, 255, 0.06);
+  --admin-table-row-hover: rgba(200, 169, 126, 0.035);
+  --admin-table-row-selected: rgba(200, 169, 126, 0.06);
 
   --admin-toast-bg: var(--admin-color-ink-near);
   --admin-toast-text: var(--admin-color-white);
@@ -130,21 +130,21 @@
   --settings-icon-bg: var(--admin-c-fafafa);
   --settings-nav-hover-bg: var(--admin-c-fafafa);
   --settings-nav-hover-border: transparent;
-  --settings-nav-active-bg: var(--admin-c-712eff);
-  --settings-nav-active-border: var(--admin-c-712eff);
+  --settings-nav-active-bg: var(--admin-foundation-primary-solid);
+  --settings-nav-active-border: var(--admin-foundation-primary-solid);
   --settings-nav-icon-bg: rgba(255, 255, 255, 0.88);
   --settings-nav-icon-border: rgba(10, 10, 10, 0.1);
   --settings-nav-active-icon-bg: rgba(255, 255, 255, 0.16);
   --settings-input-bg: var(--admin-color-white);
   --settings-input-border: rgba(10, 10, 10, 0.12);
   --settings-input-focus-bg: var(--admin-color-white);
-  --settings-input-focus-ring: rgba(113, 46, 255, 0.2);
+  --settings-input-focus-ring: rgba(200, 169, 126, 0.2);
   --settings-toggle-bg: var(--admin-color-white);
   --settings-toggle-border: rgba(10, 10, 10, 0.1);
   --settings-toggle-on-bg: rgba(22, 163, 74, 0.08);
   --settings-toggle-on-border: rgba(22, 163, 74, 0.38);
-  --settings-save-bg: var(--admin-c-712eff);
-  --settings-save-border: var(--admin-c-712eff);
+  --settings-save-bg: var(--admin-foundation-primary-solid);
+  --settings-save-border: var(--admin-foundation-primary-solid);
   --settings-status-tail: rgba(255, 255, 255, 0.9);
   --settings-knob-bg: var(--admin-color-white);
 }
@@ -179,15 +179,14 @@
   --admin-input-text: rgba(255, 255, 255, 0.92);
   --admin-sidebar-bg: linear-gradient(180deg, var(--admin-c-101018) 0%, var(--admin-c-0a0a10) 100%);
   --admin-header-bg: linear-gradient(180deg, rgba(18, 18, 24, 0.96) 0%, rgba(12, 12, 17, 0.94) 100%);
-  --admin-accent: var(--admin-color-violet-bright);
-  --admin-accent-strong: var(--admin-color-violet-soft);
-  --admin-accent-ink: var(--admin-c-c4b5ff);
-  --admin-accent-muted: rgba(139, 92, 255, 0.12);
-  --admin-accent-soft: rgba(139, 92, 255, 0.18);
-  --admin-accent-border: rgba(139, 92, 255, 0.32);
-  --admin-accent-glow: rgba(139, 92, 255, 0.28);
-  --admin-gold-muted: rgba(139, 92, 255, 0.14);
-  --admin-gold-soft: rgba(139, 92, 255, 0.2);
+  --admin-accent: var(--admin-accent-fill);
+  --admin-accent-strong: var(--admin-accent-icon);
+  --admin-accent-muted: rgba(200, 169, 126, 0.12);
+  --admin-accent-soft: rgba(200, 169, 126, 0.18);
+  --admin-accent-border: rgba(200, 169, 126, 0.32);
+  --admin-accent-glow: rgba(200, 169, 126, 0.28);
+  --admin-gold-muted: rgba(200, 169, 126, 0.14);
+  --admin-gold-soft: rgba(200, 169, 126, 0.2);
   --admin-success: var(--admin-c-86d4a8);
   --admin-shadow: 0 12px 40px rgba(0, 0, 0, 0.38);
   --admin-shadow-soft: 0 6px 24px rgba(0, 0, 0, 0.32);
@@ -215,8 +214,8 @@
   --settings-icon-bg: rgba(255, 255, 255, 0.05);
   --settings-nav-hover-bg: rgba(255, 255, 255, 0.035);
   --settings-nav-hover-border: rgba(255, 255, 255, 0.06);
-  --settings-nav-active-bg: var(--admin-color-violet-bright);
-  --settings-nav-active-border: var(--admin-color-violet-bright);
+  --settings-nav-active-bg: var(--admin-foundation-primary-solid);
+  --settings-nav-active-border: var(--admin-foundation-primary-solid);
   --settings-nav-icon-bg: rgba(255, 255, 255, 0.03);
   --settings-nav-icon-border: rgba(255, 255, 255, 0.07);
   --settings-nav-active-icon-bg: rgba(255, 255, 255, 0.1);
@@ -228,8 +227,8 @@
   --settings-toggle-border: rgba(255, 255, 255, 0.08);
   --settings-toggle-on-bg: rgba(22, 163, 74, 0.16);
   --settings-toggle-on-border: rgba(22, 163, 74, 0.4);
-  --settings-save-bg: var(--admin-color-violet-bright);
-  --settings-save-border: var(--admin-color-violet-bright);
+  --settings-save-bg: var(--admin-foundation-primary-solid);
+  --settings-save-border: var(--admin-foundation-primary-solid);
   --settings-status-tail: rgba(10, 12, 16, 0.88);
   --settings-knob-bg: var(--admin-c-e4e4e7);
   --admin-table-row-selected: rgba(255, 255, 255, 0.08);
@@ -1997,7 +1996,7 @@ body.admin-dashboard-active {
 }
 
 .admin-switch-row:focus-visible {
-  outline: 2px solid rgba(139, 92, 255, 0.55);
+  outline: 2px solid rgba(200, 169, 126, 0.55);
   outline-offset: 2px;
 }
 
@@ -2517,7 +2516,7 @@ html:not(.dark) .product-edit-page__danger {
 }
 
 html:not(.dark) .product-edit-page__savebar--dock {
-  border-color: rgba(91, 31, 217, 0.35);
+  border-color: rgba(154, 119, 72, 0.35);
   background: linear-gradient(180deg, var(--admin-color-white), var(--admin-color-zinc-100));
   box-shadow:
     0 1px 0 var(--admin-color-white) inset,
@@ -2553,7 +2552,7 @@ html:not(.dark) .product-edit-page__savebar--dock {
 
 .product-edit-version-restore:hover:not(:disabled) {
   border-color: rgba(168, 130, 255, 0.45);
-  background: rgba(139, 92, 255, 0.15);
+  background: rgba(200, 169, 126, 0.15);
 }
 
 .product-edit-version-restore:disabled {
@@ -3308,7 +3307,7 @@ html:not(.dark) .product-form-ai-banner {
 
 .product-upload-zone--active,
 .product-upload-zone:hover {
-  border-color: var(--admin-accent);
+  border-color: var(--admin-accent-ink);
   background: var(--admin-accent-muted);
 }
 
@@ -4006,7 +4005,7 @@ html:not(.dark) .product-form-ai-banner {
 .ops-page-header__health {
   font-size: 0.72rem;
   font-weight: 800;
-  color: var(--admin-accent);
+  color: var(--admin-accent-ink);
   text-decoration: none;
 }
 
@@ -4033,7 +4032,7 @@ html:not(.dark) .product-form-ai-banner {
 }
 
 .ops-overview-card:hover {
-  border-color: var(--admin-accent);
+  border-color: var(--admin-accent-ink);
   transform: translateY(-1px);
 }
 
@@ -4051,7 +4050,7 @@ html:not(.dark) .product-form-ai-banner {
   justify-content: center;
   border-radius: 10px;
   background: var(--admin-gold-muted);
-  color: var(--admin-accent);
+  color: var(--admin-accent-ink);
 }
 
 .ops-overview-card__label {
@@ -4082,7 +4081,7 @@ html:not(.dark) .product-form-ai-banner {
   margin-top: 0.35rem;
   font-size: 0.68rem;
   font-weight: 800;
-  color: var(--admin-accent);
+  color: var(--admin-accent-ink);
 }
 
 .admin-login-bg {
@@ -5192,7 +5191,7 @@ html:not(.dark) .admin-header-chip:hover {
 
 .footwear-toggle__track--on {
   background: var(--admin-accent);
-  border-color: var(--admin-accent-strong);
+  border-color: var(--admin-accent-ink);
 }
 
 .footwear-toggle__track--off {
@@ -7030,7 +7029,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
 }
 
 .admin-breadcrumb a:hover {
-  color: var(--admin-accent);
+  color: var(--admin-accent-ink);
 }
 
 .admin-breadcrumb__current {
@@ -7518,7 +7517,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--admin-gold);
+  color: var(--admin-accent-ink);
 }
 
 .ai-command-title {
@@ -8629,7 +8628,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
 .dark .settings-footer-group .settings-input:focus {
   border-color: var(--violet-bd, var(--line));
   background: var(--surface);
-  box-shadow: 0 0 0 3px var(--violet-soft, rgba(124, 92, 255, 0.18));
+  box-shadow: 0 0 0 3px var(--violet-soft, rgba(200, 169, 126, 0.18));
 }
 
 .dark .settings-menu-input::placeholder,
@@ -8948,8 +8947,8 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
 
 .settings-save-btn:hover:not(:disabled) {
   transform: none;
-  background: var(--admin-foundation-primary-hover, var(--admin-c-5b1fd9));
-  border-color: var(--admin-foundation-primary-hover, var(--admin-c-5b1fd9));
+  background: var(--admin-foundation-primary-hover);
+  border-color: var(--admin-foundation-primary-hover);
   box-shadow: none;
 }
 
@@ -9427,7 +9426,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
 }
 
 .admin-filter-pill--active {
-  border-color: var(--admin-accent-strong);
+  border-color: var(--admin-accent-ink);
   background: var(--admin-accent-strong);
   color: var(--admin-color-white);
 }
@@ -10838,7 +10837,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
   justify-content: center;
   border: 1px solid var(--admin-accent-border);
   background: var(--admin-accent-muted);
-  color: var(--admin-accent);
+  color: var(--admin-accent-ink);
 }
 
 .admin-catalog-link {
@@ -11055,7 +11054,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
 /* Neutralize legacy blue (var(--admin-color-accent-blue)) accents — light mode only. */
 :root:not(.dark) .admin-shell [class*='text-[var(--admin-color-accent-blue)]'],
 :root:not(.dark) .admin-shell [class*='text-[var(--admin-color-accent-blue)]'] {
-  color: var(--admin-accent) !important;
+  color: var(--admin-accent-ink) !important;
 }
 
 :root:not(.dark) .admin-shell [class*='border-[var(--admin-color-accent-blue)]'],
@@ -11377,7 +11376,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
   border-radius: 10px;
   border: 1px solid var(--admin-accent-border);
   background: linear-gradient(135deg, rgba(16, 17, 20, 0.1), rgba(255, 255, 255, 0.86));
-  color: var(--admin-accent);
+  color: var(--admin-accent-ink);
 }
 
 .admin-commerce-kpi__value {
@@ -11541,7 +11540,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
 }
 
 .admin-commerce-link:hover {
-  color: var(--admin-accent-strong);
+  color: var(--admin-accent-ink);
   text-decoration: underline;
 }
 
@@ -11564,7 +11563,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
   border-radius: 14px;
   border: 1px solid var(--admin-accent-border);
   background: var(--admin-accent-muted);
-  color: var(--admin-accent);
+  color: var(--admin-accent-ink);
   margin-bottom: 0.25rem;
 }
 
@@ -11613,7 +11612,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
   cursor: pointer;
   border: 1px solid var(--admin-accent-border);
   background: rgba(255, 255, 255, 0.65);
-  color: var(--admin-accent);
+  color: var(--admin-accent-ink);
   transition: background 150ms, border-color 150ms, transform 150ms;
 }
 
@@ -13766,15 +13765,15 @@ a.admin-conn-chip:hover {
   color: rgba(255, 255, 255, 0.55) !important;
 }
 .admin-auth-submit {
-  background: var(--admin-c-712eff) !important;
+  background: var(--admin-foundation-primary-solid) !important;
   background-image: none !important;
-  border-color: var(--admin-c-712eff) !important;
+  border-color: var(--admin-foundation-primary-solid) !important;
   color: var(--admin-color-white) !important;
   box-shadow: none !important;
 }
 .admin-auth-submit:hover:not(:disabled) {
-  background: var(--admin-c-5b1fd9) !important;
+  background: var(--admin-foundation-primary-hover) !important;
   background-image: none !important;
-  border-color: var(--admin-c-5b1fd9) !important;
+  border-color: var(--admin-foundation-primary-hover) !important;
   box-shadow: none !important;
 }

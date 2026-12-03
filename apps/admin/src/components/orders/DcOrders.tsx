@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcPageHead } from '@/components/dc/DcPageHead'
@@ -11,14 +11,22 @@ import { DcOrderDrawer } from '@/components/orders/DcOrderDrawer'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcCard } from '@/components/dc/primitives/DcCard'
 import { DcPager } from '@/components/dc/primitives/DcPager'
+import {
+  DcBulkBar,
+  DcBulkButton,
+  DcBulkIconButton,
+  DcBulkLabel,
+  DcBulkRule,
+} from '@/components/dc/primitives/DcBulkBar'
 import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { FONT, MONO, formatTaka, statusToneStyle } from '@/components/dc/tokens'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import { isDevCourierConsignment, isLiveCourierConsignment } from '@/lib/admin/courier-save'
-import { toastOk, toastFail } from '@/lib/admin/feedback'
+import { toastOk, toastFail, toastWarn } from '@/lib/admin/feedback'
 import { DcModal } from '@/components/dc/DcModal'
 import {
+  useBookCourierBulk,
   useBulkUpdateOrderStatus,
   useOrders,
   useOrderStats,
@@ -59,6 +67,19 @@ type SortKey = (typeof SORTS)[number][0]
 
 /** Stages an operator can move a selection to in one go. */
 const BULK_STAGES = ['Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered'] as const
+
+/**
+ * The one move a row is waiting for, so the common case is a single click in
+ * the list rather than open drawer → find stepper → pick the obvious stage.
+ * A stage that ends the flow (Delivered, Cancelled, Returned) has no next step.
+ */
+const NEXT_STAGE: Record<string, { to: string; icon: string; title: string }> = {
+  PENDING: { to: 'CONFIRMED', icon: 'icon-check', title: 'Confirm order' },
+  CONFIRMED: { to: 'PROCESSING', icon: 'icon-loader', title: 'Start processing' },
+  PROCESSING: { to: 'PACKED', icon: 'icon-package', title: 'Mark packed' },
+  PACKED: { to: 'SHIPPED', icon: 'icon-truck', title: 'Mark shipped' },
+  SHIPPED: { to: 'DELIVERED', icon: 'icon-circle-check', title: 'Mark delivered' },
+}
 
 function stageFromUrl(raw: string | null): Stage | null {
   if (!raw) return null
@@ -102,6 +123,9 @@ function DcOrdersBody() {
   const [openOrder, setOpenOrder] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [exporting, setExporting] = useState(false)
+  /** Keyboard cursor. Held as an id so a refetch cannot move it to a new row. */
+  const [cursorId, setCursorId] = useState<string | null>(null)
+  const cursorRef = useRef<HTMLTableRowElement | null>(null)
 
   const list = useListQueryState({ status: 'All', payment: 'All', sort: 'newest' })
   const stage = (stageFromUrl(list.filters.status) ?? 'All') as Stage
@@ -139,6 +163,7 @@ function DcOrdersBody() {
   const rows = useMemo(() => orders.data?.orders ?? [], [orders.data])
   const total = orders.data?.total ?? 0
   const bulkStatus = useBulkUpdateOrderStatus()
+  const bookCourierBulk = useBookCourierBulk()
   const purge = usePurgeOrders()
   const canDeleteOrders = usePermission('orders', 'delete')
   const [confirmPurge, setConfirmPurge] = useState(false)
@@ -153,6 +178,22 @@ function DcOrdersBody() {
       counts[s] = byStatus[s.toUpperCase()] ?? 0
     }
     return counts
+  }, [stats.data])
+
+  /**
+   * Orders still waiting on the floor — every stage before Shipped.
+   *
+   * The header used to report only a grand total, which never changes and so
+   * never tells an operator whether there is work on this screen right now.
+   */
+  const needAction = useMemo(() => {
+    const byStatus = stats.data?.byStatus ?? {}
+    return (
+      (byStatus.PENDING ?? 0) +
+      (byStatus.CONFIRMED ?? 0) +
+      (byStatus.PROCESSING ?? 0) +
+      (byStatus.PACKED ?? 0)
+    )
   }, [stats.data])
 
   // Payment chips come from what the store actually takes. Derived from the
@@ -181,6 +222,124 @@ function DcOrdersBody() {
       return next
     })
   }
+
+  /**
+   * Advance one row to the stage it is waiting for.
+   *
+   * Goes through the same bulk endpoint the floating bar uses, so every status
+   * change on this screen lands in `OrderStatusService.applyStatusChange` and
+   * none of them can drift into a direct write.
+   */
+  const runNextStage = (id: string, invoice: string, to: string) => {
+    bulkStatus.mutate(
+      { orderIds: [id], status: to },
+      {
+        onSuccess: (res) => {
+          if (res.updated === 0) {
+            toastFail(`${invoice} was refused — reload and try again.`)
+            return
+          }
+          toastOk(`${invoice} moved to ${titleCase(to)}.`)
+        },
+        onError: (err) =>
+          toastFail(err instanceof Error ? err.message : 'Could not update that order.'),
+      },
+    )
+  }
+
+  const runBulkCourier = () => {
+    const ids = [...selected]
+    if (ids.length === 0) return
+    bookCourierBulk.mutate(
+      { orderIds: ids },
+      {
+        onSuccess: (res) => {
+          setSelected(new Set())
+          // A dev-stub booking is not a booking: it never reaches Steadfast, so
+          // it can never turn this toast green.
+          const live = res.results.filter((r) => r.success && !r.simulated).length
+          const simulated = res.results.filter((r) => r.simulated).length
+          if (live === 0) {
+            const detail = res.results.find((r) => !r.success)?.error
+            if (simulated > 0) {
+              toastWarn(
+                `${simulated} booking${simulated === 1 ? '' : 's'} simulated — nothing reached Steadfast.`,
+              )
+              return
+            }
+            toastFail(detail ?? 'No parcel was booked.')
+            return
+          }
+          if (res.failed > 0 || simulated > 0) {
+            toastWarn(
+              `${live} booked with Steadfast · ${res.failed} refused${simulated > 0 ? ` · ${simulated} simulated` : ''}.`,
+            )
+            return
+          }
+          toastOk(`${live} parcel${live === 1 ? '' : 's'} booked with Steadfast.`)
+        },
+        onError: (err) =>
+          toastFail(err instanceof Error ? err.message : 'Could not book those parcels.'),
+      },
+    )
+  }
+
+  /**
+   * j / k walk the list, Enter opens, x ticks, Escape drops the selection.
+   *
+   * Typing is never intercepted: the handler bails while focus is in a field or
+   * a dialog, so the search box and every confirm keep their own keys.
+   */
+  const moveCursor = useCallback(
+    (delta: number) => {
+      if (rows.length === 0) return
+      const at = rows.findIndex((o) => o.id === cursorId)
+      const next = at === -1 ? (delta > 0 ? 0 : rows.length - 1) : at + delta
+      const clamped = Math.max(0, Math.min(rows.length - 1, next))
+      setCursorId(rows[clamped]?.id ?? null)
+    },
+    [cursorId, rows],
+  )
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (openOrder || confirmPurge) return
+      const el = e.target
+      if (
+        el instanceof HTMLElement &&
+        (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
+      ) {
+        return
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+
+      if (e.key === 'j' || e.key === 'ArrowDown') {
+        e.preventDefault()
+        moveCursor(1)
+      } else if (e.key === 'k' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        moveCursor(-1)
+      } else if (e.key === 'Enter' && cursorId) {
+        e.preventDefault()
+        setOpenOrder(cursorId)
+      } else if (e.key === 'x' && cursorId) {
+        e.preventDefault()
+        toggleRow(cursorId)
+      } else if (e.key === 'Escape') {
+        setSelected((prev) => (prev.size === 0 ? prev : new Set()))
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cursorId, moveCursor, openOrder, confirmPurge])
+
+  // Keep the cursor row in view while j / k walk past the fold.
+  useEffect(() => {
+    if (!cursorId) return
+    cursorRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [cursorId])
 
   const runBulkStage = (target: string) => {
     const ids = [...selected]
@@ -305,7 +464,11 @@ function DcOrdersBody() {
         title="Orders"
         statusLabel={pageStatus.label}
         statusTone={pageStatus.tone}
-        syncLabel={orders.isFetching ? 'syncing…' : `${orders.data?.total ?? 0} in total`}
+        syncLabel={
+          orders.isFetching
+            ? 'syncing…'
+            : `${total} in total · ${needAction} need action`
+        }
         syncing={orders.isFetching}
         onSync={() => void orders.refetch()}
         actions={[
@@ -364,89 +527,51 @@ function DcOrdersBody() {
           />
 
           <DcCard clip>
-            {selected.size > 0 ? (
-              <div className="dc-bulkbar">
-                <span className="dc-bulkbar__count">
-                  {selected.size} order{selected.size === 1 ? '' : 's'} selected
-                </span>
-                {BULK_STAGES.map((target) => (
-                  <button
-                    key={target}
-                    type="button"
-                    className="dc-toolbar__tool"
-                    disabled={bulkStatus.isPending}
-                    onClick={() => runBulkStage(target)}
-                  >
-                    Move to {target}
-                  </button>
-                ))}
-                {canDeleteOrders ? (
-                  <button
-                    type="button"
-                    className="dc-toolbar__tool"
-                    style={{ color: 'var(--bad)', borderColor: 'var(--bad-bd)' }}
-                    disabled={purge.isPending || purgeableSelected === 0}
-                    title={
-                      purgeableSelected === 0
-                        ? 'Only cancelled orders can be deleted permanently — cancel them first'
-                        : `Permanently delete ${purgeableSelected} cancelled order${purgeableSelected === 1 ? '' : 's'}`
-                    }
-                    onClick={() => setConfirmPurge(true)}
-                  >
-                    Delete permanently
-                  </button>
-                ) : null}
+            <div className="dc-card__head dc-toolbar">
+              <label className="dc-toolbar__search">
+                <DcIcon name="icon-search" size={14} color="var(--ink-3)" />
+                <input
+                  value={list.search}
+                  onChange={(e) => list.setSearch(e.target.value)}
+                  placeholder="Order ID, phone, name, or Product Code…"
+                  aria-label="Search orders"
+                />
+              </label>
+
+              {payMethods.map((p) => (
                 <button
+                  key={p}
                   type="button"
-                  className="dc-toolbar__tool"
-                  onClick={() => setSelected(new Set())}
+                  className={p === pay ? 'dc-toolbar__tool is-on' : 'dc-toolbar__tool'}
+                  onClick={() => list.setFilter('payment', p)}
                 >
-                  Clear
+                  {p === 'All' ? 'All payments' : p}
                 </button>
-              </div>
-            ) : (
-              <div className="dc-card__head dc-toolbar">
-                <label className="dc-toolbar__search">
-                  <DcIcon name="icon-search" size={14} color="var(--ink-3)" />
-                  <input
-                    value={list.search}
-                    onChange={(e) => list.setSearch(e.target.value)}
-                    placeholder="Order ID, phone, name, or Product Code…"
-                    aria-label="Search orders"
-                  />
-                </label>
+              ))}
 
-                {payMethods.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={p === pay ? 'dc-toolbar__tool is-on' : 'dc-toolbar__tool'}
-                    onClick={() => list.setFilter('payment', p)}
-                  >
-                    {p === 'All' ? 'All payments' : p}
-                  </button>
+              <select
+                className="dc-toolbar__select"
+                aria-label="Sort orders"
+                value={sort}
+                onChange={(e) => list.setFilter('sort', e.target.value)}
+              >
+                {SORTS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
                 ))}
+              </select>
 
-                <select
-                  className="dc-toolbar__select"
-                  aria-label="Sort orders"
-                  value={sort}
-                  onChange={(e) => list.setFilter('sort', e.target.value)}
-                >
-                  {SORTS.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+              {list.isFiltered ? (
+                <button type="button" className="dc-toolbar__tool" onClick={list.clear}>
+                  Clear filters
+                </button>
+              ) : null}
 
-                {list.isFiltered ? (
-                  <button type="button" className="dc-toolbar__tool" onClick={list.clear}>
-                    Clear filters
-                  </button>
-                ) : null}
-              </div>
-            )}
+              <span className="dc-orders__keyhints" aria-hidden>
+                j / k to move · ↵ to open · x to tick
+              </span>
+            </div>
 
             {rows.length === 0 ? (
               <div
@@ -503,7 +628,8 @@ function DcOrdersBody() {
                 </button>
               </div>
             ) : (
-              <DcTable minWidth={940} sticky>
+              <div className="dc-list-scroll">
+                <DcTable minWidth={940} sticky>
                 <thead>
                   <tr>
                     <th className="is-check">
@@ -525,7 +651,7 @@ function DcOrdersBody() {
                     <th>Customer</th>
                     <th>Payment</th>
                     <th>Status</th>
-                    <th>Courier</th>
+                    <th className="is-col-courier">Courier</th>
                     <SortHeader
                       label="Total"
                       asc="total-asc"
@@ -539,18 +665,33 @@ function DcOrdersBody() {
                       desc="newest"
                       sort={sort}
                       onSort={(next) => list.setFilter('sort', next)}
+                      className="is-col-placed"
                     />
+                    <th className="is-next">
+                      <span className="dc-sr-only">Next step</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((o) => {
                     const tone = statusToneStyle(titleCase(o.status))
                     const courier = courierLabel(o)
+                    const next = NEXT_STAGE[o.status.toUpperCase()]
+                    const onCursor = cursorId === o.id
                     return (
                       <tr
                         key={o.id}
-                        onClick={() => setOpenOrder(o.id)}
-                        className={selected.has(o.id) ? 'is-selected' : ''}
+                        ref={onCursor ? cursorRef : null}
+                        onClick={() => {
+                          setCursorId(o.id)
+                          setOpenOrder(o.id)
+                        }}
+                        className={[
+                          selected.has(o.id) ? 'is-selected' : '',
+                          onCursor ? 'is-cursor' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
                         style={{ cursor: 'pointer' }}
                       >
                         <td
@@ -642,12 +783,14 @@ function DcOrdersBody() {
                             {titleCase(o.status)}
                           </span>
                         </td>
-                        <td style={{ color: courier.color }}>{courier.text}</td>
+                        <td className="is-col-courier" style={{ color: courier.color }}>
+                          {courier.text}
+                        </td>
                         <td className="is-num" style={{ fontWeight: 600 }}>
                           {formatTaka(Number(o.total))}
                         </td>
                         <td
-                          className="is-num"
+                          className="is-num is-col-placed"
                           style={{ fontWeight: 400, color: 'var(--ink-3)' }}
                           title={new Date(o.createdAt).toLocaleString('en-GB')}
                         >
@@ -656,11 +799,26 @@ function DcOrdersBody() {
                             month: 'short',
                           })}
                         </td>
+                        <td className="is-next" onClick={(e) => e.stopPropagation()}>
+                          {next ? (
+                            <button
+                              type="button"
+                              className="dc-next-step"
+                              title={`${next.title} — ${o.invoiceNumber}`}
+                              aria-label={`${next.title} for ${o.invoiceNumber}`}
+                              disabled={bulkStatus.isPending}
+                              onClick={() => runNextStage(o.id, o.invoiceNumber, next.to)}
+                            >
+                              <DcIcon name={next.icon} size={14} />
+                            </button>
+                          ) : null}
+                        </td>
                       </tr>
                     )
                   })}
                 </tbody>
-              </DcTable>
+                </DcTable>
+              </div>
             )}
 
             <DcPager
@@ -675,6 +833,17 @@ function DcOrdersBody() {
           </div>
         </>
       )}
+      <OrdersBulkBar
+        count={selected.size}
+        busy={bulkStatus.isPending || bookCourierBulk.isPending || purge.isPending}
+        canDelete={canDeleteOrders}
+        purgeable={purgeableSelected}
+        onStage={runBulkStage}
+        onCourier={runBulkCourier}
+        onExport={() => void runExport()}
+        onDelete={() => setConfirmPurge(true)}
+        onClear={() => setSelected(new Set())}
+      />
       <DcOrderDrawer orderId={openOrder} onClose={() => setOpenOrder(null)} />
       <DcModal
         open={confirmPurge}
@@ -833,24 +1002,96 @@ function MobileOrdersList({
  * reordering the page in hand — otherwise "highest value" would only mean
  * highest on this page.
  */
+function OrdersBulkBar({
+  count,
+  busy,
+  canDelete,
+  purgeable,
+  onStage,
+  onCourier,
+  onExport,
+  onDelete,
+  onClear,
+}: {
+  count: number
+  busy: boolean
+  canDelete: boolean
+  purgeable: number
+  onStage: (target: string) => void
+  onCourier: () => void
+  onExport: () => void
+  onDelete: () => void
+  onClear: () => void
+}) {
+  return (
+    <DcBulkBar count={count} noun="order">
+      <DcBulkRule />
+      <DcBulkLabel>Mark</DcBulkLabel>
+      {BULK_STAGES.map((target) => (
+        <DcBulkButton
+          key={target}
+          label={target}
+          disabled={busy}
+          onClick={() => onStage(target)}
+        />
+      ))}
+      <DcBulkRule />
+      <DcBulkButton
+        label="Book courier"
+        icon="icon-truck"
+        primary
+        disabled={busy}
+        onClick={onCourier}
+      />
+      <DcBulkIconButton
+        icon="icon-download"
+        label="Export these orders"
+        disabled={busy}
+        onClick={onExport}
+      />
+      {canDelete ? (
+        <DcBulkIconButton
+          icon="icon-trash-2"
+          label="Delete the cancelled orders in this selection"
+          tone="danger"
+          disabled={busy || purgeable === 0}
+          title={
+            purgeable === 0
+              ? 'Only cancelled orders can be deleted permanently — cancel them first'
+              : `Permanently delete ${purgeable} cancelled order${purgeable === 1 ? '' : 's'}`
+          }
+          onClick={onDelete}
+        />
+      ) : null}
+      <DcBulkIconButton icon="icon-x" label="Clear selection" tone="quiet" onClick={onClear} />
+    </DcBulkBar>
+  )
+}
+
 function SortHeader({
   label,
   asc,
   desc,
   sort,
   onSort,
+  className,
 }: {
   label: string
   asc: SortKey
   desc: SortKey
   sort: SortKey
   onSort: (next: SortKey) => void
+  className?: string | undefined
 }) {
   const state = sort === asc ? 'ascending' : sort === desc ? 'descending' : 'none'
   // `aria-sort` is a property of the column header, not of the control inside
   // it, so the cell carries the state and the button only carries the action.
   return (
-    <th className="is-num" aria-sort={state} data-sort={state}>
+    <th
+      className={className ? `is-num ${className}` : 'is-num'}
+      aria-sort={state}
+      data-sort={state}
+    >
       <button
         type="button"
         className="dc-sort"

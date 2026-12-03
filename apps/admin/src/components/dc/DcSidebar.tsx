@@ -185,7 +185,7 @@ export function DcSidebar({
         background: 'var(--sidebar)',
         position: 'sticky',
         top: 0,
-        height: '100vh',
+        height: '100dvh',
         width: collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_OPEN,
       }}
     >

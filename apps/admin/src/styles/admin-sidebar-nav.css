@@ -184,7 +184,7 @@
 }
 
 .dark .admin-sidebar .admin-nav-item--active::before {
-  background: var(--admin-color-violet-bright);
+  background: var(--admin-nav-active-rail);
 }
 
 .dark .admin-nav-count {

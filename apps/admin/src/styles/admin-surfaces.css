@@ -295,12 +295,13 @@ html:not(.dark) .admin-sidebar__flat-section--expanded .admin-sidebar__flat-labe
   color: rgba(255, 255, 255, 0.55);
 }
 
-/* Flat Design Monks violet CTA — white on var(--admin-c-712eff) (WCAG AA) */
+/* Sign-in sits on the dark card, so its CTA is gold with ink type (8.6:1).
+   Everywhere else the primary fill is black — see --admin-foundation-primary. */
 .admin-auth-submit {
-  background: var(--admin-c-712eff) !important;
+  background: var(--admin-accent-fill) !important;
   background-image: none !important;
-  border-color: var(--admin-c-712eff) !important;
-  color: var(--admin-color-white) !important;
+  border-color: var(--admin-accent-fill) !important;
+  color: var(--admin-color-ink-near) !important;
   box-shadow: none !important;
   font-weight: 600 !important;
   backdrop-filter: none !important;
@@ -308,9 +309,9 @@ html:not(.dark) .admin-sidebar__flat-section--expanded .admin-sidebar__flat-labe
 }
 
 .admin-auth-submit:hover:not(:disabled) {
-  background: var(--admin-c-5b1fd9) !important;
+  background: var(--admin-c-dcc7a4) !important;
   background-image: none !important;
-  border-color: var(--admin-c-5b1fd9) !important;
+  border-color: var(--admin-c-dcc7a4) !important;
   box-shadow: none !important;
   transform: none !important;
 }

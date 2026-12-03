@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { DcCustomers } from '@/components/customers/DcCustomers'
 import { DcDashboard } from '@/components/dashboard/DcDashboard'
+import { DcOrders } from '@/components/orders/DcOrders'
 import { DcProducts } from '@/components/products/DcProducts'
 import { DcNotificationsPopover } from '@/components/dc/DcNotificationsPopover'
 import { DcAiCommandBrain } from '@/components/dc/screens/DcAiCommandBrain'
@@ -34,6 +35,7 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   dashboard: { label: 'Dashboard', render: () => <DcDashboard /> },
   customers: { label: 'Customers', render: () => <DcCustomers /> },
   products: { label: 'Products', render: () => <DcProducts /> },
+  orders: { label: 'Orders', render: () => <DcOrders /> },
   notifications: {
     label: 'Notification tray',
     // Pinned open — the tray is normally a header popover with no route.
@@ -143,6 +145,16 @@ function buildClient(state: string): QueryClient {
     seed(['media-dupes', '', folder], fx.mediaDupes, { assets: [], total: 0 })
   }
 
+  // Orders: the list, the stage counts and a session with full rights so the
+  // selection bar's delete control is reachable.
+  seed(
+    ['orders', { sort: 'newest', page: 1, limit: 25 }],
+    fx.orders,
+    { orders: [], total: 0, page: 1, limit: 25 },
+  )
+  seed(['order-stats', ''], fx.orderStats, { total: 0, byStatus: {} })
+  client.setQueryData(['admin-session'], fx.adminSession)
+
   seed(['procurement-overview'], fx.procurementOverview, { suppliers: [], orders: [], grns: [] })
   seed(['returns', undefined], fx.returns, [])
   seed(['returns'], fx.returns, [])
@@ -209,6 +221,19 @@ function buildClient(state: string): QueryClient {
   seed(['orders', { limit: 50 }], fx.ordersList, { ...fx.ordersList, orders: [], total: 0 })
   seed(['orders', { limit: 100 }], fx.ordersList, { ...fx.ordersList, orders: [], total: 0 })
   seed(['products', { limit: 200 }], fx.productsList, { ...fx.productsList, products: [], total: 0 })
+  // Catalog screen: its own page params, plus the tallies above the table.
+  seed(
+    ['products', { sort: 'newest', page: 1, limit: 25 }],
+    fx.productsList,
+    { ...fx.productsList, products: [], total: 0 },
+  )
+  seed(['product-stats', '', ''], fx.productStats, {
+    total: 0,
+    published: 0,
+    draft: 0,
+    outOfStock: 0,
+    lowStock: 0,
+  })
   seed(['customers', { limit: 200 }], fx.customersList, { customers: [], total: 0 })
   seed(['inventory-alerts'], fx.inventoryAlerts, { lowStock: 0, outOfStock: 0 })
   for (const p of ['7d', '30d', '90d']) {

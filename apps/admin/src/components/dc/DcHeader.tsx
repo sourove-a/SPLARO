@@ -1,5 +1,7 @@
 'use client'
 
+import { useAdminPreferencesStore } from '@/store/preferencesStore'
+
 import { DcIcon } from './DcIcon'
 import { useDcTheme } from './theme'
 import { FONT, MONO, toneStyle, type DcTone } from './tokens'
@@ -44,6 +46,8 @@ export function DcHeader({
   onOpenConnection,
 }: DcHeaderProps) {
   const { theme, toggleTheme } = useDcTheme()
+  const density = useAdminPreferencesStore((s) => s.tableDensity)
+  const setTableDensity = useAdminPreferencesStore((s) => s.setTableDensity)
   const api = toneStyle(apiTone)
   const online = toneStyle('info')
 
@@ -162,6 +166,23 @@ export function DcHeader({
         className="dc-header__divider"
         style={{ width: 1, height: 20, background: 'var(--line)', margin: '0 3px' }}
       />
+
+      <button
+        type="button"
+        onClick={() => setTableDensity(density === 'compact' ? 'comfortable' : 'compact')}
+        title={density === 'compact' ? 'Comfortable rows' : 'Compact rows'}
+        aria-label={density === 'compact' ? 'Switch to comfortable rows' : 'Switch to compact rows'}
+        aria-pressed={density === 'compact'}
+        className="dc-header__icon dc-hover-ink"
+        style={{
+          ...iconButton,
+          border: '1px solid var(--line)',
+          background: density === 'compact' ? 'var(--accent-soft)' : 'var(--surface-2)',
+          color: density === 'compact' ? 'var(--accent-ink)' : 'var(--ink-2)',
+        }}
+      >
+        <DcIcon name={density === 'compact' ? 'icon-rows-3' : 'icon-rows-2'} size={15} />
+      </button>
 
       <button
         type="button"

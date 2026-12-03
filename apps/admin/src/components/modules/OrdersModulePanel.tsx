@@ -27,6 +27,8 @@ import { AdminStatusBadge, type AdminBadgeTone } from '@/components/ui/AdminStat
 import { OrderFulfillmentStepper } from '@/components/orders/OrderFulfillmentStepper'
 import { OrderEditModal } from '@/components/orders/OrderEditModal'
 import { InvoiceActionsBar } from '@/components/modules/InvoiceActionsBar'
+import { DcField, DcModal } from '@/components/dc/DcModal'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import {
   useOrder,
   useUpdateOrderStatus,
@@ -116,6 +118,9 @@ const PAYMENT_STATUS_OPTIONS: { value: OrderPaymentStatus; label: string }[] = [
 
 export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; moduleHref: string }) {
   const { navigate } = useAdminNavigate()
+  const { confirm, confirmDialog } = useDcConfirm()
+  const [purgeOpen, setPurgeOpen] = useState(false)
+  const [purgeTyped, setPurgeTyped] = useState('')
   const { data: order, isLoading, isError, refetch } = useOrder(recordId)
   const { data: steadfast } = useInfrastructureConfig('steadfast')
   const updateStatus = useUpdateOrderStatus()
@@ -178,7 +183,13 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
   const payment = mapPaymentMethod(order.paymentMethod)
 
   const handleCancelOrder = async () => {
-    if (!window.confirm(`Cancel order ${order.invoiceNumber}?`)) return
+    const ok = await confirm({
+      title: `Cancel order ${order.invoiceNumber}?`,
+      subtitle: 'The order is marked CANCELLED. It stays in the list and can be deleted after.',
+      confirmLabel: 'Cancel order',
+      danger: true,
+    })
+    if (!ok) return
     try {
       const saved = await updateStatus.mutateAsync({
         id: order.id,
@@ -202,14 +213,11 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
    * cancelled, and it does not come back.
    */
   const handleDeleteOrder = async () => {
-    const typed = window.prompt(
-      `Permanently delete ${order.invoiceNumber}? This erases the order, its items, payments, invoice and courier record, and cannot be undone.\n\nType ${order.invoiceNumber} to confirm.`,
-    )
-    if (typed === null) return
-    if (typed.trim() !== order.invoiceNumber) {
+    if (purgeTyped.trim() !== order.invoiceNumber) {
       toastFail('Confirmation did not match — nothing was deleted.')
       return
     }
+    setPurgeOpen(false)
     try {
       const result = await purge.mutateAsync([order.id])
       // The server refuses with a reason and a 200, so an empty `deleted` is
@@ -219,6 +227,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
         return
       }
       toastOk(`${order.invoiceNumber} deleted permanently`)
+      setPurgeTyped('')
       navigate(moduleHref)
     } catch (err) {
       toastFail(err instanceof Error ? err.message : 'Could not delete order.')
@@ -411,7 +420,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                 </AdminButton>
               ) : null}
               {canDeleteOrders && order.status === 'CANCELLED' && (
-                <AdminButton variant="danger" loading={purge.isPending} onClick={() => void handleDeleteOrder()}>
+                <AdminButton variant="danger" loading={purge.isPending} onClick={() => setPurgeOpen(true)}>
                   <Trash2 style={{ width: 16, height: 16 }} /> Delete permanently
                 </AdminButton>
               )}
@@ -707,6 +716,31 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
         onClose={() => setShowEditOrder(false)}
         onSaved={() => void refetch()}
       />
+      {confirmDialog}
+      <DcModal
+        open={purgeOpen}
+        title={`Permanently delete ${order.invoiceNumber}?`}
+        subtitle="This erases the order, its items, payments, invoice and courier record. It cannot be undone."
+        confirmLabel="Delete permanently"
+        danger
+        disabled={purgeTyped.trim() !== order.invoiceNumber}
+        disabledLabel="Type the invoice number"
+        busy={purge.isPending}
+        busyLabel="Deleting…"
+        onClose={() => {
+          setPurgeOpen(false)
+          setPurgeTyped('')
+        }}
+        onConfirm={() => void handleDeleteOrder()}
+      >
+        <DcField
+          label={`Type ${order.invoiceNumber} to confirm`}
+          value={purgeTyped}
+          onChange={setPurgeTyped}
+          placeholder={order.invoiceNumber}
+          mono
+        />
+      </DcModal>
       <style>{`
         @media (max-width: 900px) {
           .dc-order-detail-grid { grid-template-columns: 1fr !important; }

@@ -47,7 +47,7 @@ export function DcCommandPalette({ open, onClose, items, recent = [] }: DcComman
       setQuery('')
       setCursor(0)
       // Autofocus has to wait for the dialog to actually be in the DOM.
-      window.setTimeout(() => inputRef.current?.focus(), 0)
+      window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 0)
     }
   }, [open])
 

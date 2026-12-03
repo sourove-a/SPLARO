@@ -5,12 +5,18 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { DcHomepageCatalogPanel } from '@/components/dc/screens/DcHomepageCatalogPanel'
 import { DcIcon } from '@/components/dc/DcIcon'
+import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcCard } from '@/components/dc/primitives/DcCard'
 import { DcPager } from '@/components/dc/primitives/DcPager'
+import {
+  DcBulkBar,
+  DcBulkButton,
+  DcBulkIconButton,
+} from '@/components/dc/primitives/DcBulkBar'
 import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
@@ -205,9 +211,17 @@ function DcProductsBody() {
     }
   }
 
-  const handleZeroSelected = async () => {
+  const [bulkZeroConfirmOpen, setBulkZeroConfirmOpen] = useState(false)
+  const [bulkZeroBusy, setBulkZeroBusy] = useState(false)
+
+  const handleZeroSelected = () => {
     if (selected.size === 0) return
-    if (!window.confirm(`সিলেক্ট করা ${selected.size} টি প্রোডাক্টের স্টক কি ০ (Out of stock) করবেন?`)) return
+    setBulkZeroConfirmOpen(true)
+  }
+
+  const runZeroSelected = async () => {
+    if (selected.size === 0) return
+    setBulkZeroBusy(true)
     try {
       await Promise.all(
         Array.from(selected).map((id) =>
@@ -219,10 +233,13 @@ function DcProductsBody() {
       )
       toastOk(`সিলেক্ট করা ${selected.size} টি প্রোডাক্টের স্টক ০ করা হয়েছে।`)
       setSelected(new Set())
+      setBulkZeroConfirmOpen(false)
       void products.refetch()
       void stats.refetch()
     } catch (e) {
       toastFail(e instanceof Error ? e.message : 'Could not zero selected products')
+    } finally {
+      setBulkZeroBusy(false)
     }
   }
 
@@ -551,26 +568,6 @@ function DcProductsBody() {
           </div>
 
           <DcCard clip>
-            {selected.size > 0 ? (
-              <div className="dc-bulkbar">
-                <span className="dc-bulkbar__count">
-                  {selected.size} product{selected.size === 1 ? '' : 's'} selected
-                </span>
-                <button type="button" className="dc-toolbar__tool" onClick={printSelectedStickers}>
-                  <DcIcon name="icon-printer" size={13} /> Print stickers
-                </button>
-                <button type="button" className="dc-toolbar__tool" onClick={handleZeroSelected}>
-                  <DcIcon name="icon-zap" size={13} /> Zero stock
-                </button>
-                <button
-                  type="button"
-                  className="dc-toolbar__tool"
-                  onClick={() => setSelected(new Set())}
-                >
-                  Clear
-                </button>
-              </div>
-            ) : null}
             <div className="dc-card__head dc-toolbar">
               <label className="dc-toolbar__search" style={{ flex: '0 1 280px', maxWidth: 280 }}>
                 <DcIcon name="icon-search" size={14} color="var(--ink-3)" />
@@ -653,7 +650,8 @@ function DcProductsBody() {
               </button>
             </div>
 
-            <DcTable minWidth={900} sticky>
+            <div className="dc-list-scroll">
+              <DcTable minWidth={900} sticky>
               <thead>
                 <tr>
                   <th className="is-check">
@@ -971,8 +969,9 @@ function DcProductsBody() {
                     </tr>
                   )
                 })}
-              </tbody>
-            </DcTable>
+                </tbody>
+              </DcTable>
+            </div>
 
             <DcPager
               page={list.page}
@@ -1044,9 +1043,9 @@ function DcProductsBody() {
                 className="admin-btn"
                 disabled={removing}
                 style={{
-                  border: '1px solid var(--bad-bd)',
-                  background: 'var(--bad-soft)',
-                  color: 'var(--bad)',
+                  border: '1px solid var(--bad)',
+                  background: 'var(--bad)',
+                  color: 'var(--on-bad)',
                 }}
                 onClick={() => void runRemove('permanent')}
               >
@@ -1056,6 +1055,39 @@ function DcProductsBody() {
           </div>
         </div>
       ) : null}
+
+      <DcBulkBar count={selected.size} noun="product">
+        <DcBulkButton
+          label="Print stickers"
+          icon="icon-printer"
+          onClick={printSelectedStickers}
+        />
+        <DcBulkButton
+          label="Zero stock"
+          icon="icon-zap"
+          primary
+          disabled={bulkZeroBusy}
+          onClick={handleZeroSelected}
+        />
+        <DcBulkIconButton
+          icon="icon-x"
+          label="Clear selection"
+          tone="quiet"
+          onClick={() => setSelected(new Set())}
+        />
+      </DcBulkBar>
+
+      <DcModal
+        open={bulkZeroConfirmOpen}
+        title={`সিলেক্ট করা ${selected.size} টি প্রোডাক্টের স্টক ০ করবেন?`}
+        subtitle="সব সিলেক্ট করা প্রোডাক্টের স্টক ওয়েবসাইট থেকেও ০ (Out of stock) হয়ে যাবে।"
+        confirmLabel="হ্যাঁ, স্টক ০ করুন"
+        danger
+        busy={bulkZeroBusy}
+        busyLabel="স্টক ০ হচ্ছে…"
+        onClose={() => (bulkZeroBusy ? undefined : setBulkZeroConfirmOpen(false))}
+        onConfirm={() => void runZeroSelected()}
+      />
 
       {zeroStockTarget ? (
         <div
@@ -1125,9 +1157,9 @@ function DcProductsBody() {
                 className="admin-btn"
                 disabled={zeroingStock}
                 style={{
-                  border: '1px solid var(--bad-bd)',
-                  background: 'var(--bad-soft)',
-                  color: 'var(--bad)',
+                  border: '1px solid var(--bad)',
+                  background: 'var(--bad)',
+                  color: 'var(--on-bad)',
                 }}
                 onClick={() => void runZeroStock(zeroStockTarget)}
               >
@@ -1520,9 +1552,9 @@ function ZeroStockByCodeModal({
               className="admin-btn"
               disabled={loading || !code.trim()}
               style={{
-                border: '1px solid var(--bad-bd)',
-                background: 'var(--bad-soft)',
-                color: 'var(--bad)',
+                border: '1px solid var(--bad)',
+                background: 'var(--bad)',
+                color: 'var(--on-bad)',
               }}
             >
               {loading ? 'স্টক ০ হচ্ছে…' : '⚡ স্টক ০ করুন (Out of stock)'}

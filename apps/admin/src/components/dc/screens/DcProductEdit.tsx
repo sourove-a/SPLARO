@@ -6,6 +6,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { dcConnectionChip, dcPageStatus } from '@/components/dc/page-status'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import { ProductEditPanel } from '@/components/modules/ProductEditPanel'
 import { toastFail } from '@/lib/admin/feedback'
 import { productStorefrontUrl } from '@/lib/admin/product-storefront-url'
@@ -24,6 +25,7 @@ export function DcProductEdit({
   moduleHref: string
 }) {
   const router = useRouter()
+  const { confirm, confirmDialog } = useDcConfirm()
   const { api } = useAdminConnection(30_000)
   const productQuery = useProduct(productId)
   const { data: product, isFetching, refetch } = productQuery
@@ -64,16 +66,20 @@ export function DcProductEdit({
     btn.click()
   }, [api.pulse])
 
-  const handleBack = useCallback(() => {
+  const handleBack = useCallback(async () => {
     if (
       hasUnsaved &&
-      typeof window !== 'undefined' &&
-      !window.confirm('You have unsaved changes. Leave this product without saving?')
+      !(await confirm({
+        title: 'Leave without saving?',
+        subtitle: 'This product has unsaved changes. They are discarded when you leave.',
+        confirmLabel: 'Leave and discard',
+        danger: true,
+      }))
     ) {
       return
     }
     router.push(moduleHref)
-  }, [hasUnsaved, moduleHref, router])
+  }, [confirm, hasUnsaved, moduleHref, router])
 
   return (
     <DcScreenProvider screen="product-edit" onNavigate={(next) => router.push(`/dashboard/${next}`)}>
@@ -89,7 +95,7 @@ export function DcProductEdit({
               ? `GET /products/${productId} · ${api.latencyMs}ms`
               : `GET /products/${productId}`
         }
-        onBack={handleBack}
+        onBack={() => void handleBack()}
         onSync={() => void refetch()}
         actions={[
           {
@@ -119,6 +125,7 @@ export function DcProductEdit({
           },
         ]}
       />
+      {confirmDialog}
       <div className="dc-detail-host dc-product-edit">
         <ProductEditPanel
           productId={productId}

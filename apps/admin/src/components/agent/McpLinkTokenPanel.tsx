@@ -13,6 +13,7 @@ import {
   type McpTokenRow,
 } from '@/lib/api/mcp'
 import { FONT, MONO } from '@/components/dc/tokens'
+import { DcModal } from '@/components/dc/DcModal'
 import { useAdminSession } from '@/lib/api/hooks'
 
 /**
@@ -50,6 +51,9 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
   // an outside assistant, and write scope lets it change stock and order status.
   const [allowWrite, setAllowWrite] = useState(false)
   const [upstreamOk, setUpstreamOk] = useState<boolean | null>(null)
+  const [probing, setProbing] = useState(false)
+  const [tokenLabel, setTokenLabel] = useState('')
+  const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null)
   const legacyConnectUrl = `${connectUrl}/sse`
 
   useEffect(() => {
@@ -57,11 +61,14 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
   }, [])
 
   const probeUpstream = useCallback(async () => {
+    setProbing(true)
     try {
       const res = await fetch('/api/mcp/health', { method: 'GET', cache: 'no-store' })
       setUpstreamOk(res.ok)
     } catch {
       setUpstreamOk(false)
+    } finally {
+      setProbing(false)
     }
   }, [])
 
@@ -119,11 +126,16 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
     setBusy(true)
     try {
       const scopes: McpScope[] = allowWrite ? ['mcp:read', 'mcp:write'] : ['mcp:read']
+      const trimmedLabel = tokenLabel.trim()
+      const defaultName = allowWrite
+        ? 'ChatGPT / Claude MCP (read + write)'
+        : 'ChatGPT / Claude MCP (read only)'
       const created = await createMcpToken({
-        name: allowWrite ? 'ChatGPT / Claude MCP (read + write)' : 'ChatGPT / Claude MCP (read only)',
+        name: trimmedLabel || defaultName,
         scopes,
       })
       setFresh(created)
+      setTokenLabel('')
       setConnectUrl(preferLocalConnectUrl(created.connectUrl))
       toastOk(
         allowWrite
@@ -147,15 +159,18 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
     }
   }
 
-  const onRevoke = async (id: string, name: string) => {
-    if (typeof window !== 'undefined' && !window.confirm(`Revoke MCP token “${name}”? ChatGPT/Claude will disconnect until you generate a new one.`)) {
-      return
-    }
+  const onRevoke = (id: string, name: string) => {
+    setRevokeTarget({ id, name })
+  }
+
+  const confirmRevoke = async () => {
+    if (!revokeTarget) return
     setBusy(true)
     try {
-      await revokeMcpToken(id)
-      if (fresh?.id === id) setFresh(null)
+      await revokeMcpToken(revokeTarget.id)
+      if (fresh?.id === revokeTarget.id) setFresh(null)
       toastOk('MCP token revoked')
+      setRevokeTarget(null)
       await reload()
     } catch (err) {
       toastFail(err instanceof ApiError ? err.message : 'Could not revoke token')
@@ -205,12 +220,13 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
   }
 
   const isOnline = upstreamOk === true
+  const isChecking = upstreamOk === null
 
   return (
     <Shell {...shellProps} style={embedded ? undefined : card}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14, marginBottom: 16 }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ minWidth: 220, flex: '1 1 280px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
             {embedded ? null : (
               <p style={{ margin: 0, font: `700 14px/1.3 ${FONT}`, color: 'var(--ink)' }}>Private MCP link</p>
             )}
@@ -222,20 +238,52 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
                 padding: '3px 9px',
                 borderRadius: 99,
                 font: `600 11px/1.3 ${FONT}`,
-                background: isOnline ? 'var(--ok-soft)' : 'var(--warn-soft)',
-                border: `1px solid ${isOnline ? 'var(--ok-bd)' : 'var(--warn-bd)'}`,
-                color: isOnline ? 'var(--ok)' : 'var(--warn)',
+                background: isChecking ? 'var(--surface-2)' : isOnline ? 'var(--ok-soft)' : 'var(--warn-soft)',
+                border: `1px solid ${isChecking ? 'var(--line-2)' : isOnline ? 'var(--ok-bd)' : 'var(--warn-bd)'}`,
+                color: isChecking ? 'var(--ink-3)' : isOnline ? 'var(--ok)' : 'var(--warn)',
               }}
             >
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: isOnline ? 'var(--ok)' : 'var(--warn)' }} />
-              {isOnline ? 'MCP Online (:4005)' : 'MCP Offline (:4005)'}
+              <span
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  background: isChecking ? 'var(--ink-3)' : isOnline ? 'var(--ok)' : 'var(--warn)',
+                }}
+              />
+              {isChecking ? 'Checking MCP…' : isOnline ? 'MCP Online (:4005)' : 'MCP Offline (:4005)'}
             </span>
+            <button
+              type="button"
+              style={{ ...btn, height: 24, padding: '0 9px', fontSize: 11 }}
+              disabled={probing}
+              onClick={() => void probeUpstream()}
+            >
+              {probing ? 'Checking…' : 'Refresh'}
+            </button>
           </div>
           <p style={{ margin: '6px 0 0', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
             Connect ChatGPT or Claude to live orders and products with a private Bearer token — no public open endpoint.
           </p>
         </div>
-        <div style={{ display: 'grid', gap: 8, justifyItems: 'end' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start', flex: '0 1 auto' }}>
+          <input
+            type="text"
+            value={tokenLabel}
+            onChange={(e) => setTokenLabel(e.target.value)}
+            placeholder="Token label (e.g. Claude Desktop)"
+            disabled={busy}
+            style={{
+              height: 32,
+              minWidth: 210,
+              padding: '0 10px',
+              borderRadius: 8,
+              border: '1px solid var(--line-2)',
+              background: 'var(--surface-2)',
+              color: 'var(--ink)',
+              font: `500 12px/1 ${FONT}`,
+            }}
+          />
           <label
             style={{
               display: 'inline-flex',
@@ -396,6 +444,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
                 padding: '10px 12px',
                 borderRadius: 10,
                 border: '1px solid var(--line-2)',
+                opacity: row.status === 'revoked' ? 0.6 : 1,
               }}
             >
               <div style={{ minWidth: 0 }}>
@@ -429,6 +478,18 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
           ))}
         </ul>
       )}
+
+      <DcModal
+        open={Boolean(revokeTarget)}
+        title={`Revoke MCP token “${revokeTarget?.name ?? ''}”?`}
+        subtitle="ChatGPT/Claude will disconnect until you generate a new one."
+        confirmLabel="Revoke token"
+        danger
+        busy={busy}
+        busyLabel="Revoking…"
+        onClose={() => (busy ? undefined : setRevokeTarget(null))}
+        onConfirm={() => void confirmRevoke()}
+      />
     </Shell>
   )
 }

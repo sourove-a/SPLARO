@@ -29,11 +29,11 @@
   height: 48px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid var(--violet-bd);
-  background: var(--violet-solid);
-  color: var(--on-violet);
+  border: 1px solid var(--line-2);
+  background: var(--admin-c-111111);
+  color: var(--accent-on-dark);
   cursor: pointer;
-  box-shadow: 0 10px 28px rgba(113, 46, 255, 0.28);
+  box-shadow: 0 10px 28px rgba(17, 17, 17, 0.22);
 }
 
 .dc-ask-splaro:hover {
@@ -45,91 +45,138 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 :root {
-  --bg: rgb(250, 248, 244);
-  --surface: rgb(255, 255, 255);
-  --surface-2: rgb(250, 247, 240);
-  --surface-3: rgb(241, 236, 228);
-  --ink: var(--admin-c-0b0b12);
+  --bg: var(--admin-c-faf8f5);
+  --surface: var(--admin-c-ffffff);
+  --surface-2: var(--admin-c-fcfbf9);
+  --surface-3: var(--admin-c-f3efe8);
+  --ink: var(--admin-c-111111);
   /* Screens reach for --ink-1 as the primary ink; it had no definition, so
      every one of those rules silently fell back to the inherited colour. */
   --ink-1: var(--ink);
-  --ink-2: var(--admin-c-4f4f5c);
-  --ink-3: var(--admin-c-6b6b74);
-  /* Disabled text — fainter than --ink-3, and exempt from the contrast floor
-     because it marks a control as inactive. */
-  --ink-4: rgba(16, 16, 38, 0.34);
-  --line: rgba(16, 16, 38, 0.085);
-  --line-2: rgba(16, 16, 38, 0.155);
-  --card-sheen: linear-gradient(180deg, rgba(255, 252, 244, 0.55), rgba(16, 16, 38, 0) 44%);
+  /* Heading ink one step down from --ink — titles over long copy. */
+  --ink-strong: var(--admin-c-2b2925);
+  --ink-2: var(--admin-c-57534c);
+  --ink-3: var(--admin-c-6e6961);
+  /* Disabled text and bare icons — fainter than --ink-3, and exempt from the
+     contrast floor because it marks a control as inactive. */
+  --ink-4: var(--admin-c-a39e95);
+  --line: rgba(17, 17, 17, 0.07);
+  --line-2: rgba(17, 17, 17, 0.12);
+  --card-sheen: linear-gradient(180deg, rgba(255, 253, 249, 0.6), rgba(17, 17, 17, 0) 44%);
   /* Lifted surfaces (popovers, lightbox). Undefined made `box-shadow` invalid,
      so those surfaces rendered flat. */
-  --shadow-lg: 0 18px 44px rgba(16, 16, 38, 0.14);
-  --violet: var(--admin-c-712eff);
-  --violet-solid: var(--admin-c-712eff);
-  --violet-2: var(--admin-c-5b1fd9);
-  /* Violet used as text rather than as a fill. */
-  --violet-ink: var(--violet);
+  --shadow-lg: 0 18px 44px rgba(17, 17, 17, 0.12);
+  /* Accent = gold. It is 2.2:1 on white, so it fills and outlines but never
+     carries text; --accent-ink is the text shade, --accent-icon the glyph one.
+     The --violet-* names stay as aliases: the screens consume them in ~700
+     places and the redesign renames the value, not every call site. */
+  --accent: var(--admin-c-c8a97e);
+  --accent-fill: var(--accent);
+  --accent-ink: var(--admin-c-7a5b30);
+  --accent-icon: var(--admin-c-9a7748);
+  --accent-soft: rgba(200, 169, 126, 0.16);
+  --accent-bd: rgba(200, 169, 126, 0.34);
+  --accent-on-dark: var(--admin-c-dcc7a4);
+  --violet: var(--accent-ink);
+  /* Primary fill is black; gold is reserved for dark bars and accents. */
+  --violet-solid: var(--admin-c-111111);
+  --violet-2: var(--accent-icon);
+  /* Accent used as text rather than as a fill. */
+  --violet-ink: var(--accent-ink);
   --on-violet: var(--admin-c-ffffff);
-  --violet-soft: rgba(113, 46, 255, 0.09);
-  --violet-bd: rgba(113, 46, 255, 0.28);
-  --ok: var(--admin-c-15803d);
-  --ok-soft: rgba(22, 163, 74, 0.1);
-  --ok-bd: rgba(22, 163, 74, 0.26);
-  --warn: var(--admin-c-b45309);
-  --warn-soft: rgba(217, 119, 6, 0.1);
-  --warn-bd: rgba(217, 119, 6, 0.26);
-  --bad: var(--admin-c-b91c1c);
-  --bad-soft: rgba(220, 38, 38, 0.08);
-  --bad-bd: rgba(220, 38, 38, 0.24);
-  --info: var(--admin-c-0369a1);
-  --info-soft: rgba(2, 132, 199, 0.09);
-  --info-bd: rgba(2, 132, 199, 0.24);
-  --sidebar: rgb(255, 252, 248);
-  --headerbg: rgba(255, 252, 244, 0.9);
-  --overlay: rgba(10, 10, 10, 0.42);
+  --violet-soft: var(--accent-soft);
+  --violet-bd: var(--accent-bd);
+  --ok: var(--admin-c-2f7a4e);
+  --ok-soft: rgba(47, 122, 78, 0.09);
+  --ok-bd: rgba(47, 122, 78, 0.24);
+  --warn: var(--admin-c-95600f);
+  --warn-soft: rgba(149, 96, 15, 0.09);
+  --warn-bd: rgba(149, 96, 15, 0.24);
+  --bad: var(--admin-c-b13a2e);
+  --on-bad: var(--admin-c-ffffff);
+  --bad-soft: rgba(177, 58, 46, 0.08);
+  --bad-bd: rgba(177, 58, 46, 0.24);
+  --info: var(--admin-c-33629c);
+  --info-soft: rgba(51, 98, 156, 0.09);
+  --info-bd: rgba(51, 98, 156, 0.24);
+  --sidebar: var(--admin-c-fcfbf9);
+  --headerbg: rgba(255, 255, 255, 0.82);
+  --overlay: rgba(17, 17, 17, 0.42);
   /* Single source for the focus outline. Must stay fully opaque — a soft tint
      renders as an invisible ring. */
-  --focus-ring: var(--admin-c-8b5cff);
+  --focus-ring: var(--admin-c-9a7748);
+  /* Radii — 9 nav · 10 control · 14 panel · 16 card · 18 drawer · 99 pill */
+  --r-nav: 9px;
+  --r-control: 10px;
+  --r-panel: 14px;
+  --r-card: 16px;
+  --r-drawer: 18px;
+  --r-pill: 99px;
+  /* Motion — 160–240ms on one curve */
+  --t-fast: 160ms;
+  --t-base: 200ms;
+  --t-slow: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Glass — header, drawers, palette, toasts and save bar only */
+  --glass: rgba(255, 255, 255, 0.82);
+  --glass-strong: rgba(255, 255, 255, 0.95);
+  --glass-blur: blur(24px) saturate(1.2);
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --dc-font: var(--font-inter), var(--font-noto-bengali), Inter, 'Noto Sans Bengali', system-ui, sans-serif;
+  /* Titles and figures. Falls back to Inter until the Jakarta file is added. */
+  --dc-display: var(--font-jakarta), 'Plus Jakarta Sans', var(--font-inter), var(--font-noto-bengali),
+    Inter, 'Noto Sans Bengali', system-ui, sans-serif;
 }
 
 :root[data-t='dark'] {
-  --bg: var(--admin-c-08080b);
-  --surface: var(--admin-c-101015);
-  --surface-2: var(--admin-c-17171d);
-  --surface-3: var(--admin-c-20202a);
-  --ink: var(--admin-c-f5f5f8);
+  --bg: var(--admin-c-0f0e0c);
+  --surface: var(--admin-c-171614);
+  --surface-2: var(--admin-c-1d1b18);
+  --surface-3: var(--admin-c-262320);
+  --ink: var(--admin-c-f4f1eb);
   --ink-1: var(--ink);
-  --ink-2: var(--admin-c-a5a5b2);
-  --ink-3: var(--admin-c-8d8d98);
-  --ink-4: rgba(255, 255, 255, 0.3);
-  --line: rgba(255, 255, 255, 0.075);
-  --line-2: rgba(255, 255, 255, 0.15);
-  --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.032), rgba(255, 255, 255, 0) 44%);
+  --ink-strong: var(--admin-c-dcd6cc);
+  --ink-2: var(--admin-c-dcd6cc);
+  --ink-3: var(--admin-c-b8b2a7);
+  --ink-4: var(--admin-c-9a9488);
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 44%);
   --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
-  --violet: var(--admin-c-8b5cff);
-  --violet-solid: var(--admin-c-712eff);
-  --violet-2: var(--admin-c-9d76ff);
-  --violet-ink: var(--violet);
-  --on-violet: var(--admin-c-ffffff);
-  --violet-soft: rgba(139, 92, 255, 0.14);
-  --violet-bd: rgba(139, 92, 255, 0.34);
-  --ok: var(--admin-c-4ade80);
-  --ok-soft: rgba(74, 222, 128, 0.11);
-  --ok-bd: rgba(74, 222, 128, 0.26);
-  --warn: var(--admin-c-fbbf24);
-  --warn-soft: rgba(251, 191, 36, 0.11);
-  --warn-bd: rgba(251, 191, 36, 0.24);
-  --bad: var(--admin-c-f87171);
-  --bad-soft: rgba(248, 113, 113, 0.11);
-  --bad-bd: rgba(248, 113, 113, 0.24);
-  --info: var(--admin-c-38bdf8);
-  --info-soft: rgba(56, 189, 248, 0.11);
-  --info-bd: rgba(56, 189, 248, 0.24);
-  --sidebar: var(--admin-c-0b0b0e);
-  --headerbg: rgba(11, 11, 14, 0.88);
+  --accent: var(--admin-c-c8a97e);
+  --accent-fill: var(--accent);
+  --accent-ink: var(--admin-c-e6d3b3);
+  --accent-icon: var(--admin-c-d9c29e);
+  --accent-soft: rgba(200, 169, 126, 0.14);
+  --accent-bd: rgba(200, 169, 126, 0.3);
+  --accent-on-dark: var(--admin-c-dcc7a4);
+  --violet: var(--accent-ink);
+  /* Primary inverts to ivory on ink. */
+  --violet-solid: var(--admin-c-f4f1eb);
+  --violet-2: var(--accent-icon);
+  --violet-ink: var(--accent-ink);
+  --on-violet: var(--admin-c-111111);
+  --violet-soft: var(--accent-soft);
+  --violet-bd: var(--accent-bd);
+  --ok: var(--admin-c-6cc08f);
+  --ok-soft: rgba(108, 192, 143, 0.14);
+  --ok-bd: rgba(108, 192, 143, 0.3);
+  --warn: var(--admin-c-e3a951);
+  --warn-soft: rgba(227, 169, 81, 0.14);
+  --warn-bd: rgba(227, 169, 81, 0.3);
+  --bad: var(--admin-c-f08a7e);
+  --on-bad: var(--admin-c-111111);
+  --bad-soft: rgba(240, 138, 126, 0.14);
+  --bad-bd: rgba(240, 138, 126, 0.3);
+  --info: var(--admin-c-8cb2e6);
+  --info-soft: rgba(140, 178, 230, 0.14);
+  --info-bd: rgba(140, 178, 230, 0.3);
+  --sidebar: var(--admin-c-131210);
+  --headerbg: rgba(23, 22, 20, 0.86);
   --overlay: rgba(0, 0, 0, 0.6);
+  --focus-ring: var(--admin-c-d9c29e);
+  --glass: rgba(23, 22, 20, 0.82);
+  --glass-strong: rgba(23, 22, 20, 0.95);
 }
 
 /* ── Scoped shell reset ──────────────────────────────────────────────
@@ -174,7 +221,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 .dc-root ::selection {
-  background: rgba(113, 46, 255, 0.24);
+  background: rgba(200, 169, 126, 0.24);
 }
 
 .dc-root a {
@@ -495,7 +542,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .dc-ambient {
   background-color: var(--bg);
   background-image:
-    radial-gradient(1000px 460px at 16% -8%, rgba(113, 46, 255, 0.04), transparent 68%),
+    radial-gradient(1000px 460px at 16% -8%, rgba(200, 169, 126, 0.04), transparent 68%),
     radial-gradient(760px 380px at 96% 4%, rgba(255, 214, 140, 0.08), transparent 66%),
     radial-gradient(900px 420px at 50% 100%, rgba(255, 248, 232, 0.35), transparent 72%);
   background-attachment: fixed;
@@ -503,8 +550,8 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 :root[data-t='dark'] .dc-ambient {
   background-image:
-    radial-gradient(1000px 460px at 16% -8%, rgba(113, 46, 255, 0.065), transparent 68%),
-    radial-gradient(760px 380px at 96% 4%, rgba(113, 46, 255, 0.035), transparent 66%);
+    radial-gradient(1000px 460px at 16% -8%, rgba(200, 169, 126, 0.065), transparent 68%),
+    radial-gradient(760px 380px at 96% 4%, rgba(200, 169, 126, 0.035), transparent 66%);
 }
 
 .dc-root ::-webkit-scrollbar {
@@ -585,7 +632,8 @@ body[data-dc-drawer] .dc-ask-splaro {
     max-width: calc(100vw - 42px);
     height: 100dvh !important;
     transform: translateX(-104%);
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 240ms;
+    will-change: transform;
     box-shadow: none;
     pointer-events: none;
     visibility: hidden;
@@ -595,6 +643,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     transform: translateX(0);
     /* No shadows in this design — the drawer edge is carried by a border. */
     border-right: 1px solid var(--line-2);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
     pointer-events: auto;
     visibility: visible;
   }
@@ -611,8 +660,21 @@ body[data-dc-drawer] .dc-ask-splaro {
     z-index: 70;
     border: 0;
     background: var(--overlay);
-    backdrop-filter: blur(3px);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition: opacity 200ms ease, visibility 0s linear 200ms;
+    will-change: opacity;
+  }
+
+  .dc-root[data-mobile-nav-open='true'] .dc-mobile-nav-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+    transition: opacity 200ms ease, visibility 0s linear 0s;
   }
 
   .dc-header {
@@ -1444,7 +1506,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 @keyframes dc-rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -3518,9 +3580,10 @@ body[data-dc-drawer] .dc-ask-splaro {
    ═══════════════════════════════════════════════════════════════ */
 
 .dc-root {
-  --dc-motion-fast: 150ms cubic-bezier(0.32, 0.72, 0.3, 1);
-  --dc-motion: 200ms cubic-bezier(0.32, 0.72, 0.3, 1);
-  --dc-motion-slow: 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Redesign motion: 160–240ms on one curve. */
+  --dc-motion-fast: var(--t-fast) var(--ease);
+  --dc-motion: var(--t-base) var(--ease);
+  --dc-motion-slow: var(--t-slow) var(--ease);
 }
 
 /* ── Existing hover helpers: they changed instantly before ───── */

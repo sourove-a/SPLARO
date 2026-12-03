@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } fr
 import Image from 'next/image'
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcField, DcInput } from '@/components/dc/product/DcProductFormPrimitives'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import { FONT, MONO } from '@/components/dc/tokens'
 import {
   useArchiveProductVariant,
@@ -490,6 +491,7 @@ export function ProductVariantManager({
   const [colorRows, setColorRows] = useState<ColourDraft[]>(() => colourRowsFromVariants(variants))
   const [bulk, setBulk] = useState({ stock: '10' })
   const [bulkBusy, setBulkBusy] = useState(false)
+  const { confirm, confirmDialog } = useDcConfirm()
   const [skuPrefix, setSkuPrefix] = useState('')
   const [bulkAllBusy, setBulkAllBusy] = useState<'sku' | 'save' | null>(null)
   const [showManual, setShowManual] = useState(false)
@@ -865,7 +867,13 @@ export function ProductVariantManager({
       return
     }
     if (!variants.length) return
-    if (!window.confirm(`Set available quantity to ${stock} for all variants?`)) return
+    const okStock = await confirm({
+      title: `Set available quantity to ${stock} for all variants?`,
+      subtitle: 'Every active variant on this product is overwritten with that quantity.',
+      confirmLabel: 'Apply to all',
+      danger: true,
+    })
+    if (!okStock) return
 
     setBulkBusy(true)
     let saved = 0
@@ -912,7 +920,13 @@ export function ProductVariantManager({
       return
     }
     if (!variants.length) return
-    if (!window.confirm(`Set every variant to the product price (৳${price})?`)) return
+    const okPrice = await confirm({
+      title: `Set every variant to the product price (৳${price})?`,
+      subtitle: 'Per-variant prices on this product are replaced by the product price.',
+      confirmLabel: 'Apply price to all',
+      danger: true,
+    })
+    if (!okPrice) return
 
     setBulkBusy(true)
     let saved = 0
@@ -1158,7 +1172,13 @@ export function ProductVariantManager({
 
   const archiveRow = async (v: Variant) => {
     if (!v.id) return
-    if (!window.confirm(`Archive variant ${displaySizeLabel(v.size) || '—'} / ${v.colorName ?? v.color ?? '—'}?`)) return
+    const okArchive = await confirm({
+      title: `Archive ${displaySizeLabel(v.size) || '—'} / ${v.colorName ?? v.color ?? '—'}?`,
+      subtitle: 'The variant stops selling but stays on past orders and can be restored.',
+      confirmLabel: 'Archive variant',
+      danger: true,
+    })
+    if (!okArchive) return
     const ok = await confirmVariantArchived(
       productId,
       v.id,
@@ -1170,10 +1190,14 @@ export function ProductVariantManager({
   const deleteRow = async (v: Variant) => {
     if (!v.id) return
     const label = `${displaySizeLabel(v.size) || '—'} / ${v.colorName ?? v.color ?? '—'}`
-    if (!window.confirm(
-      `Remove ${label} for good?\n\nUse this for a size that was added by mistake. ` +
-        'A size that has already sold cannot be removed — archive it instead.',
-    )) return
+    const okDelete = await confirm({
+      title: `Remove ${label} for good?`,
+      subtitle:
+        'Use this for a size added by mistake. A size that has already sold cannot be removed — archive it instead.',
+      confirmLabel: 'Remove variant',
+      danger: true,
+    })
+    if (!okDelete) return
     await confirmVariantDeleted(
       productId,
       v.id,
@@ -2284,6 +2308,7 @@ export function ProductVariantManager({
           Add another variant
         </button>
       )}
+      {confirmDialog}
     </div>
   )
 }

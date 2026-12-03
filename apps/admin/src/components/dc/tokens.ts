@@ -60,11 +60,21 @@ export const FLEX: Record<DcWidth, [string, string]> = {
 
 export const FONT =
   "var(--font-inter), var(--font-noto-bengali), Inter, 'Noto Sans Bengali', sans-serif"
+/** Titles and figures. Resolves to Plus Jakarta Sans, Inter until it is added. */
+export const DISPLAY = 'var(--dc-display)'
 export const MONO = 'var(--mono)'
 
-/** Numeric-looking values get the mono face so columns line up. */
+/** `SPL-1042`, `SKU-AB12`, a hash — a code, not a quantity. */
+const ID_LIKE = /^[A-Za-z]{2,}[-_/#]?[A-Za-z0-9]*\d[A-Za-z0-9-]*$|^#?[0-9a-f]{8,}$/
+
+/**
+ * Figures take the display face with tabular figures so columns line up; IDs and
+ * codes keep the mono face. Everything else is body text.
+ */
 export function autoFont(value: unknown): string {
-  return /[0-9৳%]/.test(String(value)) ? MONO : FONT
+  const text = String(value).trim()
+  if (ID_LIKE.test(text)) return MONO
+  return /[0-9৳%]/.test(text) ? DISPLAY : FONT
 }
 
 /**

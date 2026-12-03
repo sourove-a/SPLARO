@@ -635,7 +635,7 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label:
   return (
     <div className="flex items-center gap-3">
       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--admin-accent-muted)]">
-        <Icon className="h-3.5 w-3.5 text-[var(--admin-accent)]" strokeWidth={1.5} />
+        <Icon className="h-3.5 w-3.5 text-[var(--admin-accent-ink)]" strokeWidth={1.5} />
       </div>
       <div className="flex flex-1 items-center justify-between gap-3">
         <p className="text-xs text-[var(--ink-3)]">{label}</p>

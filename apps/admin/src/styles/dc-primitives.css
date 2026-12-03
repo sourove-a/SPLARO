@@ -26,6 +26,19 @@
   --dc-radius-sm: 9px;
 }
 
+/*
+ * Table density. `--dc-cell-y` is the only number a row height depends on, so
+ * the toggle moves that and every table follows — 50px scanning rows against
+ * 62px reading rows, measured on a 12.5px/1.35 cell.
+ */
+.dc-root[data-density='compact'] {
+  --dc-cell-y: 7px;
+}
+
+.dc-root[data-density='comfortable'] {
+  --dc-cell-y: 13px;
+}
+
 /* ---------------------------------------------------------------- card --- */
 
 .dc-card {
@@ -403,4 +416,204 @@ th[data-sort='descending'] .dc-sort__caret {
 
 .dc-stack--lg {
   gap: var(--dc-gap-lg);
+}
+
+/* ─────────────────────────────────────────────────────────── orders list ---
+ * The list scrolls inside the card instead of the page, so the toolbar, the
+ * sticky column header and the pager all stay put while a long page is walked.
+ * `position: sticky` on the header only resolves against a scroll container —
+ * before this it resolved against the window and slid under the page head.
+ */
+.dc-list-scroll {
+  max-height: clamp(320px, 58vh, 760px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* Keyboard cursor. Distinct from selection (a tick) and from hover. */
+.dc-table tbody tr.is-cursor td {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent-fill);
+}
+
+.dc-table tbody tr.is-cursor.is-selected td {
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface-2));
+}
+
+.dc-orders__keyhints {
+  margin-left: auto;
+  color: var(--ink-4);
+  font: 500 11px/1 var(--dc-font, inherit);
+  white-space: nowrap;
+}
+
+/* The one move a row is waiting for. Fills black on hover, like the design. */
+.dc-next-step {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-nav, 9px);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    background var(--t-fast, 160ms) var(--ease, ease),
+    border-color var(--t-fast, 160ms) var(--ease, ease),
+    color var(--t-fast, 160ms) var(--ease, ease);
+}
+
+.dc-next-step:hover:not(:disabled) {
+  border-color: var(--violet-solid);
+  background: var(--violet-solid);
+  color: var(--on-violet);
+}
+
+.dc-next-step:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.dc-table th.is-next,
+.dc-table td.is-next {
+  width: 42px;
+  padding-left: 0;
+  text-align: right;
+}
+
+/* Courier and Placed are the two columns a narrow desktop can lose without
+   changing what the row says. Below 760px the mobile card list takes over. */
+@media (max-width: 1100px) {
+  .dc-table th.is-col-courier,
+  .dc-table td.is-col-courier,
+  .dc-table th.is-col-placed,
+  .dc-table td.is-col-placed {
+    display: none;
+  }
+}
+
+/* ── floating selection bar ──────────────────────────────────────────────
+ * Dark glass over the list rather than a toolbar swap, so filters stay usable
+ * while a selection is open. Gold leads here — it is a dark bar.
+ */
+.dc-bulkbar-float {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 40;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: rgba(20, 18, 16, 0.92);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  color: var(--admin-color-white);
+  box-shadow: 0 18px 44px rgba(17, 17, 17, 0.28);
+  overflow-x: auto;
+  animation: dc-rise var(--t-base, 200ms) var(--ease, ease);
+}
+
+.dc-bulkbar-float__count {
+  flex: none;
+  font: 600 12.5px/1 var(--dc-font, inherit);
+  white-space: nowrap;
+}
+
+.dc-bulkbar-float__label {
+  flex: none;
+  font: 400 12px/1 var(--dc-font, inherit);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.dc-bulkbar-float__rule {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.dc-bulkbar-float__btn {
+  flex: none;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-nav, 9px);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--admin-color-white);
+  font: 500 12.5px/1 var(--dc-font, inherit);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dc-bulkbar-float__btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.dc-bulkbar-float__btn.is-primary {
+  padding: 0 11px;
+  background: var(--accent-fill);
+  color: var(--admin-color-ink-near);
+  font-weight: 600;
+}
+
+.dc-bulkbar-float__btn.is-primary:hover:not(:disabled) {
+  background: var(--admin-c-dcc7a4);
+}
+
+.dc-bulkbar-float__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-nav, 9px);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--admin-color-white);
+  cursor: pointer;
+}
+
+.dc-bulkbar-float__icon:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.dc-bulkbar-float__icon.is-danger {
+  color: var(--admin-c-f08a7e);
+}
+
+.dc-bulkbar-float__icon.is-quiet {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.dc-bulkbar-float__btn:disabled,
+.dc-bulkbar-float__icon:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dc-bulkbar-float :focus-visible {
+  outline: 2px solid var(--admin-c-d9c29e);
+  outline-offset: 2px;
+}
+
+/* Visually hidden, still read out — used on the next-step column header. */
+.dc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

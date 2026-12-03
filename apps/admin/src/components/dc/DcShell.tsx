@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import type { AdminNavGroup } from '@/lib/navigation/admin-nav'
+import { useAdminPreferencesStore } from '@/store/preferencesStore'
 
 import { DcHeader, type DcHeaderProps } from './DcHeader'
 import { DcIcon } from './DcIcon'
@@ -63,6 +64,7 @@ export function DcShell({
   const [collapsed, setCollapsed] = useState(false)
   const [railOpen, setRailOpen] = useState(true)
   const [compactViewport, setCompactViewport] = useState(false)
+  const tableDensity = useAdminPreferencesStore((s) => s.tableDensity)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   // Persisted layout preferences are read after mount so SSR and the first
@@ -147,9 +149,10 @@ export function DcShell({
   return (
     <div
       className="dc-root dc-ambient"
+      data-density={tableDensity}
       data-compact={compactViewport ? 'true' : 'false'}
       data-mobile-nav-open={compactViewport && mobileNavOpen ? 'true' : 'false'}
-      style={{ minHeight: '100vh', display: 'flex' }}
+      style={{ minHeight: '100dvh', display: 'flex' }}
     >
       <DcSidebar
         groups={groups}
@@ -160,11 +163,13 @@ export function DcShell({
         onSignOut={onSignOut}
         onOpenProfile={onOpenProfile}
       />
-      {compactViewport && mobileNavOpen ? (
+      {compactViewport ? (
         <button
           type="button"
           className="dc-mobile-nav-backdrop"
           aria-label="Close navigation"
+          aria-hidden={!mobileNavOpen}
+          tabIndex={mobileNavOpen ? 0 : -1}
           onClick={() => setMobileNavOpen(false)}
         />
       ) : null}

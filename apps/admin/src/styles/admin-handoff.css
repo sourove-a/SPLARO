@@ -40,8 +40,8 @@ html body,
 
 .admin-shell--handoff .admin-sidebar {
   margin: 0 !important;
-  height: 100vh !important;
-  max-height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
   border-radius: 0 !important;
   border: 0 !important;
   border-right: 1px solid var(--admin-foundation-border) !important;
@@ -63,8 +63,8 @@ html body,
 
 .admin-shell--handoff .admin-intel {
   margin: 0 !important;
-  height: 100vh !important;
-  max-height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
   border-radius: 0 !important;
   border: 0 !important;
   border-left: 1px solid var(--admin-foundation-border) !important;
@@ -254,7 +254,7 @@ html body,
 }
 
 .admin-sidebar__filter-input:focus {
-  outline: 2px solid var(--admin-c-8b5cff);
+  outline: 2px solid var(--admin-focus-ring-color);
   outline-offset: 2px;
 }
 
@@ -487,8 +487,8 @@ html body,
 .admin-btn--gold,
 .admin-btn--accent,
 button.admin-btn--primary {
-  background: var(--admin-foundation-primary-solid, var(--admin-c-712eff)) !important;
-  border-color: var(--admin-foundation-primary-solid, var(--admin-c-712eff)) !important;
+  background: var(--admin-foundation-primary-solid) !important;
+  border-color: var(--admin-foundation-primary-solid) !important;
   color: var(--admin-foundation-on-primary) !important;
   box-shadow: none !important;
 }
@@ -496,8 +496,8 @@ button.admin-btn--primary {
 .dark .admin-btn--primary,
 .dark .admin-btn--gold,
 .dark .admin-btn--accent {
-  background: var(--admin-c-712eff) !important;
-  border-color: var(--admin-c-712eff) !important;
+  background: var(--admin-foundation-primary-solid) !important;
+  border-color: var(--admin-foundation-primary-solid) !important;
 }
 
 /* ── Block primitives ── */
@@ -786,7 +786,7 @@ button.admin-btn--primary {
 .admin-beta-banner__chip {
   padding: 0.15rem 0.45rem;
   border-radius: 99px;
-  background: var(--admin-foundation-primary-solid, var(--admin-c-712eff));
+  background: var(--admin-foundation-primary-solid);
   color: var(--admin-foundation-on-primary);
   font-size: 0.625rem;
   font-weight: 800;
@@ -833,7 +833,7 @@ html:not(.dark) .premium-dash [class*='radial-gradient'] {
 
 /* Focus ring handoff */
 .admin-shell :focus-visible {
-  outline: 2px solid var(--admin-c-8b5cff);
+  outline: 2px solid var(--admin-focus-ring-color);
   outline-offset: 2px;
 }
 
