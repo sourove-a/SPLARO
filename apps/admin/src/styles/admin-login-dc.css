@@ -5,10 +5,10 @@
  */
 
 .admin-auth-shell--dc {
-  /* Sign-in is the one dark bar in the admin, so gold leads here instead of the
-     black primary fill the rest of the panel uses. */
-  --violet-solid: var(--admin-accent-fill);
-  --violet: var(--admin-accent-ink);
+  /* Sign-in is the one dark surface in the admin, so the accent inverts here:
+     white leads instead of the black fill the rest of the panel uses. */
+  --violet-solid: var(--admin-accent-on-dark);
+  --violet: var(--admin-accent-on-dark);
   position: relative;
   display: grid;
   grid-template-columns: minmax(31rem, 1.08fr) minmax(31rem, 0.92fr);
@@ -595,11 +595,11 @@ body.admin-auth-page:has(.admin-auth-shell--dc) {
 .admin-auth-shell--dc .admin-auth-submit {
   min-height: 3.55rem;
   margin-top: 0.35rem;
-  /* Flat gold on the dark card, with ink type — white on gold is 2.2:1. */
-  border: 1px solid var(--admin-accent-fill) !important;
+  /* Flat white on the dark card, with ink type. */
+  border: 1px solid var(--admin-accent-on-dark) !important;
   border-radius: 0.9rem;
   color: var(--admin-color-ink-near) !important;
-  background: var(--admin-accent-fill) !important;
+  background: var(--admin-accent-on-dark) !important;
   box-shadow: none !important;
   font-size: 0.86rem;
   font-weight: 650 !important;
@@ -609,8 +609,8 @@ body.admin-auth-page:has(.admin-auth-shell--dc) {
 }
 
 .admin-auth-shell--dc .admin-auth-submit:hover:not(:disabled) {
-  border-color: var(--admin-c-dcc7a4) !important;
-  background: var(--admin-c-dcc7a4) !important;
+  border-color: var(--admin-c-d4d4d4) !important;
+  background: var(--admin-c-d4d4d4) !important;
   box-shadow: none !important;
   transform: translateY(-1px) !important;
 }

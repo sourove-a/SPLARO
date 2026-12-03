@@ -31,7 +31,7 @@
   border-radius: 50%;
   border: 1px solid var(--line-2);
   background: var(--admin-c-111111);
-  color: var(--accent-on-dark);
+  color: var(--admin-c-ffffff);
   cursor: pointer;
   box-shadow: 0 10px 28px rgba(17, 17, 17, 0.22);
 }
@@ -45,40 +45,40 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 :root {
-  --bg: var(--admin-c-faf8f5);
+  --bg: var(--admin-c-f7f7f7);
   --surface: var(--admin-c-ffffff);
-  --surface-2: var(--admin-c-fcfbf9);
-  --surface-3: var(--admin-c-f3efe8);
+  --surface-2: var(--admin-c-fafafa);
+  --surface-3: var(--admin-c-f0f0f0);
   --ink: var(--admin-c-111111);
   /* Screens reach for --ink-1 as the primary ink; it had no definition, so
      every one of those rules silently fell back to the inherited colour. */
   --ink-1: var(--ink);
   /* Heading ink one step down from --ink — titles over long copy. */
-  --ink-strong: var(--admin-c-2b2925);
-  --ink-2: var(--admin-c-57534c);
-  --ink-3: var(--admin-c-6e6961);
+  --ink-strong: var(--admin-c-2a2a2a);
+  --ink-2: var(--admin-c-545454);
+  --ink-3: var(--admin-c-6b6b6b);
   /* Disabled text and bare icons — fainter than --ink-3, and exempt from the
      contrast floor because it marks a control as inactive. */
-  --ink-4: var(--admin-c-a39e95);
+  --ink-4: var(--admin-c-a1a1a1);
   --line: rgba(17, 17, 17, 0.07);
   --line-2: rgba(17, 17, 17, 0.12);
-  --card-sheen: linear-gradient(180deg, rgba(255, 253, 249, 0.6), rgba(17, 17, 17, 0) 44%);
+  --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(17, 17, 17, 0) 44%);
   /* Lifted surfaces (popovers, lightbox). Undefined made `box-shadow` invalid,
      so those surfaces rendered flat. */
   --shadow-lg: 0 18px 44px rgba(17, 17, 17, 0.12);
-  /* Accent = gold. It is 2.2:1 on white, so it fills and outlines but never
-     carries text; --accent-ink is the text shade, --accent-icon the glyph one.
+  /* Monochrome accent. Black carries the fill AND the text, so a chip, a rail
+     and a label all read from the same value.
      The --violet-* names stay as aliases: the screens consume them in ~700
      places and the redesign renames the value, not every call site. */
-  --accent: var(--admin-c-c8a97e);
+  --accent: var(--admin-c-111111);
   --accent-fill: var(--accent);
-  --accent-ink: var(--admin-c-7a5b30);
-  --accent-icon: var(--admin-c-9a7748);
-  --accent-soft: rgba(200, 169, 126, 0.16);
-  --accent-bd: rgba(200, 169, 126, 0.34);
-  --accent-on-dark: var(--admin-c-dcc7a4);
+  --accent-ink: var(--admin-c-111111);
+  --accent-icon: var(--admin-c-3f3f3f);
+  --accent-soft: rgba(17, 17, 17, 0.06);
+  --accent-bd: rgba(17, 17, 17, 0.18);
+  /* What the accent becomes on a dark bar, where black would disappear. */
+  --accent-on-dark: var(--admin-c-ffffff);
   --violet: var(--accent-ink);
-  /* Primary fill is black; gold is reserved for dark bars and accents. */
   --violet-solid: var(--admin-c-111111);
   --violet-2: var(--accent-icon);
   /* Accent used as text rather than as a fill. */
@@ -99,12 +99,12 @@ body[data-dc-drawer] .dc-ask-splaro {
   --info: var(--admin-c-33629c);
   --info-soft: rgba(51, 98, 156, 0.09);
   --info-bd: rgba(51, 98, 156, 0.24);
-  --sidebar: var(--admin-c-fcfbf9);
+  --sidebar: var(--admin-c-fafafa);
   --headerbg: rgba(255, 255, 255, 0.82);
   --overlay: rgba(17, 17, 17, 0.42);
   /* Single source for the focus outline. Must stay fully opaque — a soft tint
      renders as an invisible ring. */
-  --focus-ring: var(--admin-c-9a7748);
+  --focus-ring: var(--admin-c-111111);
   /* Radii — 9 nav · 10 control · 14 panel · 16 card · 18 drawer · 99 pill */
   --r-nav: 9px;
   --r-control: 10px;
@@ -129,30 +129,30 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 :root[data-t='dark'] {
-  --bg: var(--admin-c-0f0e0c);
-  --surface: var(--admin-c-171614);
-  --surface-2: var(--admin-c-1d1b18);
-  --surface-3: var(--admin-c-262320);
-  --ink: var(--admin-c-f4f1eb);
+  --bg: var(--admin-c-0e0e0e);
+  --surface: var(--admin-c-161616);
+  --surface-2: var(--admin-c-1c1c1c);
+  --surface-3: var(--admin-c-242424);
+  --ink: var(--admin-c-f2f2f2);
   --ink-1: var(--ink);
-  --ink-strong: var(--admin-c-dcd6cc);
-  --ink-2: var(--admin-c-dcd6cc);
-  --ink-3: var(--admin-c-b8b2a7);
-  --ink-4: var(--admin-c-9a9488);
+  --ink-strong: var(--admin-c-d4d4d4);
+  --ink-2: var(--admin-c-d4d4d4);
+  --ink-3: var(--admin-c-a8a8a8);
+  --ink-4: var(--admin-c-8a8a8a);
   --line: rgba(255, 255, 255, 0.07);
   --line-2: rgba(255, 255, 255, 0.12);
   --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 44%);
   --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
-  --accent: var(--admin-c-c8a97e);
+  --accent: var(--admin-c-f2f2f2);
   --accent-fill: var(--accent);
-  --accent-ink: var(--admin-c-e6d3b3);
-  --accent-icon: var(--admin-c-d9c29e);
-  --accent-soft: rgba(200, 169, 126, 0.14);
-  --accent-bd: rgba(200, 169, 126, 0.3);
-  --accent-on-dark: var(--admin-c-dcc7a4);
+  --accent-ink: var(--admin-c-f2f2f2);
+  --accent-icon: var(--admin-c-d4d4d4);
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --accent-bd: rgba(255, 255, 255, 0.2);
+  --accent-on-dark: var(--admin-c-ffffff);
   --violet: var(--accent-ink);
-  /* Primary inverts to ivory on ink. */
-  --violet-solid: var(--admin-c-f4f1eb);
+  /* Primary inverts to white on ink. */
+  --violet-solid: var(--admin-c-f2f2f2);
   --violet-2: var(--accent-icon);
   --violet-ink: var(--accent-ink);
   --on-violet: var(--admin-c-111111);
@@ -171,12 +171,12 @@ body[data-dc-drawer] .dc-ask-splaro {
   --info: var(--admin-c-8cb2e6);
   --info-soft: rgba(140, 178, 230, 0.14);
   --info-bd: rgba(140, 178, 230, 0.3);
-  --sidebar: var(--admin-c-131210);
-  --headerbg: rgba(23, 22, 20, 0.86);
+  --sidebar: var(--admin-c-121212);
+  --headerbg: rgba(22, 22, 22, 0.86);
   --overlay: rgba(0, 0, 0, 0.6);
-  --focus-ring: var(--admin-c-d9c29e);
-  --glass: rgba(23, 22, 20, 0.82);
-  --glass-strong: rgba(23, 22, 20, 0.95);
+  --focus-ring: var(--admin-c-f2f2f2);
+  --glass: rgba(22, 22, 22, 0.82);
+  --glass-strong: rgba(22, 22, 22, 0.95);
 }
 
 /* ── Scoped shell reset ──────────────────────────────────────────────
@@ -221,7 +221,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 .dc-root ::selection {
-  background: rgba(200, 169, 126, 0.24);
+  background: rgba(var(--admin-tint), 0.24);
 }
 
 .dc-root a {
@@ -542,7 +542,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .dc-ambient {
   background-color: var(--bg);
   background-image:
-    radial-gradient(1000px 460px at 16% -8%, rgba(200, 169, 126, 0.04), transparent 68%),
+    radial-gradient(1000px 460px at 16% -8%, rgba(var(--admin-tint), 0.04), transparent 68%),
     radial-gradient(760px 380px at 96% 4%, rgba(255, 214, 140, 0.08), transparent 66%),
     radial-gradient(900px 420px at 50% 100%, rgba(255, 248, 232, 0.35), transparent 72%);
   background-attachment: fixed;
@@ -550,8 +550,8 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 :root[data-t='dark'] .dc-ambient {
   background-image:
-    radial-gradient(1000px 460px at 16% -8%, rgba(200, 169, 126, 0.065), transparent 68%),
-    radial-gradient(760px 380px at 96% 4%, rgba(200, 169, 126, 0.035), transparent 66%);
+    radial-gradient(1000px 460px at 16% -8%, rgba(var(--admin-tint), 0.065), transparent 68%),
+    radial-gradient(760px 380px at 96% 4%, rgba(var(--admin-tint), 0.035), transparent 66%);
 }
 
 .dc-root ::-webkit-scrollbar {
@@ -4098,6 +4098,18 @@ body[data-dc-drawer] .dc-ask-splaro {
   .dc-funnel-cards-grid {
     grid-template-columns: 1fr;
     gap: 14px;
+  }
+}
+
+/* A refused scan shakes the station card: on a packing bench the operator is
+   looking at the parcel, not the screen, so colour alone is missed. */
+[data-scan-flash='bad'] {
+  animation: dc-error-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-scan-flash='bad'] {
+    animation: none;
   }
 }
 

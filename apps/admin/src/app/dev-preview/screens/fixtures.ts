@@ -1255,3 +1255,45 @@ export const productStats = {
   outOfStock: 4,
   lowStock: 11,
 }
+
+/** Courier Hub — shipments, tallies and the provider list behind the strip. */
+export const courierShipments = {
+  items: [
+    ['cs1', 'SPL-1038', 'Mehedi Hasan', '01577881203', 'STEADFAST', 'IN_TRANSIT', 'STD-884102'],
+    ['cs2', 'SPL-1037', 'Farhana Yasmin', '01311447790', 'STEADFAST', 'DELIVERED', 'STD-884077'],
+    ['cs3', 'SPL-1035', 'Shabnam Ara', '01855667711', 'PATHAO', 'RETURNED', 'PTH-55120'],
+    ['cs4', 'SPL-1034', 'Jahirul Islam', '01722003311', 'REDX', 'PENDING', null],
+  ].map(([id, invoiceNumber, name, phone, provider, status, track]) => ({
+    id: id as string,
+    orderId: `ord-${id}`,
+    provider: provider as string,
+    status: status as string,
+    consignmentId: track as string | null,
+    trackingCode: track as string | null,
+    failureReason: status === 'RETURNED' ? 'Customer refused the parcel' : null,
+    createdAt: iso(2),
+    updatedAt: iso(1),
+    order: {
+      invoiceNumber: invoiceNumber as string,
+      shippingName: name as string,
+      shippingPhone: phone as string,
+      shippingAddress: 'Mirpur 10, Dhaka',
+      status: 'SHIPPED',
+    },
+  })),
+  total: 4,
+  page: 1,
+  limit: 40,
+}
+
+
+export const courierProviders = {
+  providers: [
+    { value: 'STEADFAST', label: 'Steadfast Courier', recommended: true, configured: true },
+    { value: 'PATHAO', label: 'Pathao Courier', recommended: false, configured: true },
+    { value: 'REDX', label: 'REDX', recommended: false, configured: false },
+    { value: 'PAPERFLY', label: 'Paperfly', recommended: false, configured: false },
+    { value: 'SUNDARBAN', label: 'Sundarban Courier', recommended: false, configured: false },
+    { value: 'SA_PARIBAHAN', label: 'SA Paribahan', recommended: false, configured: false },
+  ],
+}

@@ -4,37 +4,42 @@
 
 :root {
   /* Handoff canvas (design_handoff_splaro_admin) */
-  --admin-foundation-canvas: #faf8f5;
+  --admin-foundation-canvas: #f7f7f7;
   --admin-foundation-canvas-raised: #ffffff;
   --admin-foundation-surface: #ffffff;
-  --admin-foundation-surface-2: #fcfbf9;
-  --admin-foundation-surface-3: #f3efe8;
+  --admin-foundation-surface-2: #fafafa;
+  --admin-foundation-surface-3: #f0f0f0;
   --admin-foundation-surface-translucent: rgba(255, 255, 255, 0.86);
   --admin-foundation-ink: #111111;
-  --admin-foundation-ink-secondary: #57534c;
-  --admin-foundation-ink-muted: #6e6961;
+  --admin-foundation-ink-secondary: #545454;
+  --admin-foundation-ink-muted: #6b6b6b;
   --admin-foundation-border: rgba(17, 17, 17, 0.07);
   --admin-foundation-border-strong: rgba(17, 17, 17, 0.12);
   --admin-foundation-card-sheen: linear-gradient(180deg, rgba(17, 17, 17, 0.014), rgba(17, 17, 17, 0) 44%);
 
-  /* Primary action = black. Gold #c8a97e is 2.2:1 on white, so it is a fill and
-     an outline only — never text. Gold text is --admin-accent-ink. */
+  /* Monochrome: the accent IS the primary. Black carries both the fill and the
+     text, so nothing on this surface needs a second hue. */
   --admin-foundation-primary: #111111;
-  --admin-foundation-primary-hover: #2b2925;
+  --admin-foundation-primary-hover: #2a2a2a;
   --admin-foundation-primary-pressed: #000000;
-  --admin-foundation-primary-soft: rgba(200, 169, 126, 0.16);
-  --admin-foundation-primary-border: rgba(200, 169, 126, 0.34);
+  --admin-foundation-primary-soft: rgba(17, 17, 17, 0.06);
+  --admin-foundation-primary-border: rgba(17, 17, 17, 0.18);
   --admin-foundation-primary-glow: transparent; /* no glow bleed */
   --admin-foundation-primary-solid: #111111;
   --admin-foundation-on-primary: #ffffff;
 
-  /* Gold accent — fill / text / icon, plus soft tint and outline */
-  --admin-accent-fill: #c8a97e;
-  --admin-accent-ink: #7a5b30;
-  --admin-accent-icon: #9a7748;
-  --admin-accent-soft: rgba(200, 169, 126, 0.16);
-  --admin-accent-border: rgba(200, 169, 126, 0.34);
-  --admin-accent-on-dark: #dcc7a4;
+  /* Accent — fill / text / icon, plus soft tint and outline. All graphite.
+     --admin-accent-on-dark is what the accent becomes on a dark bar, where a
+     black fill would disappear. */
+  /* Soft fills and hairlines mix from this channel, so one rule serves both
+     themes: ink on the light canvas, white on the dark one. */
+  --admin-tint: 17, 17, 17;
+  --admin-accent-fill: #111111;
+  --admin-accent-ink: #111111;
+  --admin-accent-icon: #3f3f3f;
+  --admin-accent-soft: rgba(17, 17, 17, 0.06);
+  --admin-accent-border: rgba(17, 17, 17, 0.18);
+  --admin-accent-on-dark: #ffffff;
 
   /* Status (handoff) */
   --admin-foundation-ok: #2f7a4e;
@@ -46,16 +51,16 @@
   --admin-foundation-info: #33629c;
   --admin-foundation-info-soft: rgba(51, 98, 156, 0.09);
 
-  /* Nav — gold-soft active fill with gold ink, never a solid gold fill */
-  --admin-nav-active-rail: #c8a97e;
+  /* Nav — graphite-soft active fill with black ink and a black rail */
+  --admin-nav-active-rail: #111111;
   --admin-nav-active-rail-glow: none;
-  --admin-nav-active-bg: rgba(200, 169, 126, 0.16);
+  --admin-nav-active-bg: rgba(17, 17, 17, 0.06);
   --admin-nav-active-border: transparent;
-  --admin-nav-active-ink: #7a5b30;
+  --admin-nav-active-ink: #111111;
   --admin-nav-icon-idle-bg: rgba(17, 17, 17, 0.04);
-  --admin-nav-icon-idle-color: #6e6961;
+  --admin-nav-icon-idle-color: #6b6b6b;
   --admin-nav-icon-active-bg: transparent;
-  --admin-nav-icon-active-color: #9a7748;
+  --admin-nav-icon-active-color: #111111;
   --admin-sidebar-width: 248px;
   --admin-sidebar-collapsed-width: 62px;
   --admin-header-height: 56px;
@@ -80,8 +85,8 @@
   --admin-elevation-card: none;
   --admin-elevation-panel: none;
   --admin-elevation-float: none;
-  --admin-focus-ring: 0 0 0 2px var(--admin-foundation-surface), 0 0 0 4px rgba(154, 119, 72, 0.45);
-  --admin-focus-ring-color: #9a7748;
+  --admin-focus-ring: 0 0 0 2px var(--admin-foundation-surface), 0 0 0 4px rgba(17, 17, 17, 0.4);
+  --admin-focus-ring-color: #111111;
   --admin-motion-fast: 160ms;
   --admin-motion-base: 200ms;
   --admin-motion-slow: 240ms;
@@ -404,6 +409,21 @@
   --admin-c-fffdf8: #fffdf8;
   --admin-c-ffffff: #ffffff;
 
+  /* Monochrome 2026-12 — neutral canvas, solid black accent. */
+  --admin-c-0e0e0e: #0e0e0e;
+  --admin-c-121212: #121212;
+  --admin-c-161616: #161616;
+  --admin-c-1c1c1c: #1c1c1c;
+  --admin-c-242424: #242424;
+  --admin-c-3f3f3f: #3f3f3f;
+  --admin-c-545454: #545454;
+  --admin-c-8a8a8a: #8a8a8a;
+  --admin-c-a1a1a1: #a1a1a1;
+  --admin-c-a8a8a8: #a8a8a8;
+  --admin-c-d4d4d4: #d4d4d4;
+  --admin-c-f0f0f0: #f0f0f0;
+  --admin-c-f2f2f2: #f2f2f2;
+
   /* Redesign 2026-12 — ivory canvas, gold accent, black primary. */
   --admin-c-0f0e0c: #0f0e0c;
   --admin-c-171614: #171614;
@@ -468,48 +488,49 @@
   --admin-page-pad-y: clamp(1rem, 1.8vw, 1.35rem);
   --admin-section-gap: clamp(1rem, 1.6vw, 1.35rem);
 
-  /* Compatibility aliases — real gold again under the 2026-12 redesign. */
+  /* Compatibility aliases — graphite under the monochrome redesign. */
   --admin-brand-gold: var(--admin-accent-fill);
-  --admin-brand-gold-rgb: 200 169 126;
+  --admin-brand-gold-rgb: 17 17 17;
   --admin-brand-gold-strong: var(--admin-accent-icon);
   --admin-brand-gold-muted: var(--admin-accent-soft);
   --admin-brand-gold-border: var(--admin-accent-border);
   --admin-brand-gold-glow: transparent;
   --admin-brand-gold-ink: var(--admin-accent-ink);
-  --admin-brand-gold-contrast: #111111;
+  --admin-brand-gold-contrast: #ffffff;
 }
 
 .dark {
-  /* Warm near-black, not blue-black — the ivory light theme's counterpart. */
-  --admin-foundation-canvas: #0f0e0c;
-  --admin-foundation-canvas-raised: #171614;
-  --admin-foundation-surface: #171614;
-  --admin-foundation-surface-2: #1d1b18;
-  --admin-foundation-surface-3: #262320;
-  --admin-foundation-surface-translucent: rgba(23, 22, 20, 0.86);
-  /* 17.1 / 13.4 / 9.2 on canvas */
-  --admin-foundation-ink: #f4f1eb;
-  --admin-foundation-ink-secondary: #dcd6cc;
-  --admin-foundation-ink-muted: #b8b2a7;
+  /* Neutral near-black — the light theme's counterpart, no colour cast. */
+  --admin-foundation-canvas: #0e0e0e;
+  --admin-foundation-canvas-raised: #161616;
+  --admin-foundation-surface: #161616;
+  --admin-foundation-surface-2: #1c1c1c;
+  --admin-foundation-surface-3: #242424;
+  --admin-foundation-surface-translucent: rgba(22, 22, 22, 0.86);
+  /* 16.6 / 12.5 / 7.6 on canvas */
+  --admin-foundation-ink: #f2f2f2;
+  --admin-foundation-ink-secondary: #d4d4d4;
+  --admin-foundation-ink-muted: #a8a8a8;
   --admin-foundation-border: rgba(255, 255, 255, 0.07);
   --admin-foundation-border-strong: rgba(255, 255, 255, 0.12);
   --admin-foundation-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 44%);
-  /* Primary inverts to ivory-on-ink; gold stays accent only. */
-  --admin-foundation-primary: #f4f1eb;
+  /* Primary inverts to white on ink. */
+  --admin-foundation-primary: #f2f2f2;
   --admin-foundation-primary-hover: #ffffff;
-  --admin-foundation-primary-pressed: #dcd6cc;
-  --admin-foundation-primary-soft: rgba(200, 169, 126, 0.14);
-  --admin-foundation-primary-border: rgba(200, 169, 126, 0.3);
+  --admin-foundation-primary-pressed: #d4d4d4;
+  --admin-foundation-primary-soft: rgba(255, 255, 255, 0.08);
+  --admin-foundation-primary-border: rgba(255, 255, 255, 0.2);
   --admin-foundation-primary-glow: transparent;
-  --admin-foundation-primary-solid: #f4f1eb;
+  --admin-foundation-primary-solid: #f2f2f2;
   --admin-foundation-on-primary: #111111;
 
-  --admin-accent-fill: #c8a97e;
-  --admin-accent-ink: #e6d3b3;
-  --admin-accent-icon: #d9c29e;
-  --admin-accent-soft: rgba(200, 169, 126, 0.14);
-  --admin-accent-border: rgba(200, 169, 126, 0.3);
-  --admin-accent-on-dark: #dcc7a4;
+  --admin-tint: 255, 255, 255;
+  --admin-accent-fill: #f2f2f2;
+  --admin-accent-ink: #f2f2f2;
+  --admin-accent-icon: #d4d4d4;
+  --admin-accent-soft: rgba(255, 255, 255, 0.08);
+  --admin-accent-border: rgba(255, 255, 255, 0.2);
+  --admin-accent-on-dark: #ffffff;
 
   --admin-foundation-ok: #6cc08f;
   --admin-foundation-ok-soft: rgba(108, 192, 143, 0.14);
@@ -519,18 +540,18 @@
   --admin-foundation-bad-soft: rgba(240, 138, 126, 0.14);
   --admin-foundation-info: #8cb2e6;
   --admin-foundation-info-soft: rgba(140, 178, 230, 0.14);
-  --admin-focus-ring: 0 0 0 2px var(--admin-foundation-surface), 0 0 0 4px rgba(217, 194, 158, 0.5);
-  --admin-focus-ring-color: #d9c29e;
+  --admin-focus-ring: 0 0 0 2px var(--admin-foundation-surface), 0 0 0 4px rgba(255, 255, 255, 0.45);
+  --admin-focus-ring-color: #f2f2f2;
 
-  --admin-nav-active-rail: #c8a97e;
+  --admin-nav-active-rail: #f2f2f2;
   --admin-nav-active-rail-glow: none;
-  --admin-nav-active-bg: rgba(200, 169, 126, 0.14);
+  --admin-nav-active-bg: rgba(255, 255, 255, 0.08);
   --admin-nav-active-border: transparent;
-  --admin-nav-active-ink: #e6d3b3;
+  --admin-nav-active-ink: #f2f2f2;
   --admin-nav-icon-idle-bg: rgba(255, 255, 255, 0.05);
-  --admin-nav-icon-idle-color: #9a9488;
+  --admin-nav-icon-idle-color: #8a8a8a;
   --admin-nav-icon-active-bg: transparent;
-  --admin-nav-icon-active-color: #d9c29e;
+  --admin-nav-icon-active-color: #f2f2f2;
 
   --admin-elevation-0: none;
   --admin-elevation-card: none;
@@ -538,7 +559,7 @@
   --admin-elevation-float: none;
 
   --admin-brand-gold: var(--admin-accent-fill);
-  --admin-brand-gold-rgb: 200 169 126;
+  --admin-brand-gold-rgb: 242 242 242;
   --admin-brand-gold-strong: var(--admin-accent-icon);
   --admin-brand-gold-muted: var(--admin-accent-soft);
   --admin-brand-gold-border: var(--admin-accent-border);

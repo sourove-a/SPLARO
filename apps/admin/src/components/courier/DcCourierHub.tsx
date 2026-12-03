@@ -513,24 +513,43 @@ function DcCourierBody() {
                         </span>
                       </div>
 
-                      <select
-                        value={providerFilter}
-                        onChange={(e) => {
-                          setProviderFilter(e.target.value)
-                          setPage(1)
-                        }}
-                        style={{ ...inputStyle, flex: '0 0 auto' }}
+                      {/* Provider strip. A dropdown hid which couriers are even
+                          set up; as chips the unconfigured ones say so in place. */}
+                      <div
+                        className="dc-provider-strip"
+                        role="group"
+                        aria-label="Filter by courier provider"
                       >
                         {COURIER_PROVIDERS.map((p) => {
                           const meta = bookingProviders.find((row) => row.value === p.value)
                           const setupNeeded = Boolean(p.value && meta && !meta.configured)
+                          const on = providerFilter === p.value
                           return (
-                            <option key={p.value || 'all'} value={p.value}>
-                              {setupNeeded ? `${p.label} — Setup required` : p.label}
-                            </option>
+                            <button
+                              key={p.value || 'all'}
+                              type="button"
+                              className="dc-provider-chip"
+                              data-on={on ? 'true' : 'false'}
+                              data-setup={setupNeeded ? 'true' : 'false'}
+                              aria-pressed={on}
+                              title={
+                                setupNeeded
+                                  ? `${p.label} — credentials not set up yet`
+                                  : `Show ${p.label}`
+                              }
+                              onClick={() => {
+                                setProviderFilter(p.value)
+                                setPage(1)
+                              }}
+                            >
+                              {p.label}
+                              {setupNeeded ? (
+                                <span className="dc-provider-chip__flag">setup</span>
+                              ) : null}
+                            </button>
                           )
                         })}
-                      </select>
+                      </div>
 
                       {selectedIds.length > 0 ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>

@@ -560,13 +560,14 @@ th[data-sort='descending'] .dc-sort__caret {
 
 .dc-bulkbar-float__btn.is-primary {
   padding: 0 11px;
-  background: var(--accent-fill);
+  /* The bar is near-black in both themes, so the accent inverts here. */
+  background: var(--accent-on-dark);
   color: var(--admin-color-ink-near);
   font-weight: 600;
 }
 
 .dc-bulkbar-float__btn.is-primary:hover:not(:disabled) {
-  background: var(--admin-c-dcc7a4);
+  background: var(--admin-c-d4d4d4);
 }
 
 .dc-bulkbar-float__icon {
@@ -602,7 +603,7 @@ th[data-sort='descending'] .dc-sort__caret {
 }
 
 .dc-bulkbar-float :focus-visible {
-  outline: 2px solid var(--admin-c-d9c29e);
+  outline: 2px solid var(--admin-c-ffffff);
   outline-offset: 2px;
 }
 
@@ -616,4 +617,62 @@ th[data-sort='descending'] .dc-sort__caret {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ───────────────────────────────────────────────────── provider strip ---
+ * Courier filters as chips rather than a dropdown: which providers exist, and
+ * which are not configured yet, is readable without opening anything.
+ */
+.dc-provider-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dc-provider-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill, 99px);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: 500 12px/1 var(--dc-font, inherit);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--t-fast, 160ms) var(--ease, ease),
+    border-color var(--t-fast, 160ms) var(--ease, ease),
+    color var(--t-fast, 160ms) var(--ease, ease);
+}
+
+.dc-provider-chip:hover {
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+
+.dc-provider-chip[data-on='true'] {
+  border-color: var(--violet-solid);
+  background: var(--violet-solid);
+  color: var(--on-violet);
+  font-weight: 600;
+}
+
+.dc-provider-chip__flag {
+  padding: 1px 5px;
+  border-radius: var(--r-pill, 99px);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dc-provider-chip[data-on='true'] .dc-provider-chip__flag {
+  background: rgba(var(--admin-tint), 0.18);
+  color: var(--on-violet);
 }

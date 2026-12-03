@@ -887,7 +887,7 @@ export function AgentChatFab({ onClick, online }: { onClick: () => void; online?
       onClick={onClick}
       title="Open SPLARO AI Assistant"
       aria-label="Open SPLARO AI chat"
-      className="admin-agent-fab group fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 shadow-2xl hover:border-[var(--violet)] hover:shadow-[0_8px_30px_rgba(200, 169, 126,0.3)] transition-all"
+      className="admin-agent-fab group fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 shadow-2xl hover:border-[var(--violet)] hover:shadow-[0_8px_30px_rgba(var(--admin-tint),0.3)] transition-all"
     >
       <AgentChatLauncher online={online !== false} size="inline" />
       <span className="font-bold text-[12.5px] text-[var(--ink)] tracking-wide">

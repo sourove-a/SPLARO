@@ -579,7 +579,7 @@
   background: linear-gradient(90deg, var(--admin-accent-icon), var(--admin-accent-fill));
 }
 .premium-dash__kpi--gold .admin-kpi::after {
-  background: radial-gradient(circle, rgba(200, 169, 126, 0.2), transparent 70%);
+  background: radial-gradient(circle, rgba(var(--admin-tint), 0.2), transparent 70%);
 }
 
 @media (hover: hover) {

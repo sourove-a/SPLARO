@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { DcCustomers } from '@/components/customers/DcCustomers'
 import { DcDashboard } from '@/components/dashboard/DcDashboard'
+import { DcCourierHub } from '@/components/courier/DcCourierHub'
 import { DcOrders } from '@/components/orders/DcOrders'
 import { DcProducts } from '@/components/products/DcProducts'
 import { DcNotificationsPopover } from '@/components/dc/DcNotificationsPopover'
@@ -36,6 +37,7 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   customers: { label: 'Customers', render: () => <DcCustomers /> },
   products: { label: 'Products', render: () => <DcProducts /> },
   orders: { label: 'Orders', render: () => <DcOrders /> },
+  courier: { label: 'Courier Hub', render: () => <DcCourierHub /> },
   notifications: {
     label: 'Notification tray',
     // Pinned open — the tray is normally a header popover with no route.
@@ -153,6 +155,13 @@ function buildClient(state: string): QueryClient {
     { orders: [], total: 0, page: 1, limit: 25 },
   )
   seed(['order-stats', ''], fx.orderStats, { total: 0, byStatus: {} })
+  // Courier Hub: first page of shipments, the tallies and the provider strip.
+  seed(
+    ['courier-shipments', { page: 1, limit: 40 }],
+    fx.courierShipments,
+    { ...fx.courierShipments, items: [], total: 0 },
+  )
+  client.setQueryData(['courier-providers'], fx.courierProviders)
   client.setQueryData(['admin-session'], fx.adminSession)
 
   seed(['procurement-overview'], fx.procurementOverview, { suppliers: [], orders: [], grns: [] })

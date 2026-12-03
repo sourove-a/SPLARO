@@ -74,7 +74,7 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 10px;
-  border: 1px solid rgba(200, 169, 126, 0.2);
+  border: 1px solid rgba(var(--admin-tint), 0.2);
   background: linear-gradient(145deg, var(--admin-c-f3eeff), var(--admin-c-e8deff));
   color: var(--admin-accent-ink);
 }
@@ -189,7 +189,7 @@
 
 .admin-kpi-card--gold,
 .admin-kpi-card--info {
-  border-color: rgba(200, 169, 126, 0.22);
+  border-color: rgba(var(--admin-tint), 0.22);
   background: linear-gradient(165deg, var(--admin-color-white) 0%, var(--admin-color-white) 100%);
 }
 
@@ -207,7 +207,7 @@
 
 .dark .admin-kpi-card--gold,
 .dark .admin-kpi-card--info {
-  background: linear-gradient(165deg, rgba(200, 169, 126, 0.14), rgba(255, 255, 255, 0.03));
+  background: linear-gradient(165deg, rgba(var(--admin-tint), 0.14), rgba(255, 255, 255, 0.03));
 }
 
 /* ── Status pills (Shadcn-like) ── */
@@ -315,12 +315,12 @@
 }
 
 .admin-catalog-tab:hover {
-  border-color: rgba(200, 169, 126, 0.25);
+  border-color: rgba(var(--admin-tint), 0.25);
   color: var(--admin-accent-ink);
 }
 
 .admin-catalog-tab--active {
-  border-color: rgba(200, 169, 126, 0.35);
+  border-color: rgba(var(--admin-tint), 0.35);
   background: linear-gradient(180deg, var(--admin-c-f3eeff), var(--admin-c-ebe4ff));
   color: var(--admin-accent-ink);
 }
@@ -338,7 +338,7 @@
 }
 
 .admin-catalog-tab--active .admin-catalog-tab__count {
-  background: rgba(200, 169, 126, 0.18);
+  background: rgba(var(--admin-tint), 0.18);
   color: var(--admin-accent-ink);
 }
 
@@ -401,16 +401,16 @@
   background: var(--admin-foundation-primary-solid);
   color: var(--admin-c-fafafa);
   box-shadow:
-    0 1px 2px rgba(154, 119, 72, 0.25),
-    0 8px 22px rgba(200, 169, 126, 0.28),
+    0 1px 2px rgba(var(--admin-tint), 0.25),
+    0 8px 22px rgba(var(--admin-tint), 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .admin-catalog-action--primary:hover {
   border-color: var(--admin-foundation-primary-solid);
   box-shadow:
-    0 2px 4px rgba(154, 119, 72, 0.28),
-    0 12px 28px rgba(200, 169, 126, 0.38),
+    0 2px 4px rgba(var(--admin-tint), 0.28),
+    0 12px 28px rgba(var(--admin-tint), 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
@@ -521,11 +521,11 @@
 }
 
 .admin-catalog-row:hover .admin-catalog-td {
-  background: rgba(200, 169, 126, 0.03);
+  background: rgba(var(--admin-tint), 0.03);
 }
 
 .admin-catalog-row--open .admin-catalog-td {
-  background: rgba(200, 169, 126, 0.05);
+  background: rgba(var(--admin-tint), 0.05);
 }
 
 .admin-catalog-product {
@@ -581,7 +581,7 @@
   width: fit-content;
   padding: 0.1rem 0.4rem;
   border-radius: 6px;
-  background: rgba(200, 169, 126, 0.1);
+  background: rgba(var(--admin-tint), 0.1);
   color: var(--admin-accent-ink);
   font-size: 0.62rem;
   font-weight: 800;
@@ -624,7 +624,7 @@
 
 .dark .admin-catalog-icon-ring {
   border-color: rgba(167, 139, 250, 0.35);
-  background: linear-gradient(145deg, rgba(200, 169, 126, 0.28), rgba(154, 119, 72, 0.18));
+  background: linear-gradient(145deg, rgba(var(--admin-tint), 0.28), rgba(var(--admin-tint), 0.18));
   color: var(--admin-c-c4b5fd);
 }
 
@@ -638,7 +638,7 @@
 
 .dark .admin-catalog-tab--active {
   border-color: rgba(167, 139, 250, 0.4);
-  background: linear-gradient(180deg, rgba(200, 169, 126, 0.28), rgba(154, 119, 72, 0.18));
+  background: linear-gradient(180deg, rgba(var(--admin-tint), 0.28), rgba(var(--admin-tint), 0.18));
   color: var(--admin-c-ddd6fe);
 }
 
@@ -706,11 +706,11 @@
 }
 
 .dark .admin-catalog-row:hover .admin-catalog-td {
-  background: rgba(200, 169, 126, 0.1);
+  background: rgba(var(--admin-tint), 0.1);
 }
 
 .dark .admin-catalog-row--open .admin-catalog-td {
-  background: rgba(200, 169, 126, 0.14);
+  background: rgba(var(--admin-tint), 0.14);
 }
 
 .dark .admin-catalog-product__meta strong {

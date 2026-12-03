@@ -41,9 +41,9 @@
      --admin-accent-ink is inherited from there rather than redefined here. */
   --admin-accent: var(--admin-accent-fill);
   --admin-accent-strong: var(--admin-accent-icon);
-  --admin-accent-muted: rgba(200, 169, 126, 0.08);
-  --admin-accent-soft: rgba(200, 169, 126, 0.08);
-  --admin-accent-border: rgba(200, 169, 126, 0.22);
+  --admin-accent-muted: rgba(var(--admin-tint), 0.08);
+  --admin-accent-soft: rgba(var(--admin-tint), 0.08);
+  --admin-accent-border: rgba(var(--admin-tint), 0.22);
   --admin-accent-glow: transparent;
   --admin-accent-cyan: var(--admin-accent-icon);
 
@@ -56,8 +56,8 @@
 
   /* Legacy gold aliases — gold again under the 2026-12 redesign. */
   --admin-gold: var(--admin-accent-fill);
-  --admin-gold-muted: rgba(200, 169, 126, 0.08);
-  --admin-gold-soft: rgba(200, 169, 126, 0.08);
+  --admin-gold-muted: rgba(var(--admin-tint), 0.08);
+  --admin-gold-soft: rgba(var(--admin-tint), 0.08);
   --admin-gold-glow: transparent;
   --admin-success: var(--admin-c-22c55e);
   --admin-warning: var(--admin-c-d97706);
@@ -97,8 +97,8 @@
   --admin-table-foot-bg: var(--admin-color-white);
   --admin-table-thead-bg: linear-gradient(180deg, var(--admin-color-white) 0%, var(--admin-color-white) 100%);
   --admin-table-row-border: rgba(15, 23, 42, 0.05);
-  --admin-table-row-hover: rgba(200, 169, 126, 0.035);
-  --admin-table-row-selected: rgba(200, 169, 126, 0.06);
+  --admin-table-row-hover: rgba(var(--admin-tint), 0.035);
+  --admin-table-row-selected: rgba(var(--admin-tint), 0.06);
 
   --admin-toast-bg: var(--admin-color-ink-near);
   --admin-toast-text: var(--admin-color-white);
@@ -138,7 +138,7 @@
   --settings-input-bg: var(--admin-color-white);
   --settings-input-border: rgba(10, 10, 10, 0.12);
   --settings-input-focus-bg: var(--admin-color-white);
-  --settings-input-focus-ring: rgba(200, 169, 126, 0.2);
+  --settings-input-focus-ring: rgba(var(--admin-tint), 0.2);
   --settings-toggle-bg: var(--admin-color-white);
   --settings-toggle-border: rgba(10, 10, 10, 0.1);
   --settings-toggle-on-bg: rgba(22, 163, 74, 0.08);
@@ -181,12 +181,12 @@
   --admin-header-bg: linear-gradient(180deg, rgba(18, 18, 24, 0.96) 0%, rgba(12, 12, 17, 0.94) 100%);
   --admin-accent: var(--admin-accent-fill);
   --admin-accent-strong: var(--admin-accent-icon);
-  --admin-accent-muted: rgba(200, 169, 126, 0.12);
-  --admin-accent-soft: rgba(200, 169, 126, 0.18);
-  --admin-accent-border: rgba(200, 169, 126, 0.32);
-  --admin-accent-glow: rgba(200, 169, 126, 0.28);
-  --admin-gold-muted: rgba(200, 169, 126, 0.14);
-  --admin-gold-soft: rgba(200, 169, 126, 0.2);
+  --admin-accent-muted: rgba(var(--admin-tint), 0.12);
+  --admin-accent-soft: rgba(var(--admin-tint), 0.18);
+  --admin-accent-border: rgba(var(--admin-tint), 0.32);
+  --admin-accent-glow: rgba(var(--admin-tint), 0.28);
+  --admin-gold-muted: rgba(var(--admin-tint), 0.14);
+  --admin-gold-soft: rgba(var(--admin-tint), 0.2);
   --admin-success: var(--admin-c-86d4a8);
   --admin-shadow: 0 12px 40px rgba(0, 0, 0, 0.38);
   --admin-shadow-soft: 0 6px 24px rgba(0, 0, 0, 0.32);
@@ -1234,7 +1234,7 @@ body.admin-dashboard-active {
   box-shadow:
     0 14px 30px rgba(5, 5, 7, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 0 0 1px rgba(200, 169, 126, 0.12);
+    inset 0 0 0 1px rgba(var(--admin-tint), 0.12);
 }
 
 .admin-btn--gold:hover:not(:disabled) {
@@ -1996,7 +1996,7 @@ body.admin-dashboard-active {
 }
 
 .admin-switch-row:focus-visible {
-  outline: 2px solid rgba(200, 169, 126, 0.55);
+  outline: 2px solid rgba(var(--admin-tint), 0.55);
   outline-offset: 2px;
 }
 
@@ -2516,7 +2516,7 @@ html:not(.dark) .product-edit-page__danger {
 }
 
 html:not(.dark) .product-edit-page__savebar--dock {
-  border-color: rgba(154, 119, 72, 0.35);
+  border-color: rgba(var(--admin-tint), 0.35);
   background: linear-gradient(180deg, var(--admin-color-white), var(--admin-color-zinc-100));
   box-shadow:
     0 1px 0 var(--admin-color-white) inset,
@@ -2552,7 +2552,7 @@ html:not(.dark) .product-edit-page__savebar--dock {
 
 .product-edit-version-restore:hover:not(:disabled) {
   border-color: rgba(168, 130, 255, 0.45);
-  background: rgba(200, 169, 126, 0.15);
+  background: rgba(var(--admin-tint), 0.15);
 }
 
 .product-edit-version-restore:disabled {
@@ -8628,7 +8628,7 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
 .dark .settings-footer-group .settings-input:focus {
   border-color: var(--violet-bd, var(--line));
   background: var(--surface);
-  box-shadow: 0 0 0 3px var(--violet-soft, rgba(200, 169, 126, 0.18));
+  box-shadow: 0 0 0 3px var(--violet-soft, rgba(var(--admin-tint), 0.18));
 }
 
 .dark .settings-menu-input::placeholder,

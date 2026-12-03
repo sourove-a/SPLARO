@@ -295,12 +295,12 @@ html:not(.dark) .admin-sidebar__flat-section--expanded .admin-sidebar__flat-labe
   color: rgba(255, 255, 255, 0.55);
 }
 
-/* Sign-in sits on the dark card, so its CTA is gold with ink type (8.6:1).
-   Everywhere else the primary fill is black — see --admin-foundation-primary. */
+/* Sign-in sits on the dark card, so its CTA inverts: white fill, ink type
+   (18.4:1). Everywhere else the primary fill is black. */
 .admin-auth-submit {
-  background: var(--admin-accent-fill) !important;
+  background: var(--admin-accent-on-dark) !important;
   background-image: none !important;
-  border-color: var(--admin-accent-fill) !important;
+  border-color: var(--admin-accent-on-dark) !important;
   color: var(--admin-color-ink-near) !important;
   box-shadow: none !important;
   font-weight: 600 !important;
@@ -309,9 +309,9 @@ html:not(.dark) .admin-sidebar__flat-section--expanded .admin-sidebar__flat-labe
 }
 
 .admin-auth-submit:hover:not(:disabled) {
-  background: var(--admin-c-dcc7a4) !important;
+  background: var(--admin-c-d4d4d4) !important;
   background-image: none !important;
-  border-color: var(--admin-c-dcc7a4) !important;
+  border-color: var(--admin-c-d4d4d4) !important;
   box-shadow: none !important;
   transform: none !important;
 }

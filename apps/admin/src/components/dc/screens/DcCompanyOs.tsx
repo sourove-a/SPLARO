@@ -410,7 +410,7 @@ function DcCompanyOsBody() {
                   height: 38,
                   padding: '0 16px',
                   borderRadius: 9,
-                  border: '1px solid var(--primary-border, rgba(200, 169, 126,0.4))',
+                  border: '1px solid var(--primary-border, rgba(var(--admin-tint),0.4))',
                   background: 'var(--primary, var(--violet-solid))',
                   color: 'var(--on-primary, var(--admin-color-white))',
                   font: `600 12.5px/1 ${FONT}`,

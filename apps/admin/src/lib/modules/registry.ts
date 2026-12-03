@@ -63,6 +63,8 @@ export const REGISTERED_MODULE_HREFS: string[] = [
   '/dashboard/blog',
   '/dashboard/cms',
   '/dashboard/landing-pages',
+  '/dashboard/funnels',
+  '/dashboard/funnels/orders',
   // Thin hubs (all-nav-live)
   '/dashboard/pos',
   '/dashboard/invoices',
