@@ -41,6 +41,27 @@ type SteadfastRuntime = Awaited<
   ReturnType<InfrastructureIntegrationService['resolveRuntimeCredentials']>
 >
 
+/**
+ * Steadfast rewrites what we send before storing it, so we do the same first —
+ * otherwise our copy of an address and theirs quietly disagree.
+ *
+ * They replace each of { } ; < > $ with a space, and truncate over-long values
+ * rather than refusing them. Doing it here means what we show an operator is
+ * what the rider will actually read.
+ */
+const STEADFAST_FIELD_LIMITS = {
+  invoice: 100,
+  recipient_name: 100,
+  recipient_phone: 40,
+  recipient_address: 490,
+  note: 480,
+} as const
+
+export function sanitiseForSteadfast(value: string | undefined | null, limit: number): string {
+  if (!value) return ''
+  return value.replace(/[{};<>$]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit)
+}
+
 @Injectable()
 export class SteadfastService {
   private readonly logger = new Logger(SteadfastService.name)
@@ -92,12 +113,21 @@ export class SteadfastService {
       const response = await axios.post(
         `${creds.baseUrl}/create_order`,
         {
-          invoice: payload.invoiceNumber,
-          recipient_name: payload.recipientName,
-          recipient_phone: payload.recipientPhone,
-          recipient_address: payload.recipientAddress,
+          invoice: sanitiseForSteadfast(payload.invoiceNumber, STEADFAST_FIELD_LIMITS.invoice),
+          recipient_name: sanitiseForSteadfast(
+            payload.recipientName,
+            STEADFAST_FIELD_LIMITS.recipient_name,
+          ),
+          recipient_phone: sanitiseForSteadfast(
+            payload.recipientPhone,
+            STEADFAST_FIELD_LIMITS.recipient_phone,
+          ),
+          recipient_address: sanitiseForSteadfast(
+            payload.recipientAddress,
+            STEADFAST_FIELD_LIMITS.recipient_address,
+          ),
           cod_amount: payload.codAmount,
-          note: payload.note,
+          note: sanitiseForSteadfast(payload.note, STEADFAST_FIELD_LIMITS.note),
         },
         {
           headers: {
@@ -127,8 +157,13 @@ export class SteadfastService {
       return { success: false, error: data.message ?? 'Steadfast booking failed' }
     } catch (err) {
       const message = axiosErrorMessage(err)
-      this.logger.error(`Steadfast createParcel failed: ${message}`)
-      return { success: false, error: message }
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined
+      // 401/403 is the keys, 422 is the payload, 429 is already a lockout.
+      // None of them get better by asking again, and asking again is what
+      // turns a wrong key into an hour of refusals for the right one.
+      const retryable = !(status === 401 || status === 403 || status === 422 || status === 429)
+      this.logger.error(`Steadfast createParcel failed${status ? ` (${status})` : ''}: ${message}`)
+      return { success: false, error: message, retryable }
     }
   }
 
@@ -180,7 +215,7 @@ export class SteadfastService {
     const phoneParam = cleanPhone.startsWith('880') ? cleanPhone.slice(2) : cleanPhone
 
     try {
-      const response = await axios.get(`${creds.baseUrl}/fraud_check/${encodeURIComponent(phoneParam)}`, {
+      const response = await axios.get(`${creds.baseUrl}/fraud_check/score/${encodeURIComponent(phoneParam)}`, {
         headers: {
           'Api-Key': creds.apiKey,
           'Secret-Key': creds.secretKey,

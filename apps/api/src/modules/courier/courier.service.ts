@@ -42,6 +42,13 @@ export interface CourierBookingResult {
   alreadyBooked?: boolean
   /** False when Redis queues are off — caller must re-book manually */
   retryScheduled?: boolean
+  /**
+   * False when retrying cannot help: bad credentials, a refused field, a
+   * duplicate invoice. Steadfast counts repeated failures from one key and
+   * locks the client out for an hour once ten land in five minutes — correct
+   * keys included — so retrying a 401 turns a typo into an outage.
+   */
+  retryable?: boolean
 }
 
 @Injectable()
@@ -234,7 +241,7 @@ export class CourierService {
 
       const queuesLive = redisQueuesEnabled()
       let retryScheduled = false
-      if (!opts?.fromRetry && queuesLive && !result.simulated) {
+      if (!opts?.fromRetry && queuesLive && !result.simulated && result.retryable !== false) {
         await this.courierQueue.add(
           'retry-booking',
           { orderId, provider: selectedProvider, attempt: 1 },
@@ -250,7 +257,15 @@ export class CourierService {
       await this.notifications.notifyAdmin({
         storeId: order.storeId,
         subject: `Courier booking failed: ${order.invoiceNumber}`,
-        body: `Order ${order.invoiceNumber} (${orderId}) courier booking failed via ${selectedProvider}. Error: ${result.error}.${retryScheduled ? ' Added to retry queue.' : queuesLive ? '' : ' Retry queue unavailable (Redis off) — re-book manually.'}`,
+        body: `Order ${order.invoiceNumber} (${orderId}) courier booking failed via ${selectedProvider}. Error: ${result.error}.${
+          retryScheduled
+            ? ' Added to retry queue.'
+            : result.retryable === false
+              ? ' Not retried — retrying cannot fix this. Check the courier keys or the address, then re-book.'
+              : queuesLive
+                ? ''
+                : ' Retry queue unavailable (Redis off) — re-book manually.'
+        }`,
         level: 'error',
       })
 

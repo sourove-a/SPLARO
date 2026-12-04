@@ -37,18 +37,31 @@ export function mapSteadfastDeliveryStatus(raw: string | undefined): CourierStat
     case 'hold':
       return 'IN_TRANSIT'
     case 'delivered':
-    case 'delivered_approval_pending':
     case 'partial_delivered':
-    case 'partial_delivered_approval_pending':
       return 'DELIVERED'
     case 'cancelled':
-    case 'cancelled_approval_pending':
       return 'RETURNED'
+    /*
+     * `_approval_pending` is the rider's word, not Steadfast's. Their own guide
+     * says not to settle books on it — accounts can still reverse it. Treated
+     * as delivered, a reversal left us having recognised COD that was never
+     * owed, with `deliveredAt` stamped and the order closed. The parcel is
+     * still in play until the confirmed status arrives.
+     */
+    case 'delivered_approval_pending':
+    case 'partial_delivered_approval_pending':
+    case 'cancelled_approval_pending':
+      return 'IN_TRANSIT'
+    case 'exceptional':
+      // Lost, damaged or off the normal path — needs a person, not a retry.
+      return 'FAILED'
     case 'unknown':
     case 'unknown_approval_pending':
       return null
     default:
-      // Future / undocumented Steadfast statuses — try soft match
+      // Future / undocumented Steadfast statuses — try soft match. Anything
+      // still awaiting approval is never final, whatever the prefix says.
+      if (s.endsWith('_approval_pending')) return 'IN_TRANSIT'
       if (s.includes('deliver')) return 'DELIVERED'
       if (s.includes('cancel') || s.includes('return')) return 'RETURNED'
       if (s.includes('transit') || s.includes('pick')) return 'IN_TRANSIT'
