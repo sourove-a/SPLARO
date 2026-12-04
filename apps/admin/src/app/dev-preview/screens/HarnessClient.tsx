@@ -10,6 +10,8 @@ import { DcCustomers } from '@/components/customers/DcCustomers'
 import { DcDashboard } from '@/components/dashboard/DcDashboard'
 import { DcCourierHub } from '@/components/courier/DcCourierHub'
 import { DcShell } from '@/components/dc/DcShell'
+import { DcUploadIndicator } from '@/components/dc/DcUploadIndicator'
+import { useUploadProgressStore } from '@/store/uploadProgressStore'
 import { DcSidebar } from '@/components/dc/DcSidebar'
 import { getHandoffSidebarNavGroups } from '@/lib/navigation/handoff-sidebar'
 import { DcOrders } from '@/components/orders/DcOrders'
@@ -68,6 +70,9 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
       </DcShell>
     ),
   },
+  // Upload states are transient and need a live upload to see, so the harness
+  // seeds the store instead.
+  uploads: { label: 'Upload indicator', render: () => <UploadIndicatorHarness /> },
   // The sidebar takes plain props, so it renders here without a shell.
   sidebar: {
     label: 'Sidebar',
@@ -107,6 +112,28 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   'ai-agent': { label: 'AI Command Brain', render: () => <DcAiCommandBrain /> },
   pos: { label: 'POS Counter', render: () => <DcPosCounter /> },
   payments: { label: 'Settings · Payments', render: () => <PaymentsHarness /> },
+}
+
+function UploadIndicatorHarness() {
+  useEffect(() => {
+    const store = useUploadProgressStore.getState()
+    store.start('h1', 'kaftan-front-13mb.jpg')
+    store.patch('h1', { phase: 'uploading', percent: 62, savedBytes: 11_800_000 })
+    store.start('h2', 'abaya-back.png')
+    store.patch('h2', { phase: 'processing', percent: 100, savedBytes: 0 })
+    store.start('h3', 'brand-mark.svg')
+    store.patch('h3', { phase: 'done', percent: 100, savedBytes: 240_000 })
+    store.start('h4', 'receipt-oct.heic')
+    store.patch('h4', { phase: 'error', percent: 40, error: 'HEIC is not supported — export as JPEG' })
+  }, [])
+  return (
+    <div style={{ minHeight: '60vh' }}>
+      <p style={{ padding: 16, color: 'var(--ink-3)' }}>
+        Four upload states, seeded. The indicator pins bottom-left.
+      </p>
+      <DcUploadIndicator />
+    </div>
+  )
 }
 
 /**

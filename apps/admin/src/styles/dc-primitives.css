@@ -717,3 +717,116 @@ th[data-sort='descending'] .dc-sort__caret {
   text-transform: uppercase;
   color: var(--ink-3);
 }
+
+/* ─────────────────────────────────────────────── upload indicator ---
+ * Bottom-left, so it clears the selection bar (centre) and the FAB (right).
+ */
+.dc-upload-indicator {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  z-index: 45;
+  width: min(320px, calc(100vw - 44px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-panel, 14px);
+  background: var(--glass-strong, var(--surface));
+  backdrop-filter: var(--glass-blur, blur(18px));
+  -webkit-backdrop-filter: var(--glass-blur, blur(18px));
+  box-shadow: var(--shadow-lg);
+  animation: dc-rise var(--t-base, 200ms) var(--ease, ease);
+}
+
+.dc-upload-indicator__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 12px/1 var(--dc-font, inherit);
+  color: var(--ink);
+}
+
+.dc-upload-indicator__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dc-upload-indicator__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+}
+
+.dc-upload-indicator__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 11.5px/1.3 var(--dc-font, inherit);
+  color: var(--ink-2);
+}
+
+.dc-upload-indicator__meta {
+  font: 500 11px/1.3 var(--mono);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/*
+ * A failure says why, and the reason is a sentence — on one line it squeezed
+ * the filename down to an ellipsis, which is the half you need to act on. So a
+ * failed row gives the name its own line and lets the reason wrap under it.
+ */
+.dc-upload-indicator__row[data-phase='error'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dc-upload-indicator__row[data-phase='error'] .dc-upload-indicator__meta {
+  color: var(--bad);
+  white-space: normal;
+  text-wrap: pretty;
+}
+
+.dc-upload-indicator__row[data-phase='done'] .dc-upload-indicator__meta {
+  color: var(--ok);
+}
+
+.dc-upload-indicator__track {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: var(--r-pill, 99px);
+  background: rgba(var(--admin-tint), 0.1);
+  overflow: hidden;
+}
+
+.dc-upload-indicator__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--violet-solid);
+  transition: width var(--t-base, 200ms) var(--ease, ease);
+}
+
+.dc-upload-indicator__row[data-phase='error'] .dc-upload-indicator__bar {
+  background: var(--bad);
+}
+
+.dc-upload-indicator__row[data-phase='done'] .dc-upload-indicator__bar {
+  background: var(--ok);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-upload-indicator {
+    animation: none;
+  }
+
+  .dc-upload-indicator__bar {
+    transition: none;
+  }
+}

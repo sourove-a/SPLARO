@@ -556,6 +556,8 @@ function DcMediaLibraryBody() {
       let committed = false
       try {
         const uploaded = await uploadAdminImage(file, uploadFolderName, {
+          // The library draws its own progress; the shell indicator stays out.
+          silent: true,
           signal: controller.signal,
           uploadId,
           watermark: !productId && watermarkUpload,

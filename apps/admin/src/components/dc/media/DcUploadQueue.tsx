@@ -136,6 +136,8 @@ export function DcUploadQueue({ files, folder, watermark, onFinished, onProgress
       try {
         patch(item.id, { status: 'uploading', progress: 0, error: undefined })
         const uploaded = await uploadAdminImage(item.file, 'media', {
+          // This queue is the upload UI here; the shell indicator would double it.
+          silent: true,
           signal: controller.signal,
           uploadId,
           watermark: watermark && RASTER_UPLOAD.has(item.file.type),

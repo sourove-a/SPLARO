@@ -10,6 +10,7 @@ import { DcIcon } from './DcIcon'
 import { DcMobileAppChrome } from './DcMobileAppChrome'
 import { DcRail, type DcRailProps } from './DcRail'
 import { DcSidebar, type DcSidebarUser } from './DcSidebar'
+import { DcUploadIndicator } from './DcUploadIndicator'
 
 const SIDEBAR_KEY = 'splaro-admin-sidebar-collapsed'
 const RAIL_KEY = 'splaro-admin-rail-open'
@@ -209,6 +210,8 @@ export function DcShell({
 
           {!compactViewport && railOpen && rail ? <DcRail {...rail} /> : null}
         </div>
+
+        <DcUploadIndicator />
       </div>
 
       {onAskSplaro ? (
