@@ -1196,6 +1196,7 @@ interface Signal {
   icon: string
   tone: DcTone
   text: string
+  /** Where the number came from, in the operator's words — never a field path. */
   source: string
   cta: string
   href: string
@@ -1246,7 +1247,7 @@ function CopilotCard({
       icon: 'icon-circle-x',
       tone: 'bad',
       text: `${publishedOut} published product${publishedOut === 1 ? '' : 's'} cannot be bought — stock is zero`,
-      source: 'products · variants stock',
+      source: 'Counted from product stock',
       cta: 'Inventory',
       href: '/dashboard/inventory',
       weight: 100,
@@ -1261,7 +1262,7 @@ function CopilotCard({
       icon: 'icon-credit-card',
       tone: 'bad',
       text: `${failedPayments} payment${failedPayments === 1 ? '' : 's'} failed at the gateway`,
-      source: 'dashboard.alerts · failedPayments',
+      source: 'From today’s payment attempts',
       cta: 'Orders',
       href: '/dashboard/orders',
       weight: 90,
@@ -1276,7 +1277,7 @@ function CopilotCard({
       icon: 'icon-shopping-bag',
       tone: 'warn',
       text: `${awaitingAction} order${awaitingAction === 1 ? '' : 's'} waiting to be confirmed or packed`,
-      source: 'orders · status pending + confirmed',
+      source: 'Orders not yet packed',
       cta: 'Packing',
       href: '/dashboard/packing-station',
       weight: 80,
@@ -1291,7 +1292,7 @@ function CopilotCard({
       icon: 'icon-truck',
       tone: 'warn',
       text: `${formatTaka(codExposure)} of COD is on the road across ${codParcels} parcel${codParcels === 1 ? '' : 's'}`,
-      source: 'orders · COD in packed/shipped',
+      source: 'Cash-on-delivery parcels in transit',
       cta: 'Courier',
       href: '/dashboard/courier-hub',
       weight: 70,
@@ -1306,7 +1307,7 @@ function CopilotCard({
       icon: 'icon-shield-alert',
       tone: 'warn',
       text: `${codRisk} order${codRisk === 1 ? '' : 's'} flagged as COD risk`,
-      source: 'dashboard.alerts · codRiskOrders',
+      source: 'Flagged from customer history',
       cta: 'Orders',
       href: '/dashboard/orders',
       weight: 60,
@@ -1321,7 +1322,7 @@ function CopilotCard({
       icon: 'icon-package',
       tone: 'warn',
       text: `${lowStock} SKU${lowStock === 1 ? '' : 's'} at or below the reorder point`,
-      source: 'dashboard · inventory-alerts',
+      source: 'Stock against each reorder point',
       cta: 'Restock',
       href: '/dashboard/inventory',
       weight: 50,
@@ -1505,7 +1506,7 @@ function CopilotCard({
           <span
             style={{ font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
           >
-            {showWhy ? top.why : `Ranked highest of ${signals.length} — read from ${top.source}.`}
+            {showWhy ? top.why : `Ranked highest of ${signals.length} · ${top.source}.`}
           </span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button

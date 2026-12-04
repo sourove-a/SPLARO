@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+
 import { DcIcon } from '../DcIcon'
 import { FLEX, FONT, MONO } from '../tokens'
 import type { DcBlock } from './types'
@@ -129,7 +131,24 @@ export interface DcErrorStateProps {
   onRetry?: () => void
 }
 
+/**
+ * Splits `GET /admin/orders → Admin authentication required` into the sentence
+ * an operator can act on and the endpoint only a developer needs.
+ *
+ * Fifty screens pass their error in that shape. Showing the whole string made
+ * the admin look like a terminal; dropping the endpoint would have cost the
+ * one detail that makes a bug reportable. So the sentence leads and the
+ * endpoint waits behind a toggle.
+ */
+function splitApiError(error: string): { message: string; endpoint: string | null } {
+  const match = /^((?:GET|POST|PATCH|PUT|DELETE)\s+[^→]*?)\s*→\s*([\s\S]+)$/.exec(error.trim())
+  if (!match) return { message: error, endpoint: null }
+  return { message: match[2]!.trim(), endpoint: match[1]!.trim() }
+}
+
 export function DcErrorState({ error, hint, onRetry }: DcErrorStateProps) {
+  const { message, endpoint } = splitApiError(error)
+  const [showEndpoint, setShowEndpoint] = useState(false)
   return (
     <div
       style={{
@@ -170,20 +189,53 @@ export function DcErrorState({ error, hint, onRetry }: DcErrorStateProps) {
           </button>
         ) : null}
       </div>
-      <code
+      <p
         style={{
-          display: 'block',
-          padding: '10px 12px',
-          borderRadius: 9,
-          border: '1px solid var(--line)',
-          background: 'var(--surface)',
-          font: `500 12px/1.55 ${MONO}`,
+          margin: 0,
+          font: `500 13px/1.55 ${FONT}`,
           color: 'var(--ink)',
-          overflowX: 'auto',
+          textWrap: 'pretty',
         }}
       >
-        {error}
-      </code>
+        {message}
+      </p>
+      {endpoint ? (
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowEndpoint((v) => !v)}
+            style={{
+              height: 26,
+              padding: '0 9px',
+              borderRadius: 7,
+              border: 0,
+              background: 'var(--surface-2)',
+              color: 'var(--ink-3)',
+              cursor: 'pointer',
+              font: `500 11.5px/1 ${FONT}`,
+            }}
+          >
+            {showEndpoint ? 'Hide technical detail' : 'Technical detail'}
+          </button>
+          {showEndpoint ? (
+            <code
+              style={{
+                display: 'block',
+                marginTop: 8,
+                padding: '9px 11px',
+                borderRadius: 9,
+                border: '1px solid var(--line)',
+                background: 'var(--surface)',
+                font: `500 11.5px/1.55 ${MONO}`,
+                color: 'var(--ink-2)',
+                overflowX: 'auto',
+              }}
+            >
+              {endpoint}
+            </code>
+          ) : null}
+        </div>
+      ) : null}
       {hint ? (
         <span style={{ font: `400 12px/1.55 ${FONT}`, color: 'var(--ink-2)', textWrap: 'pretty' }}>
           {hint}
