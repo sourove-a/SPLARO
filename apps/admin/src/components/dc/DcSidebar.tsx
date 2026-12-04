@@ -13,7 +13,7 @@ import { FONT, MONO } from './tokens'
 // Measured off the prototype, which renders 244px. The handoff README says
 // 248px — the README is the one that is wrong.
 export const SIDEBAR_WIDTH_OPEN = 244
-export const SIDEBAR_WIDTH_COLLAPSED = 62
+export const SIDEBAR_WIDTH_COLLAPSED = 68
 
 /** Hrefs surfaced above the groups, in this order. */
 const PINNED_HREFS = [...HANDOFF_PINNED_HREFS]
@@ -114,6 +114,8 @@ export function DcSidebar({
   onOpenProfile,
 }: DcSidebarProps) {
   const [query, setQuery] = useState('')
+  /** '' means the operator closed every group; null means follow the active route. */
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
   /** Password managers ignore `readonly` until the user focuses — blocks email dump on page load / nearby password-field clicks. */
   const [filterEditable, setFilterEditable] = useState(false)
 
@@ -141,6 +143,7 @@ export function DcSidebar({
   )
 
   const q = query.trim().toLowerCase()
+  const filtering = q.length > 0
   const filteredGroups = useMemo(() => {
     if (!q) return groups
     return groups
@@ -340,12 +343,20 @@ export function DcSidebar({
 
             {filteredGroups.map((g) => {
               const here = g.items.some((it) => it.href === activeHref)
+              // Fourteen groups open at once is a 60-item scroll. Only one stays
+              // open — the one you are in, until you pick another. A filter
+              // opens everything, because then the list is already the answer.
+              const open = filtering || (openGroup ?? (here ? g.group : null)) === g.group
               return (
                 <div
                   key={g.group}
                   style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 9 }}
                 >
-                  <div
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenGroup(open ? '' : g.group)}
+                    className="dc-nav-group"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -353,14 +364,22 @@ export function DcSidebar({
                       position: 'sticky',
                       top: 0,
                       zIndex: 1,
+                      width: '100%',
                       padding: '6px 10px',
+                      border: 0,
                       background: 'var(--sidebar)',
                       font: `700 10px/1 ${FONT}`,
                       letterSpacing: '.14em',
                       textTransform: 'uppercase',
                       color: here ? 'var(--ink-2)' : 'var(--ink-3)',
+                      cursor: 'pointer',
                     }}
                   >
+                    <DcIcon
+                      name={open ? 'icon-chevron-down' : 'icon-chevron-right'}
+                      size={11}
+                      color="var(--ink-4)"
+                    />
                     <span style={{ flex: 1, textAlign: 'left' }}>{g.group}</span>
                     {here ? (
                       <span
@@ -375,8 +394,8 @@ export function DcSidebar({
                     <span style={{ font: `600 10px/1 ${MONO}`, color: 'var(--ink-3)', opacity: 0.65 }}>
                       {g.items.length}
                     </span>
-                  </div>
-                  {g.items.map((it) => (
+                  </button>
+                  {open && g.items.map((it) => (
                     <NavRow
                       key={it.href}
                       row={{

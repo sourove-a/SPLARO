@@ -4,9 +4,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
+import { Customer360Profile } from '@/components/customers/Customer360Profile'
 import { DcCustomers } from '@/components/customers/DcCustomers'
 import { DcDashboard } from '@/components/dashboard/DcDashboard'
 import { DcCourierHub } from '@/components/courier/DcCourierHub'
+import { DcSidebar } from '@/components/dc/DcSidebar'
+import { getHandoffSidebarNavGroups } from '@/lib/navigation/handoff-sidebar'
 import { DcOrders } from '@/components/orders/DcOrders'
 import { DcProducts } from '@/components/products/DcProducts'
 import { DcNotificationsPopover } from '@/components/dc/DcNotificationsPopover'
@@ -38,6 +41,27 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   products: { label: 'Products', render: () => <DcProducts /> },
   orders: { label: 'Orders', render: () => <DcOrders /> },
   courier: { label: 'Courier Hub', render: () => <DcCourierHub /> },
+  // The 360 takes its customer as a prop, so the harness hands it one directly
+  // rather than seeding a query.
+  customer360: {
+    label: 'Customer 360',
+    render: () => <Customer360Profile customer={fx.customerProfile} />,
+  },
+  // The sidebar takes plain props, so it renders here without a shell.
+  sidebar: {
+    label: 'Sidebar',
+    render: () => (
+      <div style={{ display: 'flex', height: '78vh', border: '1px solid var(--line)' }}>
+        <DcSidebar
+          groups={getHandoffSidebarNavGroups()}
+          activeHref="/dashboard/courier-hub"
+          collapsed={false}
+          onToggleCollapsed={() => undefined}
+          user={{ name: 'Harness Owner', email: 'harness@splaro.local', role: 'OWNER', initials: 'HO' }}
+        />
+      </div>
+    ),
+  },
   notifications: {
     label: 'Notification tray',
     // Pinned open — the tray is normally a header popover with no route.

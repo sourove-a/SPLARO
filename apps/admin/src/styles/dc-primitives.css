@@ -676,3 +676,44 @@ th[data-sort='descending'] .dc-sort__caret {
   background: rgba(var(--admin-tint), 0.18);
   color: var(--on-violet);
 }
+
+/* ──────────────────────────────────────────────── customer 360 layout ---
+ * Tabs carry what changes (orders, activity, risk, insights); the rail carries
+ * what you glance at while reading them (profile facts, notes, tags). Those two
+ * were tabs of their own, which meant leaving the order list to add a note.
+ */
+.dc-c360-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 16px;
+}
+
+@media (max-width: 1100px) {
+  .dc-c360-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dc-c360-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dc-c360-rail__card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card, 16px);
+  background: var(--surface);
+  background-image: var(--card-sheen);
+}
+
+.dc-c360-rail__title {
+  margin: 0 0 10px;
+  font: 600 10.5px/1 var(--dc-font, inherit);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}

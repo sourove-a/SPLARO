@@ -89,6 +89,68 @@ function writeSectionOpen(id: string, open: boolean): void {
  * invisible. A collapsed section still force-opens whenever the rail or a
  * readiness blocker jumps to it, so nothing can be required and hidden at once.
  */
+export interface DcFormSection {
+  id: string
+  label: string
+}
+
+/**
+ * Section pills for a long form.
+ *
+ * The product form is six stacked cards and roughly three screens tall, so the
+ * only way to reach Variants was to scroll past Basics and Media every time.
+ * The pills jump, and the active one follows the section you are actually on.
+ */
+export function DcSectionPills({ sections }: { sections: DcFormSection[] }) {
+  const [active, setActive] = useState<string>(sections[0]?.id ?? '')
+
+  useEffect(() => {
+    const nodes = sections
+      .map((section) => document.getElementById(section.id))
+      .filter((node): node is HTMLElement => Boolean(node))
+    if (nodes.length === 0) return
+
+    // Top-weighted band: a section counts as current once its header reaches the
+    // chrome, not when the whole card is in view — the cards are taller than the
+    // viewport, so a centre-weighted rule never fires for them.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const hit = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        if (hit?.target.id) setActive(hit.target.id)
+      },
+      { rootMargin: '-96px 0px -70% 0px', threshold: 0 },
+    )
+    for (const node of nodes) observer.observe(node)
+    return () => observer.disconnect()
+  }, [sections])
+
+  const jump = (id: string) => {
+    const node = document.getElementById(id)
+    if (!node) return
+    setActive(id)
+    node.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  return (
+    <nav className="dc-section-pills" aria-label="Form sections">
+      {sections.map((section) => (
+        <button
+          key={section.id}
+          type="button"
+          className="dc-section-pill"
+          data-on={active === section.id ? 'true' : 'false'}
+          aria-current={active === section.id ? 'true' : undefined}
+          onClick={() => jump(section.id)}
+        >
+          {section.label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 export function DcSectionCard({
   id,
   num,

@@ -10,6 +10,7 @@ import {
   DcInput,
   DcPill,
   DcSectionCard,
+  DcSectionPills,
   DcStorefrontPreview,
   DcTextarea,
 } from '@/components/dc/product/DcProductFormPrimitives'
@@ -90,6 +91,16 @@ function toDatetimeLocalValue(value: string | Date | null | undefined): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
+
+/** Pill order matches the cards below; ids are the DcSectionCard ids. */
+const FORM_SECTIONS = [
+  { id: 'pe-basics', label: 'Basics' },
+  { id: 'pe-menu', label: 'Menu & category' },
+  { id: 'pe-media', label: 'Media' },
+  { id: 'pe-variants', label: 'Variants' },
+  { id: 'pe-seo', label: 'SEO & details' },
+  { id: 'pe-versions', label: 'Versions' },
+]
 
 export function ProductEditPanel({
   productId,
@@ -956,6 +967,8 @@ export function ProductEditPanel({
 
       <div className="dc-product-create__layout">
         <div className="dc-product-create__main">
+          <DcSectionPills sections={FORM_SECTIONS} />
+
           <DcSectionCard
             id="pe-basics"
             num="01"

@@ -68,7 +68,8 @@ const TIER_COLORS: Record<string, string> = {
   DIAMOND: 'text-purple-600 bg-purple-400/10 border-purple-400/20',
 }
 
-const TABS = ['Overview', 'Orders', 'Activity', 'AI Summary', 'Notes', 'Tags'] as const
+/** Notes and tags moved to the side rail: they are reference, not destinations. */
+const TABS = ['Orders', 'Activity', 'Risk signals', 'Insights'] as const
 
 const SURFACE_CHIP =
   'dc-c360-chip rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] text-[var(--ink-2)]'
@@ -80,7 +81,7 @@ const PRESET_CHIP =
   'rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-xs text-[var(--ink-2)] transition-colors hover:border-[var(--violet-bd)] hover:text-[var(--violet)]'
 
 export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBlock }: Customer360ProfileProps) {
-  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('Overview')
+  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('Orders')
   const [newNote, setNewNote] = useState('')
   const [newTag, setNewTag] = useState('')
 
@@ -241,264 +242,295 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
         />
       </div>
 
-      <div
-        className="dc-c360-tabs overflow-hidden"
-        style={{
-          border: '1px solid var(--line)',
-          borderRadius: 14,
-          background: 'var(--surface)',
-          backgroundImage: 'var(--card-sheen)',
-        }}
-      >
+      <div className="dc-c360-split">
         <div
-          className="flex overflow-x-auto border-b border-[var(--line)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          role="tablist"
-          aria-label="Customer profile sections"
+          className="dc-c360-tabs overflow-hidden"
+          style={{
+            border: '1px solid var(--line)',
+            borderRadius: 14,
+            background: 'var(--surface)',
+            backgroundImage: 'var(--card-sheen)',
+          }}
         >
-          {TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab}
-              onClick={() => setActiveTab(tab)}
-              className={cn(
-                'shrink-0 whitespace-nowrap px-3.5 py-3 text-xs font-medium transition-colors sm:px-4',
-                activeTab === tab
-                  ? 'border-b-2 border-[var(--violet)] text-[var(--violet)]'
-                  : 'border-b-2 border-transparent text-[var(--ink-3)] hover:text-[var(--ink-2)]',
-              )}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
+          <div
+            className="flex overflow-x-auto border-b border-[var(--line)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="tablist"
+            aria-label="Customer profile sections"
+          >
+            {TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                onClick={() => setActiveTab(tab)}
+                className={cn(
+                  'shrink-0 whitespace-nowrap px-3.5 py-3 text-xs font-medium transition-colors sm:px-4',
+                  activeTab === tab
+                    ? 'border-b-2 border-[var(--violet)] text-[var(--violet)]'
+                    : 'border-b-2 border-transparent text-[var(--ink-3)] hover:text-[var(--ink-2)]',
+                )}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
 
-        <div className="p-5">
-          {activeTab === 'Orders' && (
-            <div className="space-y-2">
-              {(customer.orders ?? []).length === 0 ? (
-                <p className="text-sm text-[var(--ink-2)]">No orders yet.</p>
-              ) : (
-                <table className="dc-c360-table w-full text-sm">
-                  <thead>
-                    <tr>
-                      <th>Invoice</th>
-                      <th>Status</th>
-                      <th>Total</th>
-                      <th>Date</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(customer.orders ?? []).map((order) => (
-                      <tr key={order.id}>
-                        <td className="font-mono text-xs font-black">{order.invoiceNumber}</td>
-                        <td className="capitalize text-xs">{order.status.toLowerCase().replace(/_/g, ' ')}</td>
-                        <td className="font-black">{formatBDT(Number(order.total))}</td>
-                        <td className="text-xs">{order.createdAt.slice(0, 10)}</td>
-                        <td>
-                          <AdminLinkButton href={`/dashboard/orders/${order.invoiceNumber}`} size="sm">
-                            View
-                          </AdminLinkButton>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'Activity' && (
-            <div className="space-y-3">
-              {(customer.activityNotes ?? []).map((note) => (
-                <div key={note.id} className={SURFACE_PANEL}>
-                  <p className="text-sm text-[var(--ink)]">{note.body}</p>
-                  <p className="mt-1 text-[10px] text-[var(--ink-2)]">
-                    {note.createdAt.slice(0, 16).replace('T', ' ')}
-                  </p>
-                </div>
-              ))}
-              {(customer.orders ?? []).slice(0, 5).map((order) => (
-                <div key={`act-${order.id}`} className={cn(SURFACE_PANEL, 'text-xs text-[var(--ink-2)]')}>
-                  Order <span className="font-mono font-bold">{order.invoiceNumber}</span> — {order.status} — {formatBDT(Number(order.total))}
-                </div>
-              ))}
-              {!customer.activityNotes?.length && !customer.orders?.length ? (
-                <p className="text-sm text-[var(--ink-2)]">No activity recorded yet.</p>
-              ) : null}
-            </div>
-          )}
-
-          {activeTab === 'Overview' && (
-            <div className="space-y-4">
-              <InfoRow
-                icon={User}
-                label="Sign-in method"
-                value={
-                  customer.googleLinked
-                    ? `Google${customer.emailVerified ? ' · email verified' : ''}`
-                    : customer.authProvider === 'google'
-                      ? 'Google'
-                      : 'Email / phone + password'
-                }
-              />
-              <InfoRow icon={Calendar} label="First Visit" value={customer.firstVisitDate ?? 'Unknown'} />
-              <InfoRow icon={Calendar} label="Signup Date" value={customer.signupDate} />
-              <InfoRow icon={Clock} label="Last Login" value={customer.lastLogin ?? 'Unknown'} />
-              <InfoRow icon={User} label="Last Device" value={customer.lastDevice ?? 'Unknown'} />
-              <InfoRow
-                icon={MonitorSmartphone}
-                label="Last login IP"
-                value={customer.lastIp ?? 'Not captured'}
-              />
-              <InfoRow icon={Calendar} label="Last Order" value={customer.lastOrderDate ?? 'No orders yet'} />
-              <InfoRow
-                icon={MapPin}
-                label="Addresses"
-                value={customer.addresses.map((a) => `${a.city}, ${a.district}`).join(' • ') || 'None saved'}
-              />
-
-              <FraudSignalsPanel signals={customer.fraudSignals} />
-            </div>
-          )}
-
-          {activeTab === 'Notes' && (
-            <div className="space-y-4">
-              {customer.adminNotes && (
-                <div className={SURFACE_PANEL}>
-                  <p className="text-sm text-[var(--ink-2)]">{customer.adminNotes}</p>
-                </div>
-              )}
+          <div className="p-5">
+            {activeTab === 'Orders' && (
               <div className="space-y-2">
-                <textarea
-                  value={newNote}
-                  onChange={(e) => setNewNote(e.target.value)}
-                  placeholder="Add private admin note... (e.g. 'Customer prefers phone confirmation', 'COD risk - requires advance payment')"
-                  className={cn(INPUT_CLASS, 'py-2.5')}
-                  rows={3}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    void (async () => {
-                      const note = newNote.trim()
-                      if (!note) return
-                      const ok = await onAddNote?.(note)
-                      if (ok !== false) setNewNote('')
-                    })()
-                  }}
-                  disabled={!newNote.trim()}
-                  className="flex items-center gap-2 rounded-lg bg-[var(--violet-soft)] px-4 py-2 text-xs font-medium text-[var(--violet)] transition-opacity hover:opacity-80 disabled:opacity-30"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Save Note
-                </button>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'Tags' && (
-            <div className="space-y-5">
-              <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">
-                  Applied
-                </p>
-                {customer.tags.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {customer.tags.map((tag) => (
-                      <span key={tag} className={SURFACE_CHIP}>
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                {(customer.orders ?? []).length === 0 ? (
+                  <p className="text-sm text-[var(--ink-2)]">No orders yet.</p>
                 ) : (
-                  <p className="text-sm text-[var(--ink-2)]">No tags yet.</p>
+                  <table className="dc-c360-table w-full text-sm">
+                    <thead>
+                      <tr>
+                        <th>Invoice</th>
+                        <th>Status</th>
+                        <th>Total</th>
+                        <th>Date</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(customer.orders ?? []).map((order) => (
+                        <tr key={order.id}>
+                          <td className="font-mono text-xs font-black">{order.invoiceNumber}</td>
+                          <td className="capitalize text-xs">{order.status.toLowerCase().replace(/_/g, ' ')}</td>
+                          <td className="font-black">{formatBDT(Number(order.total))}</td>
+                          <td className="text-xs">{order.createdAt.slice(0, 10)}</td>
+                          <td>
+                            <AdminLinkButton href={`/dashboard/orders/${order.invoiceNumber}`} size="sm">
+                              View
+                            </AdminLinkButton>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 )}
               </div>
+            )}
 
-              <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">
-                  Suggested
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {['Regular Buyer', 'VIP', 'COD Risk', 'High LTV', 'Returns Often',
-                    'Prefers Phone Confirm', 'Polite Customer', 'Wholesale'].map((preset) => {
-                    const applied = customer.tags.some(
-                      (tag) => tag.toLowerCase() === preset.toLowerCase(),
-                    )
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        disabled={applied || !onAddTag}
-                        onClick={() => {
-                          void onAddTag?.(preset)
-                        }}
-                        className={cn(
-                          PRESET_CHIP,
-                          'inline-flex items-center gap-1.5',
-                          applied && 'cursor-default opacity-45 hover:border-[var(--line)] hover:text-[var(--ink-2)]',
-                        )}
-                      >
-                        {!applied ? <Plus className="h-3 w-3 shrink-0" strokeWidth={2.2} /> : null}
-                        {preset}
-                      </button>
-                    )
-                  })}
+            {activeTab === 'Activity' && (
+              <div className="space-y-3">
+                {(customer.activityNotes ?? []).map((note) => (
+                  <div key={note.id} className={SURFACE_PANEL}>
+                    <p className="text-sm text-[var(--ink)]">{note.body}</p>
+                    <p className="mt-1 text-[10px] text-[var(--ink-2)]">
+                      {note.createdAt.slice(0, 16).replace('T', ' ')}
+                    </p>
+                  </div>
+                ))}
+                {(customer.orders ?? []).slice(0, 5).map((order) => (
+                  <div key={`act-${order.id}`} className={cn(SURFACE_PANEL, 'text-xs text-[var(--ink-2)]')}>
+                    Order <span className="font-mono font-bold">{order.invoiceNumber}</span> — {order.status} — {formatBDT(Number(order.total))}
+                  </div>
+                ))}
+                {!customer.activityNotes?.length && !customer.orders?.length ? (
+                  <p className="text-sm text-[var(--ink-2)]">No activity recorded yet.</p>
+                ) : null}
+              </div>
+            )}
+
+
+              {activeTab === 'Risk signals' && (
+                <div className="space-y-4">
+                  <div className={SURFACE_PANEL}>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">
+                      COD risk score
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-[var(--ink)]">
+                      {customer.codRiskScore}/100 ·{' '}
+                      {customer.codRiskScore < 30
+                        ? 'low risk'
+                        : customer.codRiskScore < 60
+                          ? 'medium risk'
+                          : 'high risk'}
+                    </p>
+                  </div>
+                  <InfoRow
+                    icon={User}
+                    label="Sign-in method"
+                    value={
+                      customer.googleLinked
+                        ? `Google${customer.emailVerified ? ' · email verified' : ''}`
+                        : customer.authProvider === 'google'
+                          ? 'Google'
+                          : 'Email / phone + password'
+                    }
+                  />
+                  <InfoRow icon={User} label="Last Device" value={customer.lastDevice ?? 'Unknown'} />
+                  <InfoRow
+                    icon={MonitorSmartphone}
+                    label="Last login IP"
+                    value={customer.lastIp ?? 'Not captured'}
+                  />
+                  <FraudSignalsPanel signals={customer.fraudSignals} />
+                </div>
+              )}
+
+            {activeTab === 'Insights' && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-sm text-[var(--ink-3)]">
+                  <Bot className="h-4 w-4 text-[var(--violet)]" />
+                  <span>AI-generated customer intelligence</span>
+                </div>
+                <div className="rounded-lg border border-[var(--violet-bd)] bg-[var(--violet-soft)] p-4">
+                  <p className="text-sm leading-relaxed text-[var(--ink-2)]">
+                    This customer has been shopping with SPLARO for {customer.totalOrders} orders,
+                    spending a total of {formatBDT(customer.totalSpent)} with an average order value
+                    of {formatBDT(customer.avgOrderValue)}. Their COD risk score is {customer.codRiskScore}/100
+                    ({customer.codRiskScore < 30 ? 'low risk' : customer.codRiskScore < 60 ? 'medium risk' : 'high risk'}).
+                    {customer.loyaltyTier === 'GOLD' || customer.loyaltyTier === 'PLATINUM' || customer.loyaltyTier === 'DIAMOND'
+                      ? ' They are a high-value customer and should receive priority service.'
+                      : ' Consider offering a loyalty upgrade to increase retention.'}
+                    {customer.totalOrders >= 3
+                      ? ' As a repeat buyer, recommend personalized product suggestions from the Festive Edit and Luxury Pret collections.'
+                      : ' This is an early-stage customer — recommend a welcome coupon for the next purchase.'}
+                  </p>
                 </div>
               </div>
+            )}
+          </div>
+        </div>
 
-              <div className="flex gap-2">
-                <input
-                  value={newTag}
-                  onChange={(e) => setNewTag(e.target.value)}
-                  placeholder="Custom tag..."
-                  className={INPUT_CLASS}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    void (async () => {
-                      const tag = newTag.trim()
-                      if (!tag) return
-                      const ok = await onAddTag?.(tag)
-                      if (ok !== false) setNewTag('')
-                    })()
-                  }}
-                  disabled={!newTag.trim() || !onAddTag}
-                  className="rounded-lg bg-[var(--violet-soft)] px-4 py-2 text-xs font-medium text-[var(--violet)] transition-opacity hover:opacity-80 disabled:opacity-30"
-                >
-                  Add
-                </button>
-              </div>
-            </div>
-          )}
+      <aside className="dc-c360-rail" aria-label="Customer reference">
+        <section className="dc-c360-rail__card">
+          <h3 className="dc-c360-rail__title">Profile</h3>
+          <div className="space-y-4">
+            <InfoRow icon={Calendar} label="First Visit" value={customer.firstVisitDate ?? 'Unknown'} />
+            <InfoRow icon={Calendar} label="Signup Date" value={customer.signupDate} />
+            <InfoRow icon={Clock} label="Last Login" value={customer.lastLogin ?? 'Unknown'} />
+            <InfoRow
+              icon={Calendar}
+              label="Last Order"
+              value={customer.lastOrderDate ?? 'No orders yet'}
+            />
+            <InfoRow
+              icon={MapPin}
+              label="Addresses"
+              value={
+                customer.addresses.map((a) => `${a.city}, ${a.district}`).join(' • ') || 'None saved'
+              }
+            />
+          </div>
+        </section>
 
-          {activeTab === 'AI Summary' && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm text-[var(--ink-3)]">
-                <Bot className="h-4 w-4 text-[var(--violet)]" />
-                <span>AI-generated customer intelligence</span>
-              </div>
-              <div className="rounded-lg border border-[var(--violet-bd)] bg-[var(--violet-soft)] p-4">
-                <p className="text-sm leading-relaxed text-[var(--ink-2)]">
-                  This customer has been shopping with SPLARO for {customer.totalOrders} orders,
-                  spending a total of {formatBDT(customer.totalSpent)} with an average order value
-                  of {formatBDT(customer.avgOrderValue)}. Their COD risk score is {customer.codRiskScore}/100
-                  ({customer.codRiskScore < 30 ? 'low risk' : customer.codRiskScore < 60 ? 'medium risk' : 'high risk'}).
-                  {customer.loyaltyTier === 'GOLD' || customer.loyaltyTier === 'PLATINUM' || customer.loyaltyTier === 'DIAMOND'
-                    ? ' They are a high-value customer and should receive priority service.'
-                    : ' Consider offering a loyalty upgrade to increase retention.'}
-                  {customer.totalOrders >= 3
-                    ? ' As a repeat buyer, recommend personalized product suggestions from the Festive Edit and Luxury Pret collections.'
-                    : ' This is an early-stage customer — recommend a welcome coupon for the next purchase.'}
-                </p>
-              </div>
+        <section className="dc-c360-rail__card">
+          <h3 className="dc-c360-rail__title">Notes</h3>
+      <div className="space-y-4">
+        {customer.adminNotes && (
+          <div className={SURFACE_PANEL}>
+            <p className="text-sm text-[var(--ink-2)]">{customer.adminNotes}</p>
+          </div>
+        )}
+        <div className="space-y-2">
+          <textarea
+            value={newNote}
+            onChange={(e) => setNewNote(e.target.value)}
+            placeholder="Add private admin note... (e.g. 'Customer prefers phone confirmation', 'COD risk - requires advance payment')"
+            className={cn(INPUT_CLASS, 'py-2.5')}
+            rows={3}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              void (async () => {
+                const note = newNote.trim()
+                if (!note) return
+                const ok = await onAddNote?.(note)
+                if (ok !== false) setNewNote('')
+              })()
+            }}
+            disabled={!newNote.trim()}
+            className="flex items-center gap-2 rounded-lg bg-[var(--violet-soft)] px-4 py-2 text-xs font-medium text-[var(--violet)] transition-opacity hover:opacity-80 disabled:opacity-30"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Save Note
+          </button>
+        </div>
+      </div>
+        </section>
+
+        <section className="dc-c360-rail__card">
+          <h3 className="dc-c360-rail__title">Tags</h3>
+      <div className="space-y-5">
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">
+            Applied
+          </p>
+          {customer.tags.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {customer.tags.map((tag) => (
+                <span key={tag} className={SURFACE_CHIP}>
+                  {tag}
+                </span>
+              ))}
             </div>
+          ) : (
+            <p className="text-sm text-[var(--ink-2)]">No tags yet.</p>
           )}
         </div>
+
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">
+            Suggested
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {['Regular Buyer', 'VIP', 'COD Risk', 'High LTV', 'Returns Often',
+              'Prefers Phone Confirm', 'Polite Customer', 'Wholesale'].map((preset) => {
+              const applied = customer.tags.some(
+                (tag) => tag.toLowerCase() === preset.toLowerCase(),
+              )
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  disabled={applied || !onAddTag}
+                  onClick={() => {
+                    void onAddTag?.(preset)
+                  }}
+                  className={cn(
+                    PRESET_CHIP,
+                    'inline-flex items-center gap-1.5',
+                    applied && 'cursor-default opacity-45 hover:border-[var(--line)] hover:text-[var(--ink-2)]',
+                  )}
+                >
+                  {!applied ? <Plus className="h-3 w-3 shrink-0" strokeWidth={2.2} /> : null}
+                  {preset}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          <input
+            value={newTag}
+            onChange={(e) => setNewTag(e.target.value)}
+            placeholder="Custom tag..."
+            className={INPUT_CLASS}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              void (async () => {
+                const tag = newTag.trim()
+                if (!tag) return
+                const ok = await onAddTag?.(tag)
+                if (ok !== false) setNewTag('')
+              })()
+            }}
+            disabled={!newTag.trim() || !onAddTag}
+            className="rounded-lg bg-[var(--violet-soft)] px-4 py-2 text-xs font-medium text-[var(--violet)] transition-opacity hover:opacity-80 disabled:opacity-30"
+          >
+            Add
+          </button>
+        </div>
+      </div>
+        </section>
+      </aside>
       </div>
     </div>
   )

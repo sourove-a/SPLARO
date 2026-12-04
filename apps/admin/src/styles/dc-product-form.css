@@ -674,3 +674,56 @@
 .dc-pform-card[data-open='false'] .dc-pform-card__head {
   border-bottom: 0;
 }
+
+/* ───────────────────────────────────────────────────── section pills ---
+ * Pins under the page head (DcPageHead publishes its height as --dc-chrome-h),
+ * so the jumps stay reachable while the form scrolls past three screens.
+ */
+.dc-section-pills {
+  position: sticky;
+  top: calc(var(--dc-chrome-h, 96px) + 8px);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill, 99px);
+  background: var(--glass-strong, var(--surface));
+  backdrop-filter: var(--glass-blur, blur(18px));
+  -webkit-backdrop-filter: var(--glass-blur, blur(18px));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.dc-section-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.dc-section-pill {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-pill, 99px);
+  background: transparent;
+  color: var(--ink-3);
+  font: 500 12px/1 var(--dc-font, inherit);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--t-fast, 160ms) var(--ease, ease),
+    color var(--t-fast, 160ms) var(--ease, ease);
+}
+
+.dc-section-pill:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.dc-section-pill[data-on='true'] {
+  background: var(--violet-solid);
+  color: var(--on-violet);
+  font-weight: 600;
+}
