@@ -114,7 +114,7 @@ export function DcEmptyState({ icon, title, body, cta, onCta }: DcEmptyStateProp
             background: 'var(--violet-solid)',
             color: 'var(--on-violet)',
             cursor: 'pointer',
-            font: `600 12.5px/1 ${FONT}`,
+            font: `700 12.5px/1 ${FONT}`,
           }}
         >
           {cta}
@@ -181,7 +181,7 @@ export function DcErrorState({ error, hint, onRetry }: DcErrorStateProps) {
               background: 'var(--bad)',
               color: 'var(--on-bad)',
               cursor: 'pointer',
-              font: `600 12.5px/1 ${FONT}`,
+              font: `700 12.5px/1 ${FONT}`,
             }}
           >
             <DcIcon name="icon-refresh-cw" size={13} />

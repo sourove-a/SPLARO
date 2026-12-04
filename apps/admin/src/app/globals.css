@@ -1185,7 +1185,7 @@ body.admin-dashboard-active {
   backdrop-filter: none;
   padding: 0.62rem 1rem;
   font-size: 0.8125rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--admin-foundation-ink);
   box-shadow: none;
@@ -1234,7 +1234,7 @@ body.admin-dashboard-active {
   border-color: var(--admin-color-black);
   background: var(--admin-foundation-primary-solid);
   color: var(--admin-foundation-on-primary);
-  font-weight: 600;
+  font-weight: 700;
   box-shadow: none;
 }
 
@@ -1249,7 +1249,7 @@ body.admin-dashboard-active {
   border-color: transparent;
   background: var(--admin-foundation-ok);
   color: var(--admin-color-white);
-  font-weight: 600;
+  font-weight: 700;
   box-shadow: none;
 }
 
@@ -1328,7 +1328,7 @@ body.admin-dashboard-active {
   background: var(--admin-foundation-bad);
   box-shadow: none;
   color: var(--admin-color-white);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .admin-btn--danger:hover:not(:disabled) {

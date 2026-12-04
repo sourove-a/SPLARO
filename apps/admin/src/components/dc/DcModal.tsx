@@ -208,7 +208,7 @@ export function DcModal({
               background: 'var(--surface-2)',
               color: 'var(--ink)',
               cursor: 'pointer',
-              font: `600 12.5px/1 ${FONT}`,
+              font: `700 12.5px/1 ${FONT}`,
             }}
           >
             Cancel
@@ -222,7 +222,7 @@ export function DcModal({
               padding: '0 15px',
               borderRadius: 10,
               cursor: busy || disabled ? 'not-allowed' : 'pointer',
-              font: `600 12.5px/1 ${FONT}`,
+              font: `700 12.5px/1 ${FONT}`,
               border: `1px solid ${danger ? 'var(--bad)' : 'var(--violet-solid)'}`,
               background: danger ? 'var(--bad)' : 'var(--violet-solid)',
               color: danger ? 'var(--on-bad)' : 'var(--on-violet)',

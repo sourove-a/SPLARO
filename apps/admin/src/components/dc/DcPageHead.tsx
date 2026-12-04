@@ -305,7 +305,7 @@ export function DcPageHead({
                 padding: '0 13px',
                 borderRadius: 10,
                 cursor: 'pointer',
-                font: `600 12.5px/1 ${FONT}`,
+                font: `700 12.5px/1 ${FONT}`,
                 // Secondary is a filled tint with a transparent border, not an
                 // outline — an outlined control beside a solid primary reads
                 // as the disabled one.
