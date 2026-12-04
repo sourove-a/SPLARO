@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   User, Phone, Mail, MapPin, Calendar, ShoppingBag,
   DollarSign, Star, Clock, Bot, Plus, Ban, ShieldCheck, ShieldAlert, MonitorSmartphone,
@@ -82,6 +82,7 @@ const PRESET_CHIP =
 
 export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBlock }: Customer360ProfileProps) {
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('Orders')
+  const ipLocation = useIpLocation(customer.lastIp)
   const [newNote, setNewNote] = useState('')
   const [newTag, setNewTag] = useState('')
 
@@ -365,6 +366,7 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
                     icon={MonitorSmartphone}
                     label="Last login IP"
                     value={customer.lastIp ?? 'Not captured'}
+                    sub={ipLocation}
                   />
                   <FraudSignalsPanel signals={customer.fraudSignals} />
                 </div>
@@ -663,7 +665,18 @@ function SignalStat({ label, value }: { label: string; value: string }) {
   )
 }
 
-function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
+function InfoRow({
+  icon: Icon,
+  label,
+  value,
+  sub,
+}: {
+  icon: React.ElementType
+  label: string
+  value: string
+  /** A second line under the value — the place an IP resolves to, say. */
+  sub?: string | undefined
+}) {
   return (
     <div className="flex items-center gap-3">
       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--admin-accent-muted)]">
@@ -671,8 +684,46 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label:
       </div>
       <div className="flex flex-1 items-center justify-between gap-3">
         <p className="text-xs text-[var(--ink-3)]">{label}</p>
-        <p className="text-sm text-[var(--ink)]">{value}</p>
+        <div className="text-right">
+          <p className="text-sm text-[var(--ink)]">{value}</p>
+          {sub ? <p className="mt-0.5 text-[11px] text-[var(--ink-3)]">{sub}</p> : null}
+        </div>
       </div>
     </div>
   )
+}
+
+/**
+ * Where an IP is, resolved through the admin's own route.
+ *
+ * An address on its own tells an operator nothing — "103.108.144.21" is not a
+ * signal until it reads "Dhaka, Bangladesh", which is what makes a login from
+ * somewhere else obvious. The lookup leaves from the server, never the
+ * operator's browser, and a failure just leaves the line off.
+ */
+function useIpLocation(ip: string | null | undefined): string | undefined {
+  const [label, setLabel] = useState<string | undefined>(undefined)
+
+  useEffect(() => {
+    if (!ip) {
+      setLabel(undefined)
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetch(`/api/geo?ip=${encodeURIComponent(ip)}`)
+        if (!res.ok) return
+        const data = (await res.json()) as { label?: string | null }
+        if (!cancelled && data.label) setLabel(data.label)
+      } catch {
+        // No label is the correct outcome of a failed lookup.
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [ip])
+
+  return label
 }
