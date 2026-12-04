@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcPageHead } from '@/components/dc/DcPageHead'
@@ -11,9 +11,10 @@ import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/bloc
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { downloadCsv } from '@/lib/admin/admin-actions'
+import { collectAllPages, exportedMessage } from '@/lib/admin/csv-export'
 import { toastOk, toastFail } from '@/lib/admin/feedback'
 import { verifyCustomerCreated } from '@/lib/admin/customer-mutation-verify'
-import { bulkDeleteCustomers, bulkAddCustomerTags, createCustomer, mergeCustomers } from '@/lib/api/customers'
+import { bulkDeleteCustomers, bulkAddCustomerTags, createCustomer, fetchCustomers, mergeCustomers } from '@/lib/api/customers'
 import { useCustomerPresence, useCustomers } from '@/lib/api/hooks'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { formatBdPhone, phoneMatches } from '@/lib/format/bd-phone'
@@ -201,17 +202,74 @@ function DcCustomersBody() {
   )
   const atRisk = counts['At risk'] ?? 0
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return all.filter((c) => {
+  /** The table and the CSV share this, so an export can never disagree. */
+  const matchesFilter = useCallback(
+    (c: ApiCustomer) => {
+      const q = query.trim().toLowerCase()
       if (segment !== 'All' && segmentOf(c) !== segment) return false
       if (!q) return true
       if (phoneMatches(c.phone, q)) return true
       return fullName(c).toLowerCase().includes(q) ||
         c.id.toLowerCase().includes(q) ||
         (c.customerCode?.toLowerCase().includes(q) ?? false)
-    })
-  }, [all, segment, query])
+    },
+    [segment, query],
+  )
+
+  const isFiltered = segment !== 'All' || query.trim().length > 0
+  const [exporting, setExporting] = useState(false)
+
+  const rows = useMemo(() => all.filter(matchesFilter), [all, matchesFilter])
+
+  /**
+   * Exports every customer the filter matches, not the 200 the list query
+   * holds. The old file stopped at that cap and the toast still called the
+   * count "customers", so a 1,200-customer export went out at 200.
+   */
+  const runExport = async () => {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const everything = await collectAllPages<ApiCustomer>(async (page, limit) => {
+        const batch = await fetchCustomers({
+          page,
+          limit,
+          staff: hideStaff ? 'hide' : 'include',
+        })
+        return { items: batch.customers, total: batch.total }
+      })
+      const matched = everything.filter(matchesFilter)
+      if (matched.length === 0) {
+        toastFail('No customers match this filter.')
+        return
+      }
+      const date = new Date().toISOString().slice(0, 10)
+      downloadCsv(`splaro-customers-${date}.csv`, [
+        ['Name', 'Phone', 'Tier', 'Orders', 'Lifetime', 'AOV', 'COD risk', 'Blocked', 'Id'],
+        ...matched.map((c) => [
+          fullName(c),
+          c.phone,
+          c.loyaltyTier ?? '',
+          String(c.totalOrders ?? 0),
+          String(c.totalSpent ?? 0),
+          String(c.avgOrderValue ?? 0),
+          String(c.codRiskScore ?? 0),
+          c.isBlocked ? 'yes' : 'no',
+          c.id,
+        ]),
+      ])
+      toastOk(
+        exportedMessage('customer', matched.length, {
+          total: everything.length,
+          filtered: isFiltered,
+        }),
+      )
+    } catch (err) {
+      toastFail(err instanceof Error ? err.message : 'Could not export these customers.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const skeleton: DcBlock[] = [
     { t: 'kpis', items: [] },
@@ -352,30 +410,9 @@ function DcCustomersBody() {
         onSync={() => void customers.refetch()}
         actions={[
           {
-            label: 'Export CSV',
+            label: exporting ? 'Exporting…' : 'Export CSV',
             icon: 'icon-download',
-            onClick: () => {
-              if (rows.length === 0) {
-                toastFail('No customers to export — load live data first.')
-                return
-              }
-              const date = new Date().toISOString().slice(0, 10)
-              downloadCsv(`splaro-customers-${date}.csv`, [
-                ['Name', 'Phone', 'Tier', 'Orders', 'Lifetime', 'AOV', 'COD risk', 'Blocked', 'Id'],
-                ...rows.map((c) => [
-                  fullName(c),
-                  c.phone,
-                  c.loyaltyTier ?? '',
-                  String(c.totalOrders ?? 0),
-                  String(c.totalSpent ?? 0),
-                  String(c.avgOrderValue ?? 0),
-                  String(c.codRiskScore ?? 0),
-                  c.isBlocked ? 'yes' : 'no',
-                  c.id,
-                ]),
-              ])
-              toastOk(`Exported ${rows.length} customer${rows.length === 1 ? '' : 's'}.`)
-            },
+            onClick: () => void runExport(),
           },
           {
             label: 'Add customer',

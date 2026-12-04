@@ -16,7 +16,9 @@ import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { AdminButton } from '@/components/ui/AdminButton'
 import type { ApiProduct } from '@/lib/api/products'
 import { downloadCsv } from '@/lib/admin/admin-actions'
-import { toastOk, toastWarn } from '@/lib/admin/feedback'
+import { collectAllPages, exportedMessage } from '@/lib/admin/csv-export'
+import { fetchProducts } from '@/lib/api/products'
+import { toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { buildStickerRows, printVariantStickers } from '@/lib/admin/variant-stickers'
 
 const card = {
@@ -94,6 +96,7 @@ function DcInventoryBody() {
   const { api } = useAdminConnection(25_000)
 
   const all = useMemo(() => products.data?.products ?? [], [products.data])
+  const [exporting, setExporting] = useState(false)
 
   const units = all.reduce((sum, p) => sum + stockOf(p), 0)
   const reserved = all.reduce((sum, p) => sum + reservedOf(p), 0)
@@ -152,11 +155,34 @@ function DcInventoryBody() {
     { t: 'table', title: '', cols: [], rows: [] } as DcBlock,
   ]
 
-  const exportCsv = () => {
+  /**
+   * Walks every page rather than exporting the 100 rows the list query holds.
+   * The old file stopped at the cap and the toast still called it the
+   * inventory, which is how a stock count goes out short without anyone
+   * noticing.
+   */
+  const exportCsv = async () => {
+    if (exporting) return
     if (all.length === 0) {
       toastWarn('No inventory records to export')
       return
     }
+    setExporting(true)
+    try {
+      const everything = await collectAllPages<ApiProduct>(async (page, limit) => {
+        const batch = await fetchProducts({ page, limit })
+        return { items: batch.products, total: batch.total }
+      })
+      exportRows(everything)
+      toastOk(exportedMessage('inventory record', everything.length))
+    } catch (err) {
+      toastFail(err instanceof Error ? err.message : 'Could not export the inventory.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const exportRows = (source: ApiProduct[]) => {
     const headers = [
       'Product Name',
       'SKU',
@@ -170,7 +196,7 @@ function DcInventoryBody() {
     ]
     const csvRows = [
       headers,
-      ...all.map((p) => {
+      ...source.map((p) => {
         const onHand = stockOf(p)
         const price = Number(p.basePrice || 0)
         return [
@@ -187,7 +213,6 @@ function DcInventoryBody() {
       }),
     ]
     downloadCsv(`splaro-inventory-${new Date().toISOString().slice(0, 10)}.csv`, csvRows)
-    toastOk(`Exported ${all.length} inventory records`)
   }
 
   return (
@@ -234,9 +259,9 @@ function DcInventoryBody() {
             },
           },
           {
-            label: 'Export CSV',
             icon: 'icon-download',
-            onClick: exportCsv,
+            label: exporting ? 'Exporting…' : 'Export CSV',
+            onClick: () => void exportCsv(),
           },
         ]}
       />
