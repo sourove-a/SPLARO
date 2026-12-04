@@ -212,6 +212,17 @@ body[data-dc-drawer] .dc-ask-splaro {
   outline-offset: 2px;
 }
 
+/*
+ * Fields get the ring AND a soft halo. Most inputs in the panel carry their
+ * border inline, which an `outline` cannot replace and a CSS `border-color`
+ * cannot beat — the halo is a box-shadow precisely so it lands either way.
+ */
+.dc-root input:focus-visible,
+.dc-root textarea:focus-visible,
+.dc-root select:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
 /* type="search" keeps the password manager away, but WebKit then draws its own
    clear button next to our custom one. */
 .dc-nav-filter::-webkit-search-cancel-button,

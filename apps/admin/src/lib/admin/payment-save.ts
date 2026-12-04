@@ -25,18 +25,26 @@ export async function confirmOrderPaymentSaved(
   }
 }
 
-/** Prompt admin for reference + amount before marking PAID. Returns null if cancelled/invalid. */
-export function collectPaymentEvidence(defaultAmount: number): PaymentEvidence | null {
-  const reference = window.prompt('Payment reference (trx id / bKash / Nagad number):')?.trim() ?? ''
-  if (reference.length < 3) {
-    if (reference.length > 0) toastFail('Reference must be at least 3 characters.')
+/**
+ * Validate what the operator typed before an order is marked PAID.
+ *
+ * This used to raise two `window.prompt` dialogs of its own. A lib cannot render
+ * the admin's dialog, so it now only holds the rule and the screen owns the
+ * form — see the Mark paid dialog in `OrdersModulePanel`.
+ */
+export function validatePaymentEvidence(
+  reference: string,
+  amountRaw: string,
+): PaymentEvidence | null {
+  const trimmed = reference.trim()
+  if (trimmed.length < 3) {
+    toastFail('Reference must be at least 3 characters.')
     return null
   }
-  const amountRaw = window.prompt('Amount received (BDT):', String(defaultAmount))?.trim() ?? ''
-  const amount = Number(amountRaw)
+  const amount = Number(amountRaw.trim())
   if (!Number.isFinite(amount) || amount < 0) {
     toastFail('Enter a valid amount received.')
     return null
   }
-  return { reference, amount }
+  return { reference: trimmed, amount }
 }

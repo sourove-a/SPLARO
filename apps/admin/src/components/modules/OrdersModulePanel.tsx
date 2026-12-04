@@ -17,7 +17,7 @@ import {
   verifyOrderPaymentPersisted,
 } from '@/lib/admin/mutation-verify'
 import { confirmCourierBookingSaved } from '@/lib/admin/courier-save'
-import { collectPaymentEvidence } from '@/lib/admin/payment-save'
+import { validatePaymentEvidence } from '@/lib/admin/payment-save'
 import {
   ArrowLeft, MapPin, Phone, CreditCard, Truck, Bot,
   MessageSquare, RefreshCw, XCircle, Trash2, AlertTriangle, RotateCcw,
@@ -121,6 +121,9 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
   const { confirm, confirmDialog } = useDcConfirm()
   const [purgeOpen, setPurgeOpen] = useState(false)
   const [purgeTyped, setPurgeTyped] = useState('')
+  const [paidOpen, setPaidOpen] = useState(false)
+  const [paidRef, setPaidRef] = useState('')
+  const [paidAmount, setPaidAmount] = useState('')
   const { data: order, isLoading, isError, refetch } = useOrder(recordId)
   const { data: steadfast } = useInfrastructureConfig('steadfast')
   const updateStatus = useUpdateOrderStatus()
@@ -284,15 +287,19 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
     }
   }
 
-  const handlePaymentStatusChange = async (paymentStatus: OrderPaymentStatus) => {
+  const handlePaymentStatusChange = async (
+    paymentStatus: OrderPaymentStatus,
+    evidence?: { reference?: string; amount?: number },
+  ) => {
     if (paymentStatus === order.paymentStatus) return
+    // Marking PAID records money received, so it always carries evidence.
+    if (paymentStatus === 'PAID' && !evidence) {
+      setPaidRef('')
+      setPaidAmount(String(order.total))
+      setPaidOpen(true)
+      return
+    }
     try {
-      let evidence: { reference?: string; amount?: number } | undefined
-      if (paymentStatus === 'PAID') {
-        const collected = collectPaymentEvidence(Number(order.total))
-        if (!collected) return
-        evidence = collected
-      }
       const saved = await updatePayment.mutateAsync({
         id: order.id,
         paymentStatus,
@@ -717,6 +724,40 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
         onSaved={() => void refetch()}
       />
       {confirmDialog}
+      <DcModal
+        open={paidOpen}
+        title={`Mark ${order.invoiceNumber} as paid?`}
+        subtitle="The reference and the amount are stored with the order, so a payment can be traced back later."
+        confirmLabel="Mark paid"
+        disabled={paidRef.trim().length < 3 || !paidAmount.trim()}
+        disabledLabel="Add the reference"
+        busy={updatePayment.isPending}
+        busyLabel="Saving…"
+        onClose={() => setPaidOpen(false)}
+        onConfirm={() => {
+          const evidence = validatePaymentEvidence(paidRef, paidAmount)
+          if (!evidence) return
+          setPaidOpen(false)
+          void handlePaymentStatusChange('PAID', evidence)
+        }}
+      >
+        <DcField
+          label="Payment reference"
+          value={paidRef}
+          onChange={setPaidRef}
+          placeholder="trx id / bKash / Nagad number"
+          hint="At least 3 characters — this is what a dispute is traced by."
+          mono
+        />
+        <DcField
+          label="Amount received (BDT)"
+          value={paidAmount}
+          onChange={setPaidAmount}
+          placeholder={String(order.total)}
+          hint={`Order total is ${formatBDT(Number(order.total))}.`}
+          mono
+        />
+      </DcModal>
       <DcModal
         open={purgeOpen}
         title={`Permanently delete ${order.invoiceNumber}?`}

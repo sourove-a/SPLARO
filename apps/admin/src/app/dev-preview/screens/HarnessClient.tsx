@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Customer360Profile } from '@/components/customers/Customer360Profile'
+import { ProductEditPanel } from '@/components/modules/ProductEditPanel'
 import { DcCustomers } from '@/components/customers/DcCustomers'
 import { DcDashboard } from '@/components/dashboard/DcDashboard'
 import { DcCourierHub } from '@/components/courier/DcCourierHub'
@@ -43,6 +44,10 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   courier: { label: 'Courier Hub', render: () => <DcCourierHub /> },
   // The 360 takes its customer as a prop, so the harness hands it one directly
   // rather than seeding a query.
+  productEdit: {
+    label: 'Product editor',
+    render: () => <ProductEditPanel productId="pr1" moduleHref="/dashboard/products" embedded />,
+  },
   customer360: {
     label: 'Customer 360',
     render: () => <Customer360Profile customer={fx.customerProfile} />,
@@ -186,6 +191,12 @@ function buildClient(state: string): QueryClient {
     { ...fx.courierShipments, items: [], total: 0 },
   )
   client.setQueryData(['courier-providers'], fx.courierProviders)
+  // Product editor: the product plus the catalog lists its form reads.
+  client.setQueryData(['product', 'pr1'], fx.productDetail)
+  client.setQueryData(['product-versions', 'pr1'], fx.productVersions)
+  client.setQueryData(['categories', 'tree'], fx.categoryTree)
+  client.setQueryData(['collections'], fx.collectionsList)
+  client.setQueryData(['brands'], fx.brandsList)
   client.setQueryData(['admin-session'], fx.adminSession)
 
   seed(['procurement-overview'], fx.procurementOverview, { suppliers: [], orders: [], grns: [] })

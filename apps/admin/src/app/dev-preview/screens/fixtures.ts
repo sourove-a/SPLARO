@@ -1349,3 +1349,77 @@ export const customerProfile = {
     { id: 'a2', body: 'Return collected for SPL-0975.', createdAt: iso(40) },
   ],
 }
+
+/** Product editor — one product plus the catalog lists its form reads. */
+export const productDetail = {
+  id: 'pr1',
+  name: 'Meherjaan Silk Kaftan',
+  nameBn: 'মেহেরজান সিল্ক কাফতান',
+  slug: 'meherjaan-silk-kaftan',
+  description: 'Hand-finished silk kaftan with a relaxed drape.',
+  shortDescription: 'Hand-finished silk kaftan.',
+  schemaMarkup: { descriptionBn: 'হাতে ফিনিশ করা সিল্ক কাফতান।' },
+  sku: 'SPL-KFT-014',
+  productCode: '895765',
+  basePrice: 3680,
+  compareAtPrice: 4200,
+  costPrice: 1900,
+  status: 'PUBLISHED',
+  isPublished: true,
+  isFeatured: true,
+  lowStockThreshold: 5,
+  fabricContent: 'Mulberry silk',
+  fitType: 'Relaxed',
+  occasion: 'Eid',
+  categoryId: 'cat1',
+  category: { id: 'cat1', name: 'Kaftan · Eid Edit', slug: 'kaftan-eid-edit' },
+  brandId: null,
+  collections: [],
+  images: [
+    { id: 'i1', url: '/images/logo/splaro-logo-black-premium.webp', position: 0, alt: 'Front' },
+  ],
+  variants: [
+    { id: 'v1', size: 'M', color: 'var(--admin-c-111111)', colorName: 'Ink', stock: 12, price: 3680, sku: 'SPL-KFT-014-M', isActive: true },
+    { id: 'v2', size: 'L', color: 'var(--admin-c-111111)', colorName: 'Ink', stock: 9, price: 3680, sku: 'SPL-KFT-014-L', isActive: true },
+  ],
+  metaTitle: 'Meherjaan Silk Kaftan — SPLARO',
+  metaDescription: 'Hand-finished silk kaftan with a relaxed drape.',
+  tags: ['eid', 'silk'],
+  createdAt: iso(40),
+  updatedAt: iso(2),
+}
+
+export const productVersions = [
+  { id: 'pv2', version: 2, createdAt: iso(2), changeNote: 'Price updated', createdBy: 'admin' },
+  { id: 'pv1', version: 1, createdAt: iso(40), changeNote: 'Created', createdBy: 'admin' },
+]
+
+export const categoryTree = [
+  {
+    id: 'cat1',
+    name: 'Kaftan · Eid Edit',
+    slug: 'kaftan-eid-edit',
+    parentId: null,
+    children: [],
+  },
+  {
+    id: 'cat2',
+    name: 'Abaya · Signature',
+    slug: 'abaya-signature',
+    parentId: null,
+    children: [],
+  },
+]
+
+export const collectionsList = {
+  collections: [
+    { id: 'col1', name: 'Festive Edit', slug: 'festive-edit' },
+    { id: 'col2', name: 'Luxury Pret', slug: 'luxury-pret' },
+  ],
+  total: 2,
+}
+
+export const brandsList = {
+  brands: [{ id: 'br1', name: 'SPLARO', slug: 'splaro' }],
+  total: 1,
+}
