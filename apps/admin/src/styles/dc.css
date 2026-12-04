@@ -123,7 +123,8 @@ body[data-dc-drawer] .dc-ask-splaro {
   --glass-blur: blur(24px) saturate(1.2);
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --dc-font: var(--font-inter), var(--font-noto-bengali), Inter, 'Noto Sans Bengali', system-ui, sans-serif;
-  /* Titles and figures. Falls back to Inter until the Jakarta file is added. */
+  /* Titles and figures. Bengali is in the stack because a Bangla title must
+     not drop to a system face mid-heading. */
   --dc-display: var(--font-jakarta), 'Plus Jakarta Sans', var(--font-inter), var(--font-noto-bengali),
     Inter, 'Noto Sans Bengali', system-ui, sans-serif;
 }

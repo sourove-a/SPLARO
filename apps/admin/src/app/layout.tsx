@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { inter, notoBengali } from '@/fonts/admin-fonts'
+import { inter, notoBengali, plusJakarta } from '@/fonts/admin-fonts'
 import { STRIP_EXTENSION_ATTRS_SCRIPT, splaroMetadataIcons } from '@splaro/config'
 import { Providers } from '@/components/layout/Providers'
 import { DcThemeScript } from '@/components/dc/theme'
@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${notoBengali.variable}`}
+      className={`${inter.variable} ${plusJakarta.variable} ${notoBengali.variable}`}
     >
       <head>
         <DcThemeScript />

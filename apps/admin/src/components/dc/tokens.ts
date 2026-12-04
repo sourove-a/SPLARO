@@ -60,7 +60,7 @@ export const FLEX: Record<DcWidth, [string, string]> = {
 
 export const FONT =
   "var(--font-inter), var(--font-noto-bengali), Inter, 'Noto Sans Bengali', sans-serif"
-/** Titles and figures. Resolves to Plus Jakarta Sans, Inter until it is added. */
+/** Titles and figures — Plus Jakarta Sans, self-hosted beside Inter. */
 export const DISPLAY = 'var(--dc-display)'
 export const MONO = 'var(--mono)'
 
