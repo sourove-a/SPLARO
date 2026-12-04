@@ -224,18 +224,22 @@
 .dc-toolbar__tool {
   height: 32px;
   padding: 0 11px;
-  border: 1px solid var(--line);
-  border-radius: var(--dc-radius-sm);
+  border: 1px solid transparent;
+  border-radius: var(--r-control, 10px);
   background: var(--surface-2);
-  color: var(--ink-2);
-  font: 600 12px/1 var(--dc-font, inherit);
+  color: var(--ink);
+  font: 500 12px/1 var(--dc-font, inherit);
   cursor: pointer;
 }
 
-.dc-toolbar__tool:hover,
+.dc-toolbar__tool:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
 .dc-toolbar__select:hover {
-  border-color: var(--violet-bd);
-  color: var(--violet);
+  border-color: var(--line-2);
+  color: var(--ink);
 }
 
 .dc-toolbar__tool.is-on {

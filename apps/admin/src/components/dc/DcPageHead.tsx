@@ -303,12 +303,15 @@ export function DcPageHead({
                 gap: 7,
                 height: 34,
                 padding: '0 13px',
-                borderRadius: 9,
+                borderRadius: 10,
                 cursor: 'pointer',
                 font: `600 12.5px/1 ${FONT}`,
-                border: `1px solid ${primary ? 'var(--violet-solid)' : 'var(--line)'}`,
+                // Secondary is a filled tint with a transparent border, not an
+                // outline — an outlined control beside a solid primary reads
+                // as the disabled one.
+                border: `1px solid ${primary ? 'var(--violet-solid)' : 'transparent'}`,
                 background: primary ? 'var(--violet-solid)' : 'var(--surface-2)',
-                color: primary ? 'var(--on-violet)' : 'var(--ink-2)',
+                color: primary ? 'var(--on-violet)' : 'var(--ink)',
               }}
             >
               <DcIcon name={a.icon} size={14} />

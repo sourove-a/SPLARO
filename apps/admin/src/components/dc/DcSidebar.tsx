@@ -49,15 +49,17 @@ function rowStyle(active: boolean) {
     alignItems: 'center',
     gap: 9,
     width: '100%',
-    height: 33,
+    height: 34,
     padding: '0 8px',
-    borderRadius: 8,
-    border: `1px solid ${active ? 'var(--violet-bd)' : 'transparent'}`,
+    // 9 is the nav radius in the design system; the border stays transparent so
+    // the active row is a filled tint rather than an outline.
+    borderRadius: 9,
+    border: '1px solid transparent',
     cursor: 'pointer',
     textAlign: 'left' as const,
-    font: `500 13px/1 ${FONT}`,
-    background: active ? 'var(--violet-soft)' : 'transparent',
-    color: active ? 'var(--violet)' : 'var(--ink-2)',
+    font: `${active ? 600 : 500} 13px/1 ${FONT}`,
+    background: active ? 'var(--accent-soft)' : 'transparent',
+    color: active ? 'var(--ink)' : 'var(--ink-2)',
   }
 }
 
@@ -73,7 +75,7 @@ function NavRow({ row, active }: { row: Row; active: boolean }) {
           flex: 'none',
           borderRadius: 6,
           background: active ? 'transparent' : 'var(--surface-2)',
-          color: active ? 'var(--violet)' : 'var(--ink-3)',
+          color: active ? 'var(--ink)' : 'var(--ink-3)',
         }}
       >
         <DcIcon name={row.icon} size={13} />

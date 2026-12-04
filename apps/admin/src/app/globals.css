@@ -1174,11 +1174,14 @@ body.admin-dashboard-active {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 2.75rem;
-  border-radius: 14px;
-  /* Foundation tokens — never hardcode white (dark mode made label ink light on white chips). */
-  border: 1px solid var(--admin-foundation-border-strong);
-  background: var(--admin-foundation-surface);
+  min-height: 2.5rem;
+  border-radius: var(--admin-radius-control);
+  /* A secondary button is a filled tint, not an outline: an outlined control
+     next to a solid black primary reads as disabled. The border stays as a
+     transparent 1px so hover and focus can colour it without moving anything.
+     Foundation tokens only — hardcoded white made dark-mode labels invisible. */
+  border: 1px solid transparent;
+  background: var(--admin-foundation-surface-2);
   backdrop-filter: none;
   padding: 0.62rem 1rem;
   font-size: 0.8125rem;
@@ -1198,10 +1201,11 @@ body.admin-dashboard-active {
 }
 
 .admin-btn:hover:not(:disabled) {
-  background: var(--admin-foundation-canvas-raised);
-  border-color: var(--admin-foundation-border-strong);
+  background: var(--admin-foundation-surface-3);
+  border-color: transparent;
   box-shadow: none;
-  transform: translateY(-1px);
+  /* No lift. A button that jumps under the cursor reads as a toy. */
+  transform: none;
 }
 
 .admin-btn:focus-visible {
