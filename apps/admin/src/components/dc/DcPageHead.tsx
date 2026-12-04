@@ -44,6 +44,20 @@ export interface DcPageHeadProps {
   onStateChange?: (state: DcModuleState) => void
 }
 
+/**
+ * Turns `GET /admin/settings · 2ms` into `Synced · 2ms`.
+ *
+ * Forty-eight screens pass their freshness label in that shape. The endpoint
+ * told an operator nothing — the screen is already the endpoint — while the
+ * latency is the part that says whether the data is live. Screens that pass a
+ * sentence of their own are left alone.
+ */
+function humaniseSyncLabel(label: string): string {
+  const match = /^(?:GET|POST|PATCH|PUT|DELETE)\s+\S+(?:\s*·\s*(.+))?$/.exec(label.trim())
+  if (!match) return label
+  return match[1] ? `Synced · ${match[1]}` : 'Synced'
+}
+
 export function DcPageHead({
   crumbGroup,
   title,
@@ -204,7 +218,7 @@ export function DcPageHead({
               className="dc-page-head__sync-label"
               style={{ font: `400 12px/24px ${FONT}`, color: 'var(--ink-3)' }}
             >
-              {syncLabel}
+              {humaniseSyncLabel(syncLabel)}
             </span>
             {onSync ? (
               <button

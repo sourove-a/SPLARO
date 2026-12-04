@@ -21,6 +21,7 @@ import { DcAiCommandBrain } from '@/components/dc/screens/DcAiCommandBrain'
 import { DcAnalytics } from '@/components/dc/screens/DcAnalytics'
 import { DcBulkCsv } from '@/components/dc/screens/DcBulkCsv'
 import { DcCampaigns } from '@/components/dc/screens/DcCampaigns'
+import { SettingsSidebar } from '@/components/settings/SettingsSidebar'
 import { DcCategories } from '@/components/dc/screens/DcCategories'
 import { DcCoupons } from '@/components/dc/screens/DcCoupons'
 import { DcFinanceOverview } from '@/components/dc/screens/DcFinanceOverview'
@@ -105,6 +106,15 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   pl: { label: 'Profit & Loss', render: () => <DcProfitLoss /> },
   coupons: { label: 'Coupons', render: () => <DcCoupons /> },
   categories: { label: 'Categories', render: () => <DcCategories /> },
+  // The settings rail takes plain props, so it renders without a session.
+  settingsNav: {
+    label: 'Settings nav',
+    render: () => (
+      <div style={{ width: 300, padding: 12 }}>
+        <SettingsSidebar active="general" onChange={() => undefined} settingsLoaded />
+      </div>
+    ),
+  },
   campaigns: { label: 'Campaigns', render: () => <DcCampaigns /> },
   sms: { label: 'SMS Center', render: () => <DcSmsCenter /> },
   sheets: { label: 'Google Sheets', render: () => <DcGoogleSheets /> },

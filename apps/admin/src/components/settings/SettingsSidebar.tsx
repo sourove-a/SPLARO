@@ -209,9 +209,12 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                     gap: 10,
                     width: '100%',
                     padding: '8px 9px',
+                    // Same language as the main sidebar: a filled tint, never an
+                    // outline. Nine boxed cards in a column read as nine things
+                    // to decide between rather than one list.
                     borderRadius: 9,
-                    border: `1px solid ${isActive ? 'var(--violet-bd)' : 'var(--line)'}`,
-                    background: isActive ? 'var(--violet-soft)' : 'var(--surface)',
+                    border: '1px solid transparent',
+                    background: isActive ? 'var(--accent-soft)' : 'transparent',
                     cursor: 'pointer',
                     textAlign: 'left',
                   }}
@@ -225,9 +228,9 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                       height: 26,
                       flex: 'none',
                       borderRadius: 7,
-                      border: '1px solid var(--line)',
+                      border: '1px solid transparent',
                       background: isActive ? 'var(--surface)' : 'var(--surface-2)',
-                      color: isActive ? 'var(--violet)' : 'var(--ink-3)',
+                      color: isActive ? 'var(--ink)' : 'var(--ink-3)',
                     }}
                   >
                     <s.icon style={{ height: 14, width: 14 }} strokeWidth={1.75} />
@@ -237,15 +240,15 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                   >
                     <span
                       style={{
-                        font: `600 12.5px/1.2 ${FONT}`,
-                        color: isActive ? 'var(--violet)' : 'var(--ink)',
+                        font: `700 12.5px/1.2 ${FONT}`,
+                        color: 'var(--ink)',
                       }}
                     >
                       {s.label}
                     </span>
                     <span
                       style={{
-                        font: `400 11px/1.3 ${FONT}`,
+                        font: `500 11px/1.3 ${FONT}`,
                         color: 'var(--ink-3)',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',

@@ -6,7 +6,7 @@ import { DcIcon } from '@/components/dc/DcIcon'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO } from '@/components/dc/tokens'
+import { FONT } from '@/components/dc/tokens'
 import { useSettings } from '@/lib/api/hooks'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
@@ -84,8 +84,6 @@ export function DcSettings() {
           />
           {pageStatus.label}
         </span>
-        <span style={{ width: 1, height: 16, background: 'var(--line)' }} />
-        <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>/admin/settings</span>
         <div style={{ flex: 1 }} />
         <span
           style={{
@@ -97,7 +95,7 @@ export function DcSettings() {
           }}
         >
           <DcIcon name="icon-shield-check" size={13} color={online ? 'var(--ok)' : 'var(--warn)'} />
-          Writes are verified PATCH only
+          Every change is confirmed by the server before it is called saved
         </span>
       </div>
 
