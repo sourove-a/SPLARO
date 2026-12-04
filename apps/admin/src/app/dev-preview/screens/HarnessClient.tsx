@@ -9,6 +9,7 @@ import { ProductEditPanel } from '@/components/modules/ProductEditPanel'
 import { DcCustomers } from '@/components/customers/DcCustomers'
 import { DcDashboard } from '@/components/dashboard/DcDashboard'
 import { DcCourierHub } from '@/components/courier/DcCourierHub'
+import { DcShell } from '@/components/dc/DcShell'
 import { DcSidebar } from '@/components/dc/DcSidebar'
 import { getHandoffSidebarNavGroups } from '@/lib/navigation/handoff-sidebar'
 import { DcOrders } from '@/components/orders/DcOrders'
@@ -51,6 +52,21 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   customer360: {
     label: 'Customer 360',
     render: () => <Customer360Profile customer={fx.customerProfile} />,
+  },
+  // The whole chrome — sidebar, header, page body — as an operator sees it,
+  // without a session. This is the view a screenshot of /dashboard shows.
+  shell: {
+    label: 'Shell + Dashboard',
+    render: () => (
+      <DcShell
+        groups={getHandoffSidebarNavGroups()}
+        activeHref="/dashboard"
+        user={{ name: 'Harness Owner', email: 'harness@splaro.local', role: 'OWNER', initials: 'HO' }}
+        header={{ apiLabel: 'LIVE · 12ms', apiTone: 'ok', onlineLabel: '1 user · 1 staff', notifications: 3 }}
+      >
+        <DcDashboard />
+      </DcShell>
+    ),
   },
   // The sidebar takes plain props, so it renders here without a shell.
   sidebar: {
