@@ -431,7 +431,7 @@ html:not(.dark) .admin-module-card {
 
 .admin-btn--secondary {
   background: var(--admin-foundation-surface-2);
-  border-color: var(--admin-foundation-border-strong);
+  border-color: transparent;
   color: var(--admin-foundation-ink);
 }
 

@@ -203,10 +203,10 @@ export function DcModal({
             style={{
               height: 34,
               padding: '0 14px',
-              borderRadius: 9,
-              border: '1px solid var(--line)',
+              borderRadius: 10,
+              border: '1px solid transparent',
               background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
+              color: 'var(--ink)',
               cursor: 'pointer',
               font: `600 12.5px/1 ${FONT}`,
             }}
@@ -220,7 +220,7 @@ export function DcModal({
             style={{
               height: 34,
               padding: '0 15px',
-              borderRadius: 9,
+              borderRadius: 10,
               cursor: busy || disabled ? 'not-allowed' : 'pointer',
               font: `600 12.5px/1 ${FONT}`,
               border: `1px solid ${danger ? 'var(--bad)' : 'var(--violet-solid)'}`,

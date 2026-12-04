@@ -1232,35 +1232,30 @@ body.admin-dashboard-active {
 
 .admin-btn--gold {
   border-color: var(--admin-color-black);
-  background: linear-gradient(145deg, var(--admin-c-272930) 0%, var(--admin-c-111216) 48%, var(--admin-color-black) 100%);
-  color: var(--admin-color-white);
-  font-weight: 850;
-  box-shadow:
-    0 14px 30px rgba(5, 5, 7, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 0 0 1px rgba(var(--admin-tint), 0.12);
+  background: var(--admin-foundation-primary-solid);
+  color: var(--admin-foundation-on-primary);
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .admin-btn--gold:hover:not(:disabled) {
-  background: linear-gradient(180deg, var(--admin-c-22252d) 0%, var(--admin-c-111318) 100%);
-  border-color: var(--admin-c-111318);
-  box-shadow: 0 16px 36px rgba(10, 11, 14, 0.28);
-  transform: translateY(-1px);
+  background: var(--admin-foundation-primary-hover);
+  border-color: var(--admin-foundation-primary-hover);
+  box-shadow: none;
+  transform: none;
 }
 
 .admin-btn--success {
-  border-color: rgba(22, 163, 74, 0.35);
-  background: linear-gradient(180deg, var(--admin-c-22c55e) 0%, var(--admin-success-strong) 55%, var(--admin-success-ink) 100%);
+  border-color: transparent;
+  background: var(--admin-foundation-ok);
   color: var(--admin-color-white);
-  font-weight: 750;
-  box-shadow:
-    0 10px 24px rgba(22, 163, 74, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .admin-btn--success:hover:not(:disabled) {
-  background: linear-gradient(180deg, var(--admin-c-34d399) 0%, var(--admin-success-strong) 55%, var(--admin-success-ink) 100%);
-  box-shadow: 0 14px 32px rgba(22, 163, 74, 0.34);
+  filter: brightness(1.08);
+  box-shadow: none;
 }
 
 .admin-btn--ghost {
@@ -1271,8 +1266,8 @@ body.admin-dashboard-active {
 }
 
 .admin-btn--ghost:hover:not(:disabled) {
-  background: rgba(17, 17, 20, 0.05);
-  border-color: rgba(17, 17, 20, 0.08);
+  background: rgba(var(--admin-tint), 0.06);
+  border-color: transparent;
   box-shadow: none;
   color: var(--admin-text);
 }
@@ -1281,17 +1276,17 @@ body.admin-dashboard-active {
   border-color: transparent;
   background: var(--admin-c-111118);
   color: var(--admin-color-white);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  box-shadow: none;
 }
 
 .admin-btn--dark:hover:not(:disabled) {
   background: var(--admin-c-1e1e28);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  box-shadow: none;
 }
 
 .dark .admin-btn {
   background: var(--admin-foundation-surface-2);
-  border-color: var(--admin-foundation-border-strong);
+  border-color: transparent;
   color: var(--admin-foundation-ink);
   box-shadow: none;
 }
@@ -1319,26 +1314,27 @@ body.admin-dashboard-active {
 }
 
 .admin-btn--sm {
-  min-height: 2.25rem;
-  padding: 0.4rem 0.7rem;
+  min-height: 2rem;
+  padding: 0.35rem 0.7rem;
   font-size: 0.75rem;
   gap: 0.3rem;
-  border-radius: calc(var(--admin-radius-sm) - 2px);
+  border-radius: var(--admin-radius-control);
 }
 
+/* Solid, like the confirm dialogs. A white button with red text was the
+   quietest thing on screen for the action that cannot be undone. */
 .admin-btn--danger {
-  border-color: rgba(220, 38, 38, 0.28);
-  background: var(--admin-color-white);
+  border-color: transparent;
+  background: var(--admin-foundation-bad);
   box-shadow: none;
-  color: var(--admin-danger-strong);
-  font-weight: 750;
+  color: var(--admin-color-white);
+  font-weight: 600;
 }
 
 .admin-btn--danger:hover:not(:disabled) {
-  background: var(--admin-c-fee2e2);
-  border-color: rgba(220, 38, 38, 0.45);
-  color: var(--admin-c-991b1b);
-  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.12);
+  filter: brightness(1.08);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .admin-btn--warning {
@@ -1349,9 +1345,9 @@ body.admin-dashboard-active {
 }
 
 .admin-btn--warning:hover:not(:disabled) {
-  background: var(--admin-c-fffbeb);
-  border-color: rgba(245, 158, 11, 0.22);
-  color: var(--admin-c-92400e);
+  background: var(--admin-foundation-warn-soft);
+  border-color: transparent;
+  color: var(--admin-foundation-warn);
   box-shadow: none;
 }
 
