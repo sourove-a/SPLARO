@@ -29,6 +29,7 @@ import {
 } from '@/lib/admin/category-parent-options'
 import { categoryTreeRoots } from '@/lib/admin/category-tree-roots'
 import { slugify } from '@/lib/admin/slugify'
+import { getStorefrontOrigin } from '@/lib/storefront-origin'
 import {
   createCategory,
   deleteCategory,
@@ -69,6 +70,11 @@ function DcCategoriesBody() {
   const roots = useMemo(() => categoryTreeRoots(tree.data), [tree.data])
 
   const rows = useMemo(() => flattenCategoryTree(roots), [roots])
+  /** Just the host, so the column reads as an address without repeating https://. */
+  const storefrontHost = useMemo(
+    () => getStorefrontOrigin().replace(/^https?:\/\//, '').replace(/\/$/, ''),
+    [],
+  )
 
   const maxDepth = useMemo(
     () => rows.reduce((deep, r) => Math.max(deep, r.depth + 1), 0),
@@ -376,8 +382,22 @@ function DcCategoriesBody() {
                             ) : null}
                           </span>
                         </td>
-                        <td className="is-mono" style={{ color: 'var(--ink-2)' }}>
-                          {path}
+                        <td>
+                          {/* This column used to print the raw slug path in a
+                              monospace face, which reads as code rather than as
+                              "the page on your shop". It is the storefront
+                              address, so it behaves like one. */}
+                          <a
+                            href={`${getStorefrontOrigin()}${path}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="dc-store-link"
+                            title={`Open ${path} on the storefront`}
+                          >
+                            <span className="dc-store-link__host">{storefrontHost}</span>
+                            <span>{path}</span>
+                            <DcIcon name="icon-arrow-up-right" size={11} />
+                          </a>
                         </td>
                         <td
                           className="is-num"

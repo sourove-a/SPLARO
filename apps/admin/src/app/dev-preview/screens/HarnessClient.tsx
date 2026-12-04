@@ -21,6 +21,7 @@ import { DcAiCommandBrain } from '@/components/dc/screens/DcAiCommandBrain'
 import { DcAnalytics } from '@/components/dc/screens/DcAnalytics'
 import { DcBulkCsv } from '@/components/dc/screens/DcBulkCsv'
 import { DcCampaigns } from '@/components/dc/screens/DcCampaigns'
+import { DcCategories } from '@/components/dc/screens/DcCategories'
 import { DcCoupons } from '@/components/dc/screens/DcCoupons'
 import { DcFinanceOverview } from '@/components/dc/screens/DcFinanceOverview'
 import { DcGoogleSheets } from '@/components/dc/screens/DcGoogleSheets'
@@ -103,6 +104,7 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   finance: { label: 'Profit & Cash Flow', render: () => <DcFinanceOverview /> },
   pl: { label: 'Profit & Loss', render: () => <DcProfitLoss /> },
   coupons: { label: 'Coupons', render: () => <DcCoupons /> },
+  categories: { label: 'Categories', render: () => <DcCategories /> },
   campaigns: { label: 'Campaigns', render: () => <DcCampaigns /> },
   sms: { label: 'SMS Center', render: () => <DcSmsCenter /> },
   sheets: { label: 'Google Sheets', render: () => <DcGoogleSheets /> },

@@ -834,3 +834,36 @@ th[data-sort='descending'] .dc-sort__caret {
     transition: none;
   }
 }
+
+/* ─────────────────────────────────────────────── storefront address ---
+ * A slug printed in monospace reads as code. The same string as a link, with
+ * the host in front of it, reads as the page it opens.
+ */
+.dc-store-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--ink-2);
+  font: 500 12px/1.3 var(--dc-font, inherit);
+  text-decoration: none;
+}
+
+.dc-store-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dc-store-link__host {
+  color: var(--ink-4);
+}
+
+.dc-store-link svg {
+  flex: none;
+  opacity: 0.55;
+}
+
+.dc-store-link:hover svg {
+  opacity: 1;
+}
