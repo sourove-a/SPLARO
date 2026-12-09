@@ -26,6 +26,7 @@ const CONTENT_TABS: Array<{ id: string; label: string; href: string }> = [
 export function DcContentNav({ active }: { active: string }) {
   return (
     <div
+      className="dc-content-nav"
       style={{
         display: 'flex',
         flexWrap: 'wrap',

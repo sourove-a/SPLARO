@@ -3497,21 +3497,29 @@ th[data-sort='descending'] .dc-sort__caret {
   }
 
   .dc-mobile-app-header__mark {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
+    display: block;
     flex: none;
-    border-radius: 8px;
-    background: var(--admin-color-white);
-    color: var(--admin-c-0e0e0e);
-    font: 800 15px/1 var(--font-admin, Inter, sans-serif);
+    height: 30px;
+    line-height: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dc-mobile-app-header__mark img {
+    height: 30px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .dc-mobile-app-header__title,
+  .dc-mobile-app-header__title-btn {
+    padding-left: 10px !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.18) !important;
   }
 
   .dc-mobile-app-header__title,
   .dc-mobile-app-header__title-btn {
     color: var(--admin-color-white);
-    font: 700 22px/1.1 var(--font-admin, Inter, sans-serif);
+    font: 700 19px/1.1 var(--font-admin, Inter, sans-serif);
     letter-spacing: -0.03em;
   }
 
@@ -3745,6 +3753,69 @@ th[data-sort='descending'] .dc-sort__caret {
     color: var(--ink-2);
     font: 550 12px/1 var(--font-admin, Inter, sans-serif);
     white-space: nowrap;
+  }
+
+  /* Page actions — start-aligned compact row like Shopify's header buttons. */
+  .dc-page-head__actions {
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+
+  .dc-page-head__actions .dc-btn {
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  /* Content sub-sections (Home page, Hero slider, …) — one swipeable row. */
+  .dc-content-nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    padding: 0 !important;
+  }
+
+  .dc-content-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dc-content-nav > a {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .dc-content-nav > a[aria-current='page'] {
+    background: var(--surface) !important;
+    box-shadow: var(--dc-card-shadow);
+  }
+
+  /* Settings section chips stay readable when the page scrolls under them. */
+  .settings-sidebar-panel.settings-sidebar-nav {
+    top: calc(56px + env(safe-area-inset-top)) !important;
+    z-index: 6;
+    margin-inline: -12px;
+    padding: 8px 12px;
+    background: var(--bg);
+  }
+
+  /* Sticky save bars sit above the floating tab bar, not under it. */
+  .dc-root .dc-savebar {
+    bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Metric cards — two per row like Shopify's analytics tiles. */
+  .dc-page-body div:has(> .dc-stat),
+  .dc-root div:has(> .dc-stat) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .dc-stat {
+    min-width: 0;
+    padding: 14px;
+    border-radius: 12px;
   }
 }
 
