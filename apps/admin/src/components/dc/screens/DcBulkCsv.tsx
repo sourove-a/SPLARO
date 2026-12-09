@@ -48,10 +48,10 @@ import {
 type WorkMode = BulkImportMode | 'catalog'
 
 const card = {
-  border: '1px solid var(--line)',
-  borderRadius: 16,
+  border: '1px solid transparent',
+  borderRadius: 12,
   background: 'var(--surface)',
-  backgroundImage: 'var(--card-sheen)',
+  boxShadow: 'var(--dc-card-shadow)',
 } as const
 
 
@@ -812,9 +812,9 @@ function DcBulkCsvBody() {
             alignItems: 'center',
             gap: 12,
             textAlign: 'center',
-            borderStyle: dragOver ? 'dashed' : 'solid',
-            borderColor: dragOver ? 'var(--violet-solid)' : 'var(--line)',
-            background: dragOver ? 'var(--violet-soft)' : 'var(--surface)',
+            borderStyle: 'dashed',
+            borderColor: dragOver ? 'var(--ink)' : 'var(--line-2)',
+            background: dragOver ? 'var(--surface-2)' : 'var(--surface)',
           }}
         >
           <span

@@ -421,18 +421,9 @@ function DcAnalyticsBody() {
                       {d.cta ? (
                         <button
                           type="button"
+                          className="dc-btn"
                           onClick={() => router.push(d.cta!.href)}
-                          style={{
-                            alignSelf: 'flex-start',
-                            height: 34,
-                            padding: '0 15px',
-                            borderRadius: 999,
-                            border: '1px solid var(--violet-solid)',
-                            background: 'var(--violet-solid)',
-                            color: 'var(--on-violet)',
-                            cursor: 'pointer',
-                            font: `700 13px/1 ${FONT}`,
-                          }}
+                          style={{ alignSelf: 'flex-start' }}
                         >
                           {d.cta.label}
                         </button>

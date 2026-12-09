@@ -73,6 +73,8 @@ brighter than it is.
 | Security center | metric cards with a neutral icon tile (only warnings keep colour); card headings = quiet glyph + 14px title, no tinted icon box; audit actions read as words (`UPDATE_ORDER_STATUS` → "Update order status", CSV keeps the raw key) |
 | AI agent | every section a white card (MCP Link included, no tint); model labels without emoji; "+ Add key" = plain secondary button; connect URL shown in a field, not a code chip; server setting names only in a hover title |
 | All integrations | catalog shares the page head's left edge (no extra 24px inset); provider cards = white Shopify cards, neutral icon tile |
+| Media library | Shopify Files: toolbar and files share one white card; square thumbnails, name, one quiet line (format · pixels · size); select box and ⋯ appear on hover (always on touch); drop files anywhere on the page or paste an image to upload; upload modal shows a real progress bar |
+| Switches in modals | `DcModal` portals outside `.dc-root`, so switch CSS is scoped to `:is(.dc-root, .dc-modal-panel)` — never scope a primitive to `.dc-root` alone if it can appear in a modal |
 | Verifying data-less screens | the dev harness has no data for Security / AI agent / Integrations — check them with network mocks (Playwright `page.route`), never judge them from the skeleton or error state |
 
 ## 4. Feel
