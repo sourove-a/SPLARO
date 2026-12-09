@@ -136,8 +136,15 @@ export function OverlayScrollLockAttr() {
     const html = document.documentElement
     const body = document.body
     const lenisEngine = html.getAttribute('data-scroll-engine') === 'lenis'
-    const lenis = (window as Window & { __SPLARO_LENIS?: { scrollTo: (v: number, o?: object) => void; scroll: number } })
-      .__SPLARO_LENIS
+    const lenis = (
+      window as Window & {
+        __SPLARO_LENIS?: {
+          scrollTo: (v: number, o?: object) => void
+          resize: () => void
+          scroll: number
+        }
+      }
+    ).__SPLARO_LENIS
 
     if (!locked) {
       const pathNow =
@@ -159,7 +166,12 @@ export function OverlayScrollLockAttr() {
       body.style.removeProperty('right')
       body.style.removeProperty('width')
       if (lenisEngine && lenis) {
-        lenis.scrollTo(y, { immediate: true })
+        // While the body was pinned the page was one viewport tall, so Lenis
+        // measured limit=0. Re-measure now that it is unpinned, or scrollTo(y)
+        // clamps to 0 — the page jumped to the top and the header dropped down
+        // over the hero every time the cart/menu closed.
+        lenis.resize()
+        lenis.scrollTo(y, { immediate: true, force: true })
       } else {
         window.scrollTo(x, y)
       }
