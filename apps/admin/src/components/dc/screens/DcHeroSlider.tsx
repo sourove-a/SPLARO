@@ -31,10 +31,10 @@ import { arrayMove, DcDragHandle, DcSortableList, useDcSortable, type DcSortHand
 const HERO_POSITION = 'hero'
 
 const card = {
-  border: '1px solid var(--line)',
-  borderRadius: 16,
+  border: '1px solid transparent',
+  borderRadius: 12,
   background: 'var(--surface)',
-  backgroundImage: 'var(--card-sheen)',
+  boxShadow: 'var(--dc-card-shadow)',
 } as const
 
 interface Form {
@@ -43,9 +43,29 @@ interface Form {
   image: string
   mobileImage: string
   linkUrl: string
+  /** Hero crop centre, 0–1. Null = centre, which is how the storefront has always cropped. */
+  focalX: number | null
+  focalY: number | null
 }
 
-const EMPTY_FORM: Form = { title: '', subtitle: '', image: '', mobileImage: '', linkUrl: '' }
+const EMPTY_FORM: Form = {
+  title: '',
+  subtitle: '',
+  image: '',
+  mobileImage: '',
+  linkUrl: '',
+  focalX: null,
+  focalY: null,
+}
+
+/** The API stores three decimals; round here so the save check compares like with like. */
+function roundFocal(value: number | null): number | null {
+  return value == null ? null : Math.round(value * 1000) / 1000
+}
+
+function sameFocal(stored: number | null | undefined, expected: number | null): boolean {
+  return roundFocal(stored ?? null) === expected
+}
 
 export function DcHeroSlider() {
   const router = useRouter()
@@ -150,6 +170,8 @@ function DcHeroSliderBody() {
       const expected = {
         image: canonicalizeHeroMediaUrl(form.image.trim()),
         mobileImage: form.mobileImage.trim(),
+        focalX: roundFocal(form.focalX),
+        focalY: roundFocal(form.focalY),
         position: HERO_POSITION,
         isActive: false,
         ...(form.title.trim() ? { title: form.title.trim() } : {}),
@@ -163,6 +185,8 @@ function DcHeroSliderBody() {
         !row ||
         row.image !== expected.image ||
         String(row.mobileImage ?? '') !== expected.mobileImage ||
+        !sameFocal(row.focalX, expected.focalX) ||
+        !sameFocal(row.focalY, expected.focalY) ||
         row.isActive !== false
       ) {
         throw new Error('Created slide did not persist on server')
@@ -193,6 +217,8 @@ function DcHeroSliderBody() {
         linkUrl: form.linkUrl.trim(),
         image: canonicalizeHeroMediaUrl(form.image.trim()),
         mobileImage: form.mobileImage.trim(),
+        focalX: roundFocal(form.focalX),
+        focalY: roundFocal(form.focalY),
       }
       await updateBanner(editing.id, expected)
       const fresh = await fetchBanners(HERO_POSITION)
@@ -203,7 +229,9 @@ function DcHeroSliderBody() {
         String(row.subtitle ?? '') !== expected.subtitle ||
         String(row.linkUrl ?? '') !== expected.linkUrl ||
         row.image !== expected.image ||
-        String(row.mobileImage ?? '') !== expected.mobileImage
+        String(row.mobileImage ?? '') !== expected.mobileImage ||
+        !sameFocal(row.focalX, expected.focalX) ||
+        !sameFocal(row.focalY, expected.focalY)
       ) {
         throw new Error('Slide changes did not persist on server')
       }
@@ -443,7 +471,7 @@ function DcHeroSliderBody() {
                     <span
                       style={{ width: 5, height: 5, borderRadius: 99, background: 'currentColor' }}
                     />
-                    {b.isActive ? 'VISIBLE' : 'HIDDEN'}
+                    {b.isActive ? 'Visible' : 'Hidden'}
                   </span>
 
                   <span style={{ flex: 'none', display: 'flex', gap: 7, flexWrap: 'wrap' }}>
@@ -456,6 +484,8 @@ function DcHeroSliderBody() {
                           image: b.image ?? '',
                           mobileImage: b.mobileImage ?? '',
                           linkUrl: b.linkUrl ?? '',
+                          focalX: b.focalX ?? null,
+                          focalY: b.focalY ?? null,
                         })
                         setEditing(b)
                       }}
@@ -463,7 +493,7 @@ function DcHeroSliderBody() {
                       style={{
                         height: 34,
                         padding: '0 14px',
-                        borderRadius: 999,
+                        borderRadius: 8,
                         border: '1px solid transparent',
                         background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
@@ -483,7 +513,7 @@ function DcHeroSliderBody() {
                         gap: 6,
                         height: 30,
                         padding: '0 12px',
-                        borderRadius: 999,
+                        borderRadius: 8,
                         cursor: busy ? 'not-allowed' : 'pointer',
                         font: `600 12.5px/1 ${FONT}`,
                         border: '1px solid transparent',
@@ -620,7 +650,7 @@ function SlideFields({
       <DcField
         label="Image or video URL"
         value={form.image}
-        onChange={(v) => setForm((f) => ({ ...f, image: v }))}
+        onChange={(v) => setForm((f) => (v === f.image ? f : { ...f, image: v, focalX: null, focalY: null }))}
         placeholder="https://youtu.be/…  or  /uploads/hero/eid.mp4"
         mono
         hint={
@@ -634,6 +664,14 @@ function SlideFields({
       <button type="button" onClick={() => setPickerTarget('image')} style={pickerButton}>
         <DcIcon name="icon-image" size={13} /> Pick desktop image from library
       </button>
+      {form.image.trim() && classifyHeroMedia(form.image.trim()).kind === 'image' ? (
+        <HeroFocalPicker
+          src={heroMediaPreviewSrc(resolveMediaUrl(form.image.trim()))}
+          focalX={form.focalX}
+          focalY={form.focalY}
+          onChange={(x, y) => setForm((f) => ({ ...f, focalX: x, focalY: y }))}
+        />
+      ) : null}
       <DcField
         label="Mobile image URL (optional)"
         value={form.mobileImage}
@@ -669,10 +707,121 @@ function SlideFields({
         onClose={() => setPickerTarget(null)}
         onPick={(url) => {
           if (!pickerTarget) return
-          setForm((current) => ({ ...current, [pickerTarget]: url }))
+          setForm((current) =>
+            pickerTarget === 'image' && url !== current.image
+              ? { ...current, image: url, focalX: null, focalY: null }
+              : { ...current, [pickerTarget]: url },
+          )
         }}
       />
     </>
+  )
+}
+
+/**
+ * Pick what the homepage keeps on screen. The hero fills a wide, tall box and
+ * crops the picture to fit, so a banner with words on one side loses them when
+ * cropped around the centre. Click the part that must stay; the frame below
+ * crops exactly as the storefront does (cover, then a 1.1× zoom held on the
+ * same point).
+ */
+function HeroFocalPicker({
+  src,
+  focalX,
+  focalY,
+  onChange,
+}: {
+  src: string
+  focalX: number | null
+  focalY: number | null
+  onChange: (x: number | null, y: number | null) => void
+}) {
+  const set = focalX != null && focalY != null
+  const x = focalX ?? 0.5
+  const y = focalY ?? 0.5
+  const position = `${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`
+  const clamp = (v: number) => Math.min(1, Math.max(0, v))
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+        <span style={{ font: `600 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>Keep on screen</span>
+        {set ? (
+          <button
+            type="button"
+            onClick={() => onChange(null, null)}
+            style={{ border: 0, padding: 0, background: 'none', color: 'var(--ink-2)', cursor: 'pointer', font: `500 12.5px/1 ${FONT}`, textDecoration: 'underline' }}
+          >
+            Reset to centre
+          </button>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        aria-label={`Focal point ${Math.round(x * 100)}% from the left, ${Math.round(y * 100)}% from the top. Click the picture or use the arrow keys.`}
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect()
+          onChange(clamp((event.clientX - box.left) / box.width), clamp((event.clientY - box.top) / box.height))
+        }}
+        onKeyDown={(event) => {
+          const step = event.shiftKey ? 0.1 : 0.02
+          const moves: Record<string, [number, number]> = {
+            ArrowLeft: [-step, 0],
+            ArrowRight: [step, 0],
+            ArrowUp: [0, -step],
+            ArrowDown: [0, step],
+          }
+          const move = moves[event.key]
+          if (!move) return
+          event.preventDefault()
+          onChange(clamp(x + move[0]), clamp(y + move[1]))
+        }}
+        style={{ position: 'relative', display: 'block', width: '100%', padding: 0, border: 0, borderRadius: 9, overflow: 'hidden', cursor: 'crosshair', background: 'var(--surface-2)' }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- dynamic storefront/upload URLs */}
+        <img src={src} alt="" draggable={false} style={{ display: 'block', width: '100%', height: 'auto' }} />
+        <span
+          aria-hidden
+          style={{
+            position: 'absolute',
+            left: `${x * 100}%`,
+            top: `${y * 100}%`,
+            width: 22,
+            height: 22,
+            margin: -11,
+            borderRadius: 999,
+            border: '2px solid var(--admin-color-white)',
+            background: set ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.15)',
+            boxShadow: '0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.3)',
+            pointerEvents: 'none',
+          }}
+        />
+      </button>
+      <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        Click the part that must stay visible — the words on a banner, or a face. The frame below is how a
+        laptop screen crops it.
+      </span>
+      <span
+        aria-label="Homepage crop on a laptop screen"
+        role="img"
+        style={{ position: 'relative', display: 'block', width: '100%', aspectRatio: '16 / 10', overflow: 'hidden', borderRadius: 9, background: 'var(--surface-2)' }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- dynamic storefront/upload URLs */}
+        <img
+          src={src}
+          alt=""
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: position,
+            transform: 'scale(1.1)',
+            transformOrigin: position,
+          }}
+        />
+      </span>
+    </div>
   )
 }
 
@@ -726,10 +875,10 @@ function HeroMediaPreview({
         }}
       >
         {classified.kind === 'youtube'
-          ? 'YOUTUBE'
+          ? 'YouTube'
           : classified.kind === 'vimeo'
-            ? 'VIMEO'
-            : 'VIDEO'}
+            ? 'Vimeo'
+            : 'Video'}
       </span>
     ) : null
 
@@ -830,7 +979,7 @@ function IconBtn({
         width: 30,
         height: 30,
         flex: 'none',
-        borderRadius: 999,
+        borderRadius: 8,
         border: '1px solid transparent',
         background: danger ? 'var(--bad-soft)' : 'var(--surface-2)',
         color: danger ? 'var(--bad)' : 'var(--ink-3)',

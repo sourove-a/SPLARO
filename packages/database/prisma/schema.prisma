@@ -1728,6 +1728,10 @@ model Banner {
   subtitle    String?
   image       String
   mobileImage String?
+  /// Where the hero crop centres, 0–1 from the left / top. Null = centre.
+  /// Lets a banner with words baked into one side keep them on screen.
+  focalX      Float?
+  focalY      Float?
   linkUrl     String?
   linkText    String?
   position    String   @default("hero")

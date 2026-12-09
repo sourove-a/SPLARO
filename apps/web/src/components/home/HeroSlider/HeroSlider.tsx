@@ -5,7 +5,7 @@ import { StorefrontImage } from '@/components/ui/StorefrontImage'
 import { useReducedMotion } from '@/lib/motion/react'
 import Link from 'next/link'
 import type { HeroBanner } from '@/lib/api/banners'
-import { heroSlideCopy } from '@/lib/api/hero-banners'
+import { heroFocalStyle, heroSlideCopy } from '@/lib/api/hero-banners'
 import { LiquidGlassNavButton } from '@/components/ui/LiquidGlass/LiquidGlassNavButton'
 import { cn } from '@/lib/utils/cn'
 import {
@@ -50,6 +50,8 @@ export interface HeroSlide {
   video?: string
   /** Lighter rendition served to viewports ≤ 768px. */
   videoMobile?: string
+  /** Crop centre the admin picked; undefined = the stylesheet's centre crop. */
+  focal?: { objectPosition: string; transformOrigin: string }
   youtubeId?: string
   vimeoId?: string
   eyebrow: string
@@ -124,10 +126,12 @@ function mapBannerToSlide(banner: HeroBanner, index: number): HeroSlide {
   const copy = heroSlideCopy(banner)
   const poster = resolveSlidePoster(media, index, banner)
   const videoConfig = resolveSlideVideo(media)
+  const focal = heroFocalStyle(banner)
 
   return {
     id: banner.id,
     image: poster,
+    ...(focal ? { focal } : {}),
     ...(!isHeroVideoUrl(mobileMedia) && mobileMedia
       ? { mobileImage: heroImageSrc(mobileMedia) }
       : {}),
@@ -149,6 +153,10 @@ interface HeroSliderProps {
 const HERO_MEDIA_STYLE = {
   objectFit: 'cover' as const,
   objectPosition: 'center center',
+}
+
+function heroMediaStyle(focal: HeroSlide['focal']) {
+  return focal ? { ...HERO_MEDIA_STYLE, ...focal } : HERO_MEDIA_STYLE
 }
 
 function youtubeCommand(win: Window | null, func: string, args: unknown[] = []) {
@@ -385,13 +393,16 @@ function HeroStaticBackdrop({
   mobileSrc,
   priority,
   eager,
+  focal,
 }: {
   src: string
   mobileSrc?: string | undefined
   priority: boolean
   eager?: boolean
+  focal?: HeroSlide['focal']
 }) {
   const [failed, setFailed] = useState(false)
+  const mediaStyle = heroMediaStyle(focal)
 
   useEffect(() => {
     setFailed(false)
@@ -416,7 +427,7 @@ function HeroStaticBackdrop({
           loading={priority || eager ? 'eager' : 'lazy'}
           decoding="async"
           draggable={false}
-          style={HERO_MEDIA_STYLE}
+          style={mediaStyle}
           onError={() => setFailed(true)}
         />
       </picture>
@@ -439,7 +450,7 @@ function HeroStaticBackdrop({
           loading={priority || eager ? 'eager' : 'lazy'}
           decoding="async"
           draggable={false}
-          style={HERO_MEDIA_STYLE}
+          style={mediaStyle}
           onError={() => setFailed(true)}
         />
       </picture>
@@ -457,7 +468,7 @@ function HeroStaticBackdrop({
       fetchPriority={priority ? 'high' : 'auto'}
       className="hero-bg-image"
       withBlur={false}
-      style={HERO_MEDIA_STYLE}
+      style={mediaStyle}
       draggable={false}
       allowStockMedia
       onError={() => setFailed(true)}
@@ -632,6 +643,7 @@ function HeroBackground({
         mobileSrc={slide.mobileImage}
         priority={priority}
         eager={isActive}
+        focal={slide.focal}
       />
       {mountEmbed && embedSrc && slide.youtubeId ? (
         <YouTubeAmbientEmbed
@@ -663,7 +675,7 @@ function HeroBackground({
           key={videoSrc}
           ref={videoRef}
           className={cn('hero-bg-video', videoReady && isActive && 'hero-bg-video--ready')}
-          style={HERO_MEDIA_STYLE}
+          style={heroMediaStyle(slide.focal)}
           muted
           loop
           playsInline
