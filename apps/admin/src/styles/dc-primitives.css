@@ -437,7 +437,12 @@ th[data-sort='descending'] .dc-sort__caret {
 /* Keyboard cursor. Distinct from selection (a tick) and from hover. */
 .dc-table tbody tr.is-cursor td {
   background: var(--accent-soft);
-  box-shadow: inset 2px 0 0 var(--accent-fill);
+}
+
+/* One marker at the start of the row. On every cell it drew a black rule
+   between all of them. */
+.dc-table tbody tr.is-cursor td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent-fill);
 }
 
 .dc-table tbody tr.is-cursor.is-selected td {

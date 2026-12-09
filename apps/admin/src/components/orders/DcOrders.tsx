@@ -57,6 +57,23 @@ const PAGE_SIZE = 25
 /** Export walks pages at the API's ceiling so a big export is few round trips. */
 const EXPORT_PAGE_SIZE = 100
 
+function saveOrdersCsv(orders: ApiOrder[]): void {
+  const date = new Date().toISOString().slice(0, 10)
+  downloadCsv(`splaro-orders-${date}.csv`, [
+    ['Order', 'Customer', 'Phone', 'Payment', 'Status', 'Total', 'Created'],
+    ...orders.map((o) => [
+      o.invoiceNumber,
+      o.shippingName,
+      o.shippingPhone,
+      o.paymentMethod,
+      o.status,
+      String(o.total),
+      o.createdAt,
+    ]),
+  ])
+  toastOk(`Exported ${orders.length} order${orders.length === 1 ? '' : 's'}.`)
+}
+
 const SORTS = [
   ['newest', 'Newest first'],
   ['oldest', 'Oldest first'],
@@ -321,6 +338,8 @@ function DcOrdersBody() {
         e.preventDefault()
         moveCursor(-1)
       } else if (e.key === 'Enter' && cursorId) {
+        // Enter on a focused button or link is that control's own press.
+        if (el instanceof HTMLElement && el.closest('button, a[href], [role="button"], summary')) return
         e.preventDefault()
         setOpenOrder(cursorId)
       } else if (e.key === 'x' && cursorId) {
@@ -431,25 +450,25 @@ function DcOrdersBody() {
         collected.push(...batch.orders)
         if (batch.orders.length === 0) break
       }
-      const date = new Date().toISOString().slice(0, 10)
-      downloadCsv(`splaro-orders-${date}.csv`, [
-        ['Order', 'Customer', 'Phone', 'Payment', 'Status', 'Total', 'Created'],
-        ...collected.map((o) => [
-          o.invoiceNumber,
-          o.shippingName,
-          o.shippingPhone,
-          o.paymentMethod,
-          o.status,
-          String(o.total),
-          o.createdAt,
-        ]),
-      ])
-      toastOk(`Exported ${collected.length} order${collected.length === 1 ? '' : 's'}.`)
+      saveOrdersCsv(collected)
     } catch (err) {
       toastFail(err instanceof Error ? err.message : 'Could not export these orders.')
     } finally {
       setExporting(false)
     }
+  }
+
+  /**
+   * Export the ticked rows and nothing else.
+   *
+   * The selection bar ran the whole-filter export, so ticking three orders
+   * saved every order on the books. A selection never outlives its page, so
+   * the rows are already in hand.
+   */
+  const runExportSelected = () => {
+    const picked = rows.filter((o) => selected.has(o.id))
+    if (picked.length === 0) return
+    saveOrdersCsv(picked)
   }
 
   const skeleton: DcBlock[] = [
@@ -719,8 +738,7 @@ function DcOrdersBody() {
                                 gap: 3,
                                 padding: '1px 5px',
                                 borderRadius: 4,
-                                background: 'rgba(212, 175, 55, 0.15)',
-                                border: '1px solid rgba(212, 175, 55, 0.4)',
+                                background: 'rgba(var(--admin-tint), 0.08)',
                                 color: 'var(--ink-1)',
                                 fontSize: 10,
                                 fontWeight: 700,
@@ -840,7 +858,7 @@ function DcOrdersBody() {
         purgeable={purgeableSelected}
         onStage={runBulkStage}
         onCourier={runBulkCourier}
-        onExport={() => void runExport()}
+        onExport={runExportSelected}
         onDelete={() => setConfirmPurge(true)}
         onClear={() => setSelected(new Set())}
       />

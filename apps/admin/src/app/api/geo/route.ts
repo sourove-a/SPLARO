@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 
+import { getAdminSessionToken } from '@/lib/auth/server-session'
+
 /**
  * Resolve an IP to a place name.
  *
@@ -9,10 +11,15 @@ import { NextResponse } from 'next/server'
  *
  * The provider only ever receives the address — no customer, order or admin
  * identity goes with it.
+ *
+ * Signed-in admins only. The middleware does not cover `/api`, so without this
+ * check anyone on the internet could spend our lookups.
  */
 const PROVIDER = 'https://ipwho.is'
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000
 const LOOKUP_TIMEOUT_MS = 4000
+/** Enough for a day of profiles, small enough never to matter to the process. */
+const CACHE_MAX = 500
 
 interface GeoResult {
   label: string | null
@@ -39,6 +46,10 @@ function isPlausibleAddress(ip: string): boolean {
 }
 
 export async function GET(request: Request) {
+  if (!(await getAdminSessionToken())) {
+    return NextResponse.json({ error: 'Sign in required' }, { status: 401 })
+  }
+
   const ip = new URL(request.url).searchParams.get('ip')?.trim() ?? ''
 
   if (!ip || !isPlausibleAddress(ip)) {
@@ -82,6 +93,12 @@ export async function GET(request: Request) {
       ...(data.city ? { city: data.city } : {}),
       ...(data.region ? { region: data.region } : {}),
       ...(data.country ? { country: data.country } : {}),
+    }
+    // A Map keeps insertion order, so the first key is the oldest lookup.
+    cache.delete(ip)
+    if (cache.size >= CACHE_MAX) {
+      const oldest = cache.keys().next().value
+      if (oldest !== undefined) cache.delete(oldest)
     }
     cache.set(ip, { at: Date.now(), result })
     return NextResponse.json(result)
