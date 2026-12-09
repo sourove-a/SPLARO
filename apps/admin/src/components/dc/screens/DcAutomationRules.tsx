@@ -25,6 +25,7 @@ import {
 } from '@/lib/api/automation'
 import { useAutomationRules } from '@/lib/api/hooks'
 import { verifyBooleanEquals, verifyPersisted, verifyStringEquals } from '@/lib/admin/mutation-verify'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
@@ -621,35 +622,13 @@ function RuleGroup({
                   {row.runCount} runs · last {stableTime(row.lastRunAt)}
                 </span>
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={row.isActive}
-                aria-label={`${row.isActive ? 'Pause' : 'Activate'} ${row.name}`}
+              <DcSwitch
+                checked={row.isActive}
+                onChange={() => void onToggle(row)}
+                label={`${row.isActive ? 'Pause' : 'Activate'} ${row.name}`}
                 disabled={busyId !== null}
-                onClick={() => void onToggle(row)}
-                style={{
-                  width: 38,
-                  height: 22,
-                  padding: 2,
-                  border: '1px solid transparent',
-                  borderRadius: 99,
-                  background: row.isActive ? 'var(--ok-soft)' : 'var(--surface-3)',
-                  cursor: busyId ? 'wait' : 'pointer',
-                }}
-              >
-                <span
-                  style={{
-                    display: 'block',
-                    width: 16,
-                    height: 16,
-                    borderRadius: 99,
-                    background: row.isActive ? 'var(--ok)' : 'var(--ink-3)',
-                    transform: row.isActive ? 'translateX(16px)' : 'translateX(0)',
-                    transition: 'transform .16s ease',
-                  }}
-                />
-              </button>
+                busy={busyId === row.id}
+              />
               <button
                 type="button"
                 aria-label={`Delete ${row.name}`}

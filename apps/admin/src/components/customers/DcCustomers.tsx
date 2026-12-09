@@ -21,6 +21,7 @@ import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { formatBdPhone, phoneMatches } from '@/lib/format/bd-phone'
 import type { ApiCustomer } from '@/lib/api/customers'
 import { customerPublicId } from '@/lib/format/customer-code'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const SEGMENTS = ['All', 'VIP', 'Repeat', 'New', 'At risk', 'Blocked'] as const
 type Segment = (typeof SEGMENTS)[number]
@@ -657,30 +658,23 @@ function DcCustomersBody() {
                   {onlineCount} online
                 </span>
               ) : null}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={hideStaff}
-                aria-label="Hide staff test accounts"
-                onClick={() => setHideStaff((v) => !v)}
-                className="dc-hover-ink"
+              <label
                 style={{
-                  height: 30,
-                  padding: '0 11px',
-                  borderRadius: 999,
-                  border: '1px solid transparent',
-                  background: 'var(--dc-btn-fill)',
-                  color: 'var(--ink)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
                   cursor: 'pointer',
-                  font: `600 12.5px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
+                  color: 'var(--ink-2)',
                 }}
               >
-                {hideStaff
-                  ? staffHidden > 0
-                    ? `Staff hidden (${staffHidden})`
-                    : 'Staff hidden'
-                  : 'Showing staff'}
-              </button>
+                <DcSwitch
+                  checked={hideStaff}
+                  onChange={() => setHideStaff((v) => !v)}
+                  label="Hide staff test accounts"
+                />
+                {hideStaff && staffHidden > 0 ? `Staff hidden (${staffHidden})` : 'Hide staff'}
+              </label>
             </div>
 
             {rows.length === 0 ? (

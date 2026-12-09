@@ -63,12 +63,13 @@ export function DcReadyRing({
 
 const SECTION_OPEN_PREFIX = 'splaro:pform-open'
 
-function readSectionOpen(id?: string): boolean {
-  if (!id || typeof window === 'undefined') return true
+function readSectionOpen(id: string | undefined, fallback: boolean): boolean {
+  if (!id || typeof window === 'undefined') return fallback
   try {
-    return window.localStorage.getItem(`${SECTION_OPEN_PREFIX}:${id}`) !== '0'
+    const stored = window.localStorage.getItem(`${SECTION_OPEN_PREFIX}:${id}`)
+    return stored == null ? fallback : stored !== '0'
   } catch {
-    return true
+    return fallback
   }
 }
 
@@ -157,6 +158,7 @@ export function DcSectionCard({
   title,
   hint: _hint,
   badge,
+  defaultOpen = true,
   children,
 }: {
   id?: string
@@ -164,13 +166,15 @@ export function DcSectionCard({
   title: string
   hint?: string
   badge?: ReactNode
+  /** Sections people rarely need start closed; the choice is remembered. */
+  defaultOpen?: boolean
   children: ReactNode
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(defaultOpen)
 
   useEffect(() => {
-    setOpen(readSectionOpen(id))
-  }, [id])
+    setOpen(readSectionOpen(id, defaultOpen))
+  }, [id, defaultOpen])
 
   useEffect(() => {
     if (!id) return
@@ -418,6 +422,7 @@ export function DcStickyPublishBar({
   const fg = ready ? 'var(--ok)' : 'var(--violet)'
   return (
     <div
+      className="dc-savebar"
       style={{
         position: 'sticky',
         bottom: 12,
@@ -435,6 +440,7 @@ export function DcStickyPublishBar({
       }}
     >
       <span
+        className="dc-savebar__lead"
         style={{
           flex: 'none',
           display: 'flex',
@@ -515,7 +521,7 @@ export function DcStickyPublishBar({
       <button
         type="button"
         onClick={onDiscard}
-        className="dc-hover-ink"
+        className="dc-hover-ink dc-savebar__discard"
         style={{
           marginLeft: 'auto',
           height: 42,
@@ -550,22 +556,21 @@ export function DcReadinessList({
     <div className="dc-pform-card">
       <div
         style={{
-          padding: '11px 14px',
-          borderBottom: '1px solid var(--line)',
+          padding: '16px 16px 12px',
           display: 'flex',
           alignItems: 'center',
           gap: 9,
         }}
       >
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Readiness</span>
-          <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-            {remaining === 0
-              ? 'Everything needed to publish is in place'
-              : `${remaining} left — tap one to jump there`}
+          <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
+            Checklist
+          </span>
+          <span style={{ font: `500 12.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
+            {remaining === 0 ? 'Ready to publish' : `${remaining} left`}
           </span>
         </span>
-        <span style={{ font: `700 12.5px/1 ${MONO}`, color: fg }}>{Math.round(readyPct)}%</span>
+        <span style={{ font: `700 15px/1 ${FONT}`, color: fg }}>{Math.round(readyPct)}%</span>
       </div>
       <div style={{ height: 3, background: 'var(--surface-2)' }}>
         <div
@@ -705,9 +710,6 @@ export function DcStorefrontPreview({
             >
               <DcIcon name="icon-image" size={20} />
               <span style={{ font: `500 12px/1 ${FONT}` }}>Main photo</span>
-              <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)', opacity: 0.75 }}>
-                First media slot fills this
-              </span>
             </span>
           ) : null}
         </div>
@@ -832,5 +834,70 @@ export function DcPill({ children }: { children: ReactNode }) {
     >
       {children}
     </span>
+  )
+}
+
+/**
+ * The add-product form in four steps. Every step stays mounted (only hidden),
+ * so typed values survive moving back and forth.
+ */
+export function DcFormSteps({
+  steps,
+  current,
+  onSelect,
+}: {
+  steps: readonly { label: string; done: boolean }[]
+  current: number
+  onSelect: (index: number) => void
+}) {
+  return (
+    <nav className="dc-steps" aria-label="Form steps">
+      {steps.map((s, i) => (
+        <button
+          key={s.label}
+          type="button"
+          className="dc-steps__tab"
+          data-on={i === current ? 'true' : 'false'}
+          data-done={s.done ? 'true' : 'false'}
+          aria-current={i === current ? 'step' : undefined}
+          onClick={() => onSelect(i)}
+        >
+          <span className="dc-steps__num" aria-hidden>
+            {s.done ? <DcIcon name="icon-check" size={12} /> : i + 1}
+          </span>
+          <span className="dc-steps__label">{s.label}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+export function DcStepFooter({
+  backLabel,
+  nextLabel,
+  onBack,
+  onNext,
+}: {
+  backLabel?: string | undefined
+  nextLabel?: string | undefined
+  onBack?: (() => void) | undefined
+  onNext?: (() => void) | undefined
+}) {
+  return (
+    <div className="dc-step-foot">
+      {onBack && backLabel ? (
+        <button type="button" className="dc-step-foot__back" onClick={onBack}>
+          <DcIcon name="icon-arrow-left" size={15} />
+          {backLabel}
+        </button>
+      ) : null}
+      <span style={{ flex: 1 }} />
+      {onNext && nextLabel ? (
+        <button type="button" className="dc-step-foot__next" onClick={onNext}>
+          {nextLabel}
+          <DcIcon name="icon-arrow-right" size={15} />
+        </button>
+      ) : null}
+    </div>
   )
 }

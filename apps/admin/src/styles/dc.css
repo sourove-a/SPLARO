@@ -1634,46 +1634,44 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 .dc-product-new {
-  max-width: 1280px;
+  max-width: none;
 }
 
 .dc-product-create {
   width: 100%;
 }
 
+.dc-product-create {
+  container-type: inline-size;
+}
+
+/* Shopify's product page: the form on the left, status and organization in a
+   narrow column on the right. Stacks into one column when the page is narrow. */
 .dc-product-create__layout {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 16px;
-  align-items: flex-start;
+  align-items: start;
   width: 100%;
 }
 
-.dc-product-create__main {
-  flex: 1 1 560px;
+.dc-product-create__main,
+.dc-product-create__side {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
-.dc-product-create__rail {
-  flex: 1 1 300px;
-  min-width: 280px;
-  max-width: 340px;
-  position: sticky;
-  /* Same measured chrome the section rail uses — see dc-product-form.css. */
-  top: calc(var(--dc-chrome-h, 134px) + 8px);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+@container (max-width: 1000px) {
+  .dc-product-create__layout {
+    grid-template-columns: minmax(0, 1fr) 288px;
+  }
 }
 
-@media (max-width: 1023px) {
-  .dc-product-create__rail {
-    position: static;
-    max-width: none;
-    width: 100%;
+@container (max-width: 820px) {
+  .dc-product-create__layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

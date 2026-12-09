@@ -421,17 +421,15 @@ export function CreateVariantMatrix({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {sizeless ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={stepLabel}>1 · Sizes</span>
+          <span style={stepLabel}>Sizes</span>
           <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-            This category has no size run — one variant per colour. SKUs end in
-            {' '}
-            <span style={{ font: `600 13px/1 ${MONO}`, color: 'var(--ink-2)' }}>OS</span>.
+            One size only — one variant per colour.
           </p>
         </div>
       ) : (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-          <span style={stepLabel}>1 · Sizes{sizeDeptKey !== 'default' ? ` · ${deptHint}` : ''}</span>
+          <span style={stepLabel}>Sizes{sizeDeptKey !== 'default' ? ` · ${deptHint}` : ''}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Presets:</span>
             {(
@@ -468,9 +466,6 @@ export function CreateVariantMatrix({
             })}
           </div>
         </div>
-        <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-          Tap the sizes this product actually has. Start with the core size run; you can add extra sizes below if this item needs them.
-        </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {sizeChips.map((sz) => (
             <DcChip key={sz} on={sizeList.includes(sz)} onClick={() => toggleSize(sz)}>
@@ -515,71 +510,13 @@ export function CreateVariantMatrix({
         </div>
         {sizeList.length === 0 ? (
           <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--warn)' }}>
-            Select at least one size to unlock the variant preview table.
+            Pick at least one size.
           </span>
-        ) : (
-          <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-            Selected: {sizeList.join(' · ')}
-          </span>
-        )}
+        ) : null}
       </div>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <span style={stepLabel}>2 · Same stock every {sizeless ? 'colour' : 'size'}</span>
-        <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-          {skuIdentity
-            ? 'Price comes from Main / Sale above. Set stock here. SKU and barcode are issued on save.'
-            : 'Price comes from Main / Sale above. Stock (and SKU/barcode if you type them) copy into every row.'}
-        </p>
-        {!sizeless && sizeList.length > 1 ? (
-          <div className="dc-bulk-stock">
-            <span className="dc-bulk-stock__label">Paste stock per size</span>
-            <div className="dc-bulk-stock__row">
-              <input
-                className="dc-bulk-stock__input"
-                value={bulkStockText}
-                onChange={(e) => setBulkStockText(e.target.value)}
-                placeholder={`${sizeList.slice(0, 3).join(' 10, ')} 10`}
-                aria-label="Paste stock per size"
-              />
-              <button
-                type="button"
-                className="dc-bulk-stock__apply"
-                onClick={applyBulkStock}
-                disabled={bulkStockUsable.length === 0}
-              >
-                Apply
-              </button>
-            </div>
-            {bulkStockText.trim() ? (
-              <div className="dc-bulk-stock__preview">
-                {bulkStock.entries.map((entry) => (
-                  <span
-                    key={`${entry.raw}-${entry.size}`}
-                    className={`dc-bulk-stock__chip${entry.matched ? '' : ' dc-bulk-stock__chip--off'}`}
-                    title={entry.matched ? undefined : 'Not one of the sizes above'}
-                  >
-                    {entry.size} → {clampStock(entry.qty)}
-                  </span>
-                ))}
-                {bulkStock.ignored.map((token) => (
-                  <span key={token} className="dc-bulk-stock__chip dc-bulk-stock__chip--off">
-                    {token} ✕
-                  </span>
-                ))}
-                {bulkStock.positional ? (
-                  <span className="dc-bulk-stock__note">Read in size order</span>
-                ) : null}
-              </div>
-            ) : (
-              <span className="dc-bulk-stock__note">
-                “S 10, M 20, L 5” — or a plain list “10, 20, 5” read in size order. Preview first,
-                then Apply.
-              </span>
-            )}
-          </div>
-        ) : null}
         <div
           style={{
             display: 'grid',
@@ -587,7 +524,7 @@ export function CreateVariantMatrix({
             gap: 10,
           }}
         >
-          <DcField label="Stock each size">
+          <DcField label={sizeless ? 'Stock for each colour' : 'Stock for each size'}>
             <DcInput
               mono
               value={defaultStock}
@@ -618,21 +555,68 @@ export function CreateVariantMatrix({
           )}
         </div>
         {exampleSkus.length > 0 ? (
-          <span style={{ font: `500 12.5px/1.45 ${MONO}`, color: 'var(--violet)' }}>
+          <span style={{ font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
             Will save as {exampleSkus.join(' · ')}
             {sizeList.length > 5 ? '…' : ''}
             {skuIdentity && !skuIdentity.exact ? ' (model no. confirmed on save)' : ''}
           </span>
-        ) : (
-          <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-            Example: SKU POLO + sizes S M L → POLO-S · POLO-M · POLO-L
-          </span>
-        )}
+        ) : null}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {/* Most products need one stock number for every size. The size-by-size
+          table and the paste box wait behind this until someone needs them. */}
+      <details className="dc-more">
+        <summary className="dc-more__summary">
+          <span>Edit stock size by size</span>
+          <span className="dc-more__count">
+            {lines.length} variant{lines.length === 1 ? '' : 's'}
+          </span>
+        </summary>
+        <div className="dc-more__body">
+            {!sizeless && sizeList.length > 1 ? (
+              <div className="dc-bulk-stock">
+                <span className="dc-bulk-stock__label">Paste stock per size</span>
+                <div className="dc-bulk-stock__row">
+                  <input
+                    className="dc-bulk-stock__input"
+                    value={bulkStockText}
+                    onChange={(e) => setBulkStockText(e.target.value)}
+                    placeholder={`${sizeList.slice(0, 3).join(' 10, ')} 10`}
+                    aria-label="Paste stock per size"
+                  />
+                  <button
+                    type="button"
+                    className="dc-bulk-stock__apply"
+                    onClick={applyBulkStock}
+                    disabled={bulkStockUsable.length === 0}
+                  >
+                    Apply
+                  </button>
+                </div>
+                {bulkStockText.trim() ? (
+                  <div className="dc-bulk-stock__preview">
+                    {bulkStock.entries.map((entry) => (
+                      <span
+                        key={`${entry.raw}-${entry.size}`}
+                        className={`dc-bulk-stock__chip${entry.matched ? '' : ' dc-bulk-stock__chip--off'}`}
+                        title={entry.matched ? undefined : 'Not one of the sizes above'}
+                      >
+                        {entry.size} → {clampStock(entry.qty)}
+                      </span>
+                    ))}
+                    {bulkStock.ignored.map((token) => (
+                      <span key={token} className="dc-bulk-stock__chip dc-bulk-stock__chip--off">
+                        {token} ✕
+                      </span>
+                    ))}
+                    {bulkStock.positional ? (
+                      <span className="dc-bulk-stock__note">Read in size order</span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={stepLabel}>3 · Preview · {lines.length} variant{lines.length === 1 ? '' : 's'}</span>
           <span style={{ flex: 1 }} />
           <button
             type="button"
@@ -674,9 +658,6 @@ export function CreateVariantMatrix({
             </button>
           ) : null}
         </span>
-        <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-          Stock +/− here if one size is different. Price follows Main / Sale above.
-        </p>
         {!multiColour && sizeList.length > 0 ? (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button
@@ -700,7 +681,7 @@ export function CreateVariantMatrix({
 
         {sizeList.length === 0 ? (
           <span style={{ font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-            Name at least one colour above, then select sizes in step 1 to see rows here.
+            Pick sizes above to see each variant here.
           </span>
         ) : (
           <div style={{ overflow: 'auto', maxHeight: 420, border: '1px solid var(--line)', borderRadius: 12 }}>
@@ -736,7 +717,8 @@ export function CreateVariantMatrix({
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </details>
     </div>
   )
 }

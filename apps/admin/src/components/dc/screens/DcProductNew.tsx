@@ -7,12 +7,12 @@ import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { dcConnectionChip } from '@/components/dc/page-status'
 import { ProductCreatePanel } from '@/components/modules/ProductCreatePanel'
-import { toastFail, toastInfo } from '@/lib/admin/feedback'
+import { toastFail } from '@/lib/admin/feedback'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 /**
  * Add-product screen — handoff layout lives inside ProductCreatePanel.
- * Head CTAs never fake success: Preview = draft card only; Save = verified create.
+ * Head CTAs never fake success: Preview scrolls to the shop card; Save = verified create.
  */
 export function DcProductNew({ moduleHref }: { moduleHref: string }) {
   const router = useRouter()
@@ -20,8 +20,7 @@ export function DcProductNew({ moduleHref }: { moduleHref: string }) {
   const connChip = dcConnectionChip(api.pulse)
 
   const previewDraft = useCallback(() => {
-    toastInfo('This is a preview. The product goes live only after you publish.')
-    document.getElementById('np-publish')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById('np-preview')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [])
 
   const triggerSave = useCallback(() => {

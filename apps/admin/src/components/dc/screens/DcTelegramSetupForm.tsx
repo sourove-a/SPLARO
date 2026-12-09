@@ -22,6 +22,7 @@ import {
   useUnlinkTelegramAdmin,
   useUpdateTelegramIntegration,
 } from '@/lib/api/integration-hooks'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const card = {
   border: '1px solid var(--line)',
@@ -239,35 +240,11 @@ export function DcTelegramSetupForm() {
             Notifications when active
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isEnabled}
-          onClick={() => setIsEnabled((v) => !v)}
-          style={{
-            width: 44,
-            height: 26,
-            borderRadius: 99,
-            border: '1px solid transparent',
-            background: isEnabled ? 'var(--violet-solid, var(--violet))' : 'var(--surface-2)',
-            position: 'relative',
-            cursor: 'pointer',
-            padding: 0,
-          }}
-        >
-          <span
-            style={{
-              position: 'absolute',
-              top: 2,
-              left: isEnabled ? 20 : 2,
-              width: 20,
-              height: 20,
-              borderRadius: 99,
-              background: 'var(--on-violet)',
-              transition: 'left 120ms',
-            }}
-          />
-        </button>
+        <DcSwitch
+          checked={isEnabled}
+          onChange={() => setIsEnabled((v) => !v)}
+          label="Enable bot"
+        />
       </div>
 
       <div style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>

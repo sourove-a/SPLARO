@@ -25,6 +25,7 @@ import {
 } from '@/lib/api/integration-hooks'
 import type { TelegramIntegration } from '@/lib/api/integrations'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const card = {
   border: '1px solid var(--line)',
@@ -453,49 +454,13 @@ function DcTelegramBotBody() {
                           : row.sub}
                       </span>
                     </span>
-                    <span
-                      style={{
-                        flex: 'none',
-                        font: `600 12px/1 ${FONT}`,
-                        color: on ? 'var(--violet)' : 'var(--ink-3)',
-                      }}
-                    >
-                      {busy ? '…' : on ? 'ON' : 'OFF'}
-                    </span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={on}
-                      aria-label={row.label}
+                    <DcSwitch
+                      checked={on}
+                      onChange={() => void toggleAlert(row.key)}
+                      label={row.label}
                       disabled={busy || saveMutation.isPending}
-                      onClick={() => void toggleAlert(row.key)}
-                      style={{
-                        position: 'relative',
-                        display: 'block',
-                        width: 38,
-                        height: 21,
-                        flex: 'none',
-                        padding: 0,
-                        border: 0,
-                        cursor: busy ? 'wait' : 'pointer',
-                        borderRadius: 99,
-                        background: on ? 'var(--violet-solid)' : 'var(--surface-3)',
-                        opacity: busy ? 0.7 : 1,
-                      }}
-                    >
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: 2,
-                          left: on ? 19 : 2,
-                          width: 17,
-                          height: 17,
-                          borderRadius: 99,
-                          background: on ? 'var(--on-violet)' : 'var(--surface)',
-                          transition: 'left 120ms ease',
-                        }}
-                      />
-                    </button>
+                      busy={busy}
+                    />
                   </div>
                 )
               })}

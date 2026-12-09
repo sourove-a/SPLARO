@@ -19,6 +19,7 @@ import { useCategoryTree, useSeedDefaultCategories, useSettings, useUpdateSettin
 import type { DepartmentMenuOverride, NavLink } from '@/lib/api/settings'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { verifySettingsApplied } from '@/lib/admin/settings-save'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 import { arrayMove, DcDragHandle, DcSortableList, useDcSortable, type DcSortHandle } from '@/components/dc/DcSortableList'
 
 const card = {
@@ -608,46 +609,11 @@ function DcMenuControlBody() {
                       New categories arrive visible; anything you hid stays hidden.
                     </span>
                   </span>
-                  <span
-                    style={{
-                      flex: 'none',
-                      font: `600 12px/1 ${FONT}`,
-                      color: draft.autoSync ? 'var(--violet)' : 'var(--ink-3)',
-                    }}
-                  >
-                    {draft.autoSync ? 'ON' : 'OFF'}
-                  </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={draft.autoSync}
-                    aria-label="Auto-sync categories from Catalog"
-                    onClick={() => patch({ autoSync: !draft.autoSync })}
-                    style={{
-                      position: 'relative',
-                      display: 'block',
-                      width: 38,
-                      height: 21,
-                      flex: 'none',
-                      padding: 0,
-                      border: 0,
-                      cursor: 'pointer',
-                      borderRadius: 99,
-                      background: draft.autoSync ? 'var(--violet-solid)' : 'var(--surface-3)',
-                    }}
-                  >
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: 2,
-                        ...(draft.autoSync ? { right: 2 } : { left: 2 }),
-                        width: 17,
-                        height: 17,
-                        borderRadius: 99,
-                        background: draft.autoSync ? 'var(--on-violet)' : 'var(--ink-3)',
-                      }}
-                    />
-                  </button>
+                  <DcSwitch
+                    checked={draft.autoSync}
+                    onChange={() => patch({ autoSync: !draft.autoSync })}
+                    label="Auto-sync categories from Catalog"
+                  />
                 </div>
                 <div
                   style={{
@@ -675,46 +641,11 @@ function DcMenuControlBody() {
                       collection in the menu.
                     </span>
                   </span>
-                  <span
-                    style={{
-                      flex: 'none',
-                      font: `600 12px/1 ${FONT}`,
-                      color: draft.hideEmptyCategories ? 'var(--violet)' : 'var(--ink-3)',
-                    }}
-                  >
-                    {draft.hideEmptyCategories ? 'ON' : 'OFF'}
-                  </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={draft.hideEmptyCategories}
-                    aria-label="Auto-hide categories with 0 products"
-                    onClick={() => patch({ hideEmptyCategories: !draft.hideEmptyCategories })}
-                    style={{
-                      position: 'relative',
-                      display: 'block',
-                      width: 38,
-                      height: 21,
-                      flex: 'none',
-                      padding: 0,
-                      border: 0,
-                      cursor: 'pointer',
-                      borderRadius: 99,
-                      background: draft.hideEmptyCategories ? 'var(--violet-solid)' : 'var(--surface-3)',
-                    }}
-                  >
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: 2,
-                        ...(draft.hideEmptyCategories ? { right: 2 } : { left: 2 }),
-                        width: 17,
-                        height: 17,
-                        borderRadius: 99,
-                        background: draft.hideEmptyCategories ? 'var(--on-violet)' : 'var(--ink-3)',
-                      }}
-                    />
-                  </button>
+                  <DcSwitch
+                    checked={draft.hideEmptyCategories}
+                    onChange={() => patch({ hideEmptyCategories: !draft.hideEmptyCategories })}
+                    label="Auto-hide categories with 0 products"
+                  />
                 </div>
               </div>
             </div>

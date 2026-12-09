@@ -572,11 +572,7 @@
 .dc-bulk-stock {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 11px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--surface-2);
+  gap: 8px;
 }
 
 .dc-bulk-stock__label {
@@ -592,11 +588,11 @@
 .dc-bulk-stock__input {
   flex: 1;
   min-width: 0;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
+  height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--dc-field-fill);
   color: var(--ink);
   font: 500 13px/1 var(--dc-font);
 }
@@ -727,4 +723,402 @@
   background: var(--violet-solid);
   color: var(--on-violet);
   font-weight: 600;
+}
+
+/* ============================================================ Shopify pass ---
+ * Cards sit on the page with a soft shadow instead of a hard outline, the
+ * collapse chevron stays quiet until hovered, and the side column is tighter.
+ */
+.dc-product-create .dc-pform-card {
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(17, 17, 17, 0.05),
+    0 1px 1px rgba(17, 17, 17, 0.03);
+}
+
+:root[data-t='dark'] .dc-product-create .dc-pform-card {
+  box-shadow: none;
+}
+
+.dc-product-create .dc-pform-card__toggle {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  color: var(--ink-3);
+}
+
+.dc-product-create .dc-pform-card__toggle:hover {
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+}
+
+.dc-product-create__side .dc-pform-card__head {
+  padding: 16px 16px 10px;
+}
+
+.dc-product-create__side .dc-pform-card__body {
+  gap: 12px;
+  padding: 2px 16px 16px;
+}
+
+/* Status: three rows, the chosen one solid black. */
+.dc-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dc-status-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--dc-btn-fill);
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dc-status-row:hover {
+  background: var(--dc-btn-fill-hover);
+  color: var(--ink);
+}
+
+.dc-status-row[data-on='true'],
+.dc-status-row[data-on='true']:hover {
+  background: var(--violet);
+  color: var(--on-violet);
+}
+
+.dc-status-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dc-status-row__label {
+  font: 700 14px/1.2 var(--dc-font);
+}
+
+.dc-status-row__sub {
+  font: 500 12px/1.3 var(--dc-font);
+  opacity: 0.7;
+}
+
+.dc-status-row__dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px currentColor;
+  opacity: 0.45;
+  transition: box-shadow 200ms ease, opacity 200ms ease;
+}
+
+.dc-status-row[data-on='true'] .dc-status-row__dot {
+  opacity: 1;
+  box-shadow: inset 0 0 0 5px currentColor;
+}
+
+.dc-status-channel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font: 600 13.5px/1 var(--dc-font);
+}
+
+.dc-status-channel > span:first-of-type {
+  flex: 1;
+}
+
+.dc-status-channel__state {
+  color: var(--ink-3);
+  font: 600 12.5px/1 var(--dc-font);
+}
+
+.dc-status-channel__state[data-live='true'] {
+  color: var(--ok);
+}
+
+.dc-status-note {
+  color: var(--ink-3);
+  font: 500 12px/1.3 var(--dc-font);
+}
+
+/* ============================================================ steps ---
+ * The form in four steps (Shopify keeps one long page; the owner asked for
+ * steps). Tabs stay pinned under the page head while the step scrolls.
+ */
+.dc-steps {
+  position: sticky;
+  top: calc(var(--dc-chrome-h, 96px) + 8px);
+  z-index: 12;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 6px 20px rgba(17, 17, 17, 0.06);
+}
+
+.dc-steps__tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  text-align: left;
+}
+
+.dc-steps__tab:hover {
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+}
+
+.dc-steps__tab[data-on='true'] {
+  background: var(--dc-btn-fill-hover);
+  color: var(--ink);
+}
+
+.dc-steps__num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--dc-btn-fill);
+  color: inherit;
+  font: 700 12.5px/1 var(--dc-font);
+}
+
+.dc-steps__tab[data-on='true'] .dc-steps__num,
+.dc-steps__tab[data-done='true'] .dc-steps__num {
+  background: var(--violet-solid);
+  color: var(--on-violet);
+}
+
+.dc-steps__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 14px/1.2 var(--dc-font);
+}
+
+@container (max-width: 820px) {
+  .dc-steps__tab {
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .dc-steps__tab:not([data-on='true']) .dc-steps__label {
+    display: none;
+  }
+
+  .dc-steps {
+    grid-template-columns: auto auto auto auto;
+    justify-content: space-between;
+  }
+
+  .dc-steps__tab[data-on='true'] {
+    flex: 1;
+  }
+}
+
+.dc-step-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: dc-step-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-step-pane[hidden] {
+  display: none;
+}
+
+@keyframes dc-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-step-pane {
+    animation: none;
+  }
+}
+
+.dc-step-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 8px;
+}
+
+.dc-step-foot__back,
+.dc-step-foot__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font: 700 14.5px/1 var(--dc-font);
+}
+
+.dc-step-foot__back {
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+}
+
+.dc-step-foot__back:hover {
+  background: var(--dc-btn-fill-hover);
+}
+
+.dc-step-foot__next {
+  background: var(--violet-solid);
+  color: var(--on-violet);
+}
+
+/* ============================================================ disclosure ---
+ * "Edit stock size by size" and similar: closed until someone needs it.
+ */
+.dc-more {
+  border-radius: 14px;
+  background: var(--dc-field-fill);
+}
+
+.dc-more__summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  color: var(--ink);
+  font: 700 14px/1.2 var(--dc-font);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.dc-more__summary::-webkit-details-marker {
+  display: none;
+}
+
+.dc-more__summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 220ms ease;
+  opacity: 0.55;
+}
+
+.dc-more[open] > .dc-more__summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.dc-more__summary:hover {
+  background: var(--dc-btn-fill);
+}
+
+.dc-more__count {
+  flex: 1;
+  color: var(--ink-3);
+  font: 600 13px/1 var(--dc-font);
+  text-align: right;
+}
+
+.dc-more__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 16px 16px;
+}
+
+/* Compact photos: six equal tiles in one row when there is room. */
+.dc-product-create .dc-media-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@container (min-width: 1000px) {
+  .dc-product-create .dc-media-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1080px) {
+  .dc-product-create .dc-media-slot--main {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+.dc-status-flags {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+}
+
+.dc-status-flags .admin-switch-row {
+  padding: 9px 8px;
+}
+
+/* Phone: the save bar is one row of buttons; the checklist card says what is missing. */
+@media (max-width: 640px) {
+  .dc-savebar {
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    padding: 8px !important;
+  }
+
+  .dc-savebar__lead {
+    display: none !important;
+  }
+
+  .dc-savebar > button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 12px !important;
+  }
+
+  .dc-savebar > button svg {
+    display: none;
+  }
+
+  .dc-savebar__discard {
+    flex: none !important;
+    margin-left: 0 !important;
+  }
 }

@@ -19,12 +19,12 @@ import { arrayMove, DcSortableList, useDcSortable } from '@/components/dc/DcSort
 const SLOT_RATIO = '4 / 5'
 
 const SLOT_META = [
-  { key: 'main', label: 'Main card thumbnail', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'front', label: 'Front', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'back', label: 'Back', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'cuff', label: 'Cuff detail', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'model', label: 'On model', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'fabric', label: 'Fabric close-up', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
+  { key: 'main', label: 'Main card thumbnail', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'front', label: 'Front', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'back', label: 'Back', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'cuff', label: 'Cuff detail', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'model', label: 'On model', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'fabric', label: 'Fabric close-up', hint: 'Add photo', ratio: SLOT_RATIO },
 ] as const
 
 function padSlots(urls: string[]): string[] {
@@ -84,7 +84,6 @@ export function DcProductMediaSlots({
   const [dropTarget, setDropTarget] = useState<number | null>(null)
   const inputRefs = useRef<Array<HTMLInputElement | null>>([])
   const slots = padSlots(imageUrls)
-  const filled = slots.filter(Boolean).length
   const homepageUrl = (categoryImage ?? '').trim()
 
   const emit = useCallback(
@@ -167,24 +166,6 @@ export function DcProductMediaSlots({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {filled === 0 ? (
-        <div
-          style={{
-            border: '1px solid var(--line)',
-            borderRadius: 12,
-            background: 'var(--surface-2)',
-            padding: '12px 14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 5,
-          }}
-        >
-          <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Start with the main card photo</span>
-          <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-            Fill the first slot first. The storefront card, product page lead image, and most shares all start from that photo.
-          </span>
-        </div>
-      ) : null}
       <DcSortableList
         ids={SLOT_META.map((slot) => slot.key)}
         layout="grid"
@@ -365,13 +346,8 @@ export function DcProductMediaSlots({
                       )}
                     </span>
                     <span style={{ font: `500 12px/1.35 ${FONT}`, color: 'var(--ink-3)', maxWidth: 120 }}>
-                      {busy ? 'Uploading…' : index === 0 ? 'Start here' : slot.hint}
+                      {busy ? 'Uploading…' : index === 0 ? 'Add main photo' : slot.hint}
                     </span>
-                    {!busy ? (
-                      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)', maxWidth: 140, opacity: 0.78 }}>
-                        {index === 0 ? 'Main storefront thumbnail' : 'Optional detail angle'}
-                      </span>
-                    ) : null}
                   </span>
                 )}
               </button>
@@ -569,10 +545,7 @@ export function DcProductMediaSlots({
       </div>
 
       <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-        {filled} of 6 filled · first image is the shop card · drag the handle to reorder · tap ••• on a tile for move,
-        link, library and homepage
-        {categoryName ? ` · Set homepage saves the tile for ${categoryName}` : ''} · uploads go to{' '}
-        <code style={{ fontFamily: MONO }}>{uploadFolder}</code>
+        The first photo is the one shoppers see first. Drag to reorder.
       </span>
 
       <DcMediaPickModal

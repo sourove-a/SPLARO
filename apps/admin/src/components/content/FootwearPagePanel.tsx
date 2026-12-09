@@ -8,6 +8,7 @@ import { deepEqual } from '@/lib/admin/settings-save'
 import { fetchFootwearConfig, saveFootwearConfig } from '@/lib/api/footwear-config'
 import { revalidateWebCache } from '@/lib/api/revalidate'
 import { getStorefrontOrigin } from '@/lib/storefront-origin'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 import { cn } from '@/lib/utils/cn'
 
 interface CategoryItem {
@@ -65,24 +66,11 @@ function ToggleSwitch({
 }) {
   return (
     <label className="footwear-toggle">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={cn(
-          'footwear-toggle__track',
-          checked ? 'footwear-toggle__track--on' : 'footwear-toggle__track--off',
-        )}
-      >
-        <span
-          className={cn(
-            'footwear-toggle__thumb',
-            checked && 'footwear-toggle__thumb--on',
-          )}
-        />
-      </button>
+      <DcSwitch
+        checked={checked}
+        onChange={() => onChange(!checked)}
+        label={label}
+      />
       <span className="footwear-toggle__label">{label}</span>
     </label>
   )
