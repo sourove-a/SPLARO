@@ -142,7 +142,7 @@ import { AdminHubController } from './modules/admin-hub/admin-hub.controller'
 import { AdminHubService } from './modules/admin-hub/admin-hub.service'
 import { ProcurementMailerService } from './modules/admin-hub/procurement-mailer.service'
 import { AnalyticsController, AnalyticsService } from './modules/analytics'
-import { AiProductAgentController, AiService } from './modules/ai'
+import { AiProductAgentController, AiService, PageSeoService } from './modules/ai'
 import { ManusController, ManusService } from './modules/manus'
 import { AuthController, AuthService, AdminLoginTokenService } from './modules/auth'
 import { PurgeDemoCatalogService } from './modules/catalog/purge-demo-catalog.service'
@@ -408,6 +408,7 @@ const queueWorkerProviders = redisQueuesEnabled()
     AIProductAgentService,
     AnalyticsService,
     AiService,
+    PageSeoService,
     ManusService,
     AuthService,
     AdminLoginTokenService,

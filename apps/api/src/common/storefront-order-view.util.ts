@@ -153,7 +153,8 @@ export function maskEmailAddress(email: string): string {
 
 /**
  * Track Order answers anyone who types a phone number or an order number, and
- * order numbers count up (SPL-1001, SPL-1002 …). Unless the asker proved the
+ * there are only 9,000 four-digit order numbers (SPL-4827), so a number alone
+ * proves nothing. Unless the asker proved the
  * order is theirs, show where the parcel is — status, items, total, courier —
  * but not who it is for or where it is going, and no invoice key (the invoice
  * carries the full address).

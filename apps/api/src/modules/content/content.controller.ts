@@ -100,7 +100,7 @@ export class ContentController {
   @Post('blog')
   createBlog(
     @Query('storeId') storeId: string,
-    @Body() body: { title: string; content?: string; excerpt?: string; status?: 'DRAFT' | 'PUBLISHED'; categoryId?: string; featuredImage?: string; tags?: string[] },
+    @Body() body: { title: string; content?: string; excerpt?: string; status?: 'DRAFT' | 'PUBLISHED'; categoryId?: string; featuredImage?: string; tags?: string[]; metaTitle?: string; metaDesc?: string },
   ) {
     return this.content.createBlog(storeId, body)
   }

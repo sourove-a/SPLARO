@@ -211,7 +211,14 @@ export class AdminHubService {
 
   async createBlogPost(
     storeIdOrSlug: string,
-    body: { title: string; content?: string; excerpt?: string; status?: 'DRAFT' | 'PUBLISHED' },
+    body: {
+      title: string
+      content?: string
+      excerpt?: string
+      status?: 'DRAFT' | 'PUBLISHED'
+      metaTitle?: string
+      metaDesc?: string
+    },
   ) {
     const storeId = await this.sid(storeIdOrSlug)
     const slug = body.title
@@ -227,6 +234,8 @@ export class AdminHubService {
         slug: uniqueSlug,
         content: body.content ?? '',
         excerpt: body.excerpt,
+        ...(body.metaTitle?.trim() ? { metaTitle: body.metaTitle.trim() } : {}),
+        ...(body.metaDesc?.trim() ? { metaDesc: body.metaDesc.trim() } : {}),
         status: body.status ?? 'DRAFT',
         ...(body.status === 'PUBLISHED' ? { publishedAt: new Date() } : {}),
       },

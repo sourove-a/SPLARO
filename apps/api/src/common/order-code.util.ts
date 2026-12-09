@@ -1,9 +1,8 @@
+import { randomInt } from 'node:crypto'
 import {
-  ORDER_CODE_START,
   formatSplOrderCode,
   isSplOrderCode,
   needsInvoiceCodeBackfill,
-  parseSplOrderNumber,
 } from '@splaro/config'
 import type { Prisma, PrismaClient } from '@prisma/client'
 
@@ -26,73 +25,65 @@ function asFiniteNumber(value: unknown): number | null {
   return null
 }
 
-function orderSequenceKey(_storeId: string): string {
-  return 'order:global'
+/** Order codes are SPL- plus four random digits (SPL-4827), owner 2026-12-09. */
+const ORDER_CODE_DIGITS = 4
+/** The widest code we will hand out before giving up (SPL-12345678). */
+const ORDER_CODE_MAX_DIGITS = 8
+/** Random picks tried at one width before moving to one digit more. */
+const ORDER_CODE_TRIES_PER_WIDTH = 40
+
+/** A random number with exactly `digits` digits — 4 → 1000…9999. */
+export function randomOrderCodeNumber(digits: number): number {
+  const min = 10 ** (digits - 1)
+  return min + randomInt(9 * min)
 }
 
 /**
- * Highest SPL-#### across the platform — O(1) Postgres MAX, not a full table pull.
- * Used only to seed / catch up CodeSequence; the counter never decrements.
+ * Claims `code` for one order, or says it is taken.
+ *
+ * Taken means an existing order already shows it (the older counted codes
+ * SPL-1001… included) or a reservation row exists. The reservation is a
+ * CodeSequence row keyed `order:code:SPL-4827`, inserted with ON CONFLICT DO
+ * NOTHING, so two checkouts racing for the same number cannot both win, and a
+ * number stays used after its order is hard-deleted. Inside the checkout
+ * transaction, a rollback frees it again.
  */
-async function findHighestSplNumber(db: Db, _storeId: string): Promise<number> {
-  try {
-    const rows = await db.$queryRaw<Array<{ max: number | bigint | null }>>`
-      SELECT MAX(
-        CAST(NULLIF(regexp_replace("invoiceNumber", '[^0-9]', '', 'g'), '') AS INTEGER)
-      ) AS max
-      FROM "Order"
-      WHERE "invoiceNumber" ILIKE 'SPL-%'
-    `
-    const max = asFiniteNumber(rows[0]?.max)
-    if (max !== null) return max
-  } catch {
-    // Transaction / driver edge — fall through to bounded scan.
-  }
-
-  const recent = await db.order.findMany({
-    where: {
-      invoiceNumber: { startsWith: 'SPL-', mode: 'insensitive' },
-    },
-    select: { invoiceNumber: true },
-    orderBy: { createdAt: 'desc' },
-    take: 48,
+async function reserveOrderCode(db: Db, code: string): Promise<boolean> {
+  const existing = await db.order.findFirst({
+    where: { invoiceNumber: code },
+    select: { id: true },
   })
-
-  let max = ORDER_CODE_START - 1
-  for (const row of recent) {
-    const n = parseSplOrderNumber(row.invoiceNumber)
-    if (n !== null && n > max) max = n
-  }
-  return max
+  if (existing) return false
+  const key = `order:code:${code}`
+  const rows = await db.$queryRaw<{ key: string }[]>`
+    INSERT INTO "CodeSequence" ("key", "nextValue", "updatedAt")
+    VALUES (${key}, 0, NOW())
+    ON CONFLICT ("key") DO NOTHING
+    RETURNING "key"
+  `
+  return rows.length > 0
 }
 
 /**
- * Next SPL-#### from a never-decrementing CodeSequence row (`order:${storeId}`).
- * Call inside the same transaction as `order.create` so the row lock serializes
- * concurrent checkouts. Hard-deleting an order does not rewind this counter.
+ * Next order code: SPL- and four random digits, so a customer sees where the
+ * order came from without the number revealing how many orders the shop has.
+ *
+ * Call inside the same transaction as `order.create`. When the four-digit
+ * space is nearly full, the code grows one digit rather than failing.
+ * `pick` exists for tests.
  */
-export async function generateOrderCode(db: Db, storeId: string): Promise<string> {
-  const highest = await findHighestSplNumber(db, storeId)
-  const seed = BigInt(Math.max(ORDER_CODE_START, highest + 1))
-  const key = orderSequenceKey(storeId)
-
-  await db.$executeRaw`
-    INSERT INTO "CodeSequence" ("key", "nextValue", "updatedAt")
-    VALUES (${key}, ${seed}, NOW())
-    ON CONFLICT ("key") DO NOTHING
-  `
-
-  const rows = await db.$queryRaw<{ nextValue: bigint }[]>`
-    UPDATE "CodeSequence"
-    SET "nextValue" = GREATEST("nextValue", ${seed}) + 1, "updatedAt" = NOW()
-    WHERE "key" = ${key}
-    RETURNING "nextValue"
-  `
-  const after = rows[0]?.nextValue
-  if (after === undefined) {
-    throw new Error(`Order counter ${key} is missing`)
+export async function generateOrderCode(
+  db: Db,
+  _storeId: string,
+  pick: (digits: number) => number = randomOrderCodeNumber,
+): Promise<string> {
+  for (let digits = ORDER_CODE_DIGITS; digits <= ORDER_CODE_MAX_DIGITS; digits++) {
+    for (let attempt = 0; attempt < ORDER_CODE_TRIES_PER_WIDTH; attempt++) {
+      const code = formatSplOrderCode(pick(digits))
+      if (await reserveOrderCode(db, code)) return code
+    }
   }
-  return formatSplOrderCode(Number(after - 1n))
+  throw new Error('No free order code left')
 }
 
 /**

@@ -11,7 +11,7 @@ export class ContentService {
 
   createBlog(
     storeId: string,
-    body: { title: string; content?: string; excerpt?: string; status?: 'DRAFT' | 'PUBLISHED' },
+    body: { title: string; content?: string; excerpt?: string; status?: 'DRAFT' | 'PUBLISHED'; metaTitle?: string; metaDesc?: string },
   ) {
     return this.hub.createBlogPost(storeId, body)
   }

@@ -1,9 +1,13 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common'
 import { AiService } from './ai.service'
+import { PageSeoService, type PageSeoInput } from './page-seo.service'
 
 @Controller('ai-product-agent')
 export class AiProductAgentController {
-  constructor(private readonly ai: AiService) {}
+  constructor(
+    private readonly ai: AiService,
+    private readonly pageSeo: PageSeoService,
+  ) {}
 
   @Get('jobs')
   listJobs(
@@ -20,6 +24,12 @@ export class AiProductAgentController {
     @Body() body: { input: Record<string, unknown>; createdBy?: string },
   ) {
     return this.ai.generateProductListing(storeId, body.input, body.createdBy)
+  }
+
+  /** Search + AI-answer copy for a content page (blog, CMS, landing, legal). */
+  @Post('page-seo')
+  pageSeoCopy(@Query('storeId') storeId: string, @Body() body: PageSeoInput) {
+    return this.pageSeo.generate(storeId, body)
   }
 
   @Patch('jobs/:id/approve')
