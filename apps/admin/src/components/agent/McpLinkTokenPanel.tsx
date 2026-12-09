@@ -104,7 +104,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
   if (adminSession.isLoading) {
     return (
       <Shell {...shellProps} style={shellStyle}>
-        <p style={{ margin: 0, font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>Loading MCP controls…</p>
+        <p style={{ margin: 0, font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>Loading MCP controls…</p>
       </Shell>
     )
   }
@@ -115,7 +115,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
         {embedded ? null : (
           <p style={{ margin: 0, font: `700 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>Private MCP link</p>
         )}
-        <p style={{ margin: embedded ? 0 : '6px 0 0', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
+        <p style={{ margin: embedded ? 0 : '6px 0 0', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
           Owner (SUPER_ADMIN) only — ask the store owner to generate a ChatGPT/Claude link token.
         </p>
       </Shell>
@@ -181,7 +181,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
 
   const card: CSSProperties = {
     padding: 20,
-    borderRadius: 14,
+    borderRadius: 16,
     border: '1px solid var(--line-2)',
     background: 'var(--surface)',
     backgroundImage: 'var(--card-sheen)',
@@ -195,10 +195,10 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
     height: 32,
     padding: '0 12px',
     borderRadius: 8,
-    border: '1px solid var(--line-2)',
-    background: 'var(--surface-2)',
+    border: '1px solid transparent',
+    background: 'var(--dc-btn-fill)',
     color: 'var(--ink)',
-    font: `600 12px/1 ${FONT}`,
+    font: `700 12.5px/1 ${FONT}`,
     cursor: 'pointer',
     transition: 'all 0.15s ease',
   }
@@ -213,7 +213,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
     border: '1px solid var(--violet-solid)',
     background: 'var(--violet-solid)',
     color: 'var(--on-violet)',
-    font: `600 12.5px/1 ${FONT}`,
+    font: `600 13px/1 ${FONT}`,
     cursor: 'pointer',
     boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
     transition: 'all 0.15s ease',
@@ -237,7 +237,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
                 gap: 5,
                 padding: '3px 9px',
                 borderRadius: 99,
-                font: `600 11px/1.3 ${FONT}`,
+                font: `600 12px/1.3 ${FONT}`,
                 background: isChecking ? 'var(--surface-2)' : isOnline ? 'var(--ok-soft)' : 'var(--warn-soft)',
                 border: `1px solid ${isChecking ? 'var(--line-2)' : isOnline ? 'var(--ok-bd)' : 'var(--warn-bd)'}`,
                 color: isChecking ? 'var(--ink-3)' : isOnline ? 'var(--ok)' : 'var(--warn)',
@@ -255,14 +255,14 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
             </span>
             <button
               type="button"
-              style={{ ...btn, height: 24, padding: '0 9px', fontSize: 11 }}
+              style={{ ...btn, height: 24, padding: '0 9px', fontSize: 12 }}
               disabled={probing}
               onClick={() => void probeUpstream()}
             >
               {probing ? 'Checking…' : 'Refresh'}
             </button>
           </div>
-          <p style={{ margin: '6px 0 0', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
+          <p style={{ margin: '6px 0 0', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
             Connect ChatGPT or Claude to live orders and products with a private Bearer token — no public open endpoint.
           </p>
         </div>
@@ -281,7 +281,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
               border: '1px solid var(--line-2)',
               background: 'var(--surface-2)',
               color: 'var(--ink)',
-              font: `500 12px/1 ${FONT}`,
+              font: `500 12.5px/1 ${FONT}`,
             }}
           />
           <label
@@ -289,7 +289,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
               display: 'inline-flex',
               alignItems: 'center',
               gap: 7,
-              font: `500 11.5px/1.3 ${FONT}`,
+              font: `500 12px/1.3 ${FONT}`,
               color: allowWrite ? 'var(--bad)' : 'var(--ink-2)',
               cursor: 'pointer',
             }}
@@ -328,7 +328,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
           borderRadius: 10,
           border: '1px solid var(--line-2)',
           background: 'var(--surface-2, rgba(0,0,0,0.02))',
-          font: `400 12px/1.6 ${FONT}`,
+          font: `400 12.5px/1.6 ${FONT}`,
           color: 'var(--ink-2)',
         }}
       >
@@ -354,11 +354,11 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
           marginBottom: 14,
         }}
       >
-        <p style={{ margin: 0, font: `700 10.5px/1 ${FONT}`, letterSpacing: '0.06em', color: 'var(--ink-3)', textTransform: 'uppercase' }}>
+        <p style={{ margin: 0, font: `700 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           CONNECT URL · STREAMABLE HTTP
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
-          <code style={{ flex: 1, minWidth: 0, font: `500 12px/1.4 ${MONO}`, color: 'var(--ink)', wordBreak: 'break-all' }}>
+          <code style={{ flex: 1, minWidth: 0, font: `500 12.5px/1.4 ${MONO}`, color: 'var(--ink)', wordBreak: 'break-all' }}>
             {connectUrl}
           </code>
           <button type="button" style={btn} onClick={() => void onCopy(connectUrl, 'Connect URL')}>
@@ -368,7 +368,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
         <p
           style={{
             margin: '8px 0 0',
-            font: `400 11px/1.5 ${FONT}`,
+            font: `400 12px/1.5 ${FONT}`,
             color: 'var(--ink-3)',
           }}
         >
@@ -388,14 +388,14 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
             marginBottom: 12,
           }}
         >
-          <p style={{ margin: 0, font: `700 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+          <p style={{ margin: 0, font: `700 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
             New token — copy now (shown once)
           </p>
           <code
             style={{
               display: 'block',
               marginTop: 8,
-              font: `500 11.5px/1.45 ${MONO}`,
+              font: `500 12px/1.45 ${MONO}`,
               color: 'var(--ink)',
               wordBreak: 'break-all',
             }}
@@ -426,9 +426,9 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
       ) : null}
 
       {loading ? (
-        <p style={{ margin: 0, font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>Loading tokens…</p>
+        <p style={{ margin: 0, font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>Loading tokens…</p>
       ) : tokens.length === 0 ? (
-        <p style={{ margin: 0, font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: 0, font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
           No MCP tokens yet. Generate one to connect Claude or ChatGPT.
         </p>
       ) : (
@@ -448,8 +448,8 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
               }}
             >
               <div style={{ minWidth: 0 }}>
-                <p style={{ margin: 0, font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{row.name}</p>
-                <p style={{ margin: '4px 0 0', font: `500 11px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
+                <p style={{ margin: 0, font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{row.name}</p>
+                <p style={{ margin: '4px 0 0', font: `500 12px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
                   {row.prefix}… · {row.status}
                   {row.lastUsed ? ` · last used ${new Date(row.lastUsed).toLocaleString()}` : ' · never used'}
                 </p>
@@ -457,7 +457,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
                 <p
                   style={{
                     margin: '4px 0 0',
-                    font: `600 11px/1.4 ${MONO}`,
+                    font: `600 12px/1.4 ${MONO}`,
                     color: row.scopes.includes('mcp:write') ? 'var(--bad)' : 'var(--ink-3)',
                   }}
                 >

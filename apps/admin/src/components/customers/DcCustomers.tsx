@@ -9,6 +9,7 @@ import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import { collectAllPages, exportedMessage } from '@/lib/admin/csv-export'
@@ -35,7 +36,7 @@ const TIER_TONE: Record<string, DcTone> = {
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -43,9 +44,7 @@ const card = {
 const th = {
   textAlign: 'left' as const,
   padding: '9px 14px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -537,14 +536,14 @@ function DcCustomersBody() {
                         padding: '0 11px',
                         borderRadius: 8,
                         cursor: 'pointer',
-                        font: `600 12px/1 ${FONT}`,
+                        font: `600 12.5px/1 ${FONT}`,
                         border: `1px solid ${on ? t.bd : 'var(--line)'}`,
                         background: on ? t.bg : 'var(--surface-2)',
                         color: on ? t.fg : 'var(--ink-2)',
                       }}
                     >
                       <span>{s}</span>
-                      <span style={{ font: `600 11px/1 ${MONO}`, opacity: 0.65 }}>
+                      <span style={{ font: `600 12px/1 ${MONO}`, opacity: 0.65 }}>
                         {counts[s] ?? 0}
                       </span>
                     </button>
@@ -555,7 +554,7 @@ function DcCustomersBody() {
               <div style={{ flex: 1 }} />
               {selectedRows.length > 0 ? (
                 <>
-                  <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+                  <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                     {selectedRows.length} selected
                   </span>
                   <button
@@ -566,11 +565,11 @@ function DcCustomersBody() {
                       height: 30,
                       padding: '0 11px',
                       borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface-2)',
-                      color: 'var(--ink-2)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-btn-fill)',
+                      color: 'var(--ink)',
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `700 12.5px/1 ${FONT}`,
                     }}
                   >
                     Clear
@@ -585,11 +584,11 @@ function DcCustomersBody() {
                         height: 30,
                         padding: '0 11px',
                         borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface-2)',
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
                         cursor: merging ? 'wait' : 'pointer',
-                        font: `600 12px/1 ${FONT}`,
+                        font: `700 12.5px/1 ${FONT}`,
                       }}
                     >
                       {merging ? 'Merging…' : `Merge ${selectedRows.length}`}
@@ -603,11 +602,11 @@ function DcCustomersBody() {
                       height: 30,
                       padding: '0 11px',
                       borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface-2)',
-                      color: 'var(--ink-2)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-btn-fill)',
+                      color: 'var(--ink)',
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `700 12.5px/1 ${FONT}`,
                     }}
                   >
                     Mark as staff
@@ -626,7 +625,7 @@ function DcCustomersBody() {
                       background: 'var(--bad-soft)',
                       color: 'var(--bad)',
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `600 12.5px/1 ${FONT}`,
                     }}
                   >
                     <DcIcon name="icon-trash-2" size={13} />
@@ -634,7 +633,7 @@ function DcCustomersBody() {
                   </button>
                 </>
               ) : null}
-              <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {rows.length} of {all.length}
               </span>
               {onlineCount > 0 ? (
@@ -644,7 +643,7 @@ function DcCustomersBody() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 6,
-                    font: `600 12px/1 ${FONT}`,
+                    font: `600 12.5px/1 ${FONT}`,
                     color: 'var(--ink-2)',
                   }}
                 >
@@ -674,7 +673,7 @@ function DcCustomersBody() {
                   background: hideStaff ? 'var(--surface-2)' : 'var(--surface)',
                   color: 'var(--ink-2)',
                   cursor: 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `600 12.5px/1 ${FONT}`,
                 }}
               >
                 {hideStaff
@@ -722,11 +721,11 @@ function DcCustomersBody() {
                     height: 32,
                     padding: '0 14px',
                     borderRadius: 8,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 12.5px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   Clear filters
@@ -814,8 +813,7 @@ function DcCustomersBody() {
                                     style={{
                                       padding: '2px 6px',
                                       borderRadius: 5,
-                                      font: `700 9.5px/1 ${FONT}`,
-                                      letterSpacing: '.06em',
+                                      font: `700 11px/1 ${FONT}`,
                                       border: '1px solid var(--line)',
                                       background: 'var(--surface-2)',
                                       color: 'var(--ink-3)',
@@ -829,8 +827,7 @@ function DcCustomersBody() {
                                     style={{
                                       padding: '2px 6px',
                                       borderRadius: 5,
-                                      font: `700 9.5px/1 ${FONT}`,
-                                      letterSpacing: '.06em',
+                                      font: `700 11px/1 ${FONT}`,
                                       border: '1px solid var(--bad-bd)',
                                       background: 'var(--bad-soft)',
                                       color: 'var(--bad)',
@@ -841,13 +838,13 @@ function DcCustomersBody() {
                                 ) : null}
                               </span>
                               <span
-                                style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}
+                                style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}
                               >
                                 {formatBdPhone(c.phone)}
                               </span>
                               {c.customerCode ? (
                                 <span
-                                  style={{ font: `500 11px/1 ${MONO}`, color: 'var(--violet)' }}
+                                  style={{ font: `500 12px/1 ${MONO}`, color: 'var(--violet)' }}
                                 >
                                   {c.customerCode.toUpperCase()}
                                 </span>
@@ -862,8 +859,7 @@ function DcCustomersBody() {
                               alignItems: 'center',
                               padding: '3px 8px',
                               borderRadius: 6,
-                              font: `600 10.5px/1 ${FONT}`,
-                              letterSpacing: '.05em',
+                              font: `600 11.5px/1 ${FONT}`,
                               border: `1px solid ${tierTone.bd}`,
                               background: tierTone.bg,
                               color: tierTone.fg,
@@ -896,7 +892,7 @@ function DcCustomersBody() {
                           style={{
                             padding: '10px 14px',
                             textAlign: 'right',
-                            font: `600 12.5px/1 ${MONO}`,
+                            font: `600 13px/1 ${MONO}`,
                             color: riskColor,
                           }}
                         >
@@ -910,7 +906,7 @@ function DcCustomersBody() {
                               gap: 5,
                               padding: '3px 8px',
                               borderRadius: 6,
-                              font: `600 11px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               border: `1px solid ${segTone.bd}`,
                               background: segTone.bg,
                               color: segTone.fg,
@@ -932,7 +928,7 @@ function DcCustomersBody() {
                           style={{
                             padding: '10px 14px',
                             textAlign: 'right',
-                            font: `400 12px/1 ${FONT}`,
+                            font: `400 12.5px/1 ${FONT}`,
                             color: 'var(--ink-3)',
                           }}
                         >
@@ -959,9 +955,9 @@ function DcCustomersBody() {
                               width: 28,
                               height: 28,
                               borderRadius: 8,
-                              border: '1px solid var(--line)',
-                              background: 'var(--surface-2)',
-                              color: 'var(--ink-3)',
+                              border: '1px solid transparent',
+                              background: 'var(--dc-btn-fill)',
+                              color: 'var(--ink)',
                               cursor: 'pointer',
                             }}
                           >
@@ -1232,7 +1228,7 @@ function MobileCustomersList({
             background: 'var(--surface)',
             color: 'var(--ink-3)',
             textAlign: 'center',
-            font: `500 12.5px/1.5 ${FONT}`,
+            font: `500 13px/1.5 ${FONT}`,
           }}
         >
           No customers match current filters.
@@ -1268,37 +1264,3 @@ function MobileCustomersList({
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span
-        style={{
-          font: `600 11px/1 ${FONT}`,
-          letterSpacing: '.09em',
-          textTransform: 'uppercase',
-          color: 'var(--ink-3)',
-        }}
-      >
-        {label}
-      </span>
-      <span
-        style={{ font: `700 26px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

@@ -14,7 +14,8 @@ import {
 
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount, toneStyle } from '@/components/dc/tokens'
 import { toastFail, toastOk } from '@/lib/admin/feedback'
 import { ApiError } from '@/lib/api/client'
 import { fetchGoogleOAuthUrl } from '@/lib/api/google-workspace'
@@ -34,15 +35,13 @@ export type SeoGscTab = 'console' | 'sitemaps' | 'indexing'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.085em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -130,7 +129,7 @@ function PerformancePanel({
             {id}
           </button>
         ))}
-        <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+        <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
           {performance.data
             ? `${performance.data.startDate} → ${performance.data.endDate} · Asia/Dhaka · GSC ~2-day lag`
             : 'Search Console traffic counts, not BDT.'}
@@ -151,7 +150,7 @@ function PerformancePanel({
         </div>
       ) : null}
       {emptyRange ? (
-        <section style={{ ...card, padding: '14px 16px', font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
+        <section style={{ ...card, padding: '14px 16px', font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
           No Search Console rows for this window. Google often lags ~2 days; an empty range is not invented traffic.
         </section>
       ) : (
@@ -221,21 +220,21 @@ function SitemapsPanel({ status }: { status: GscStatus }) {
                 }}
               >
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <strong style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>{url}</strong>
-                  <span style={{ font: `400 11px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <strong style={{ font: `600 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{url}</strong>
+                  <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
                     {google
                       ? `Last downloaded ${fmtWhen(google.lastDownloaded)} · warnings ${google.warnings} · errors ${google.errors}`
                       : 'Not seen in Search Console yet'}
                   </span>
                 </span>
-                <span style={{ font: `600 9.5px/1 ${MONO}`, color: tone.fg }}>{ok ? 'IN GSC' : 'MISSING'}</span>
+                <span style={{ font: `600 11px/1 ${MONO}`, color: tone.fg }}>{ok ? 'IN GSC' : 'MISSING'}</span>
               </div>
             )
           })}
         </div>
       </section>
       <section style={{ ...card, padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-2)', maxWidth: 640 }}>
+        <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-2)', maxWidth: 640 }}>
           {data?.submitMessage ??
             'Sitemap submit is not available on the read-only Search Console scope. Submit once in Google Search Console, or reconnect later with write access.'}
         </span>
@@ -272,7 +271,7 @@ function IndexingPanel({ status }: { status: GscStatus }) {
       <section style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <span style={capsLabel}>URL Inspection</span>
         <strong style={{ font: `700 16px/1.2 ${FONT}`, color: 'var(--ink)' }}>Ask Google how it sees a SPLARO URL</strong>
-        <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
           Read-only coverage, last crawl, canonicals, and robots. This is not the Indexing API and cannot force index.
         </span>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -290,7 +289,7 @@ function IndexingPanel({ status }: { status: GscStatus }) {
               borderRadius: 8,
               background: 'var(--surface-2)',
               color: 'var(--ink)',
-              font: `400 12.5px/1 ${MONO}`,
+              font: `400 13px/1 ${MONO}`,
             }}
           />
           <button type="button" disabled={inspect.isPending} onClick={() => void runInspect()} style={smallButton(inspect.isPending)}>
@@ -338,10 +337,10 @@ function ConnectionStrip({
     >
       <span style={{ width: 8, height: 8, borderRadius: 99, background: tone.fg }} />
       <span style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <strong style={{ font: `600 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>
+        <strong style={{ font: `600 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>
           {status.connected ? `Search Console · ${status.property}` : status.needsReconnect ? 'Reconnect required' : 'Search Console disconnected'}
         </strong>
-        <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+        <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
           {[status.googleEmail, status.permission, status.lastSuccessAt ? `last success ${fmtWhen(status.lastSuccessAt)}` : null]
             .filter(Boolean)
             .join(' · ') || status.message}
@@ -388,7 +387,7 @@ function DisconnectedStrip({ status, onRefetch }: { status: GscStatus | null; on
             ? 'Grant read-only Search Console access'
             : 'Connect Google Workspace for Search Console'}
       </strong>
-      <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-2)', maxWidth: 640 }}>
+      <span style={{ font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-2)', maxWidth: 640 }}>
         {unverified
           ? 'This Google account has no verified splaro.co property. Paste the HTML-tag token in Settings → Domain & store identity → Google site verification, save, then click Verify in Search Console. Rankings stay empty until that property exists.'
           : status?.message ??
@@ -435,10 +434,10 @@ function TrendCard({ rows }: { rows: Array<{ date: string; clicks: number; impre
         <ResponsiveContainer>
           <AreaChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
             <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" />
-            <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--ink-3)' }} />
-            <YAxis tick={{ fontSize: 11, fill: 'var(--ink-3)' }} width={42} />
+            <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--ink-3)' }} />
+            <YAxis tick={{ fontSize: 12, fill: 'var(--ink-3)' }} width={42} />
             <Tooltip
-              contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, font: `400 12px/1.4 ${FONT}` }}
+              contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, font: `400 12.5px/1.4 ${FONT}` }}
             />
             <Area type="monotone" dataKey="impressions" name="Impressions" stroke="var(--ink-3)" fill="var(--surface-3)" strokeWidth={1.5} />
             <Area type="monotone" dataKey="clicks" name="Clicks" stroke="var(--ink)" fill="var(--ok-soft)" strokeWidth={2} />
@@ -464,7 +463,7 @@ function InsightChips({ items, loading }: { items: Array<{ kind: string; label: 
             border: '1px solid var(--line)',
             borderRadius: 10,
             background: 'var(--surface-2)',
-            font: `500 11px/1.35 ${FONT}`,
+            font: `500 12px/1.35 ${FONT}`,
             color: 'var(--ink-2)',
           }}
         >
@@ -492,7 +491,7 @@ function MetricTable({
         <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
       </div>
       {rows.length === 0 ? (
-        <div style={{ padding: '36px 16px', textAlign: 'center', font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>{empty}</div>
+        <div style={{ padding: '36px 16px', textAlign: 'center', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>{empty}</div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', minWidth: 480, borderCollapse: 'collapse' }}>
@@ -532,22 +531,12 @@ function MetricTable({
   )
 }
 
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone: DcTone }) {
-  const colors = toneStyle(tone)
-  return (
-    <div style={{ ...card, padding: '13px 14px', display: 'flex', flexDirection: 'column', gap: 7 }}>
-      <span style={capsLabel}>{label}</span>
-      <strong style={{ font: `700 22px/1 ${FONT}`, color: 'var(--ink)' }}>{value}</strong>
-      <span style={{ font: `400 10.5px/1.2 ${FONT}`, color: colors.fg }}>{sub}</span>
-    </div>
-  )
-}
 
 function InspectField({ label, value }: { label: string; value: string | null }) {
   return (
     <div style={{ padding: '10px 12px', border: '1px solid var(--line)', borderRadius: 10, background: 'var(--surface-2)' }}>
       <div style={capsLabel}>{label}</div>
-      <div style={{ marginTop: 6, font: `500 12px/1.35 ${FONT}`, color: 'var(--ink)', wordBreak: 'break-all' }}>{value || '—'}</div>
+      <div style={{ marginTop: 6, font: `500 12.5px/1.35 ${FONT}`, color: 'var(--ink)', wordBreak: 'break-all' }}>{value || '—'}</div>
     </div>
   )
 }
@@ -559,7 +548,7 @@ function pill(on: boolean) {
     padding: '6px 12px',
     background: on ? 'var(--ink)' : 'transparent',
     color: on ? 'var(--surface)' : 'var(--ink-2)',
-    font: `600 11.5px/1 ${FONT}`,
+    font: `600 12px/1 ${FONT}`,
     cursor: 'pointer',
   } as const
 }
@@ -574,7 +563,7 @@ function smallButton(busy: boolean) {
     color: 'var(--ink-2)',
     cursor: busy ? 'wait' : 'pointer',
     opacity: busy ? 0.7 : 1,
-    font: `600 11px/1 ${FONT}`,
+    font: `600 12px/1 ${FONT}`,
   } as const
 }
 

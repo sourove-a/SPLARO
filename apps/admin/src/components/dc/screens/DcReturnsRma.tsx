@@ -12,6 +12,7 @@ import { DcCard } from '@/components/dc/primitives/DcCard'
 import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import type { ApiRmaRow, RmaApiStatus } from '@/lib/api/commerce-finance'
 import { useCreateReturn, useOrders, useReturns, useUpdateReturnStatus } from '@/lib/api/hooks'
@@ -21,17 +22,11 @@ import { toastOk, toastWarn } from '@/lib/admin/feedback'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 const RMA_TONE: Record<ApiRmaRow['status'], DcTone> = {
   pending: 'warn',
@@ -276,7 +271,7 @@ function DcReturnsRmaBody() {
               outline: 'none',
               background: 'transparent',
               color: 'var(--ink)',
-              font: `400 12.5px/1 ${FONT}`,
+              font: `400 13px/1 ${FONT}`,
             }}
           />
         </label>
@@ -341,9 +336,7 @@ function DcReturnsRmaBody() {
                     />
                     <span
                       style={{
-                        font: `600 11px/1 ${FONT}`,
-                        letterSpacing: '.06em',
-                        textTransform: 'uppercase',
+                        font: `600 12px/1 ${FONT}`,
                         color: 'var(--ink-3)',
                       }}
                     >
@@ -351,7 +344,7 @@ function DcReturnsRmaBody() {
                     </span>
                   </span>
                   <span style={{ font: `700 21px/1 ${FONT}`, color: 'var(--ink)' }}>{count}</span>
-                  <span style={{ font: `400 11px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
                     {st.why}
                   </span>
                 </div>
@@ -405,7 +398,7 @@ function DcReturnsRmaBody() {
                   style={{
                     flex: 1,
                     minWidth: 60,
-                    font: `400 11.5px/1.4 ${FONT}`,
+                    font: `400 12px/1.4 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -416,7 +409,7 @@ function DcReturnsRmaBody() {
                 style={{
                   padding: 12,
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(330px, 100%), 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
                   gap: 10,
                 }}
               >
@@ -428,11 +421,10 @@ function DcReturnsRmaBody() {
                     <div
                       key={r.id}
                       style={{
-                        border: '1px solid var(--line)',
-                        borderLeft: `3px solid ${tone.fg}`,
-                        borderRadius: 11,
+                        border: 0,
+                        borderRadius: 14,
                         background: 'var(--surface-2)',
-                        padding: '12px 13px',
+                        padding: 18,
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 9,
@@ -450,7 +442,7 @@ function DcReturnsRmaBody() {
                           {r.customer}
                         </span>
                         <span
-                          style={{ flex: 'none', font: `400 10.5px/1.5 ${MONO}`, color: 'var(--ink-3)' }}
+                          style={{ flex: 'none', font: `400 11.5px/1.5 ${MONO}`, color: 'var(--ink-3)' }}
                         >
                           {r.rmaNumber}
                         </span>
@@ -463,9 +455,7 @@ function DcReturnsRmaBody() {
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
-                          font: `700 9.5px/1.3 ${FONT}`,
-                          letterSpacing: '.07em',
-                          textTransform: 'uppercase',
+                          font: `700 11px/1.3 ${FONT}`,
                         }}
                       >
                         {r.status} · {r.method}
@@ -476,22 +466,18 @@ function DcReturnsRmaBody() {
                           alignItems: 'baseline',
                           gap: 7,
                           flexWrap: 'wrap',
-                          padding: '9px 10px',
-                          border: '1px solid var(--line)',
-                          borderRadius: 9,
-                          background: 'var(--surface)',
                         }}
                       >
                         <span style={{ font: `700 14.5px/1.3 ${MONO}`, color: 'var(--ink)' }}>
                           {formatTaka(Number(r.amount || 0))}
                         </span>
-                        <span style={{ font: `500 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                           on {r.orderNumber} · {r.items}
                         </span>
                       </div>
                       <span
                         style={{
-                          font: `400 11.5px/1.55 ${FONT}`,
+                          font: `400 12px/1.55 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -504,14 +490,14 @@ function DcReturnsRmaBody() {
                           disabled={updateStatus.isPending}
                           onClick={() => openMove(r, next.primary.status, next.primary.label)}
                           style={{
-                            height: 30,
-                            padding: '0 12px',
-                            borderRadius: 8,
+                            height: 36,
+                            padding: '0 15px',
+                            borderRadius: 10,
                             border: '1px solid var(--violet-solid)',
                             background: 'var(--violet-solid)',
                             color: 'var(--on-violet)',
                             cursor: updateStatus.isPending ? 'not-allowed' : 'pointer',
-                            font: `600 11.5px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                           }}
                         >
                           {next.primary.label}
@@ -525,11 +511,11 @@ function DcReturnsRmaBody() {
                               height: 30,
                               padding: '0 12px',
                               borderRadius: 8,
-                              border: '1px solid var(--line-2)',
-                              background: 'transparent',
-                              color: 'var(--ink-2)',
+                              border: '1px solid transparent',
+                              background: 'var(--dc-btn-fill)',
+                              color: 'var(--ink)',
                               cursor: updateStatus.isPending ? 'not-allowed' : 'pointer',
-                              font: `600 11.5px/1 ${FONT}`,
+                              font: `700 12px/1 ${FONT}`,
                             }}
                           >
                             {next.reject.label}
@@ -559,7 +545,7 @@ function DcReturnsRmaBody() {
                         border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
                         background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
                         color: active ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 11px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -610,7 +596,7 @@ function DcReturnsRmaBody() {
                             gap: 5,
                             padding: '3px 8px',
                             borderRadius: 6,
-                            font: `600 11px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                             border: `1px solid ${tone.bd}`,
                             background: tone.bg,
                             color: tone.fg,
@@ -752,7 +738,7 @@ function DcReturnsRmaBody() {
                     textAlign: 'left',
                   }}
                 >
-                  <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
                     {o.invoiceNumber}
                   </span>
                   <span
@@ -762,13 +748,13 @@ function DcReturnsRmaBody() {
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
-                      font: `400 12px/1.3 ${FONT}`,
+                      font: `400 12.5px/1.3 ${FONT}`,
                       color: 'var(--ink-2)',
                     }}
                   >
                     {o.shippingName} · {o.status}
                   </span>
-                  <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
                     {formatTaka(Number(o.total || 0))}
                   </span>
                   {picked ? <DcIcon name="icon-check" size={13} color="var(--violet-ink)" /> : null}
@@ -781,9 +767,7 @@ function DcReturnsRmaBody() {
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span
             style={{
-              font: `600 11px/1 ${FONT}`,
-              letterSpacing: '.07em',
-              textTransform: 'uppercase',
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -805,9 +789,7 @@ function DcReturnsRmaBody() {
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span
             style={{
-              font: `600 11px/1 ${FONT}`,
-              letterSpacing: '.07em',
-              textTransform: 'uppercase',
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -844,7 +826,7 @@ const selectStyle = {
   border: '1px solid var(--line)',
   background: 'var(--surface-2)',
   color: 'var(--ink)',
-  font: `400 12.5px/1 ${FONT}`,
+  font: `400 13px/1 ${FONT}`,
   outline: 'none',
 } as const
 
@@ -854,7 +836,7 @@ function Note({ text }: { text: string }) {
       style={{
         padding: '26px 14px',
         textAlign: 'center',
-        font: `400 12px/1.55 ${FONT}`,
+        font: `400 12.5px/1.55 ${FONT}`,
         color: 'var(--ink-3)',
       }}
     >
@@ -863,28 +845,3 @@ function Note({ text }: { text: string }) {
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

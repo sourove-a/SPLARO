@@ -62,7 +62,8 @@ body[data-dc-drawer] .dc-ask-splaro {
   --ink-4: var(--admin-c-a1a1a1);
   --line: rgba(17, 17, 17, 0.07);
   --line-2: rgba(17, 17, 17, 0.12);
-  --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(17, 17, 17, 0) 44%);
+  /* Cards are flat. The name stays because fifty screens still apply it. */
+  --card-sheen: none;
   /* Lifted surfaces (popovers, lightbox). Undefined made `box-shadow` invalid,
      so those surfaces rendered flat. */
   --shadow-lg: 0 18px 44px rgba(17, 17, 17, 0.12);
@@ -88,17 +89,20 @@ body[data-dc-drawer] .dc-ask-splaro {
   --violet-bd: var(--accent-bd);
   --ok: var(--admin-c-2f7a4e);
   --ok-soft: rgba(47, 122, 78, 0.09);
-  --ok-bd: rgba(47, 122, 78, 0.24);
+  --ok-bd: transparent;
   --warn: var(--admin-c-95600f);
   --warn-soft: rgba(149, 96, 15, 0.09);
-  --warn-bd: rgba(149, 96, 15, 0.24);
+  --warn-bd: transparent;
   --bad: var(--admin-c-b13a2e);
   --on-bad: var(--admin-c-ffffff);
   --bad-soft: rgba(177, 58, 46, 0.08);
-  --bad-bd: rgba(177, 58, 46, 0.24);
+  --bad-bd: transparent;
   --info: var(--admin-c-33629c);
   --info-soft: rgba(51, 98, 156, 0.09);
-  --info-bd: rgba(51, 98, 156, 0.24);
+  --info-bd: transparent;
+  /* A filled control has to show on the canvas AND on a white card. */
+  --dc-btn-fill: rgba(17, 17, 17, 0.065);
+  --dc-btn-fill-hover: rgba(17, 17, 17, 0.11);
   --sidebar: var(--admin-c-fafafa);
   --headerbg: rgba(255, 255, 255, 0.82);
   --overlay: rgba(17, 17, 17, 0.42);
@@ -121,7 +125,10 @@ body[data-dc-drawer] .dc-ask-splaro {
   --glass: rgba(255, 255, 255, 0.82);
   --glass-strong: rgba(255, 255, 255, 0.95);
   --glass-blur: blur(24px) saturate(1.2);
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Order numbers, phone numbers and money used to be set in a terminal face,
+     which made the panel read as a developer tool. They take the body face;
+     `.dc-root` already asks for tabular figures, so columns still line up. */
+  --mono: var(--dc-font);
   --dc-font: var(--font-inter), var(--font-noto-bengali), Inter, 'Noto Sans Bengali', system-ui, sans-serif;
   /* Titles and figures. Bengali is in the stack because a Bangla title must
      not drop to a system face mid-heading. */
@@ -142,7 +149,6 @@ body[data-dc-drawer] .dc-ask-splaro {
   --ink-4: var(--admin-c-8a8a8a);
   --line: rgba(255, 255, 255, 0.07);
   --line-2: rgba(255, 255, 255, 0.12);
-  --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 44%);
   --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
   --accent: var(--admin-c-f2f2f2);
   --accent-fill: var(--accent);
@@ -161,17 +167,19 @@ body[data-dc-drawer] .dc-ask-splaro {
   --violet-bd: var(--accent-bd);
   --ok: var(--admin-c-6cc08f);
   --ok-soft: rgba(108, 192, 143, 0.14);
-  --ok-bd: rgba(108, 192, 143, 0.3);
+  --ok-bd: transparent;
   --warn: var(--admin-c-e3a951);
   --warn-soft: rgba(227, 169, 81, 0.14);
-  --warn-bd: rgba(227, 169, 81, 0.3);
+  --warn-bd: transparent;
   --bad: var(--admin-c-f08a7e);
   --on-bad: var(--admin-c-111111);
   --bad-soft: rgba(240, 138, 126, 0.14);
-  --bad-bd: rgba(240, 138, 126, 0.3);
+  --bad-bd: transparent;
   --info: var(--admin-c-8cb2e6);
   --info-soft: rgba(140, 178, 230, 0.14);
-  --info-bd: rgba(140, 178, 230, 0.3);
+  --info-bd: transparent;
+  --dc-btn-fill: rgba(255, 255, 255, 0.1);
+  --dc-btn-fill-hover: rgba(255, 255, 255, 0.16);
   --sidebar: var(--admin-c-121212);
   --headerbg: rgba(22, 22, 22, 0.86);
   --overlay: rgba(0, 0, 0, 0.6);
@@ -269,7 +277,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border-radius: 11px;
   background: var(--surface-2);
   color: var(--ink-3);
-  font: 500 12px/1.45 var(--font-inter, system-ui);
+  font: 500 12.5px/1.45 var(--font-inter, system-ui);
 }
 
 .ai-command-page--dc :is(.ai-command-hero, .ai-command-card) {
@@ -323,8 +331,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .integ-page--dc .admin-kpi-tile__label {
   margin: 0;
   color: var(--ink-3);
-  font: 600 11px/1 var(--dc-font);
-  letter-spacing: 0.09em;
+  font: 600 12px/1 var(--dc-font);
 }
 
 .integ-page--dc .admin-kpi-tile__value {
@@ -349,7 +356,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .integ-page--dc .admin-kpi-tile__sub {
   margin: 0;
   color: var(--ink-3);
-  font: 400 11.5px/1.35 var(--dc-font);
+  font: 400 12px/1.35 var(--dc-font);
 }
 
 .integ-page--dc .integ-grid {
@@ -421,7 +428,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .integ-page--dc .integ-card__description {
   color: var(--ink-3);
-  font: 400 11.5px/1.4 var(--dc-font);
+  font: 400 12px/1.4 var(--dc-font);
   text-wrap: pretty;
 }
 
@@ -434,8 +441,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border-radius: 6px;
   background: var(--surface-2);
   color: var(--ink-3);
-  font: 600 10.5px/1 var(--dc-font);
-  letter-spacing: 0.04em;
+  font: 600 11.5px/1 var(--dc-font);
   white-space: nowrap;
 }
 
@@ -474,7 +480,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .integ-page--dc .integ-card__row > span {
   flex: 0 0 auto;
   color: var(--ink-3);
-  font: 500 11.5px/1.25 var(--dc-font);
+  font: 500 12px/1.25 var(--dc-font);
 }
 
 .integ-page--dc .integ-card__row > strong {
@@ -482,7 +488,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   flex: 1;
   overflow: hidden;
   color: var(--ink);
-  font: 600 11.5px/1.25 var(--mono);
+  font: 600 12px/1.25 var(--mono);
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -506,7 +512,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   height: 28px !important;
   padding: 0 11px !important;
   border-radius: 8px !important;
-  font: 600 11.5px/1 var(--dc-font) !important;
+  font: 600 12px/1 var(--dc-font) !important;
 }
 
 .integ-preview-loading {
@@ -785,7 +791,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     border-radius: 99px;
     background: var(--violet-solid);
     color: var(--on-violet);
-    font: 700 9.5px/1 var(--font-admin, Inter, sans-serif);
+    font: 700 11px/1 var(--font-admin, Inter, sans-serif);
     display: grid;
     place-items: center;
     border: 2px solid var(--headerbg);
@@ -827,7 +833,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     background: transparent;
     color: var(--ink-3);
     cursor: pointer;
-    font: 600 10px/1 var(--font-admin, Inter, sans-serif);
+    font: 600 11.5px/1 var(--font-admin, Inter, sans-serif);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
   }
@@ -882,7 +888,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
   .dc-mobile-hero__eyebrow {
     color: var(--ink-3);
-    font: 600 11.5px/1.3 var(--font-admin, Inter, sans-serif);
+    font: 600 12px/1.3 var(--font-admin, Inter, sans-serif);
   }
 
   .dc-mobile-hero__value {
@@ -896,7 +902,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     flex-wrap: wrap;
     gap: 8px;
     color: var(--ink-3);
-    font: 500 12px/1.3 var(--font-admin, Inter, sans-serif);
+    font: 500 12.5px/1.3 var(--font-admin, Inter, sans-serif);
   }
 
   .dc-mobile-kpi-grid {
@@ -932,9 +938,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
   .dc-mobile-kpi__label {
     color: var(--ink-3);
-    font: 600 10.5px/1 var(--font-admin, Inter, sans-serif);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font: 600 11.5px/1 var(--font-admin, Inter, sans-serif);
   }
 
   .dc-mobile-kpi__value {
@@ -945,7 +949,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
   .dc-mobile-kpi__sub {
     color: var(--ink-3);
-    font: 400 11px/1.3 var(--font-admin, Inter, sans-serif);
+    font: 400 12px/1.3 var(--font-admin, Inter, sans-serif);
   }
 
   .dc-mobile-quick {
@@ -966,7 +970,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     background: var(--surface);
     color: var(--ink);
     cursor: pointer;
-    font: 600 12px/1 var(--font-admin, Inter, sans-serif);
+    font: 600 12.5px/1 var(--font-admin, Inter, sans-serif);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -1005,7 +1009,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     background: var(--surface);
     color: var(--ink-2);
     cursor: pointer;
-    font: 600 12px/1 var(--font-admin, Inter, sans-serif);
+    font: 600 12.5px/1 var(--font-admin, Inter, sans-serif);
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
   }
@@ -1025,7 +1029,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     border-radius: 99px;
     background: var(--surface-3);
     color: inherit;
-    font: 700 10px/1 var(--font-admin, Inter, sans-serif);
+    font: 700 11.5px/1 var(--font-admin, Inter, sans-serif);
   }
 
   .dc-mobile-chip[data-on='true'] .dc-mobile-chip__n {
@@ -1255,7 +1259,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
   .dc-mobile-list-card__sub {
     color: var(--ink-3);
-    font: 400 11.5px/1.3 var(--font-admin, Inter, sans-serif);
+    font: 400 12px/1.3 var(--font-admin, Inter, sans-serif);
   }
 
   .dc-mobile-list-card__value {
@@ -1343,7 +1347,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--ink-2);
-    font: 600 12px/1 var(--font-admin, Inter, sans-serif);
+    font: 600 12.5px/1 var(--font-admin, Inter, sans-serif);
     white-space: nowrap;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -1372,7 +1376,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
   .dc-save-bar > span {
     min-width: 100% !important;
-    font-size: 12px !important;
+    font-size: 12.5px !important;
   }
 
   .dc-save-bar > button {
@@ -1742,9 +1746,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 .dc-menu-tile__hint {
-  font: 500 10.5px/1.3 var(--dc-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 500 11.5px/1.3 var(--dc-font);
   color: var(--violet);
 }
 
@@ -1850,7 +1852,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink-2);
-  font: 600 12px/1 var(--dc-font);
+  font: 600 12.5px/1 var(--dc-font);
 }
 
 .dc-live-module .admin-tab-pill--active {
@@ -2033,7 +2035,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .storefront-footer-editor__heading-copy > span {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -2043,8 +2045,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--ink-3);
-  font: 700 10px/1 var(--dc-mono);
-  letter-spacing: 0.04em;
+  font: 700 11.5px/1 var(--dc-mono);
   white-space: nowrap;
 }
 
@@ -2086,7 +2087,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border-radius: 9px;
   background: var(--violet-soft);
   color: var(--violet);
-  font: 800 10px/1 var(--dc-mono);
+  font: 800 11.5px/1 var(--dc-mono);
 }
 
 .storefront-footer-editor__group-title,
@@ -2100,9 +2101,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .storefront-footer-editor__group-title > span,
 .storefront-footer-editor__link-row label > span {
   color: var(--ink-3);
-  font: 750 9px/1 var(--dc-font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 750 11px/1 var(--dc-font);
 }
 
 .storefront-footer-editor__group-title .admin-input,
@@ -2114,7 +2113,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
-  font: 600 12px/1 var(--dc-font);
+  font: 600 12.5px/1 var(--dc-font);
   box-shadow: none;
 }
 
@@ -2147,7 +2146,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .storefront-footer-editor__href {
   font-family: var(--dc-mono) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 .storefront-footer-editor__remove,
@@ -2184,7 +2183,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   padding: 0 10px;
   border-style: dashed;
   border-radius: 8px;
-  font: 700 11px/1 var(--dc-font);
+  font: 700 12px/1 var(--dc-font);
 }
 
 .storefront-footer-editor__add:hover {
@@ -2205,7 +2204,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .storefront-footer-editor__savebar > span {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 @media (max-width: 700px) {
@@ -2285,8 +2284,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   align-self: start;
   padding-top: 3px;
   color: var(--violet);
-  font: 800 9px/1 var(--mono);
-  letter-spacing: 0.12em;
+  font: 800 11px/1 var(--mono);
 }
 
 .menu-link-editor__head h3,
@@ -2302,7 +2300,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   max-width: 760px;
   margin: 4px 0 0;
   color: var(--ink-3);
-  font: 500 11.5px/1.45 var(--dc-font);
+  font: 500 12px/1.45 var(--dc-font);
 }
 
 .menu-link-editor__summary {
@@ -2311,7 +2309,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border-radius: 8px;
   background: var(--surface-2);
   color: var(--ink-2);
-  font: 700 10.5px/1 var(--mono);
+  font: 700 11.5px/1 var(--mono);
   white-space: nowrap;
 }
 
@@ -2328,9 +2326,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--ink-3);
-  font: 750 9px/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 750 11px/1 var(--mono);
 }
 
 .menu-link-editor__rows {
@@ -2368,7 +2364,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   background: var(--surface-2);
   color: var(--ink);
   box-shadow: none;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .menu-link-row .admin-input[aria-invalid='true'] {
@@ -2387,7 +2383,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .menu-link-row__order > span {
   width: 26px;
   color: var(--ink-3);
-  font: 700 10px/1 var(--mono);
+  font: 700 11.5px/1 var(--mono);
 }
 
 .menu-link-row__order button,
@@ -2402,7 +2398,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   background: var(--surface-2);
   color: var(--ink-2);
   cursor: pointer;
-  font: 700 10px/1 var(--dc-font);
+  font: 700 11.5px/1 var(--dc-font);
 }
 
 .menu-link-row__order button:hover:not(:disabled),
@@ -2426,8 +2422,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   padding: 4px 7px;
   border: 1px solid;
   border-radius: 6px;
-  font: 800 8.5px/1 var(--mono);
-  letter-spacing: 0.06em;
+  font: 800 11px/1 var(--mono);
   white-space: nowrap;
 }
 
@@ -2465,7 +2460,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .menu-builder__savebar > span {
   flex: 1;
   color: var(--ink-3);
-  font: 500 11px/1.4 var(--dc-font);
+  font: 500 12px/1.4 var(--dc-font);
   text-align: right;
 }
 
@@ -2498,12 +2493,12 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .menu-builder__sync strong {
   color: var(--ink);
-  font: 700 10.5px/1 var(--dc-font);
+  font: 700 11.5px/1 var(--dc-font);
 }
 
 .menu-builder__sync small {
   color: var(--ink-3);
-  font: 500 9.5px/1 var(--dc-font);
+  font: 500 11px/1 var(--dc-font);
 }
 
 .menu-builder__sync input {
@@ -2517,7 +2512,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   margin: 0;
   padding: 16px;
   color: var(--ink-3);
-  font: 600 11px/1.4 var(--dc-font);
+  font: 600 12px/1.4 var(--dc-font);
 }
 
 .menu-builder__departments {
@@ -2558,7 +2553,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border-radius: 8px;
   background: var(--violet-soft);
   color: var(--violet);
-  font: 800 9px/1 var(--mono);
+  font: 800 11px/1 var(--mono);
 }
 
 .menu-department__identity > span:last-child {
@@ -2570,14 +2565,14 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .menu-department__identity strong {
   color: var(--ink);
-  font: 750 12px/1 var(--dc-font);
+  font: 750 12.5px/1 var(--dc-font);
   text-transform: capitalize;
 }
 
 .menu-department__identity small {
   overflow: hidden;
   color: var(--ink-3);
-  font: 500 9.5px/1 var(--mono);
+  font: 500 11px/1 var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2625,7 +2620,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   background: transparent;
   color: var(--ink-3);
   cursor: pointer;
-  font: 700 9.5px/1 var(--dc-font);
+  font: 700 11px/1 var(--dc-font);
 }
 
 .menu-department__modes button.is-active {
@@ -2655,9 +2650,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   gap: 10px;
   margin-bottom: 7px;
   color: var(--ink-3);
-  font: 750 8.5px/1 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 750 11px/1 var(--mono);
 }
 
 .menu-builder__section-label span:last-child {
@@ -2682,7 +2675,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .menu-category-row__index {
   color: var(--ink-3);
-  font: 700 9px/1 var(--mono);
+  font: 700 11px/1 var(--mono);
 }
 
 .menu-category-row__name {
@@ -2695,14 +2688,14 @@ body[data-dc-drawer] .dc-ask-splaro {
 .menu-category-row__name strong {
   overflow: hidden;
   color: var(--ink);
-  font: 700 10.5px/1 var(--dc-font);
+  font: 700 11.5px/1 var(--dc-font);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .menu-category-row__name small {
   color: var(--ink-3);
-  font: 500 8.5px/1 var(--mono);
+  font: 500 11px/1 var(--mono);
 }
 
 .menu-hero-grid {
@@ -2723,8 +2716,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .menu-hero-card__number {
   color: var(--violet);
-  font: 800 8px/1 var(--mono);
-  letter-spacing: 0.08em;
+  font: 800 11px/1 var(--mono);
 }
 
 .menu-hero-card__image {
@@ -2751,7 +2743,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .menu-builder--error p {
   margin: 4px 0 0;
   color: var(--ink-2);
-  font: 500 11px/1.4 var(--dc-font);
+  font: 500 12px/1.4 var(--dc-font);
 }
 
 @media (max-width: 1120px) {
@@ -2818,9 +2810,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     display: block;
     margin: 0 0 5px;
     color: var(--ink-3);
-    font: 700 8.5px/1 var(--mono);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font: 700 11px/1 var(--mono);
   }
 
   .menu-link-row > .menu-state,
@@ -2909,9 +2899,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .dc-partner-write-host .dc-partner-intro__eyebrow {
   margin: 0;
-  font: 600 10.5px/1 var(--dc-font);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font: 600 11.5px/1 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -2949,9 +2937,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .invoice-actions-bar__title {
   margin: 0;
-  font: 800 10px/1.2 var(--dc-font, inherit);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font: 800 11.5px/1.2 var(--dc-font, inherit);
   color: var(--ink-3, var(--admin-foundation-ink-muted));
 }
 
@@ -3029,13 +3015,13 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .dc-settings-host .settings-nav-status__title {
   margin: 0;
-  font: 600 12px/1.2 var(--dc-font);
+  font: 600 12.5px/1.2 var(--dc-font);
   color: var(--ink);
 }
 
 .dc-settings-host .settings-nav-status__sub {
   margin: 3px 0 0;
-  font: 400 11px/1.35 var(--dc-font);
+  font: 400 12px/1.35 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -3099,7 +3085,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .dc-settings-host .settings-page-header__subtitle {
   margin: 4px 0 0;
-  font: 500 12.5px/1.45 var(--dc-font);
+  font: 500 13px/1.45 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -3195,21 +3181,19 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 .dc-settings-host .settings-section-card__subtitle {
-  font: 500 12px/1.4 var(--dc-font);
+  font: 500 12.5px/1.4 var(--dc-font);
   color: var(--ink-3);
 }
 
 .dc-settings-host .settings-field__label {
   margin-bottom: 0;
-  font: 650 11px/1.2 var(--dc-font);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 650 12px/1.2 var(--dc-font);
   color: var(--ink-3);
 }
 
 .dc-settings-host .settings-field__hint {
   margin-top: 0;
-  font: 500 11.5px/1.4 var(--dc-font);
+  font: 500 12px/1.4 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -3251,7 +3235,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .dc-settings-host .settings-toggle__desc {
   margin: 3px 0 0;
-  font: 500 11.5px/1.4 var(--dc-font);
+  font: 500 12px/1.4 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -3266,7 +3250,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   background: var(--violet-solid) !important;
   background-image: none !important;
   color: var(--on-violet) !important;
-  font: 650 12.5px/1 var(--dc-font);
+  font: 650 13px/1 var(--dc-font);
   box-shadow: none !important;
 }
 
@@ -3309,7 +3293,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .dc-partner-write-host .dc-partner-card__sub,
 .dc-partner-body .dc-partner-card__sub {
   margin: 6px 0 0;
-  font: 500 12.5px/1.45 var(--dc-font);
+  font: 500 13px/1.45 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -3333,9 +3317,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 .dc-partner-body .dc-partner-table th {
   text-align: left;
   padding: 9px 14px;
-  font: 600 10.5px/1 var(--dc-font);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font: 600 11.5px/1 var(--dc-font);
   color: var(--ink-3);
   border-bottom: 1px solid var(--line);
 }
@@ -3362,9 +3344,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .dc-partner-write-host .admin-kpi__label,
 .dc-partner-body .admin-kpi__label {
-  font: 600 10.5px/1 var(--dc-font) !important;
-  letter-spacing: 0.09em !important;
-  text-transform: uppercase !important;
+  font: 600 11.5px/1 var(--dc-font) !important;
   color: var(--ink-3) !important;
 }
 
@@ -3381,9 +3361,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 .ai-command-page--dc .admin-kpi-tile__label,
 .integ-page--dc .admin-kpi-tile__label {
-  font: 600 10.5px/1 var(--dc-font) !important;
-  letter-spacing: 0.09em !important;
-  text-transform: uppercase !important;
+  font: 600 11.5px/1 var(--dc-font) !important;
   color: var(--ink-3) !important;
 }
 
@@ -3414,7 +3392,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border: 1px solid var(--violet-bd);
   border-radius: 11px;
   background: var(--violet-soft);
-  font: 500 12.5px/1.45 var(--dc-font);
+  font: 500 13px/1.45 var(--dc-font);
   color: var(--ink-2);
 }
 
@@ -3527,7 +3505,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   opacity: 0;
   background: color-mix(in srgb, var(--violet-solid) 74%, transparent);
   color: var(--on-violet);
-  font: 600 11px/1 var(--dc-font);
+  font: 600 12px/1 var(--dc-font);
   transition: opacity 0.14s ease;
 }
 
@@ -3540,7 +3518,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   display: block;
   padding: 8px 10px;
   border-top: 1px solid var(--line);
-  font: 500 11px/1.35 var(--dc-font);
+  font: 500 12px/1.35 var(--dc-font);
   color: var(--ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3829,7 +3807,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border: 1px solid var(--line-2);
   background: var(--surface);
   color: var(--violet);
-  font: 600 11px/1 var(--mono);
+  font: 600 12px/1 var(--mono);
   cursor: pointer;
   transition: all var(--dc-motion);
 }
@@ -3880,7 +3858,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border: none;
   background: transparent;
   color: var(--ink-3);
-  font: 600 11.5px/1 var(--font-inter), sans-serif;
+  font: 600 12px/1 var(--font-inter), sans-serif;
   cursor: pointer;
   transition: all var(--dc-motion);
 }
@@ -3899,7 +3877,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border: 1px solid var(--ok-bd);
   color: var(--ink);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-  font: 400 12.5px/1.48 var(--font-inter), sans-serif;
+  font: 400 13px/1.48 var(--font-inter), sans-serif;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -3914,7 +3892,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   border-radius: 16px 16px 16px 4px;
   background: var(--surface);
   border: 1px solid var(--line);
-  font: 400 12.5px/1.48 var(--font-inter), sans-serif;
+  font: 400 13px/1.48 var(--font-inter), sans-serif;
   color: var(--ink);
   white-space: pre-wrap;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
@@ -4084,7 +4062,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     justify-content: center;
     text-align: center;
     padding: 10px 12px !important;
-    font-size: 12px !important;
+    font-size: 12.5px !important;
   }
   .dc-funnel-bottom-bar {
     flex-direction: column;

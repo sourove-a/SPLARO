@@ -306,7 +306,7 @@ export function DcHomepageCatalogTiles({
           <span style={{ display: 'block', font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
             Homepage tiles
           </span>
-          <span style={{ display: 'block', marginTop: 6, font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ display: 'block', marginTop: 6, font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             Menu → category → product photo. Drag the rail to reorder. Save to go live on the
             storefront.
           </span>
@@ -320,7 +320,7 @@ export function DcHomepageCatalogTiles({
               padding: '0 12px',
               borderRadius: 8,
               cursor: 'pointer',
-              font: `600 12px/1 ${FONT}`,
+              font: `600 12.5px/1 ${FONT}`,
               border: `1px solid ${curated ? 'var(--violet-solid)' : 'var(--line)'}`,
               background: curated ? 'var(--violet-solid)' : 'var(--surface-2)',
               color: curated ? 'var(--on-violet)' : 'var(--ink-2)',
@@ -332,7 +332,7 @@ export function DcHomepageCatalogTiles({
       </div>
 
       {!curated ? (
-        <p style={{ margin: 0, padding: '16px', font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: 0, padding: '16px', font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
           Storefront is automatic right now. Turn custom on, then pick a menu, a category, and the
           exact product photo for that tile.
         </p>
@@ -349,9 +349,7 @@ export function DcHomepageCatalogTiles({
               style={{
                 display: 'block',
                 margin: '2px 8px 10px',
-                font: `600 10.5px/1 ${FONT}`,
-                letterSpacing: '.09em',
-                textTransform: 'uppercase',
+                font: `600 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -388,7 +386,7 @@ export function DcHomepageCatalogTiles({
                 >
                   <DcIcon name={menuIconFor(DEPT_LABEL[slug])} size={14} />
                   <span style={{ flex: 1, textAlign: 'left' }}>{DEPT_LABEL[slug]}</span>
-                  <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>{count}</span>
+                  <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{count}</span>
                 </button>
               )
             })}
@@ -399,9 +397,7 @@ export function DcHomepageCatalogTiles({
               style={{
                 display: 'block',
                 margin: '2px 8px 10px',
-                font: `600 10.5px/1 ${FONT}`,
-                letterSpacing: '.09em',
-                textTransform: 'uppercase',
+                font: `600 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -414,11 +410,11 @@ export function DcHomepageCatalogTiles({
               style={{ height: 32, marginBottom: 10 }}
             />
             {subcats.length === 0 ? (
-              <p style={{ margin: '8px', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+              <p style={{ margin: '8px', font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                 No categories under this menu yet. Add them in Categories first.
               </p>
             ) : orderedSubcats.length === 0 ? (
-              <p style={{ margin: '8px', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+              <p style={{ margin: '8px', font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                 {catQuery.trim()
                   ? 'No categories match that search.'
                   : 'No categories with published products yet. Add products to your categories first.'}
@@ -467,7 +463,7 @@ export function DcHomepageCatalogTiles({
                           style={{
                             flex: 1,
                             minWidth: 0,
-                            font: `600 12.5px/1.2 ${FONT}`,
+                            font: `600 13px/1.2 ${FONT}`,
                             color: on ? 'var(--violet)' : 'var(--ink)',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
@@ -476,7 +472,7 @@ export function DcHomepageCatalogTiles({
                         >
                           {cat.name}
                         </span>
-                        <span style={{ flex: 'none', font: `600 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <span style={{ flex: 'none', font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                           {tagged}
                         </span>
                         {live ? (
@@ -487,7 +483,7 @@ export function DcHomepageCatalogTiles({
                               borderRadius: 99,
                               background: 'var(--ok-soft)',
                               color: 'var(--ok)',
-                              font: `600 10px/1.4 ${FONT}`,
+                              font: `600 11.5px/1.4 ${FONT}`,
                             }}
                           >
                             Live
@@ -572,11 +568,11 @@ export function DcHomepageCatalogTiles({
                         height: 30,
                         padding: '0 10px',
                         borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface-2)',
-                        color: 'var(--ink-2)',
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
+                        color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `600 11.5px/1 ${FONT}`,
+                        font: `700 12px/1 ${FONT}`,
                       }}
                     >
                       Use first product
@@ -595,7 +591,7 @@ export function DcHomepageCatalogTiles({
                         border: `1px solid ${!browseAll ? 'var(--violet-bd)' : 'var(--line)'}`,
                         background: !browseAll ? 'var(--violet-soft)' : 'var(--surface-2)',
                         color: !browseAll ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 11.5px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -611,7 +607,7 @@ export function DcHomepageCatalogTiles({
                         border: `1px solid ${browseAll ? 'var(--violet-bd)' : 'var(--line)'}`,
                         background: browseAll ? 'var(--violet-soft)' : 'var(--surface-2)',
                         color: browseAll ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 11.5px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -619,12 +615,12 @@ export function DcHomepageCatalogTiles({
                     </button>
                   </div>
                 ) : (
-                  <p style={{ margin: '0 0 10px', font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <p style={{ margin: '0 0 10px', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                     No products tagged to <strong>{selectedCat.name}</strong> yet. You can pick any published product below to use its photo for this homepage tile:
                   </p>
                 )}
                 {selectedProduct && categoryProducts.length > 0 && !categoryProducts.some((p) => p.id === selectedProduct.id) ? (
-                  <p style={{ margin: '0 0 10px', font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <p style={{ margin: '0 0 10px', font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                     Tile photo is set from another product in the catalog.
                   </p>
                 ) : null}
@@ -664,14 +660,14 @@ export function DcHomepageCatalogTiles({
                       <span style={{ display: 'block', font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         On homepage · {selectedProduct.name}
                       </span>
-                      <span style={{ display: 'block', marginTop: 4, font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                      <span style={{ display: 'block', marginTop: 4, font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                         {formatTaka(Number(selectedProduct.basePrice) || 0)} · {variantStock(selectedProduct)} in stock
                       </span>
                     </span>
                   </div>
                 ) : null}
                 {visibleProducts.length === 0 ? (
-                  <p style={{ margin: 0, font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <p style={{ margin: 0, font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                     {candidateProducts.length === 0
                       ? 'No published products found in catalog.'
                       : 'No products match that search.'}
@@ -737,7 +733,7 @@ export function DcHomepageCatalogTiles({
                                   borderRadius: 99,
                                   background: 'var(--violet-solid)',
                                   color: 'var(--on-violet)',
-                                  font: `600 10px/1 ${FONT}`,
+                                  font: `600 11.5px/1 ${FONT}`,
                                 }}
                               >
                                 <DcIcon name="icon-check" size={11} />
@@ -754,7 +750,7 @@ export function DcHomepageCatalogTiles({
                                   borderRadius: 99,
                                   background: stock <= 0 ? 'var(--bad-soft)' : 'var(--warn-soft)',
                                   color: stock <= 0 ? 'var(--bad)' : 'var(--warn)',
-                                  font: `600 10px/1 ${FONT}`,
+                                  font: `600 11.5px/1 ${FONT}`,
                                 }}
                               >
                                 {stock <= 0 ? 'Out' : 'Low'}
@@ -764,7 +760,7 @@ export function DcHomepageCatalogTiles({
                           <span style={{ padding: '8px 9px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                             <span
                               style={{
-                                font: `600 12px/1.3 ${FONT}`,
+                                font: `600 12.5px/1.3 ${FONT}`,
                                 color: 'var(--ink)',
                                 display: '-webkit-box',
                                 WebkitLineClamp: 2,
@@ -774,7 +770,7 @@ export function DcHomepageCatalogTiles({
                             >
                               {product.name}
                             </span>
-                            <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                               {formatTaka(Number(product.basePrice) || 0)}
                             </span>
                           </span>
@@ -785,7 +781,7 @@ export function DcHomepageCatalogTiles({
                 )}
               </>
             ) : (
-              <p style={{ margin: 0, font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+              <p style={{ margin: 0, font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                 Choose a category on the left.
               </p>
             )}
@@ -799,9 +795,7 @@ export function DcHomepageCatalogTiles({
             style={{
               display: 'block',
               marginBottom: 10,
-              font: `600 10.5px/1 ${FONT}`,
-              letterSpacing: '.09em',
-              textTransform: 'uppercase',
+              font: `600 11.5px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -862,7 +856,7 @@ export function DcHomepageCatalogTiles({
                         borderRadius: 99,
                         background: 'color-mix(in srgb, var(--ink) 72%, transparent)',
                         color: 'var(--surface)',
-                        font: `600 11px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',

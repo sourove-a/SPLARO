@@ -150,8 +150,6 @@
   margin-bottom: 0.4rem;
   font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--admin-text-strong, var(--admin-foundation-ink));
 }
 

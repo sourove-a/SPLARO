@@ -10,6 +10,7 @@ import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/bloc
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
 import {
   formatCampaignType,
@@ -37,30 +38,26 @@ import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
 const th = {
   textAlign: 'left' as const,
   padding: '9px 15px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
 }
 
-const td = { padding: '10px 15px', font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-2)' } as const
+const td = { padding: '10px 15px', font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-2)' } as const
 
 const STATE_TONE: Record<'draft' | 'scheduled' | 'live' | 'ended' | 'failed', DcTone> = {
   draft: 'mute',
@@ -588,10 +585,10 @@ function DcCampaignsBody() {
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ font: `600 12px/1 ${FONT}`, color: tone.fg }}>{d.title}</span>
+                        <span style={{ font: `600 12.5px/1 ${FONT}`, color: tone.fg }}>{d.title}</span>
                         <span style={{ font: `700 13px/1 ${MONO}`, color: tone.fg }}>{d.headline}</span>
                       </div>
-                      <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{d.why}</span>
+                      <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{d.why}</span>
                     </div>
                   )
                 })}
@@ -625,7 +622,7 @@ function DcCampaignsBody() {
                         border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
                         background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
                         color: active ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 11px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -649,7 +646,7 @@ function DcCampaignsBody() {
                         border: `1px solid ${active ? 'var(--ink)' : 'var(--line)'}`,
                         background: active ? 'var(--surface-3)' : 'transparent',
                         color: active ? 'var(--ink)' : 'var(--ink-3)',
-                        font: `500 10.5px/1 ${FONT}`,
+                        font: `500 11.5px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -657,7 +654,7 @@ function DcCampaignsBody() {
                     </button>
                   )
                 })}
-                <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)', marginLeft: 6 }}>
+                <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)', marginLeft: 6 }}>
                   {filteredRows.length} record{filteredRows.length === 1 ? '' : 's'}
                 </span>
               </div>
@@ -694,7 +691,7 @@ function DcCampaignsBody() {
                             <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                               {c.name}
                             </span>
-                            <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
                               {c.subject ?? 'No headline'}
                             </span>
                           </span>
@@ -709,7 +706,7 @@ function DcCampaignsBody() {
                               borderRadius: 6,
                               background: isWhatsApp ? 'var(--ok-soft)' : 'var(--surface-2)',
                               color: isWhatsApp ? 'var(--ok)' : 'var(--ink)',
-                              font: `600 11px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                             }}
                           >
                             {isWhatsApp ? '💬 WhatsApp' : c.type === 'SMS' ? '📱 SMS' : '✉️ Email'}
@@ -718,13 +715,13 @@ function DcCampaignsBody() {
                         <td style={{ ...td, color: 'var(--ink-2)' }}>
                           {AUDIENCE_LABEL[c.recipientType as CampaignAudience] ?? c.recipientType ?? 'All'}
                         </td>
-                        <td style={{ ...td, textAlign: 'right', font: `600 12.5px/1 ${MONO}` }}>
+                        <td style={{ ...td, textAlign: 'right', font: `600 13px/1 ${MONO}` }}>
                           {sent > 0 ? formatCount(sent) : '—'}
                         </td>
-                        <td style={{ ...td, textAlign: 'right', font: `500 12.5px/1 ${MONO}` }}>
+                        <td style={{ ...td, textAlign: 'right', font: `500 13px/1 ${MONO}` }}>
                           {sent > 0 ? formatCount(Number(c.totalDelivered || 0)) : '—'}
                         </td>
-                        <td style={{ ...td, textAlign: 'right', font: `500 12.5px/1 ${MONO}` }}>
+                        <td style={{ ...td, textAlign: 'right', font: `500 13px/1 ${MONO}` }}>
                           {sent > 0 ? `${((opened / sent) * 100).toFixed(1)}%` : '—'}
                         </td>
                         <td style={{ padding: '10px 15px' }}>
@@ -738,7 +735,7 @@ function DcCampaignsBody() {
                               border: `1px solid ${tone.bd}`,
                               background: tone.bg,
                               color: tone.fg,
-                              font: `600 11px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               whiteSpace: 'nowrap',
                             }}
                           >
@@ -772,7 +769,7 @@ function DcCampaignsBody() {
                                   background: 'var(--ok-soft)',
                                   color: 'var(--ok)',
                                   cursor: 'pointer',
-                                  font: `600 11.5px/1 ${FONT}`,
+                                  font: `600 12px/1 ${FONT}`,
                                   whiteSpace: 'nowrap',
                                 }}
                               >
@@ -786,14 +783,14 @@ function DcCampaignsBody() {
                                 disabled={send.isPending}
                                 onClick={() => setConfirmSend(c)}
                                 style={{
-                                  height: 28,
-                                  padding: '0 11px',
-                                  borderRadius: 8,
+                                  height: 36,
+                                  padding: '0 15px',
+                                  borderRadius: 10,
                                   border: '1px solid var(--violet-solid)',
                                   background: 'var(--violet-solid)',
                                   color: 'var(--on-violet)',
                                   cursor: send.isPending ? 'not-allowed' : 'pointer',
-                                  font: `600 11.5px/1 ${FONT}`,
+                                  font: `600 12px/1 ${FONT}`,
                                   whiteSpace: 'nowrap',
                                 }}
                               >
@@ -822,11 +819,11 @@ function DcCampaignsBody() {
                                   height: 28,
                                   padding: '0 11px',
                                   borderRadius: 8,
-                                  border: '1px solid var(--line-2)',
-                                  background: 'transparent',
-                                  color: 'var(--ink-2)',
+                                  border: '1px solid transparent',
+                                  background: 'var(--dc-btn-fill)',
+                                  color: 'var(--ink)',
                                   cursor: update.isPending ? 'not-allowed' : 'pointer',
-                                  font: `600 11.5px/1 ${FONT}`,
+                                  font: `700 12px/1 ${FONT}`,
                                   whiteSpace: 'nowrap',
                                 }}
                               >
@@ -842,11 +839,11 @@ function DcCampaignsBody() {
                                 height: 28,
                                 padding: '0 11px',
                                 borderRadius: 8,
-                                border: '1px solid var(--line-2)',
-                                background: 'transparent',
-                                color: 'var(--ink-2)',
+                                border: '1px solid transparent',
+                                background: 'var(--dc-btn-fill)',
+                                color: 'var(--ink)',
                                 cursor: duplicate.isPending ? 'not-allowed' : 'pointer',
-                                font: `600 11.5px/1 ${FONT}`,
+                                font: `700 12px/1 ${FONT}`,
                                 whiteSpace: 'nowrap',
                               }}
                             >
@@ -913,7 +910,7 @@ function DcCampaignsBody() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={capsLabel}>⚡ 1-Click Luxury Templates</span>
-              <span style={{ font: `400 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 Click to load pre-written high-converting copy
               </span>
             </div>
@@ -925,8 +922,8 @@ function DcCampaignsBody() {
                   onClick={() => applyPreset(preset)}
                   className="dc-campaign-preset-btn"
                 >
-                  <span style={{ font: `600 11.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{preset.title}</span>
-                  <span style={{ font: `400 10.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>{preset.desc}</span>
+                  <span style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>{preset.title}</span>
+                  <span style={{ font: `400 11.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>{preset.desc}</span>
                 </button>
               ))}
             </div>
@@ -957,7 +954,7 @@ function DcCampaignsBody() {
                         className={`dc-campaign-channel-card ${active ? (ch.id === 'WHATSAPP' ? 'dc-campaign-channel-card--active-whatsapp' : 'dc-campaign-channel-card--active-other') : ''}`}
                       >
                         <div style={{ font: `700 13px/1.2 ${FONT}` }}>{ch.label}</div>
-                        <div style={{ font: `400 10.5px/1.2 ${FONT}`, opacity: 0.75, marginTop: 3 }}>{ch.desc}</div>
+                        <div style={{ font: `400 11.5px/1.2 ${FONT}`, opacity: 0.75, marginTop: 3 }}>{ch.desc}</div>
                       </button>
                     )
                   })}
@@ -979,7 +976,7 @@ function DcCampaignsBody() {
                   <span style={capsLabel}>Target Audience Segment</span>
                   <span
                     style={{
-                      font: `600 11px/1 ${MONO}`,
+                      font: `600 12px/1 ${MONO}`,
                       color: 'var(--violet)',
                       padding: '2px 7px',
                       borderRadius: 6,
@@ -1043,7 +1040,7 @@ function DcCampaignsBody() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={capsLabel}>Message Content</span>
-                <span style={{ font: `400 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                   Personalized per customer
                 </span>
               </div>
@@ -1060,7 +1057,7 @@ function DcCampaignsBody() {
                   border: '1px solid var(--line)',
                 }}
               >
-                <span style={{ font: `600 10.5px/1 ${FONT}`, color: 'var(--ink-3)', marginRight: 2 }}>
+                <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)', marginRight: 2 }}>
                   Tags:
                 </span>
                 {[
@@ -1099,7 +1096,7 @@ function DcCampaignsBody() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  font: `500 11.5px/1.3 ${FONT}`,
+                  font: `500 12px/1.3 ${FONT}`,
                   color: 'var(--ink-2)',
                 }}
               >
@@ -1108,21 +1105,21 @@ function DcCampaignsBody() {
                     <span>
                       {isBanglaUnicode ? 'Bangla (Unicode)' : 'GSM (English)'} · {totalChars}/{charLimitPerSms} chars ({smsParts} SMS {smsParts > 1 ? 'parts' : 'part'})
                     </span>
-                    <span style={{ font: `700 11.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                    <span style={{ font: `700 12px/1 ${MONO}`, color: 'var(--ink)' }}>
                       Est: ৳{estimatedSmsCost}
                     </span>
                   </>
                 ) : form.type === 'WHATSAPP' ? (
                   <>
                     <span>💬 Direct VIP Outreach via WhatsApp</span>
-                    <span style={{ font: `700 11.5px/1 ${MONO}`, color: 'var(--ok)' }}>
+                    <span style={{ font: `700 12px/1 ${MONO}`, color: 'var(--ok)' }}>
                       Free (৳0 Gateway Cost)
                     </span>
                   </>
                 ) : (
                   <>
                     <span>✉️ SMTP Verified Email Blast</span>
-                    <span style={{ font: `700 11.5px/1 ${MONO}`, color: 'var(--violet)' }}>
+                    <span style={{ font: `700 12px/1 ${MONO}`, color: 'var(--violet)' }}>
                       {recipientCount} Recipients
                     </span>
                   </>
@@ -1189,7 +1186,7 @@ function DcCampaignsBody() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div
                       style={{
-                        font: `600 12.5px/1.2 ${FONT}`,
+                        font: `600 13px/1.2 ${FONT}`,
                         color: 'var(--ink)',
                         display: 'flex',
                         alignItems: 'center',
@@ -1197,9 +1194,9 @@ function DcCampaignsBody() {
                       }}
                     >
                       SPLARO Concierge
-                      <span style={{ color: 'var(--ok)', fontSize: 11 }}>✓</span>
+                      <span style={{ color: 'var(--ok)', fontSize: 12 }}>✓</span>
                     </div>
-                    <div style={{ font: `400 10.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <div style={{ font: `400 11.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
                       Official Business
                     </div>
                   </div>
@@ -1250,17 +1247,17 @@ function DcCampaignsBody() {
                         marginTop: 6,
                       }}
                     >
-                      <span style={{ font: `400 10px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                      <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                         10:42 AM
                       </span>
-                      <span style={{ color: 'var(--info)', fontSize: 11 }}>✓✓</span>
+                      <span style={{ color: 'var(--info)', fontSize: 12 }}>✓✓</span>
                     </div>
                   </div>
                 </div>
               </div>
             ) : previewTab === 'SMS' ? (
               <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, flex: 1, background: 'var(--surface-2)' }}>
-                <div style={{ textAlign: 'center', font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                <div style={{ textAlign: 'center', font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                   SMS Preview · Sender ID: SPLARO
                 </div>
                 <div className="dc-campaign-sms-bubble">
@@ -1275,14 +1272,14 @@ function DcCampaignsBody() {
             ) : (
               <div className="dc-campaign-email-card">
                 <div style={{ borderBottom: '1px solid var(--line)', paddingBottom: 8 }}>
-                  <div style={{ fontSize: 11, color: 'var(--ink-3)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>
                     From: <b>SPLARO</b> &lt;concierge@splaro.co&gt;
                   </div>
                   <div style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>
                     {form.subject || 'Exclusive Drop for You'}
                   </div>
                 </div>
-                <div style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--ink-2)', whiteSpace: 'pre-wrap', flex: 1 }}>
+                <div style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--ink-2)', whiteSpace: 'pre-wrap', flex: 1 }}>
                   {form.body
                     ? form.body
                         .replace(/\{\{\s*name\s*\}\}/gi, 'Fatema Khan')
@@ -1326,7 +1323,7 @@ function DcCampaignsBody() {
                     border: '1px solid var(--line)',
                     background: 'var(--surface-2)',
                     color: 'var(--ink)',
-                    font: `400 12px/1 ${FONT}`,
+                    font: `400 12.5px/1 ${FONT}`,
                     outline: 'none',
                     flex: 1,
                   }}
@@ -1346,7 +1343,7 @@ function DcCampaignsBody() {
                           border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
                           background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
                           color: active ? 'var(--violet)' : 'var(--ink-2)',
-                          font: `600 11px/1 ${FONT}`,
+                          font: `600 12px/1 ${FONT}`,
                           cursor: 'pointer',
                         }}
                       >
@@ -1367,10 +1364,10 @@ function DcCampaignsBody() {
                   style={{
                     padding: '6px 12px',
                     borderRadius: 8,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface-2)',
-                    color: 'var(--ink-2)',
-                    font: `600 11.5px/1 ${FONT}`,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
+                    font: `700 12px/1 ${FONT}`,
                     cursor: 'pointer',
                   }}
                 >
@@ -1395,12 +1392,12 @@ function DcCampaignsBody() {
                     return (
                       <tr key={r.id} style={{ borderBottom: '1px solid var(--line)' }}>
                         <td style={{ ...td, fontWeight: 600, color: 'var(--ink)' }}>{r.name}</td>
-                        <td style={{ ...td, font: `500 12px/1 ${MONO}` }}>{r.phone || 'No phone'}</td>
+                        <td style={{ ...td, font: `500 12.5px/1 ${MONO}` }}>{r.phone || 'No phone'}</td>
                         <td style={td}>
                           {isSent ? (
-                            <span style={{ color: 'var(--ok)', fontWeight: 600, fontSize: 11 }}>✓ Dispatched</span>
+                            <span style={{ color: 'var(--ok)', fontWeight: 600, fontSize: 12 }}>✓ Dispatched</span>
                           ) : (
-                            <span style={{ color: 'var(--ink-3)', fontSize: 11 }}>Pending</span>
+                            <span style={{ color: 'var(--ink-3)', fontSize: 12 }}>Pending</span>
                           )}
                         </td>
                         <td style={{ ...td, textAlign: 'right' }}>
@@ -1418,7 +1415,7 @@ function DcCampaignsBody() {
                               background: isSent ? 'var(--ok-soft)' : 'var(--ok)',
                               color: isSent ? 'var(--ok)' : 'var(--on-violet)',
                               border: isSent ? '1px solid var(--ok-bd)' : 'none',
-                              font: `600 11.5px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               textDecoration: 'none',
                             }}
                           >
@@ -1509,7 +1506,7 @@ const selectStyle = {
   border: '1px solid var(--line)',
   background: 'var(--surface-2)',
   color: 'var(--ink)',
-  font: `400 12.5px/1 ${FONT}`,
+  font: `400 13px/1 ${FONT}`,
   outline: 'none',
 } as const
 
@@ -1524,38 +1521,3 @@ function fmtDateTime(iso: string): string {
   })
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string | undefined
-}) {
-  return (
-    <div
-      style={{
-        ...card,
-        padding: '14px 15px 13px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-      }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{
-          font: `700 22px/1 ${FONT}`,
-          letterSpacing: '-.025em',
-          color: color ?? 'var(--ink)',
-        }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

@@ -108,10 +108,8 @@ html:not(.dark) .admin-sidebar .admin-nav-item__icon {
 }
 
 .admin-nav-maturity {
-  font-size: 0.5625rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
   border: 1px solid var(--admin-foundation-border);
@@ -131,9 +129,8 @@ html:not(.dark) .admin-sidebar .admin-nav-item__icon {
 
 html:not(.dark) .admin-sidebar__flat-section--expanded .admin-sidebar__flat-label {
   color: var(--admin-foundation-ink-muted);
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
 }
 
 /* ═══════════════════════════════════════════

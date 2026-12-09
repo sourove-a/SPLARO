@@ -48,9 +48,7 @@ export function DcRail({ quickActions, activity }: DcRailProps) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
         <div
           style={{
-            font: `700 10px/1 ${FONT}`,
-            letterSpacing: '.14em',
-            textTransform: 'uppercase',
+            font: `700 11.5px/1 ${FONT}`,
             color: 'var(--ink-3)',
           }}
         >
@@ -79,7 +77,7 @@ export function DcRail({ quickActions, activity }: DcRailProps) {
               }}
             >
               <DcIcon name={q.icon} size={15} color={q.color ?? 'var(--ink-3)'} />
-              <span style={{ font: `600 12px/1.2 ${FONT}` }}>{q.label}</span>
+              <span style={{ font: `600 12.5px/1.2 ${FONT}` }}>{q.label}</span>
             </button>
           ))}
         </div>
@@ -90,9 +88,7 @@ export function DcRail({ quickActions, activity }: DcRailProps) {
           <span
             style={{
               flex: 1,
-              font: `700 10px/1 ${FONT}`,
-              letterSpacing: '.14em',
-              textTransform: 'uppercase',
+              font: `700 11.5px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -123,7 +119,7 @@ export function DcRail({ quickActions, activity }: DcRailProps) {
                 style={{
                   paddingTop: 1,
                   textAlign: 'right',
-                  font: `600 10px/1.5 ${MONO}`,
+                  font: `600 11.5px/1.5 ${MONO}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -159,13 +155,13 @@ export function DcRail({ quickActions, activity }: DcRailProps) {
                 }}
               >
                 <span
-                  style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
+                  style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
                 >
                   {a.title}
                 </span>
                 <span
                   style={{
-                    font: `400 10.5px/1.45 ${FONT}`,
+                    font: `400 11.5px/1.45 ${FONT}`,
                     color: 'var(--ink-3)',
                     textWrap: 'pretty',
                   }}

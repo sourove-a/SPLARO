@@ -11,6 +11,7 @@ import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/bloc
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { OPENING_STOCK_NOTE, type WmsMovement, type WmsTransfer, type WmsWarehouse } from '@/lib/api/commerce-os'
 import {
@@ -26,24 +27,16 @@ import { downloadCsv } from '@/lib/admin/admin-actions'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 const th = {
   textAlign: 'left' as const,
   padding: '9px 15px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -321,7 +314,7 @@ function DcWarehouseStockBody() {
                   style={{
                     flex: 1,
                     minWidth: 60,
-                    font: `400 11.5px/1.4 ${FONT}`,
+                    font: `400 12px/1.4 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -332,7 +325,7 @@ function DcWarehouseStockBody() {
                 style={{
                   padding: 12,
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(330px, 100%), 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
                   gap: 10,
                 }}
               >
@@ -343,11 +336,10 @@ function DcWarehouseStockBody() {
                     <div
                       key={t.id}
                       style={{
-                        border: '1px solid var(--line)',
-                        borderLeft: `3px solid ${tone.fg}`,
-                        borderRadius: 11,
+                        border: 0,
+                        borderRadius: 14,
                         background: 'var(--surface-2)',
-                        padding: '12px 13px',
+                        padding: 18,
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 9,
@@ -366,9 +358,7 @@ function DcWarehouseStockBody() {
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
-                          font: `700 9.5px/1.3 ${FONT}`,
-                          letterSpacing: '.07em',
-                          textTransform: 'uppercase',
+                          font: `700 11px/1.3 ${FONT}`,
                         }}
                       >
                         {isPending ? 'Pending · not shipped' : 'In transit · not received'}
@@ -379,16 +369,12 @@ function DcWarehouseStockBody() {
                           alignItems: 'baseline',
                           gap: 7,
                           flexWrap: 'wrap',
-                          padding: '9px 10px',
-                          border: '1px solid var(--line)',
-                          borderRadius: 9,
-                          background: 'var(--surface)',
                         }}
                       >
                         <span style={{ font: `700 14.5px/1.3 ${MONO}`, color: 'var(--ink)' }}>
                           {isPending ? 'Ship this transfer' : 'Receive at destination'}
                         </span>
-                        <span style={{ font: `500 11px/1.4 ${FONT}`, color: tone.fg }}>
+                        <span style={{ font: `500 12px/1.4 ${FONT}`, color: tone.fg }}>
                           raised{' '}
                           {new Date(t.createdAt).toLocaleDateString('en-GB', {
                             day: '2-digit',
@@ -406,7 +392,7 @@ function DcWarehouseStockBody() {
                       </div>
                       <span
                         style={{
-                          font: `400 11.5px/1.55 ${FONT}`,
+                          font: `400 12px/1.55 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -424,14 +410,14 @@ function DcWarehouseStockBody() {
                             isPending ? setConfirmShip(t) : setConfirmReceive(t)
                           }
                           style={{
-                            height: 30,
-                            padding: '0 12px',
-                            borderRadius: 8,
+                            height: 36,
+                            padding: '0 15px',
+                            borderRadius: 10,
                             border: '1px solid var(--violet-solid)',
                             background: 'var(--violet-solid)',
                             color: 'var(--on-violet)',
                             cursor: ship.isPending || receive.isPending ? 'not-allowed' : 'pointer',
-                            font: `600 11.5px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                           }}
                         >
                           {isPending ? 'Ship transfer' : 'Receive transfer'}
@@ -497,10 +483,10 @@ function DcWarehouseStockBody() {
                           <td style={{ padding: '10px 15px', font: `500 13px/1 ${FONT}`, color: 'var(--ink)' }}>
                             {w.name}
                           </td>
-                          <td style={{ padding: '10px 15px', font: `500 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+                          <td style={{ padding: '10px 15px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
                             {w.code}
                           </td>
-                          <td style={{ padding: '10px 15px', font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+                          <td style={{ padding: '10px 15px', font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                             {w.city ?? '—'}
                           </td>
                           <td style={{ padding: '10px 15px', textAlign: 'right', font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
@@ -594,7 +580,7 @@ function DcWarehouseStockBody() {
                         const tone = toneStyle(REASON_TONE[m.reason?.toUpperCase() ?? ''] ?? 'mute')
                         return (
                           <tr key={m.id} style={{ borderBottom: '1px solid var(--line)' }}>
-                            <td style={{ padding: '10px 15px', font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+                            <td style={{ padding: '10px 15px', font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                               {new Date(m.createdAt).toLocaleString('en-GB', {
                                 day: '2-digit',
                                 month: 'short',
@@ -602,13 +588,13 @@ function DcWarehouseStockBody() {
                                 minute: '2-digit',
                               })}
                             </td>
-                            <td style={{ padding: '10px 15px', font: `500 12px/1 ${MONO}`, color: 'var(--ink)' }}>
+                            <td style={{ padding: '10px 15px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
                               {m.sku ?? '—'}
                             </td>
                             <td style={{ padding: '10px 15px' }}>
                               <Chip tone={tone} label={m.reason} />
                             </td>
-                            <td style={{ padding: '10px 15px', font: `500 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+                            <td style={{ padding: '10px 15px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
                               {m.quantityBefore} → {m.quantityAfter}
                             </td>
                             <td
@@ -621,7 +607,7 @@ function DcWarehouseStockBody() {
                             >
                               {m.delta > 0 ? `+${m.delta}` : m.delta}
                             </td>
-                            <td style={{ padding: '10px 15px', font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <td style={{ padding: '10px 15px', font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                               {m.note ?? '—'}
                             </td>
                             <td style={{ padding: '10px 15px', textAlign: 'right' }}>
@@ -638,9 +624,9 @@ function DcWarehouseStockBody() {
                                   width: 28,
                                   height: 28,
                                   borderRadius: 8,
-                                  border: '1px solid var(--line)',
-                                  background: 'transparent',
-                                  color: 'var(--ink-3)',
+                                  border: '1px solid transparent',
+                                  background: 'var(--dc-btn-fill)',
+                                  color: 'var(--ink)',
                                   cursor: removeMovement.isPending ? 'not-allowed' : 'pointer',
                                 }}
                               >
@@ -698,9 +684,7 @@ function DcWarehouseStockBody() {
                 <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <span
                     style={{
-                      font: `600 11px/1 ${FONT}`,
-                      letterSpacing: '.07em',
-                      textTransform: 'uppercase',
+                      font: `600 12px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                     }}
                   >
@@ -716,7 +700,7 @@ function DcWarehouseStockBody() {
                       border: '1px solid var(--line)',
                       background: 'var(--surface-2)',
                       color: 'var(--ink)',
-                      font: `400 12.5px/1 ${MONO}`,
+                      font: `400 13px/1 ${MONO}`,
                       outline: 'none',
                     }}
                   >
@@ -775,14 +759,14 @@ function DcWarehouseStockBody() {
                     <span
                       style={{
                         flex: 1,
-                        font: `500 12px/1.4 ${MONO}`,
+                        font: `500 12.5px/1.4 ${MONO}`,
                         color: 'var(--ink-2)',
                         textWrap: 'pretty',
                       }}
                     >
                       {g}
                     </span>
-                    <span style={{ font: `600 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>400</span>
+                    <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>400</span>
                   </div>
                 ))}
               </div>
@@ -991,7 +975,7 @@ function SectionHead({ title, meta }: { title: string; meta: string }) {
       <span style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
         {title}
       </span>
-      <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
+      <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
     </div>
   )
 }
@@ -1005,7 +989,7 @@ function Chip({ tone, label }: { tone: { bg: string; fg: string; bd: string }; l
         gap: 5,
         padding: '3px 8px',
         borderRadius: 6,
-        font: `600 11px/1 ${FONT}`,
+        font: `600 12px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,
         color: tone.fg,
@@ -1023,15 +1007,13 @@ function Stat({ k, v }: { k: string; v: string }) {
     <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
       <span
         style={{
-          font: `600 9px/1.3 ${FONT}`,
-          letterSpacing: '.08em',
-          textTransform: 'uppercase',
+          font: `600 11px/1.3 ${FONT}`,
           color: 'var(--ink-3)',
         }}
       >
         {k}
       </span>
-      <span style={{ font: `600 11.5px/1.3 ${MONO}`, color: 'var(--ink-2)' }}>{v}</span>
+      <span style={{ font: `600 12px/1.3 ${MONO}`, color: 'var(--ink-2)' }}>{v}</span>
     </span>
   )
 }
@@ -1042,7 +1024,7 @@ function Note({ text }: { text: string }) {
       style={{
         padding: '40px 15px',
         textAlign: 'center',
-        font: `400 12.5px/1.55 ${FONT}`,
+        font: `400 13px/1.55 ${FONT}`,
         color: 'var(--ink-3)',
       }}
     >
@@ -1051,28 +1033,3 @@ function Note({ text }: { text: string }) {
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

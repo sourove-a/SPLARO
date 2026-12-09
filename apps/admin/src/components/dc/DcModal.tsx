@@ -144,7 +144,7 @@ export function DcModal({
             {subtitle ? (
               <span
                 style={{
-                  font: `400 11.5px/1.45 ${FONT}`,
+                  font: `400 12px/1.45 ${FONT}`,
                   color: 'var(--ink-3)',
                   textWrap: 'pretty',
                 }}
@@ -208,7 +208,7 @@ export function DcModal({
               background: 'var(--surface-2)',
               color: 'var(--ink)',
               cursor: 'pointer',
-              font: `700 12.5px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
             }}
           >
             Cancel
@@ -222,7 +222,7 @@ export function DcModal({
               padding: '0 15px',
               borderRadius: 10,
               cursor: busy || disabled ? 'not-allowed' : 'pointer',
-              font: `700 12.5px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
               border: `1px solid ${danger ? 'var(--bad)' : 'var(--violet-solid)'}`,
               background: danger ? 'var(--bad)' : 'var(--violet-solid)',
               color: danger ? 'var(--on-bad)' : 'var(--on-violet)',
@@ -268,7 +268,7 @@ export function DcField({
     background: 'var(--surface-2)',
     outline: 'none',
     color: 'var(--ink)',
-    font: `400 12.5px/1.5 ${mono ? 'var(--mono)' : FONT}`,
+    font: `400 13px/1.5 ${mono ? 'var(--mono)' : FONT}`,
     width: '100%',
   } as const
 
@@ -276,9 +276,7 @@ export function DcField({
     <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <span
         style={{
-          font: `600 11px/1 ${FONT}`,
-          letterSpacing: '.07em',
-          textTransform: 'uppercase',
+          font: `600 12px/1 ${FONT}`,
           color: 'var(--ink-3)',
         }}
       >
@@ -304,7 +302,7 @@ export function DcField({
       )}
       {hint ? (
         <span
-          style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+          style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
         >
           {hint}
         </span>

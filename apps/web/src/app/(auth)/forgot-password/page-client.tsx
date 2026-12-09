@@ -72,7 +72,7 @@ export default function ForgotPasswordPageClient() {
               <Mail className="auth-recover__seal-icon" strokeWidth={1.55} />
             </span>
             <h1 className="auth-card__title">Forgot your password?</h1>
-            <p className="auth-card__subtitle">Enter your phone or email.</p>
+            <p className="auth-card__subtitle">We&apos;ll email you a link to choose a new one.</p>
           </motion.div>
         </motion.div>
 
@@ -87,21 +87,21 @@ export default function ForgotPasswordPageClient() {
             <AuthField
               required
               type="text"
+              name="username"
+              label="Phone number or email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="Email or phone number"
               autoComplete="username"
-              trailing={
-                <span className="auth-field__icon-chip">
-                  <Mail className="h-4 w-4" strokeWidth={2.1} />
-                </span>
-              }
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
             />
 
             <AnimatePresence mode="wait">
               {error ? (
                 <motion.p
                   key="error"
+                  role="alert"
                   className="auth-form__error"
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}

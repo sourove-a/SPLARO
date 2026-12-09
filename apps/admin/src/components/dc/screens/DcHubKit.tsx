@@ -7,7 +7,8 @@ import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/bloc
 import type { DcEmptyStateProps } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat } from '@/components/dc/primitives/DcStat'
+import { FONT, type DcTone } from '@/components/dc/tokens'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 export const hubCard = {
@@ -18,18 +19,14 @@ export const hubCard = {
 } as const
 
 export const hubCaps = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
 export const hubTh = {
   textAlign: 'left' as const,
   padding: '9px 15px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -129,16 +126,10 @@ export function HubKpis({
   items: { label: string; value: string | number; tone?: DcTone }[]
 }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
-      {items.map((item) => {
-        const tone = toneStyle(item.tone ?? 'mute')
-        return (
-          <div key={item.label} style={{ ...hubCard, padding: '14px 16px' }}>
-            <div style={hubCaps}>{item.label}</div>
-            <div style={{ marginTop: 8, font: `600 22px/1.1 ${MONO}`, color: tone.fg }}>{item.value}</div>
-          </div>
-        )
-      })}
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
+      {items.map((item) => (
+        <DcStat key={item.label} label={item.label} value={item.value} tone={item.tone} />
+      ))}
     </div>
   )
 }
@@ -229,7 +220,7 @@ export function HubTabs({
               padding: '7px 14px',
               background: on ? 'var(--ink)' : 'transparent',
               color: on ? 'var(--surface)' : 'var(--ink-2)',
-              font: `600 12px/1 ${FONT}`,
+              font: `600 12.5px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >

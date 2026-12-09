@@ -3,7 +3,6 @@
 import { type FormEvent, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Lock } from 'lucide-react'
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from '@/lib/motion/react'
 import { AuthField } from '@/components/auth/AuthField'
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
@@ -98,20 +97,15 @@ export default function ResetPasswordPageClient() {
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="New password"
+              label="New password"
               autoComplete="new-password"
-              trailing={
-                <span className="auth-field__icon-chip">
-                  <Lock className="h-4 w-4" strokeWidth={2.1} />
-                </span>
-              }
             />
             <AuthField
               required
               type="password"
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
-              placeholder="Confirm new password"
+              label="Confirm new password"
               autoComplete="new-password"
             />
 
@@ -119,6 +113,7 @@ export default function ResetPasswordPageClient() {
               {error ? (
                 <motion.p
                   key="error"
+                  role="alert"
                   className="auth-form__error"
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}

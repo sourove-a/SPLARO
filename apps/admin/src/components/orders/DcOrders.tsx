@@ -636,11 +636,11 @@ function DcOrdersBody() {
                     height: 32,
                     padding: '0 14px',
                     borderRadius: 8,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 12.5px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   Clear filters
@@ -740,7 +740,7 @@ function DcOrdersBody() {
                                 borderRadius: 4,
                                 background: 'rgba(var(--admin-tint), 0.08)',
                                 color: 'var(--ink-1)',
-                                fontSize: 10,
+                                fontSize: 11.5,
                                 fontWeight: 700,
                                 marginTop: 3,
                                 whiteSpace: 'nowrap',
@@ -754,7 +754,7 @@ function DcOrdersBody() {
                         <td>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                             <span>{o.shippingName}</span>
-                            <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                               {formatBdPhone(o.shippingPhone)}
                             </span>
                           </div>
@@ -766,7 +766,7 @@ function DcOrdersBody() {
                               alignItems: 'center',
                               padding: '3px 8px',
                               borderRadius: 6,
-                              font: `600 11px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               border: '1px solid var(--line)',
                               background: 'var(--surface-2)',
                               color: 'var(--ink-2)',
@@ -783,7 +783,7 @@ function DcOrdersBody() {
                               gap: 5,
                               padding: '3px 8px',
                               borderRadius: 6,
-                              font: `600 11px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               border: `1px solid ${tone.bd}`,
                               background: tone.bg,
                               color: tone.fg,
@@ -885,7 +885,7 @@ function DcOrdersBody() {
         }}
       >
         <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             Type DELETE to confirm
           </span>
           <input
@@ -970,7 +970,7 @@ function MobileOrdersList({
             background: 'var(--surface)',
             color: 'var(--ink-3)',
             textAlign: 'center',
-            font: `500 12.5px/1.5 ${FONT}`,
+            font: `500 13px/1.5 ${FONT}`,
           }}
         >
           No orders match current filters.
@@ -1171,9 +1171,7 @@ function StageStrip({
               />
               <span
                 style={{
-                  font: `600 10.5px/1 ${FONT}`,
-                  letterSpacing: '.08em',
-                  textTransform: 'uppercase',
+                  font: `600 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >

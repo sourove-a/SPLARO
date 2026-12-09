@@ -4,7 +4,7 @@ import { useAdminPreferencesStore } from '@/store/preferencesStore'
 
 import { DcIcon } from './DcIcon'
 import { useDcTheme } from './theme'
-import { FONT, MONO, toneStyle, type DcTone } from './tokens'
+import { FONT, toneStyle, type DcTone } from './tokens'
 
 export interface DcHeaderProps {
   apiLabel: string
@@ -22,14 +22,13 @@ export interface DcHeaderProps {
   onOpenConnection?: () => void
 }
 
-const iconButton = {
-  display: 'grid',
-  placeItems: 'center',
-  width: 34,
-  height: 34,
-  borderRadius: 9,
-  cursor: 'pointer',
-} as const
+/**
+ * `LIVE · 12ms` is a measurement; `Online` is what it means. The measurement
+ * stays on hover, and anything other than healthy keeps its own words.
+ */
+function connectionText(label: string, tone: DcTone): string {
+  return tone === 'ok' ? 'Online' : label
+}
 
 export function DcHeader({
   apiLabel,
@@ -49,7 +48,6 @@ export function DcHeader({
   const density = useAdminPreferencesStore((s) => s.tableDensity)
   const setTableDensity = useAdminPreferencesStore((s) => s.setTableDensity)
   const api = toneStyle(apiTone)
-  const online = toneStyle('info')
 
   return (
     <header
@@ -76,28 +74,25 @@ export function DcHeader({
           display: 'flex',
           alignItems: 'center',
           gap: 9,
-          height: 34,
-          padding: '0 11px',
-          minWidth: 290,
-          borderRadius: 9,
-          border: '1px solid var(--line)',
-          background: 'var(--surface-2)',
+          height: 40,
+          padding: '0 14px',
+          minWidth: 340,
+          borderRadius: 10,
+          border: '1px solid transparent',
+          background: 'var(--dc-btn-fill)',
           color: 'var(--ink-3)',
           cursor: 'pointer',
-          font: `400 13px/1 ${FONT}`,
+          font: `500 13.5px/1 ${FONT}`,
         }}
       >
         <DcIcon name="icon-search" size={14} />
         <span className="dc-header__search-label" style={{ flex: 1, textAlign: 'left' }}>
-          Search screens and actions…
+          Search anything
         </span>
         <span
           className="dc-header__shortcut"
           style={{
-            padding: '2px 5px',
-            borderRadius: 5,
-            border: '1px solid var(--line)',
-            font: `600 10.5px/1 ${MONO}`,
+            font: `600 12.5px/1 ${FONT}`,
             color: 'var(--ink-3)',
           }}
         >
@@ -111,19 +106,19 @@ export function DcHeader({
         <button
           type="button"
           onClick={onOpenOnline}
-          className="dc-header__online dc-hover-line"
+          className="dc-header__online dc-hover-surface"
           title={onlineTitle}
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 7,
-            height: 30,
-            padding: '0 10px',
-            borderRadius: 99,
-            border: `1px solid ${online.bd}`,
-            background: online.bg,
-            font: `600 11.5px/1 ${FONT}`,
-            color: online.fg,
+            height: 38,
+            padding: '0 12px',
+            borderRadius: 10,
+            border: 0,
+            background: 'transparent',
+            font: `600 13px/1 ${FONT}`,
+            color: 'var(--ink-2)',
             cursor: 'pointer',
           }}
         >
@@ -135,31 +130,32 @@ export function DcHeader({
       <button
         type="button"
         onClick={onOpenConnection}
-        className="dc-header__api dc-hover-line"
+        title={apiLabel}
+        className="dc-header__api dc-hover-surface"
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: 7,
-          height: 30,
-          padding: '0 10px',
-          borderRadius: 99,
-          border: `1px solid ${api.bd}`,
-          background: api.bg,
-          font: `600 11.5px/1 ${FONT}`,
-          color: api.fg,
+          height: 38,
+          padding: '0 12px',
+          borderRadius: 10,
+          border: 0,
+          background: 'transparent',
+          font: `600 13px/1 ${FONT}`,
+          color: 'var(--ink-2)',
           cursor: 'pointer',
         }}
       >
         <span
           style={{
-            width: 6,
-            height: 6,
+            width: 8,
+            height: 8,
             borderRadius: 99,
-            background: 'currentColor',
+            background: api.fg,
             animation: 'dc-pulse 2.4s ease-in-out infinite',
           }}
         />
-        <span className="dc-header__api-label">{apiLabel}</span>
+        <span className="dc-header__api-label">{connectionText(apiLabel, apiTone)}</span>
       </button>
 
       <div
@@ -173,13 +169,7 @@ export function DcHeader({
         title={density === 'compact' ? 'Comfortable rows' : 'Compact rows'}
         aria-label={density === 'compact' ? 'Switch to comfortable rows' : 'Switch to compact rows'}
         aria-pressed={density === 'compact'}
-        className="dc-header__icon dc-hover-ink"
-        style={{
-          ...iconButton,
-          border: '1px solid var(--line)',
-          background: density === 'compact' ? 'var(--accent-soft)' : 'var(--surface-2)',
-          color: density === 'compact' ? 'var(--accent-ink)' : 'var(--ink-2)',
-        }}
+        className="dc-header__icon dc-icon-btn"
       >
         <DcIcon name={density === 'compact' ? 'icon-rows-3' : 'icon-rows-2'} size={15} />
       </button>
@@ -188,13 +178,7 @@ export function DcHeader({
         type="button"
         onClick={toggleTheme}
         title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
-        className="dc-header__icon dc-hover-ink"
-        style={{
-          ...iconButton,
-          border: '1px solid var(--line)',
-          background: 'var(--surface-2)',
-          color: 'var(--ink-2)',
-        }}
+        className="dc-header__icon dc-icon-btn"
       >
         <DcIcon name={theme === 'dark' ? 'icon-sun' : 'icon-moon'} size={15} />
       </button>
@@ -203,22 +187,17 @@ export function DcHeader({
         type="button"
         onClick={onOpenNotifications}
         title="Notifications"
-        className="dc-header__icon dc-hover-ink"
-        style={{
-          ...iconButton,
-          position: 'relative',
-          border: '1px solid var(--line)',
-          background: 'var(--surface-2)',
-          color: 'var(--ink-2)',
-        }}
+        aria-label="Notifications"
+        className="dc-header__icon dc-icon-btn"
+        style={{ position: 'relative' }}
       >
         <DcIcon name="icon-bell" size={15} />
         {notifications > 0 ? (
           <span
             style={{
               position: 'absolute',
-              top: -4,
-              right: -4,
+              top: 2,
+              right: 1,
               minWidth: 16,
               height: 16,
               padding: '0 4px',
@@ -227,7 +206,7 @@ export function DcHeader({
               borderRadius: 99,
               background: notificationsUrgent ? 'var(--bad)' : 'var(--violet-solid)',
               color: 'var(--on-violet)',
-              font: `700 9.5px/1 ${FONT}`,
+              font: `700 11px/1 ${FONT}`,
               border: '2px solid var(--headerbg)',
             }}
           >
@@ -240,14 +219,9 @@ export function DcHeader({
         type="button"
         onClick={onToggleRail}
         title="Activity"
-        className="dc-header__rail-toggle"
-        style={{
-          ...iconButton,
-          // Toggled state is carried by the neutral ramp — violet is nav-only.
-          border: `1px solid ${railOpen ? 'var(--line-2)' : 'var(--line)'}`,
-          background: railOpen ? 'var(--surface-3)' : 'var(--surface-2)',
-          color: railOpen ? 'var(--ink)' : 'var(--ink-2)',
-        }}
+        aria-label="Activity"
+        aria-pressed={railOpen}
+        className={railOpen ? 'dc-header__rail-toggle dc-icon-btn is-on' : 'dc-header__rail-toggle dc-icon-btn'}
       >
         <DcIcon name="icon-panel-right" size={15} />
       </button>

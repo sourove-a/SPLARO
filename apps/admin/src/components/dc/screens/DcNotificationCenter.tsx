@@ -26,7 +26,7 @@ import {
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -34,9 +34,7 @@ const card = {
 const th = {
   textAlign: 'left' as const,
   padding: '10px 14px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -50,7 +48,7 @@ const inputStyle = {
   outline: 0,
   background: 'var(--surface-2)',
   color: 'var(--ink)',
-  font: `400 12px/1.4 ${FONT}`,
+  font: `400 12.5px/1.4 ${FONT}`,
 } as const
 
 const CHANNEL_TONE: Record<string, DcTone> = {
@@ -305,7 +303,7 @@ function DcNotificationCenterBody() {
             title="Click to send test Telegram alert"
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Telegram Alerts</span>
+              <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Telegram Alerts</span>
               <span
                 style={{
                   width: 8,
@@ -315,10 +313,10 @@ function DcNotificationCenterBody() {
                 }}
               />
             </div>
-            <span style={{ font: `600 11px/1 ${MONO}`, color: preferences.data?.telegramConfigured ? 'var(--ok)' : 'var(--warn)' }}>
+            <span style={{ font: `600 12px/1 ${MONO}`, color: preferences.data?.telegramConfigured ? 'var(--ok)' : 'var(--warn)' }}>
               {preferences.data?.telegramConfigured ? 'Bot Connected · Active' : 'Setup Required · Tap to test'}
             </span>
-            <span style={{ font: `400 11px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+            <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
               Instant order alerts & system status push to staff.
             </span>
           </div>
@@ -340,13 +338,13 @@ function DcNotificationCenterBody() {
             title="Click to send test email"
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Email / SMTP</span>
+              <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Email / SMTP</span>
               <span style={{ width: 8, height: 8, borderRadius: 99, background: 'var(--ok)' }} />
             </div>
-            <span style={{ font: `600 11px/1 ${MONO}`, color: 'var(--ok)' }}>
+            <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ok)' }}>
               {preferences.data?.smtpConfigured ? 'SMTP Gateway Ready' : 'Transactional Engine · Active'}
             </span>
-            <span style={{ font: `400 11px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+            <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
               Order invoices, partner invites & customer receipts.
             </span>
           </div>
@@ -368,13 +366,13 @@ function DcNotificationCenterBody() {
             title="Click to send test SMS"
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>SMS Gateway (BD)</span>
+              <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>SMS Gateway (BD)</span>
               <span style={{ width: 8, height: 8, borderRadius: 99, background: 'var(--ok)' }} />
             </div>
-            <span style={{ font: `600 11px/1 ${MONO}`, color: 'var(--ok)' }}>
+            <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ok)' }}>
               OTP & Delivery SMS Ready
             </span>
-            <span style={{ font: `400 11px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+            <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
               Order confirmation & tracking OTP dispatches.
             </span>
           </div>
@@ -393,12 +391,12 @@ function DcNotificationCenterBody() {
             onClick={() => setLowStockModalOpen(true)}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Low Stock Sentinel</span>
+              <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Low Stock Sentinel</span>
               <span
                 style={{
                   padding: '2px 6px',
                   borderRadius: 5,
-                  font: `700 9.5px/1 ${FONT}`,
+                  font: `700 11px/1 ${FONT}`,
                   background: lowStockItems.length > 0 ? 'var(--warn-soft)' : 'var(--ok-soft)',
                   color: lowStockItems.length > 0 ? 'var(--warn)' : 'var(--ok)',
                   border: `1px solid ${lowStockItems.length > 0 ? 'var(--warn-bd)' : 'var(--ok-bd)'}`,
@@ -407,10 +405,10 @@ function DcNotificationCenterBody() {
                 {lowStockItems.length} SKUs Alert
               </span>
             </div>
-            <span style={{ font: `600 11px/1 ${MONO}`, color: lowStockItems.length > 0 ? 'var(--warn)' : 'var(--ink-3)' }}>
+            <span style={{ font: `600 12px/1 ${MONO}`, color: lowStockItems.length > 0 ? 'var(--warn)' : 'var(--ink-3)' }}>
               {lowStockItems.length > 0 ? 'Items below reorder point' : 'All inventory healthy'}
             </span>
-            <span style={{ font: `400 11px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+            <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
               Tap to view SKU list or trigger alert notifications.
             </span>
           </div>
@@ -459,7 +457,7 @@ function DcNotificationCenterBody() {
                         border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
                         background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
                         color: active ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 11.5px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -484,7 +482,7 @@ function DcNotificationCenterBody() {
                         border: `1px solid ${active ? 'var(--ink)' : 'var(--line)'}`,
                         background: active ? 'var(--surface-3)' : 'transparent',
                         color: active ? 'var(--ink)' : 'var(--ink-3)',
-                        font: `500 11px/1 ${FONT}`,
+                        font: `500 12px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -516,7 +514,7 @@ function DcNotificationCenterBody() {
               <p style={{ margin: '12px 0 4px', font: `600 14px/1 ${FONT}`, color: 'var(--ink)' }}>
                 No matching notifications
               </p>
-              <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                 Order, stock, and security alerts will automatically appear here.
               </span>
             </div>
@@ -554,7 +552,7 @@ function DcNotificationCenterBody() {
                               gap: 5,
                               padding: '3px 8px',
                               borderRadius: 6,
-                              font: `700 10.5px/1 ${MONO}`,
+                              font: `700 11.5px/1 ${MONO}`,
                               border: `1px solid ${chTone.bd}`,
                               background: chTone.bg,
                               color: chTone.fg,
@@ -564,20 +562,20 @@ function DcNotificationCenterBody() {
                           </span>
                         </td>
                         <td style={{ padding: '10px 14px' }}>
-                          <span style={{ font: `600 12.5px/1.2 ${MONO}`, color: 'var(--ink)' }}>
+                          <span style={{ font: `600 13px/1.2 ${MONO}`, color: 'var(--ink)' }}>
                             {log.recipient || '—'}
                           </span>
                         </td>
                         <td style={{ padding: '10px 14px', maxWidth: 360 }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             {log.subject ? (
-                              <strong style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                              <strong style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                                 {log.subject}
                               </strong>
                             ) : null}
                             <span
                               style={{
-                                font: `400 11.5px/1.4 ${FONT}`,
+                                font: `400 12px/1.4 ${FONT}`,
                                 color: 'var(--ink-3)',
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
@@ -596,7 +594,7 @@ function DcNotificationCenterBody() {
                               gap: 5,
                               padding: '3px 8px',
                               borderRadius: 6,
-                              font: `600 11px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               border: `1px solid ${stTone.bd}`,
                               background: stTone.bg,
                               color: stTone.fg,
@@ -612,8 +610,7 @@ function DcNotificationCenterBody() {
                               display: 'inline-block',
                               padding: '2px 6px',
                               borderRadius: 5,
-                              font: `700 9.5px/1 ${FONT}`,
-                              textTransform: 'uppercase',
+                              font: `700 11px/1 ${FONT}`,
                               border: `1px solid ${lvlTone.bd}`,
                               background: lvlTone.bg,
                               color: lvlTone.fg,
@@ -622,7 +619,7 @@ function DcNotificationCenterBody() {
                             {log.level}
                           </span>
                         </td>
-                        <td style={{ padding: '10px 14px', textAlign: 'right', font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                        <td style={{ padding: '10px 14px', textAlign: 'right', font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                           {log.createdAt ? `${log.createdAt.replace('T', ' ').slice(0, 16)} UTC` : '—'}
                         </td>
                       </tr>
@@ -649,7 +646,7 @@ function DcNotificationCenterBody() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Channel</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Channel</span>
             <select
               value={testChannel}
               onChange={(e) => setTestChannel(e.target.value as 'TELEGRAM' | 'SMS' | 'EMAIL')}
@@ -663,7 +660,7 @@ function DcNotificationCenterBody() {
 
           {testChannel === 'SMS' ? (
             <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Recipient Mobile Number</span>
+              <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Recipient Mobile Number</span>
               <input
                 value={testPhone}
                 onChange={(e) => setTestPhone(e.target.value)}
@@ -675,7 +672,7 @@ function DcNotificationCenterBody() {
 
           {testChannel === 'EMAIL' ? (
             <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Recipient Email</span>
+              <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Recipient Email</span>
               <input
                 value={testEmailAddr}
                 onChange={(e) => setTestEmailAddr(e.target.value)}
@@ -686,7 +683,7 @@ function DcNotificationCenterBody() {
           ) : null}
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Custom Message (Optional)</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Custom Message (Optional)</span>
             <input
               value={testMessage}
               onChange={(e) => setTestMessage(e.target.value)}
@@ -710,41 +707,41 @@ function DcNotificationCenterBody() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ padding: '12px 14px', borderRadius: 9, background: 'var(--surface-2)', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Channel</span>
-                <strong style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>{selectedLog.channel}</strong>
+                <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Channel</span>
+                <strong style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>{selectedLog.channel}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Recipient</span>
-                <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>{selectedLog.recipient}</span>
+                <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Recipient</span>
+                <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>{selectedLog.recipient}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Status</span>
-                <span style={{ font: `700 11px/1 ${FONT}`, color: selectedLog.status === 'FAILED' ? 'var(--bad)' : 'var(--ok)' }}>
+                <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Status</span>
+                <span style={{ font: `700 12px/1 ${FONT}`, color: selectedLog.status === 'FAILED' ? 'var(--bad)' : 'var(--ok)' }}>
                   {selectedLog.status}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Timestamp</span>
-                <span style={{ font: `400 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>{selectedLog.createdAt}</span>
+                <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Timestamp</span>
+                <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>{selectedLog.createdAt}</span>
               </div>
             </div>
 
             {selectedLog.subject ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Subject</span>
+                <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Subject</span>
                 <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{selectedLog.subject}</span>
               </div>
             ) : null}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Message Content</span>
+              <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Message Content</span>
               <div
                 style={{
                   padding: '12px 14px',
                   borderRadius: 8,
                   border: '1px solid var(--line)',
                   background: 'var(--surface)',
-                  font: `400 12px/1.5 ${MONO}`,
+                  font: `400 12.5px/1.5 ${MONO}`,
                   color: 'var(--ink)',
                   whiteSpace: 'pre-wrap',
                   wordBreak: 'break-word',
@@ -771,7 +768,7 @@ function DcNotificationCenterBody() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: '60vh', overflowY: 'auto' }}>
           {lowStockItems.length === 0 ? (
-            <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)', textAlign: 'center', padding: '16px 0' }}>
+            <span style={{ font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)', textAlign: 'center', padding: '16px 0' }}>
               All product variants currently have healthy inventory levels above their reorder points.
             </span>
           ) : (
@@ -789,8 +786,8 @@ function DcNotificationCenterBody() {
                 }}
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <strong style={{ font: `600 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{item.productName}</strong>
-                  <span style={{ font: `400 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                  <strong style={{ font: `600 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>{item.productName}</strong>
+                  <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                     SKU: {item.sku} {item.size ? `· ${item.size}` : ''} {item.color ? `· ${item.color}` : ''}
                   </span>
                 </div>
@@ -798,7 +795,7 @@ function DcNotificationCenterBody() {
                   <span style={{ font: `700 13px/1 ${MONO}`, color: 'var(--bad)' }}>
                     {item.stock} left
                   </span>
-                  <span style={{ font: `400 10px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     Reorder at {item.reorderPoint}
                   </span>
                 </div>
@@ -824,13 +821,13 @@ function KpiTile({
 }) {
   return (
     <div style={{ ...card, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+      <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
         {label}
       </span>
       <span style={{ font: `700 24px/1 ${FONT}`, color: color ?? 'var(--ink)' }}>
         {value}
       </span>
-      {sub ? <span style={{ font: `400 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span> : null}
+      {sub ? <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span> : null}
     </div>
   )
 }

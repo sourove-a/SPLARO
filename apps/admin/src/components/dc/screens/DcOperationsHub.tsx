@@ -9,6 +9,7 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import {
   useCourierStats,
@@ -21,17 +22,11 @@ import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 /**
  * Orders that are paid but not yet boxed.
@@ -375,9 +370,7 @@ function DcOperationsHubBody() {
                     />
                     <span
                       style={{
-                        font: `600 11px/1 ${FONT}`,
-                        letterSpacing: '.06em',
-                        textTransform: 'uppercase',
+                        font: `600 12px/1 ${FONT}`,
                         color: 'var(--ink-3)',
                       }}
                     >
@@ -387,7 +380,7 @@ function DcOperationsHubBody() {
                   <span style={{ font: `700 21px/1 ${FONT}`, color: 'var(--ink)' }}>
                     {st.count}
                   </span>
-                  <span style={{ font: `400 11px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
                     {st.why}
                   </span>
                 </button>
@@ -456,7 +449,7 @@ function DcOperationsHubBody() {
                 Where the queue is stuck
               </span>
               <span
-                style={{ flex: 1, minWidth: 60, font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}
+                style={{ flex: 1, minWidth: 60, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}
               >
                 worst first — each card opens the module that clears it
               </span>
@@ -479,7 +472,7 @@ function DcOperationsHubBody() {
                 <span
                   style={{
                     maxWidth: 420,
-                    font: `400 12px/1.55 ${FONT}`,
+                    font: `400 12.5px/1.55 ${FONT}`,
                     color: 'var(--ink-3)',
                     textWrap: 'pretty',
                   }}
@@ -493,7 +486,7 @@ function DcOperationsHubBody() {
                 style={{
                   padding: 12,
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(330px, 100%), 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
                   gap: 10,
                 }}
               >
@@ -503,11 +496,10 @@ function DcOperationsHubBody() {
                     <div
                       key={d.key}
                       style={{
-                        border: '1px solid var(--line)',
-                        borderLeft: `3px solid ${tone.fg}`,
-                        borderRadius: 11,
+                        border: 0,
+                        borderRadius: 14,
                         background: 'var(--surface-2)',
-                        padding: '12px 13px',
+                        padding: 18,
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 9,
@@ -522,20 +514,16 @@ function DcOperationsHubBody() {
                           alignItems: 'baseline',
                           gap: 8,
                           flexWrap: 'wrap',
-                          padding: '9px 10px',
-                          border: '1px solid var(--line)',
-                          borderRadius: 9,
-                          background: 'var(--surface)',
                         }}
                       >
                         <span style={{ font: `700 17px/1 ${MONO}`, color: tone.fg }}>{d.count}</span>
-                        <span style={{ font: `500 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                           {d.detail}
                         </span>
                       </div>
                       <span
                         style={{
-                          font: `400 11.5px/1.55 ${FONT}`,
+                          font: `400 12px/1.55 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -547,14 +535,14 @@ function DcOperationsHubBody() {
                         onClick={() => router.push(d.href)}
                         style={{
                           alignSelf: 'flex-start',
-                          height: 30,
-                          padding: '0 12px',
-                          borderRadius: 8,
+                          height: 36,
+                          padding: '0 15px',
+                          borderRadius: 10,
                           border: '1px solid var(--violet-solid)',
                           background: 'var(--violet-solid)',
                           color: 'var(--on-violet)',
                           cursor: 'pointer',
-                          font: `600 11.5px/1 ${FONT}`,
+                          font: `600 12px/1 ${FONT}`,
                         }}
                       >
                         {d.cta}
@@ -625,7 +613,7 @@ function DcOperationsHubBody() {
                           <DcIcon name={m.icon} size={13} />
                         </span>
                         <span
-                          style={{ flex: 1, font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                          style={{ flex: 1, font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}
                         >
                           {m.label}
                         </span>
@@ -635,13 +623,13 @@ function DcOperationsHubBody() {
                         <span style={{ font: `700 16px/1 ${MONO}`, color: 'var(--ink)' }}>
                           {m.metric}
                         </span>
-                        <span style={{ font: `500 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                           {m.failed ? 'feed unavailable' : m.metricLabel}
                         </span>
                       </span>
                       <span
                         style={{
-                          font: `400 11.5px/1.5 ${FONT}`,
+                          font: `400 12px/1.5 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -695,12 +683,12 @@ function DcOperationsHubBody() {
                         gap: 3,
                       }}
                     >
-                      <span style={{ font: `600 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                      <span style={{ font: `600 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                         {String(i + 1).padStart(2, '0')}
                       </span>
                       <span
                         style={{
-                          font: `400 12px/1.5 ${FONT}`,
+                          font: `400 12.5px/1.5 ${FONT}`,
                           color: 'var(--ink-2)',
                           textWrap: 'pretty',
                         }}
@@ -719,28 +707,3 @@ function DcOperationsHubBody() {
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string | undefined
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

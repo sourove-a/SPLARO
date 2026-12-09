@@ -42,9 +42,7 @@ type ResolvedRow = Record<LockField, string> & { manualSku: boolean }
 const th: CSSProperties = {
   textAlign: 'left',
   padding: '9px 12px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase',
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   background: 'var(--surface-2)',
@@ -55,9 +53,7 @@ const th: CSSProperties = {
 }
 
 const stepLabel: CSSProperties = {
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase',
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -426,10 +422,10 @@ export function CreateVariantMatrix({
       {sizeless ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span style={stepLabel}>1 · Sizes</span>
-          <p style={{ margin: 0, font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
             This category has no size run — one variant per colour. SKUs end in
             {' '}
-            <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>OS</span>.
+            <span style={{ font: `600 13px/1 ${MONO}`, color: 'var(--ink-2)' }}>OS</span>.
           </p>
         </div>
       ) : (
@@ -437,7 +433,7 @@ export function CreateVariantMatrix({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <span style={stepLabel}>1 · Sizes{sizeDeptKey !== 'default' ? ` · ${deptHint}` : ''}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{ font: `500 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Presets:</span>
+            <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Presets:</span>
             {(
               [
                 { key: 'pants', label: 'Pants (28–40)', preset: SIZE_PRESETS.pants },
@@ -459,7 +455,7 @@ export function CreateVariantMatrix({
                     background: isActive ? 'var(--violet-soft)' : 'var(--surface)',
                     color: isActive ? 'var(--violet)' : 'var(--ink-2)',
                     cursor: 'pointer',
-                    font: `600 11px/1 ${FONT}`,
+                    font: `600 12px/1 ${FONT}`,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
@@ -472,7 +468,7 @@ export function CreateVariantMatrix({
             })}
           </div>
         </div>
-        <p style={{ margin: 0, font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
           Tap the sizes this product actually has. Start with the core size run; you can add extra sizes below if this item needs them.
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -507,22 +503,22 @@ export function CreateVariantMatrix({
               height: 34,
               padding: '0 12px',
               borderRadius: 8,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
               cursor: 'pointer',
-              font: `600 12px/1 ${FONT}`,
+              font: `700 12.5px/1 ${FONT}`,
             }}
           >
             Add size
           </button>
         </div>
         {sizeList.length === 0 ? (
-          <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--warn)' }}>
+          <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--warn)' }}>
             Select at least one size to unlock the variant preview table.
           </span>
         ) : (
-          <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             Selected: {sizeList.join(' · ')}
           </span>
         )}
@@ -531,7 +527,7 @@ export function CreateVariantMatrix({
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <span style={stepLabel}>2 · Same stock every {sizeless ? 'colour' : 'size'}</span>
-        <p style={{ margin: 0, font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
           {skuIdentity
             ? 'Price comes from Main / Sale above. Set stock here. SKU and barcode are issued on save.'
             : 'Price comes from Main / Sale above. Stock (and SKU/barcode if you type them) copy into every row.'}
@@ -622,13 +618,13 @@ export function CreateVariantMatrix({
           )}
         </div>
         {exampleSkus.length > 0 ? (
-          <span style={{ font: `500 12px/1.45 ${MONO}`, color: 'var(--violet)' }}>
+          <span style={{ font: `500 12.5px/1.45 ${MONO}`, color: 'var(--violet)' }}>
             Will save as {exampleSkus.join(' · ')}
             {sizeList.length > 5 ? '…' : ''}
             {skuIdentity && !skuIdentity.exact ? ' (model no. confirmed on save)' : ''}
           </span>
         ) : (
-          <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
             Example: SKU POLO + sizes S M L → POLO-S · POLO-M · POLO-L
           </span>
         )}
@@ -646,12 +642,12 @@ export function CreateVariantMatrix({
               height: 30,
               padding: '0 10px',
               borderRadius: 8,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
               cursor: lines.length === 0 ? 'not-allowed' : 'pointer',
               opacity: lines.length === 0 ? 0.45 : 1,
-              font: `600 11.5px/1 ${FONT}`,
+              font: `700 12px/1 ${FONT}`,
             }}
           >
             Print stickers
@@ -667,18 +663,18 @@ export function CreateVariantMatrix({
                 height: 30,
                 padding: '0 10px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface-2)',
-                color: 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: 'pointer',
-                font: `600 11.5px/1 ${FONT}`,
+                font: `700 12px/1 ${FONT}`,
               }}
             >
               Undo row edits
             </button>
           ) : null}
         </span>
-        <p style={{ margin: 0, font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
           Stock +/− here if one size is different. Price follows Main / Sale above.
         </p>
         {!multiColour && sizeList.length > 0 ? (
@@ -690,11 +686,11 @@ export function CreateVariantMatrix({
                 height: 28,
                 padding: '0 10px',
                 borderRadius: 7,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
-                color: 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: 'pointer',
-                font: `600 11.5px/1 ${FONT}`,
+                font: `700 12px/1 ${FONT}`,
               }}
             >
               Same stock all sizes
@@ -703,7 +699,7 @@ export function CreateVariantMatrix({
         ) : null}
 
         {sizeList.length === 0 ? (
-          <span style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             Name at least one colour above, then select sizes in step 1 to see rows here.
           </span>
         ) : (
@@ -771,11 +767,11 @@ function ColourBlock({
     height: 26,
     padding: '0 8px',
     borderRadius: 7,
-    border: '1px solid var(--line)',
-    background: 'var(--surface)',
-    color: 'var(--ink-3)',
+    border: '1px solid transparent',
+    background: 'var(--dc-btn-fill)',
+    color: 'var(--ink)',
     cursor: 'pointer',
-    font: `600 11px/1 ${FONT}`,
+    font: `700 12px/1 ${FONT}`,
   }
   return (
     <>
@@ -792,7 +788,7 @@ function ColourBlock({
                   background: swatchCss(color.hex),
                 }}
               />
-              <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>{label}</span>
+              <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>{label}</span>
               <button type="button" onClick={() => onApplyStock(color.id)} style={chipBtn}>
                 Same stock all sizes
               </button>
@@ -829,7 +825,7 @@ function ColourBlock({
                     borderRadius: 99,
                     background: tone.bg,
                     color: tone.fg,
-                    font: `600 10px/1.4 ${FONT}`,
+                    font: `600 11.5px/1.4 ${FONT}`,
                   }}
                 >
                   {tone.label}
@@ -839,7 +835,7 @@ function ColourBlock({
             <td style={{ padding: '8px 12px' }}>
               {sku ? (
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>{sku}</span>
+                  <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>{sku}</span>
                   <button
                     type="button"
                     title="Copy SKU"
@@ -857,11 +853,11 @@ function ColourBlock({
                   </button>
                 </span>
               ) : (
-                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>—</span>
+                <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>—</span>
               )}
             </td>
             {showBarcode ? (
-              <td style={{ padding: '8px 12px', font: `500 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+              <td style={{ padding: '8px 12px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
                 {row?.barcode || '—'}
               </td>
             ) : null}
@@ -869,7 +865,7 @@ function ColourBlock({
               style={{
                 padding: '8px 12px',
                 textAlign: 'right',
-                font: `600 12.5px/1 ${MONO}`,
+                font: `600 13px/1 ${MONO}`,
                 color: priceNum > 0 ? 'var(--ink)' : 'var(--ink-3)',
               }}
             >
@@ -884,11 +880,11 @@ function ColourBlock({
                     width: 28,
                     height: 28,
                     borderRadius: 7,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface-2)',
-                    color: 'var(--ink-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 14px/1 ${FONT}`,
+                    font: `700 14px/1 ${FONT}`,
                   }}
                 >
                   −
@@ -907,11 +903,11 @@ function ColourBlock({
                     width: 28,
                     height: 28,
                     borderRadius: 7,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface-2)',
-                    color: 'var(--ink-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 14px/1 ${FONT}`,
+                    font: `700 14px/1 ${FONT}`,
                   }}
                 >
                   +

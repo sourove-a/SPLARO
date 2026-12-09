@@ -109,10 +109,10 @@ function ConnectionStatus({ settingsLoaded }: { settingsLoaded: boolean }) {
               height: 26,
               padding: '0 10px',
               borderRadius: 7,
-              border: '1px solid var(--line-2)',
-              background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
-              font: `600 11px/1 ${FONT}`,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
+              font: `700 12px/1 ${FONT}`,
               cursor: checking ? 'wait' : 'pointer',
             }}
           >
@@ -178,15 +178,13 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                 alignItems: 'center',
                 gap: 8,
                 padding: '4px 8px 6px',
-                font: `700 10px/1 ${FONT}`,
-                letterSpacing: '.14em',
-                textTransform: 'uppercase',
+                font: `700 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
               <span>{groupLabel}</span>
               <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
-              <span style={{ font: `600 10px/1 ${MONO}`, opacity: 0.65 }}>{ids.length}</span>
+              <span style={{ font: `600 11.5px/1 ${MONO}`, opacity: 0.65 }}>{ids.length}</span>
             </div>
 
             {ids.map((id) => {
@@ -240,7 +238,7 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                   >
                     <span
                       style={{
-                        font: `700 12.5px/1.2 ${FONT}`,
+                        font: `700 13px/1.2 ${FONT}`,
                         color: 'var(--ink)',
                       }}
                     >
@@ -248,7 +246,7 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                     </span>
                     <span
                       style={{
-                        font: `500 11px/1.3 ${FONT}`,
+                        font: `500 12px/1.3 ${FONT}`,
                         color: 'var(--ink-3)',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',

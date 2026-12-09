@@ -323,7 +323,7 @@ function DcFunnelOrdersBody() {
                   style={{
                     padding: '2px 7px',
                     borderRadius: 10,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: 700,
                     background: isSelected ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.08)',
                     color: isSelected ? 'var(--on-violet)' : 'var(--ink-3)',
@@ -395,7 +395,7 @@ function DcFunnelOrdersBody() {
               style={{
                 padding: '6px 14px',
                 borderRadius: 16,
-                fontSize: 12,
+                fontSize: 12.5,
                 fontWeight: 600,
                 border: selectedDomain === 'ALL' ? '1px solid var(--violet)' : '1px solid var(--line)',
                 cursor: 'pointer',
@@ -414,7 +414,7 @@ function DcFunnelOrdersBody() {
                 style={{
                   padding: '6px 14px',
                   borderRadius: 16,
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: 600,
                   border: selectedDomain === dom ? '1px solid var(--violet)' : '1px solid var(--line)',
                   cursor: 'pointer',
@@ -491,7 +491,7 @@ function DcFunnelOrdersBody() {
                           >
                             {order.invoiceNumber}
                           </button>
-                          <div style={{ fontSize: 11, color: 'var(--ink-3)', fontWeight: 400, marginTop: 3 }}>
+                          <div style={{ fontSize: 12, color: 'var(--ink-3)', fontWeight: 400, marginTop: 3 }}>
                             {new Date(order.createdAt).toLocaleDateString('en-GB')}
                           </div>
                         </td>
@@ -499,7 +499,7 @@ function DcFunnelOrdersBody() {
                         {/* 2. Customer & Phone */}
                         <td style={{ padding: '14px 16px' }}>
                           <div style={{ fontWeight: 600, color: 'var(--ink-1)' }}>{order.shippingName}</div>
-                          <div style={{ fontSize: 12, marginTop: 2 }}>
+                          <div style={{ fontSize: 12.5, marginTop: 2 }}>
                             <a
                               href={`tel:${order.shippingPhone}`}
                               style={{ color: 'var(--ink-2)', textDecoration: 'none', fontFamily: 'monospace' }}
@@ -507,7 +507,7 @@ function DcFunnelOrdersBody() {
                               {order.shippingPhone}
                             </a>
                           </div>
-                          <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 2, maxWidth: 220 }}>
+                          <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2, maxWidth: 220 }}>
                             {order.shippingAddress}, {order.shippingCity}
                           </div>
                         </td>
@@ -517,7 +517,7 @@ function DcFunnelOrdersBody() {
                           <div style={{ fontWeight: 600, color: 'var(--ink-1)' }}>
                             {firstItem?.productName ?? 'Funnel Drop Item'}
                           </div>
-                          <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>
+                          <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 2 }}>
                             Qty: <strong>{firstItem?.quantity ?? 1}</strong>
                           </div>
                         </td>
@@ -527,7 +527,7 @@ function DcFunnelOrdersBody() {
                           <div style={{ fontWeight: 700, color: 'var(--ink-1)' }}>
                             {formatTaka(Number(order.total))}
                           </div>
-                          <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 2 }}>
+                          <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>
                             Del: {formatTaka(Number(order.deliveryCharge))} ({order.paymentMethod})
                           </div>
                         </td>
@@ -536,7 +536,7 @@ function DcFunnelOrdersBody() {
                         <td style={{ padding: '14px 16px' }}>
                           <span
                             style={{
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 600,
                               padding: '3px 8px',
                               borderRadius: 6,
@@ -558,7 +558,7 @@ function DcFunnelOrdersBody() {
                             style={{
                               padding: '5px 8px',
                               borderRadius: 6,
-                              fontSize: 12,
+                              fontSize: 12.5,
                               fontWeight: 600,
                               border: '1px solid var(--line)',
                               background: 'var(--surface-2)',
@@ -585,11 +585,11 @@ function DcFunnelOrdersBody() {
                         {/* 7. Courier Dispatch */}
                         <td style={{ padding: '14px 16px' }}>
                           {order.courier?.trackingCode ? (
-                            <div style={{ fontSize: 12 }}>
+                            <div style={{ fontSize: 12.5 }}>
                               <div style={{ fontWeight: 600, color: 'var(--ink-1)' }}>
                                 {order.courier.provider ?? 'Steadfast'}
                               </div>
-                              <code style={{ fontSize: 11, color: 'var(--ink-3)' }}>
+                              <code style={{ fontSize: 12, color: 'var(--ink-3)' }}>
                                 {order.courier.trackingCode}
                               </code>
                             </div>
@@ -601,10 +601,10 @@ function DcFunnelOrdersBody() {
                               style={{
                                 padding: '6px 12px',
                                 borderRadius: 6,
-                                border: '1px solid var(--line)',
-                                background: 'var(--surface-2)',
+                                border: '1px solid transparent',
+                                background: 'var(--dc-btn-fill)',
                                 color: 'var(--ink-1)',
-                                fontSize: 12,
+                                fontSize: 12.5,
                                 fontWeight: 600,
                                 cursor: order.status === 'CANCELLED' ? 'not-allowed' : 'pointer',
                                 display: 'inline-flex',
@@ -630,10 +630,10 @@ function DcFunnelOrdersBody() {
                               style={{
                                 padding: '6px 10px',
                                 borderRadius: 6,
-                                background: 'var(--surface-2)',
-                                border: '1px solid var(--line)',
+                                background: 'var(--surface-3)',
+                                border: '1px solid transparent',
                                 color: 'var(--ink-1)',
-                                fontSize: 12,
+                                fontSize: 12.5,
                                 fontWeight: 600,
                                 cursor: 'pointer',
                               }}
@@ -649,10 +649,10 @@ function DcFunnelOrdersBody() {
                               style={{
                                 padding: '6px 8px',
                                 borderRadius: 6,
-                                background: 'var(--surface-2)',
-                                border: '1px solid var(--line)',
-                                color: 'var(--ink-2)',
-                                fontSize: 12,
+                                background: 'var(--surface-3)',
+                                border: '1px solid transparent',
+                                color: 'var(--ink)',
+                                fontSize: 12.5,
                                 cursor: 'pointer',
                               }}
                             >
@@ -671,7 +671,7 @@ function DcFunnelOrdersBody() {
                                   background: 'rgba(239, 68, 68, 0.08)',
                                   border: '1px solid rgba(239, 68, 68, 0.2)',
                                   color: 'var(--admin-c-f87171)',
-                                  fontSize: 12,
+                                  fontSize: 12.5,
                                   cursor: 'pointer',
                                 }}
                               >
@@ -690,7 +690,7 @@ function DcFunnelOrdersBody() {
                                 background: 'rgba(239, 68, 68, 0.1)',
                                 border: '1px solid rgba(239, 68, 68, 0.2)',
                                 color: 'var(--admin-c-f87171)',
-                                fontSize: 12,
+                                fontSize: 12.5,
                                 cursor: 'pointer',
                               }}
                             >

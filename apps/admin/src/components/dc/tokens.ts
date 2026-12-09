@@ -19,8 +19,8 @@ export const TONE: Record<DcTone, DcToneStyle> = {
   warn: { bg: 'var(--warn-soft)', fg: 'var(--warn)', bd: 'var(--warn-bd)' },
   bad: { bg: 'var(--bad-soft)', fg: 'var(--bad)', bd: 'var(--bad-bd)' },
   info: { bg: 'var(--info-soft)', fg: 'var(--info)', bd: 'var(--info-bd)' },
-  vio: { bg: 'var(--violet-soft)', fg: 'var(--violet)', bd: 'var(--violet-bd)' },
-  mute: { bg: 'var(--surface-2)', fg: 'var(--ink-2)', bd: 'var(--line)' },
+  vio: { bg: 'var(--violet-soft)', fg: 'var(--violet)', bd: 'transparent' },
+  mute: { bg: 'var(--surface-3)', fg: 'var(--ink-2)', bd: 'transparent' },
 }
 
 /** Status label → tone, so a chip cell can omit an explicit tone. */

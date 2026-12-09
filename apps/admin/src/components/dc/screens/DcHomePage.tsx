@@ -23,7 +23,7 @@ import { getStorefrontOrigin } from '@/lib/storefront-origin'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -263,7 +263,7 @@ function DcHomePageBody() {
               <span
                 style={{
                   flex: 1,
-                  font: `500 12.5px/1.5 ${FONT}`,
+                  font: `500 13px/1.5 ${FONT}`,
                   color: 'var(--ink-2)',
                   textWrap: 'pretty',
                 }}
@@ -300,7 +300,7 @@ function DcHomePageBody() {
             <p
               style={{
                 margin: 0,
-                font: `400 12px/1.55 ${FONT}`,
+                font: `400 12.5px/1.55 ${FONT}`,
                 color: 'var(--ink-3)',
                 paddingBottom: 10,
                 textWrap: 'pretty',
@@ -332,7 +332,7 @@ function DcHomePageBody() {
                       borderRadius: 8,
                       border: '1px solid var(--line)',
                       background: 'var(--surface-2)',
-                      font: `600 11px/1 ${MONO}`,
+                      font: `600 12px/1 ${MONO}`,
                       color: 'var(--ink-3)',
                     }}
                   >
@@ -366,7 +366,7 @@ function DcHomePageBody() {
                   >
                     <span
                       style={{
-                        font: `500 12.5px/1.3 ${FONT}`,
+                        font: `500 13px/1.3 ${FONT}`,
                         color: on ? 'var(--ink)' : 'var(--ink-3)',
                       }}
                     >
@@ -374,7 +374,7 @@ function DcHomePageBody() {
                     </span>
                     <span
                       style={{
-                        font: `400 11.5px/1.4 ${FONT}`,
+                        font: `400 12px/1.4 ${FONT}`,
                         color: 'var(--ink-3)',
                         textWrap: 'pretty',
                       }}
@@ -393,11 +393,11 @@ function DcHomePageBody() {
                         height: 30,
                         padding: '0 11px',
                         borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface-2)',
-                        color: 'var(--ink-2)',
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
+                        color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `600 12px/1 ${FONT}`,
+                        font: `700 12.5px/1 ${FONT}`,
                       }}
                     >
                       {s.editLabel}
@@ -413,8 +413,7 @@ function DcHomePageBody() {
                       height: 24,
                       padding: '0 9px',
                       borderRadius: 6,
-                      font: `600 10.5px/1 ${FONT}`,
-                      letterSpacing: '.05em',
+                      font: `600 11.5px/1 ${FONT}`,
                       border: `1px solid ${t.bd}`,
                       background: t.bg,
                       color: t.fg,
@@ -439,7 +438,7 @@ function DcHomePageBody() {
                       padding: '0 12px',
                       borderRadius: 8,
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `600 12.5px/1 ${FONT}`,
                       border: `1px solid ${on ? 'var(--line)' : 'var(--violet-solid)'}`,
                       background: on ? 'var(--surface-2)' : 'var(--violet-solid)',
                       color: on ? 'var(--ink-2)' : 'var(--on-violet)',
@@ -534,9 +533,9 @@ function HomeIconBtn({ icon, title, onClick }: { icon: string; title: string; on
         height: 28,
         flex: 'none',
         borderRadius: 8,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
-        color: 'var(--ink-3)',
+        border: '1px solid transparent',
+        background: 'var(--dc-btn-fill)',
+        color: 'var(--ink)',
         cursor: 'pointer',
       }}
     >
@@ -548,7 +547,7 @@ function HomeIconBtn({ icon, title, onClick }: { icon: string; title: string; on
 function Dot({ color, label }: { color: string; label: string }) {
   return (
     <span
-      style={{ display: 'flex', alignItems: 'center', gap: 6, font: `600 11px/1 ${FONT}`, color }}
+      style={{ display: 'flex', alignItems: 'center', gap: 6, font: `600 12px/1 ${FONT}`, color }}
     >
       <span style={{ width: 6, height: 6, borderRadius: 99, background: color }} />
       {label}
@@ -601,9 +600,9 @@ function Where({
         <DcIcon name={icon} size={13} />
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
+        <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
         <span
-          style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+          style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
         >
           {sub}
         </span>

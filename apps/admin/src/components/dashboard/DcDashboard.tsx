@@ -41,24 +41,20 @@ import { fetchFinanceOverview } from '@/lib/api/finance'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
 const th = {
   textAlign: 'left' as const,
   padding: '9px 16px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -442,16 +438,16 @@ function DcDashboardBody() {
               <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
                 Financial Pulse
               </span>
-              <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--violet)' }}>
+              <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--violet)' }}>
                 Profit & Cash Flow →
               </span>
             </div>
             {financePulse.isError ? (
-              <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--bad)' }}>
+              <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--bad)' }}>
                 Today’s profit not loaded — API offline. No invented numbers.
               </span>
             ) : financePulse.isLoading ? (
-              <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>Loading today…</span>
+              <span style={{ font: `500 13px/1 ${FONT}`, color: 'var(--ink-3)' }}>Loading today…</span>
             ) : (
               <div
                 style={{
@@ -566,7 +562,7 @@ function DcDashboardBody() {
                     border: 0,
                     background: 'transparent',
                     cursor: 'pointer',
-                    font: `600 12px/1 ${FONT}`,
+                    font: `600 12.5px/1 ${FONT}`,
                     color: 'var(--violet)',
                   }}
                 >
@@ -596,7 +592,7 @@ function DcDashboardBody() {
                           className="dc-hover-surface"
                           style={{ borderBottom: '1px solid var(--line)', cursor: 'pointer' }}
                         >
-                          <td style={{ padding: '11px 16px', font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                          <td style={{ padding: '11px 16px', font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                             {o.invoiceNumber}
                           </td>
                           <td style={{ padding: '11px 16px', font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)' }}>
@@ -703,7 +699,7 @@ function DcDashboardBody() {
                     style={{
                       flex: 1,
                       minWidth: 0,
-                      font: `500 12.5px/1.45 ${FONT}`,
+                      font: `500 13px/1.45 ${FONT}`,
                       color: 'var(--ink-2)',
                       textWrap: 'pretty',
                     }}
@@ -713,7 +709,7 @@ function DcDashboardBody() {
                   <span
                     style={{
                       flex: 'none',
-                      font: `400 11px/1.5 ${MONO}`,
+                      font: `400 12px/1.5 ${MONO}`,
                       color: 'var(--ink-3)',
                       whiteSpace: 'nowrap',
                     }}
@@ -931,8 +927,8 @@ function TodayCard({
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{greeting}</span>
-          <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink-3)' }}>{greeting}</span>
+          <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             {now
               ? now.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long' })
               : 'Today'}
@@ -947,7 +943,7 @@ function TodayCard({
             borderRadius: 7,
             border: `1px solid ${tone.bd}`,
             background: tone.bg,
-            font: `600 11px/1 ${FONT}`,
+            font: `600 12px/1 ${FONT}`,
             color: tone.fg,
           }}
         >
@@ -974,7 +970,7 @@ function TodayCard({
             padding: '3px 7px',
             borderRadius: 6,
             marginBottom: 5,
-            font: `600 12px/1 ${FONT}`,
+            font: `600 12.5px/1 ${FONT}`,
             background: tone.bg,
             color: tone.fg,
           }}
@@ -1091,7 +1087,7 @@ function GoalBar({
           background: 'transparent',
           color: 'var(--ink-3)',
           cursor: 'pointer',
-          font: `600 11.5px/1 ${FONT}`,
+          font: `600 12px/1 ${FONT}`,
         }}
       >
         <DcIcon name="icon-target" size={13} />
@@ -1106,7 +1102,7 @@ function GoalBar({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <span style={{ ...capsLabel, flex: 1 }}>Today&rsquo;s goal · {formatTaka(goal.goal)}</span>
-        <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>{pct}%</span>
+        <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>{pct}%</span>
         <button
           type="button"
           onClick={() => {
@@ -1147,7 +1143,7 @@ function GoalBar({
           }}
         />
       </div>
-      <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+      <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
         {hit
           ? `Goal met · ${formatTaka(goal.achieved)} booked today`
           : `${formatTaka(goal.remaining ?? 0)} to go`}
@@ -1177,7 +1173,7 @@ function SubStat({
         background: 'var(--surface-2)',
       }}
     >
-      <span style={{ ...capsLabel, font: `600 10.5px/1 ${FONT}`, letterSpacing: '.08em' }}>
+      <span style={{ ...capsLabel, font: `600 11.5px/1 ${FONT}` }}>
         {label}
       </span>
       <span
@@ -1185,7 +1181,7 @@ function SubStat({
       >
         {value}
       </span>
-      <span style={{ font: `500 11px/1 ${FONT}`, color: subColor }}>{sub}</span>
+      <span style={{ font: `500 12px/1 ${FONT}`, color: subColor }}>{sub}</span>
     </div>
   )
 }
@@ -1362,7 +1358,7 @@ function CopilotCard({
         <span style={{ flex: 1, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
           Business Copilot
         </span>
-        <span style={{ font: `500 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+        <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
           {readAt
             ? `read ${new Date(readAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · `
             : ''}
@@ -1387,7 +1383,7 @@ function CopilotCard({
               Nothing needs a decision
             </span>
             <span
-              style={{ font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)', maxWidth: 280 }}
+              style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)', maxWidth: 280 }}
             >
               No blocked orders, no failed payments, nothing out of stock while published.
             </span>
@@ -1434,20 +1430,20 @@ function CopilotCard({
                 >
                   <span
                     style={{
-                      font: `500 12.5px/1.45 ${FONT}`,
+                      font: `500 13px/1.45 ${FONT}`,
                       color: 'var(--ink-2)',
                       textWrap: 'pretty',
                     }}
                   >
                     {sig.text}
                   </span>
-                  <span style={{ font: `500 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                     {sig.source}
                   </span>
                 </span>
                 <span
                   style={{
-                    font: `600 11.5px/1 ${FONT}`,
+                    font: `600 12px/1 ${FONT}`,
                     color: 'var(--violet)',
                     flex: 'none',
                     marginTop: 2,
@@ -1476,7 +1472,7 @@ function CopilotCard({
         >
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ ...capsLabel, font: `600 10.5px/1 ${FONT}` }}>Recommended action</span>
+              <span style={{ ...capsLabel, font: `600 11.5px/1 ${FONT}` }}>Recommended action</span>
               <span style={{ font: `600 13.5px/1.35 ${FONT}`, color: 'var(--ink)' }}>
                 {top.text}
               </span>
@@ -1498,13 +1494,13 @@ function CopilotCard({
               >
                 {top.impact}
               </span>
-              <span style={{ font: `500 10px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {top.impactCaption}
               </span>
             </span>
           </div>
           <span
-            style={{ font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+            style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
           >
             {showWhy ? top.why : `Ranked highest of ${signals.length} · ${top.source}.`}
           </span>
@@ -1520,7 +1516,7 @@ function CopilotCard({
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
                 cursor: 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `600 12.5px/1 ${FONT}`,
               }}
             >
               Open {top.cta}
@@ -1532,11 +1528,11 @@ function CopilotCard({
                 height: 31,
                 padding: '0 12px',
                 borderRadius: 8,
-                border: '1px solid var(--line-2)',
-                background: 'var(--surface)',
-                color: 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `700 12.5px/1 ${FONT}`,
               }}
             >
               {showWhy ? 'Hide reasoning' : 'Why this first'}
@@ -1552,7 +1548,7 @@ function CopilotCard({
                 background: 'transparent',
                 color: 'var(--ink-3)',
                 cursor: 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `600 12.5px/1 ${FONT}`,
               }}
             >
               Not now
@@ -1590,43 +1586,22 @@ function KpiCard({
   const peak = spark && spark.length > 0 ? Math.max(...spark, 1) : 0
 
   return (
-    <div
-      /* Opts this tile into the shared hover lift in dc.css. */
-      className="dc-lift"
-      style={{
-        ...card,
-        padding: '14px 15px 13px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 9,
-      }}
-    >
+    <div className="dc-stat">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ ...capsLabel, flex: 1 }}>{label}</span>
-        <DcIcon name={icon} size={14} color="var(--ink-3)" />
+        <span className="dc-stat__label" style={{ flex: 1 }}>
+          {label}
+        </span>
+        <DcIcon name={icon} size={16} color="var(--ink-3)" />
       </div>
-      <div style={{ font: `700 26px/1 ${FONT}`, letterSpacing: '-.025em', color: 'var(--ink)' }}>
-        {value}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-        <span
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 3,
-            padding: '2px 6px',
-            borderRadius: 5,
-            font: `600 11px/1 ${FONT}`,
-            background: t.bg,
-            color: t.fg,
-          }}
-        >
+      <div className="dc-stat__value">{value}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <span className="dc-chip" style={{ background: t.bg, color: t.fg, gap: 4 }}>
           {tone === 'mute' ? null : (
-            <DcIcon name={tone === 'bad' ? 'icon-trending-down' : 'icon-trending-up'} size={11} />
+            <DcIcon name={tone === 'bad' ? 'icon-trending-down' : 'icon-trending-up'} size={13} />
           )}
           {deltaText}
         </span>
-        <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
+        <span style={{ font: `400 12.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
       </div>
 
       {spark && spark.length > 1 ? (
@@ -1648,27 +1623,16 @@ function KpiCard({
         </div>
       ) : null}
 
-      <div
+      <span
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          paddingTop: 8,
-          borderTop: '1px solid var(--line)',
+          marginTop: 'auto',
+          font: `400 12.5px/1.4 ${FONT}`,
+          color: 'var(--ink-3)',
+          textWrap: 'pretty',
         }}
       >
-        <DcIcon name="icon-git-commit-horizontal" size={12} color="var(--ink-3)" />
-        <span
-          style={{
-            flex: 1,
-            font: `400 11px/1.35 ${FONT}`,
-            color: 'var(--ink-3)',
-            textWrap: 'pretty',
-          }}
-        >
-          {footer}
-        </span>
-      </div>
+        {footer}
+      </span>
     </div>
   )
 }
@@ -1705,7 +1669,7 @@ function RevenueChart({
         <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
           Revenue · last {range.replace('D', ' days')}
         </span>
-        <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+        <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
           {formatTaka(total)}
         </span>
         <div
@@ -1731,7 +1695,7 @@ function RevenueChart({
                   borderRadius: 6,
                   border: 0,
                   cursor: 'pointer',
-                  font: `600 11.5px/1 ${FONT}`,
+                  font: `600 12px/1 ${FONT}`,
                   background: on ? 'var(--violet-solid)' : 'transparent',
                   color: on ? 'var(--on-violet)' : 'var(--ink-3)',
                 }}
@@ -1785,7 +1749,7 @@ function RevenueChart({
                 style={{
                   flex: 1,
                   textAlign: 'center',
-                  font: `500 10px/1 ${FONT}`,
+                  font: `500 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                   overflow: 'hidden',
                 }}
@@ -1836,7 +1800,7 @@ function PipelineCard({
             border: 0,
             background: 'transparent',
             cursor: 'pointer',
-            font: `600 12px/1 ${FONT}`,
+            font: `600 12.5px/1 ${FONT}`,
             color: 'var(--violet)',
           }}
         >
@@ -1962,7 +1926,7 @@ function BestSellersCard({
             border: 0,
             background: 'transparent',
             cursor: 'pointer',
-            font: `600 12px/1 ${FONT}`,
+            font: `600 12.5px/1 ${FONT}`,
             color: 'var(--violet)',
           }}
         >
@@ -2005,7 +1969,7 @@ function BestSellersCard({
                     <td
                       style={{
                         padding: '11px 16px',
-                        font: `700 12px/1 ${MONO}`,
+                        font: `700 12.5px/1 ${MONO}`,
                         color: i === 0 ? 'var(--ok)' : 'var(--ink-3)',
                       }}
                     >
@@ -2016,7 +1980,7 @@ function BestSellersCard({
                         <span style={{ font: `500 13px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                           {p.name}
                         </span>
-                        <span style={{ font: `400 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                           {p.sku || '—'}
                         </span>
                       </span>
@@ -2068,7 +2032,7 @@ function BestSellersCard({
                           display: 'inline-flex',
                           padding: '3px 7px',
                           borderRadius: 6,
-                          font: `600 11px/1 ${MONO}`,
+                          font: `600 12px/1 ${MONO}`,
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
@@ -2134,7 +2098,7 @@ function RestockCard({
             border: 0,
             background: 'transparent',
             cursor: 'pointer',
-            font: `600 11.5px/1 ${FONT}`,
+            font: `600 12px/1 ${FONT}`,
             color: empty ? 'var(--ink-3)' : 'var(--warn)',
           }}
         >
@@ -2157,7 +2121,7 @@ function RestockCard({
               >
                 <span
                   style={{
-                    font: `500 12.5px/1 ${FONT}`,
+                    font: `500 13px/1 ${FONT}`,
                     color: 'var(--ink)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -2166,11 +2130,11 @@ function RestockCard({
                 >
                   {r.name}
                 </span>
-                <span style={{ font: `500 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>{r.sku}</span>
+                <span style={{ font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>{r.sku}</span>
               </span>
               <span
                 style={{
-                  font: `700 12.5px/1 ${MONO}`,
+                  font: `700 13px/1 ${MONO}`,
                   color: r.left === 0 ? 'var(--bad)' : 'var(--warn)',
                 }}
               >
@@ -2228,10 +2192,10 @@ function HealthCard({
             <span
               style={{ width: 7, height: 7, borderRadius: 99, flex: 'none', background: dot(h.pulse) }}
             />
-            <span style={{ flex: 1, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+            <span style={{ flex: 1, font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)' }}>
               {h.label}
             </span>
-            <span style={{ font: `600 11.5px/1 ${MONO}`, color: dot(h.pulse) }}>{h.value}</span>
+            <span style={{ font: `600 12px/1 ${MONO}`, color: dot(h.pulse) }}>{h.value}</span>
           </div>
         ))}
       </div>
@@ -2250,7 +2214,7 @@ function Chip({ tone, label }: { tone: { bg: string; fg: string; bd: string }; l
         gap: 5,
         padding: '3px 8px',
         borderRadius: 6,
-        font: `600 11px/1 ${FONT}`,
+        font: `600 12px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,
         color: tone.fg,
@@ -2269,7 +2233,7 @@ function EmptyNote({ text }: { text: string }) {
       style={{
         padding: '38px 20px',
         textAlign: 'center',
-        font: `400 12.5px/1.55 ${FONT}`,
+        font: `400 13px/1.55 ${FONT}`,
         color: 'var(--ink-3)',
         textWrap: 'pretty',
       }}

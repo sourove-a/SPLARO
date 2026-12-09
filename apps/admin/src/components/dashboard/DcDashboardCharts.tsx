@@ -37,7 +37,7 @@ const TrafficDonut = dynamic(
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
   minWidth: 0,
@@ -70,7 +70,7 @@ function ChartCard({
         <span style={{ flex: 1, minWidth: 120 }}>
           <span style={{ display: 'block', font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
           {hint ? (
-            <span style={{ display: 'block', marginTop: 2, font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+            <span style={{ display: 'block', marginTop: 2, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
               {hint}
             </span>
           ) : null}
@@ -86,7 +86,7 @@ function EmptyNote({ icon, text }: { icon: string; text: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 0' }}>
       <DcIcon name={icon} size={15} color="var(--ink-3)" />
-      <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>{text}</span>
+      <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>{text}</span>
     </div>
   )
 }
@@ -107,7 +107,7 @@ export function OrdersBarChart({
     <ChartCard
       title={`Orders · last ${points.length} days`}
       hint="One bar per day"
-      right={<span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>{total} total</span>}
+      right={<span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>{total} total</span>}
     >
       {loading ? (
         <div className="dc-skeleton" style={{ height: 104, borderRadius: 10 }} />
@@ -157,12 +157,12 @@ export function ConversionFunnelChart({
           {rows.map((row, index) => (
             <div key={row.label} style={{ display: 'grid', gap: 4 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                <span style={{ flex: 1, font: `600 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>{row.label}</span>
-                <span style={{ font: `700 12px/1 ${MONO}`, color: 'var(--ink)' }}>{row.count}</span>
+                <span style={{ flex: 1, font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{row.label}</span>
+                <span style={{ font: `700 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>{row.count}</span>
                 {index > 0 ? (
                   <span
                     style={{
-                      font: `600 10.5px/1 ${MONO}`,
+                      font: `600 11.5px/1 ${MONO}`,
                       color: row.fromPrev >= 0.5 ? 'var(--ok)' : row.fromPrev > 0 ? 'var(--warn)' : 'var(--bad)',
                       minWidth: 38,
                       textAlign: 'right',
@@ -212,7 +212,7 @@ export function PeakHoursChart({
       hint={sampleNote}
       right={
         peak ? (
-          <span style={{ font: `600 11.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>{hourLabel(peak.hour)}</span>
+          <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>{hourLabel(peak.hour)}</span>
         ) : null
       }
     >
@@ -242,7 +242,7 @@ export function PeakHoursChart({
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
             {['00', '06', '12', '18', '23'].map((h) => (
-              <span key={h} style={{ font: `500 9.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+              <span key={h} style={{ font: `500 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                 {h}
               </span>
             ))}
@@ -270,7 +270,7 @@ export function TrafficSourceChart({
       hint="Attribution captured at checkout"
       right={
         total > 0 ? (
-          <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>{formatTaka(
+          <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>{formatTaka(
             slices.reduce((sum, s) => sum + s.revenue, 0),
           )}</span>
         ) : null

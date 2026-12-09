@@ -63,8 +63,7 @@ export function DcSettings() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: 6,
-            font: `600 10.5px/1 ${FONT}`,
-            letterSpacing: '.08em',
+            font: `600 11.5px/1 ${FONT}`,
             color:
               pageStatus.label === 'LIVE'
                 ? 'var(--ok)'
@@ -90,7 +89,7 @@ export function DcSettings() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: 6,
-            font: `500 11.5px/1 ${FONT}`,
+            font: `500 12px/1 ${FONT}`,
             color: 'var(--ink-3)',
           }}
         >

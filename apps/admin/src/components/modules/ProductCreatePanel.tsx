@@ -1105,7 +1105,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
             borderRadius: 12,
             border: '1px solid var(--warn-bd, var(--line))',
             background: 'var(--warn-soft, var(--surface-2))',
-            font: `600 12px/1.4 ${FONT}`,
+            font: `600 12.5px/1.4 ${FONT}`,
             color: 'var(--ink-2)',
           }}
         >
@@ -1160,16 +1160,14 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               <span
                 style={{
-                  font: `600 10.5px/1 ${FONT}`,
-                  letterSpacing: '.09em',
-                  textTransform: 'uppercase',
+                  font: `600 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
                 Step 1 · Menu
               </span>
               {catsLoading ? (
-                <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Loading menus…</span>
+                <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>Loading menus…</span>
               ) : (
                 <div className="dc-menu-grid">
                   {categoryPicker.departments.map((d) => {
@@ -1212,16 +1210,14 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
             >
               <span
                 style={{
-                  font: `600 10.5px/1 ${FONT}`,
-                  letterSpacing: '.09em',
-                  textTransform: 'uppercase',
+                  font: `600 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
                 Step 2 · Category{departmentId ? ` in ${categories.find((c) => c.id === departmentId)?.name ?? ''}` : ''}
               </span>
               {!departmentId ? (
-                <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                   Choose a menu above to see categories here.
                 </span>
               ) : (
@@ -1236,7 +1232,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                     </DcChip>
                   ))}
                   {subcategories.length === 0 && !catsLoading ? (
-                    <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                       No categories under this menu yet.
                     </span>
                   ) : null}
@@ -1246,9 +1242,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                 <>
                   <span
                     style={{
-                      font: `600 10.5px/1 ${FONT}`,
-                      letterSpacing: '.09em',
-                      textTransform: 'uppercase',
+                      font: `600 11.5px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                       paddingTop: 4,
                     }}
@@ -1269,7 +1263,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                 </>
               ) : null}
               {departmentId && sizeList.length > 0 ? (
-                <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                   Suggested sizes: {sizeList.slice(0, 6).join(', ')}
                   {sizeList.length > 6 ? '…' : ''} — edit under Variants.
                 </span>
@@ -1308,7 +1302,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                       background: 'var(--violet-solid)',
                       color: 'var(--on-violet)',
                       cursor: aiLoading ? 'wait' : 'pointer',
-                      font: `600 12.5px/1 ${FONT}`,
+                      font: `600 13px/1 ${FONT}`,
                       opacity: aiLoading ? 0.7 : 1,
                     }}
                   >
@@ -1322,11 +1316,11 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                       height: 34,
                       padding: '0 12px',
                       borderRadius: 9,
-                      border: '1px solid var(--line-2)',
-                      background: 'var(--surface)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',
                       cursor: 'pointer',
-                      font: `600 12.5px/1 ${FONT}`,
+                      font: `700 13px/1 ${FONT}`,
                     }}
                   >
                     Build from details
@@ -1440,7 +1434,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                 <span
                   style={{
                     padding: '0 10px',
-                    font: `500 11.5px/38px ${MONO}`,
+                    font: `500 12px/38px ${MONO}`,
                     color: 'var(--ink-3)',
                     borderRight: '1px solid var(--line)',
                     whiteSpace: 'nowrap',
@@ -1487,11 +1481,11 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                     height: 28,
                     padding: '0 10px',
                     borderRadius: 8,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface)',
-                    color: 'var(--ink-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 11px/1 ${FONT}`,
+                    font: `700 12px/1 ${FONT}`,
                   }}
                 >
                   {BN_COPY.polishButton}
@@ -1603,9 +1597,9 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                         width: 34,
                         height: 34,
                         borderRadius: 9,
-                        border: '1px solid var(--line-2)',
-                        background: 'var(--surface)',
-                        color: 'var(--ink-2)',
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
+                        color: 'var(--ink)',
                         cursor: 'pointer',
                       }}
                     >
@@ -1624,9 +1618,9 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                         width: 27,
                         height: 27,
                         borderRadius: 7,
-                        border: '1px solid var(--line-2)',
-                        background: 'var(--surface)',
-                        color: 'var(--ink-3)',
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
+                        color: 'var(--ink)',
                         cursor: 'pointer',
                       }}
                     >
@@ -1706,7 +1700,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                 background: 'transparent',
                 color: 'var(--ink-2)',
                 cursor: 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `600 12.5px/1 ${FONT}`,
                 alignSelf: 'flex-start',
               }}
             >
@@ -1768,9 +1762,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                 >
                   <span
                     style={{
-                      font: `600 10.5px/1 ${FONT}`,
-                      letterSpacing: '.09em',
-                      textTransform: 'uppercase',
+                      font: `600 11.5px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                     }}
                   >
@@ -1824,8 +1816,8 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                       <DcIcon name="icon-check" size={10} />
                     </span>
                     <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                      <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink)' }}>{label}</span>
-                      <span style={{ font: `400 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
+                      <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>{label}</span>
+                      <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
                     </span>
                   </button>
                 )
@@ -1954,9 +1946,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
               <span style={{ flex: 1, minWidth: 170, display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <span
                   style={{
-                    font: `600 10.5px/1 ${FONT}`,
-                    letterSpacing: '.09em',
-                    textTransform: 'uppercase',
+                    font: `600 11.5px/1 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -1970,10 +1960,10 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                   height: 30,
                   padding: '0 12px',
                   borderRadius: 8,
-                  border: '1px solid var(--line-2)',
-                  background: 'var(--surface)',
-                  color: 'var(--ink-2)',
-                  font: `600 11.5px/30px ${FONT}`,
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
+                  font: `700 12px/30px ${FONT}`,
                   textDecoration: 'none',
                 }}
               >
@@ -2039,13 +2029,13 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                 gap: 6,
               }}
             >
-              <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                 splaro.co/products/{handleSlug || '…'}
               </span>
               <span style={{ font: `400 16px/1.3 ${FONT}`, color: 'var(--info, var(--violet))' }}>
                 {form.metaTitle.trim() || form.name.trim() || 'Meta title'}
               </span>
-              <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                 {form.metaDescription.trim() ||
                   form.descriptionEn.slice(0, 155) ||
                   'Meta description preview'}
@@ -2067,7 +2057,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                     position: 'absolute',
                     right: 12,
                     bottom: 10,
-                    font: `600 10.5px/1 ${MONO}`,
+                    font: `600 11.5px/1 ${MONO}`,
                     color:
                       form.metaDescription.length > 155
                         ? 'var(--bad)'
@@ -2166,8 +2156,8 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                   >
                     <DcIcon name={st.icon} size={15} color={on ? 'var(--violet)' : 'var(--ink-3)'} style={{ marginTop: 1 }} />
                     <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>{st.label}</span>
-                      <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{st.sub}</span>
+                      <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>{st.label}</span>
+                      <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{st.sub}</span>
                     </span>
                   </button>
                 )
@@ -2201,10 +2191,10 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                 color={form.isPublished ? 'var(--ok)' : 'var(--ink-3)'}
               />
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `500 13px/1 ${FONT}`, color: 'var(--ink)' }}>
                   Online store · splaro.co
                 </span>
-                <span style={{ font: `400 11px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
                   {form.isPublished
                     ? 'Will appear on the storefront after verified create.'
                     : form.publishAt
@@ -2220,7 +2210,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                   border: '1px solid var(--line)',
                   background: 'var(--surface)',
                   color: form.isPublished ? 'var(--ok)' : 'var(--ink-3)',
-                  font: `600 11px/28px ${FONT}`,
+                  font: `600 12px/28px ${FONT}`,
                 }}
               >
                 {publishModeLabel}
@@ -2275,8 +2265,8 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                   gap: 8,
                 }}
               >
-                <span style={{ flex: 1, font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Create summary</span>
-                <span style={{ font: `600 10.5px/1 ${MONO}`, color: nextBlocker ? 'var(--warn)' : 'var(--ok)' }}>
+                <span style={{ flex: 1, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Create summary</span>
+                <span style={{ font: `600 11.5px/1 ${MONO}`, color: nextBlocker ? 'var(--warn)' : 'var(--ok)' }}>
                   {nextBlocker ? 'Needs attention' : 'Ready'}
                 </span>
               </div>
@@ -2300,11 +2290,11 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                   },
                 ].map((row) => (
                   <div key={row.label} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <span style={{ font: `600 10.5px/1 ${FONT}`, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+                    <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                       {row.label}
                     </span>
-                    <span style={{ font: `600 12.5px/1.25 ${FONT}`, color: 'var(--ink)' }}>{row.value}</span>
-                    <span style={{ font: `400 10.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>{row.sub}</span>
+                    <span style={{ font: `600 13px/1.25 ${FONT}`, color: 'var(--ink)' }}>{row.value}</span>
+                    <span style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>{row.sub}</span>
                   </div>
                 ))}
               </div>

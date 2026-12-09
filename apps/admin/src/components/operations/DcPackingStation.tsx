@@ -56,7 +56,7 @@ interface ScanRow {
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -70,16 +70,14 @@ const shortcutChip: CSSProperties = {
   borderRadius: 8,
   border: '1px solid var(--line)',
   background: 'var(--surface-2)',
-  font: `600 11.5px/1 ${FONT}`,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-2)',
 }
 
 const th = {
   textAlign: 'left' as const,
   padding: '8px 15px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
 }
@@ -608,7 +606,7 @@ function DcPackingBody() {
                 padding: '28px 16px',
                 textAlign: 'center',
                 color: 'var(--ink-3)',
-                font: `500 12.5px/1.45 ${FONT}`,
+                font: `500 13px/1.45 ${FONT}`,
                 border: '1px solid var(--line)',
                 borderRadius: 12,
                 background: 'var(--surface)',
@@ -631,15 +629,15 @@ function DcPackingBody() {
 
         <div style={{ ...card, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink)' }}>Today&rsquo;s fulfillment</span>
+            <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Today&rsquo;s fulfillment</span>
             <span style={{ font: `700 18px/1 ${MONO}`, color: 'var(--ok)' }}>{pct}%</span>
-            <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+            <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
               {done} / {total || 0}
             </span>
-            <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{queue.length} in queue</span>
+            <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{queue.length} in queue</span>
             <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
               <DcIcon name="icon-target" size={13} color="var(--violet)" />
-              <span style={{ font: `600 10.5px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+              <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 Daily goal
               </span>
               <input
@@ -657,16 +655,16 @@ function DcPackingBody() {
                   border: '1px solid var(--line)',
                   background: 'var(--surface-2)',
                   color: 'var(--ink)',
-                  font: `600 12.5px/1 ${MONO}`,
+                  font: `600 13px/1 ${MONO}`,
                 }}
               />
-              <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>{goalPct}%</span>
+              <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>{goalPct}%</span>
             </span>
           </div>
           <span style={{ display: 'block', height: 10, borderRadius: 99, background: 'var(--surface-3)', overflow: 'hidden' }}>
             <span style={{ display: 'block', width: `${goalPct}%`, height: '100%', borderRadius: 99, background: 'var(--ok)', transition: 'width 320ms ease' }} />
           </span>
-          <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             {goalCount} of {goalSafe} {mode === 'pack' ? 'packed' : 'shipped'} toward today&rsquo;s goal
           </span>
         </div>
@@ -697,7 +695,7 @@ function DcPackingBody() {
                   <span style={{ font: `700 14px/1 ${FONT}`, color: on ? 'var(--violet)' : 'var(--ink)' }}>{m.label}</span>
                   <span style={{ width: 8, height: 8, borderRadius: 99, background: on ? 'var(--violet)' : 'var(--line-2)' }} />
                 </div>
-                <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: on ? 'var(--ink-2)' : 'var(--ink-3)' }}>{m.sub}</span>
+                <span style={{ font: `400 12px/1.35 ${FONT}`, color: on ? 'var(--ink-2)' : 'var(--ink-3)' }}>{m.sub}</span>
               </button>
             )
           })}
@@ -765,15 +763,13 @@ function DcPackingBody() {
                 />
                 <span
                   style={{
-                    font: `600 11px/1 ${FONT}`,
-                    letterSpacing: '.09em',
-                    textTransform: 'uppercase',
+                    font: `600 12px/1 ${FONT}`,
                     color: busy ? 'var(--warn)' : 'var(--ok)',
                   }}
                 >
                   {busy ? 'Processing…' : 'Scanner ready'}
                 </span>
-                <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                   USB HID · Keyboard wedge · Focus locked
                 </span>
                 <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -791,13 +787,13 @@ function DcPackingBody() {
                       background: soundMuted ? 'var(--surface-2)' : 'var(--ok-soft)',
                       color: soundMuted ? 'var(--ink-3)' : 'var(--ok)',
                       cursor: 'pointer',
-                      font: `600 11.5px/1 ${FONT}`,
+                      font: `600 12px/1 ${FONT}`,
                     }}
                   >
                     <DcIcon name={soundMuted ? 'icon-volume-x' : 'icon-volume-2'} size={13} />
                     {soundMuted ? 'Muted' : 'Audio On'}
                   </button>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)', cursor: 'pointer' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)', cursor: 'pointer' }}>
                     <input type="checkbox" checked={autoPrint} onChange={(e) => setAutoPrint(e.target.checked)} />
                     Auto-print label on pack
                   </label>
@@ -839,7 +835,6 @@ function DcPackingBody() {
                     outline: 'none',
                     font: `600 16px/1 ${MONO}`,
                     color: 'var(--ink)',
-                    letterSpacing: '.02em',
                   }}
                 />
                 <button
@@ -850,11 +845,11 @@ function DcPackingBody() {
                     height: 36,
                     padding: '0 14px',
                     borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
                     cursor: busy || !code.trim() ? 'not-allowed' : 'pointer',
-                    font: `600 12.5px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   Preview
@@ -862,7 +857,7 @@ function DcPackingBody() {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                   Scan invoice to preview ➔ scan item barcodes to tick pick list ➔ scan invoice again to {mode === 'pack' ? 'Pack' : 'Dispatch'}.
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -934,7 +929,7 @@ function DcPackingBody() {
                     <span style={{ font: `700 16px/1 ${MONO}`, color: 'var(--ink)' }}>{history[0].id}</span>
                     <span style={{ font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)' }}>{history[0].message}</span>
                   </div>
-                  <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     Handled at {history[0].time} · ready for next scan
                   </span>
                 </div>
@@ -955,7 +950,7 @@ function DcPackingBody() {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Scanned this session</span>
-                <span style={{ font: `600 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>({history.length})</span>
+                <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>({history.length})</span>
               </div>
               {history.length > 0 ? (
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -967,7 +962,7 @@ function DcPackingBody() {
                       borderRadius: 6,
                       background: 'var(--surface-2)',
                       padding: '3px 8px',
-                      font: `600 11px/1 ${FONT}`,
+                      font: `600 12px/1 ${FONT}`,
                       color: 'var(--ink-2)',
                       cursor: 'pointer',
                     }}
@@ -982,7 +977,7 @@ function DcPackingBody() {
                       borderRadius: 6,
                       background: 'var(--surface-2)',
                       padding: '3px 8px',
-                      font: `600 11px/1 ${FONT}`,
+                      font: `600 12px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                       cursor: 'pointer',
                     }}
@@ -997,7 +992,7 @@ function DcPackingBody() {
                 style={{
                   padding: '34px 15px',
                   textAlign: 'center',
-                  font: `400 12.5px/1.5 ${FONT}`,
+                  font: `400 13px/1.5 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -1020,7 +1015,7 @@ function DcPackingBody() {
                       const t = toneStyle(h.ok ? 'ok' : 'bad')
                       return (
                         <tr key={`${h.time}-${h.id}-${i}`} style={{ borderBottom: '1px solid var(--line)' }}>
-                          <td style={{ padding: '9px 15px', font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                          <td style={{ padding: '9px 15px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                             {h.time}
                           </td>
                           <td style={{ padding: '9px 15px' }}>
@@ -1031,7 +1026,7 @@ function DcPackingBody() {
                                 border: 0,
                                 background: 'transparent',
                                 cursor: 'pointer',
-                                font: `600 12.5px/1 ${MONO}`,
+                                font: `600 13px/1 ${MONO}`,
                                 color: 'var(--violet)',
                                 padding: 0,
                               }}
@@ -1039,7 +1034,7 @@ function DcPackingBody() {
                               {h.id}
                             </button>
                           </td>
-                          <td style={{ padding: '9px 15px', font: `500 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+                          <td style={{ padding: '9px 15px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
                             {h.itemCount ?? '—'}
                           </td>
                           <td style={{ padding: '9px 15px' }}>
@@ -1050,7 +1045,7 @@ function DcPackingBody() {
                                 gap: 5,
                                 padding: '3px 8px',
                                 borderRadius: 6,
-                                font: `600 11px/1 ${FONT}`,
+                                font: `600 12px/1 ${FONT}`,
                                 border: `1px solid ${t.bd}`,
                                 background: t.bg,
                                 color: t.fg,
@@ -1064,7 +1059,7 @@ function DcPackingBody() {
                             style={{
                               padding: '9px 15px',
                               textAlign: 'right',
-                              font: `400 12px/1 ${FONT}`,
+                              font: `400 12.5px/1 ${FONT}`,
                               color: 'var(--ink-3)',
                             }}
                           >
@@ -1099,16 +1094,14 @@ function DcPackingBody() {
                 <span
                   style={{
                     flex: 1,
-                    font: `700 10.5px/1 ${FONT}`,
-                    letterSpacing: '.09em',
-                    textTransform: 'uppercase',
+                    font: `700 11.5px/1 ${FONT}`,
                     color: 'var(--bad)',
                   }}
                 >
                   Scan Blocked · Action required
                 </span>
               </span>
-              <span style={{ font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}>
+              <span style={{ font: `500 13px/1.5 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}>
                 <strong style={{ fontFamily: 'var(--mono)' }}>{blocked.id}</strong> — {blocked.message}
               </span>
               <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
@@ -1142,7 +1135,7 @@ function DcPackingBody() {
                   padding: '2px 8px',
                   borderRadius: 6,
                   border: '1px solid var(--line)',
-                  font: `600 10.5px/1 ${MONO}`,
+                  font: `600 11.5px/1 ${MONO}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -1154,7 +1147,7 @@ function DcPackingBody() {
                 style={{
                   padding: '30px 14px',
                   textAlign: 'center',
-                  font: `400 12px/1.5 ${FONT}`,
+                  font: `400 12.5px/1.5 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -1190,12 +1183,12 @@ function DcPackingBody() {
                         textAlign: 'left',
                       }}
                     >
-                      <span style={{ width: 18, flex: 'none', font: `600 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                      <span style={{ width: 18, flex: 'none', font: `600 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                         {i + 1}
                       </span>
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                          <span style={{ font: `600 12px/1 ${MONO}`, color: isSelected ? 'var(--violet)' : 'var(--ink)' }}>
+                          <span style={{ font: `600 12.5px/1 ${MONO}`, color: isSelected ? 'var(--violet)' : 'var(--ink)' }}>
                             {o.invoiceNumber}
                           </span>
                           {risk ? (
@@ -1205,8 +1198,7 @@ function DcPackingBody() {
                                 borderRadius: 4,
                                 border: `1px solid ${flag.bd}`,
                                 background: flag.bg,
-                                font: `700 9px/1 ${FONT}`,
-                                letterSpacing: '.06em',
+                                font: `700 11px/1 ${FONT}`,
                                 color: flag.fg,
                               }}
                             >
@@ -1216,7 +1208,7 @@ function DcPackingBody() {
                         </span>
                         <span
                           style={{
-                            font: `400 11px/1.3 ${FONT}`,
+                            font: `400 12px/1.3 ${FONT}`,
                             color: 'var(--ink-3)',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
@@ -1228,10 +1220,10 @@ function DcPackingBody() {
                         </span>
                       </span>
                       <span style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                        <span style={{ font: `600 11.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+                        <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>
                           {formatTaka(Number(o.total))}
                         </span>
-                        <span style={{ font: `400 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{o.status}</span>
+                        <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{o.status}</span>
                       </span>
                     </button>
                     {hoverQueueId === o.id ? (
@@ -1256,9 +1248,7 @@ function DcPackingBody() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <span
                 style={{
-                  font: `600 10.5px/1 ${FONT}`,
-                  letterSpacing: '.09em',
-                  textTransform: 'uppercase',
+                  font: `600 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -1274,9 +1264,9 @@ function DcPackingBody() {
                   width: 26,
                   height: 26,
                   borderRadius: 7,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
-                  color: 'var(--ink-3)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: 'pointer',
                 }}
               >
@@ -1357,7 +1347,7 @@ function DcPackingBody() {
         onConfirm={() => void handleBookCourier()}
       >
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Courier Provider</span>
+          <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Courier Provider</span>
           <select
             value={selectedCourierProvider}
             onChange={(e) => setSelectedCourierProvider(e.target.value as CourierProvider)}
@@ -1368,7 +1358,7 @@ function DcPackingBody() {
               border: '1px solid var(--line)',
               background: 'var(--surface-2)',
               color: 'var(--ink)',
-              font: `400 12px/1.4 ${FONT}`,
+              font: `400 12.5px/1.4 ${FONT}`,
             }}
           >
             <option value="STEADFAST">Steadfast Courier (Recommended)</option>
@@ -1390,18 +1380,18 @@ const btnPrimary: CSSProperties = {
   background: 'var(--violet-solid)',
   color: 'var(--on-violet)',
   cursor: 'pointer',
-  font: `600 11.5px/1 ${FONT}`,
+  font: `600 12px/1 ${FONT}`,
 }
 
 const btnGhost: CSSProperties = {
   height: 32,
   padding: '0 12px',
   borderRadius: 8,
-  border: '1px solid var(--line-2)',
-  background: 'var(--surface)',
-  color: 'var(--ink-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-btn-fill)',
+  color: 'var(--ink)',
   cursor: 'pointer',
-  font: `600 11.5px/1 ${FONT}`,
+  font: `700 12px/1 ${FONT}`,
 }
 
 function ActiveOrderCard({
@@ -1443,7 +1433,7 @@ function ActiveOrderCard({
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ font: `700 19px/1 ${MONO}`, color: 'var(--ink)' }}>{order.invoiceNumber}</span>
-            <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--violet)', background: 'var(--violet-soft)', padding: '2px 7px', borderRadius: 5 }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--violet)', background: 'var(--violet-soft)', padding: '2px 7px', borderRadius: 5 }}>
               {order.status}
             </span>
             {order.isCodRisk ? (
@@ -1453,8 +1443,7 @@ function ActiveOrderCard({
                   borderRadius: 5,
                   border: `1px solid ${risk.bd}`,
                   background: risk.bg,
-                  font: `700 9.5px/1 ${FONT}`,
-                  letterSpacing: '.07em',
+                  font: `700 11px/1 ${FONT}`,
                   color: risk.fg,
                 }}
               >
@@ -1469,10 +1458,10 @@ function ActiveOrderCard({
               {formatBdPhone(order.customerPhone)}
             </a>
           </p>
-          <p style={{ margin: '4px 0 0', font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: '4px 0 0', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
             {order.address || [order.city, order.district].filter(Boolean).join(', ')}
           </p>
-          <p style={{ margin: '5px 0 0', font: `500 12px/1.4 ${MONO}`, color: 'var(--ink-2)' }}>
+          <p style={{ margin: '5px 0 0', font: `500 12.5px/1.4 ${MONO}`, color: 'var(--ink-2)' }}>
             {order.paymentMethod.replace(/_/g, ' ')} · {formatTaka(order.total)} · {order.itemCount} pcs
             {booked ? ` · ${order.courier?.provider} ${order.courier?.consignmentId}` : ''}
           </p>
@@ -1482,11 +1471,11 @@ function ActiveOrderCard({
       {/* Pick List Items */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', textTransform: 'uppercase' }}>
+          <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             Pick List Items ({order.items.filter((i) => checked[i.id]).length}/{order.items.length})
           </span>
           {allChecked ? (
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ok)' }}>All Items Verified</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ok)' }}>All Items Verified</span>
           ) : null}
         </div>
         {order.items.map((item) => {
@@ -1534,7 +1523,7 @@ function ActiveOrderCard({
                 <span style={{ display: 'block', font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                   {item.quantity}× {item.name}
                 </span>
-                <span style={{ font: `500 11.5px/1.35 ${MONO}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `500 12px/1.35 ${MONO}`, color: 'var(--ink-3)' }}>
                   {item.productCode ? `Code: ${item.productCode} · ` : ''}
                   SKU: {item.sku}
                   {item.barcode ? ` · BC: ${item.barcode}` : ''}
@@ -1559,7 +1548,7 @@ function ActiveOrderCard({
               ...btnPrimary,
               height: 36,
               padding: '0 16px',
-              fontSize: '12.5px',
+              fontSize: '13px',
               background: allChecked ? 'var(--ok)' : 'var(--violet-solid)',
             }}
           >
@@ -1627,12 +1616,12 @@ function QueuePeek({
         pointerEvents: 'none',
       }}
     >
-      <span style={{ font: `700 12px/1 ${MONO}`, color: 'var(--violet)' }}>{invoice}</span>
-      <span style={{ font: `600 12px/1.35 ${FONT}`, color: 'var(--ink)' }}>{customer || 'Customer'}</span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+      <span style={{ font: `700 12.5px/1 ${MONO}`, color: 'var(--violet)' }}>{invoice}</span>
+      <span style={{ font: `600 12.5px/1.35 ${FONT}`, color: 'var(--ink)' }}>{customer || 'Customer'}</span>
+      <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
         {city || '—'} · {pcs} pcs · {formatTaka(total)}
       </span>
-      <span style={{ font: `600 10.5px/1 ${FONT}`, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+      <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
         {status}
       </span>
     </div>
@@ -1646,7 +1635,7 @@ function Kbd({ children }: { children: React.ReactNode }) {
         padding: '3px 7px',
         borderRadius: 5,
         border: '1px solid var(--line)',
-        font: `600 11px/1 ${MONO}`,
+        font: `600 12px/1 ${MONO}`,
         color: 'var(--ink-2)',
         background: 'var(--surface-3)',
       }}
@@ -1674,9 +1663,7 @@ function PackKpi({
         <span
           style={{
             flex: 1,
-            font: `600 9.5px/1.2 ${FONT}`,
-            letterSpacing: '.08em',
-            textTransform: 'uppercase',
+            font: `600 11px/1.2 ${FONT}`,
             color: 'var(--ink-3)',
           }}
         >
@@ -1692,8 +1679,8 @@ function StationRow({ tone, label, value }: { tone: DcTone; label: string; value
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
       <span style={{ width: 7, height: 7, borderRadius: 99, background: toneStyle(tone).fg }} />
-      <span style={{ flex: 1, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>{label}</span>
-      <span style={{ font: `500 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>{value}</span>
+      <span style={{ flex: 1, font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)' }}>{label}</span>
+      <span style={{ font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>{value}</span>
     </div>
   )
 }

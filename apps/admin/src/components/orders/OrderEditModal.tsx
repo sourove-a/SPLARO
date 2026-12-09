@@ -35,7 +35,7 @@ const fieldStyle: CSSProperties = {
   border: '1px solid var(--line)',
   background: 'var(--surface-2)',
   color: 'var(--ink)',
-  font: `500 12px/1 ${FONT}`,
+  font: `500 12.5px/1 ${FONT}`,
   boxSizing: 'border-box',
 }
 
@@ -43,9 +43,7 @@ const labelStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 5,
-  font: `700 10px/1.2 ${FONT}`,
-  letterSpacing: '.06em',
-  textTransform: 'uppercase',
+  font: `700 11.5px/1.2 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -229,17 +227,17 @@ export function OrderEditModal({ open, order, onClose, onSaved }: OrderEditModal
       width="min(760px, 100%)"
     >
       <section style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-        <strong style={{ font: `700 11px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+        <strong style={{ font: `700 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           Items
         </strong>
         {!itemEditingAllowed ? (
-          <p style={{ margin: 0, padding: '9px 10px', border: '1px solid var(--line)', borderRadius: 9, background: 'var(--surface-2)', font: `500 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: 0, padding: '9px 10px', border: '1px solid var(--line)', borderRadius: 9, background: 'var(--surface-2)', font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             This order is already paid. Item changes are locked; you can still correct delivery details.
           </p>
         ) : null}
         {itemEditingAllowed ? lines.map((line) => (
           <div key={line.variantId} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 82px 32px', alignItems: 'center', gap: 8, padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 9, background: 'var(--surface-2)' }}>
-            <span style={{ minWidth: 0, font: `600 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>{line.label}</span>
+            <span style={{ minWidth: 0, font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{line.label}</span>
             <input
               type="number"
               min={1}
@@ -248,7 +246,7 @@ export function OrderEditModal({ open, order, onClose, onSaved }: OrderEditModal
               style={fieldStyle}
               aria-label={`Quantity for ${line.label}`}
             />
-            <button type="button" onClick={() => setLines((prev) => prev.filter((item) => item.variantId !== line.variantId))} aria-label={`Remove ${line.label}`} style={{ height: 32, border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)', color: 'var(--bad)', cursor: 'pointer' }}>×</button>
+            <button type="button" onClick={() => setLines((prev) => prev.filter((item) => item.variantId !== line.variantId))} aria-label={`Remove ${line.label}`} style={{ height: 32, border: '1px solid transparent', borderRadius: 8, background: 'var(--surface-3)', color: 'var(--bad)', cursor: 'pointer' }}>×</button>
           </div>
         )) : null}
         {itemEditingAllowed ? <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 100px auto', gap: 8, alignItems: 'end' }}>
@@ -305,8 +303,8 @@ export function OrderEditModal({ open, order, onClose, onSaved }: OrderEditModal
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 7, paddingTop: 4, borderTop: '1px solid var(--line)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}><span>Subtotal</span><span>{formatBDT(subtotal)}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}><span>Delivery</span><span>{formatBDT(delivery)}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}><span>Subtotal</span><span>{formatBDT(subtotal)}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}><span>Delivery</span><span>{formatBDT(delivery)}</span></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', font: `800 14px/1 ${FONT}`, color: 'var(--ink)' }}><span>New total</span><span style={{ color: 'var(--violet)' }}>{formatBDT(total)}</span></div>
       </section>
 

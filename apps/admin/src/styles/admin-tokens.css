@@ -590,10 +590,8 @@
 
 .admin-module-hero__eyebrow {
   margin: 0;
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--admin-label-ink, var(--admin-text-secondary));
 }
 
@@ -635,10 +633,8 @@
 
 .admin-module-section__title {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--admin-text);
 }
 
@@ -685,7 +681,7 @@
   border-radius: 999px;
   border: 1px solid var(--admin-glass-border-subtle);
   padding: 0.25rem 0.625rem;
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 700;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
@@ -745,10 +741,8 @@
 
 .admin-conn-strip__title {
   margin: 0 0 0.45rem;
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--admin-text-muted);
 }
 
@@ -774,7 +768,7 @@
   border: 1px solid var(--admin-glass-border-subtle);
   background: var(--admin-glass-sheen);
   padding: 0.35rem 0.65rem;
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: var(--admin-text-secondary);
   transition: background 0.15s ease;
@@ -797,7 +791,7 @@
   border: 1px solid var(--admin-glass-border-subtle);
   background: var(--admin-glass-sheen);
   padding: 0.3rem 0.55rem;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--admin-text-secondary);
   text-decoration: none;
@@ -890,7 +884,7 @@
 }
 
 .admin-conn-chip__hint {
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 600;
   opacity: 0.75;
 }
@@ -913,16 +907,14 @@
 
 .admin-conn-platform__title {
   margin: 0;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--admin-text);
 }
 
 .admin-conn-platform__sub {
   margin: 0.2rem 0 0;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--admin-text-muted);
 }
@@ -935,7 +927,7 @@
 }
 
 .admin-conn-platform__link {
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #101114;
   text-decoration: underline;
@@ -1011,10 +1003,8 @@
 
 .admin-conn-card__label {
   margin: 0;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--admin-text-secondary);
 }
 
@@ -1027,14 +1017,14 @@
 
 .admin-conn-card__meta {
   margin: 0.15rem 0 0;
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--admin-text-muted);
 }
 
 .admin-conn-card__hint {
   margin: 0.35rem 0 0;
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: #52525b;
 }

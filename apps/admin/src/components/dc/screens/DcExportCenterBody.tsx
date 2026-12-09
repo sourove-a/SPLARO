@@ -19,7 +19,7 @@ import { useAdminNavigate } from '@/lib/navigation/client-nav'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -228,7 +228,7 @@ export function DcExportCenterBody() {
             padding: '12px 14px',
             borderColor: 'var(--warn-bd)',
             background: 'var(--warn-soft)',
-            font: `600 12.5px/1.4 ${FONT}`,
+            font: `600 13px/1.4 ${FONT}`,
             color: 'var(--ink-2)',
           }}
         >
@@ -246,7 +246,7 @@ export function DcExportCenterBody() {
           alignItems: 'end',
         }}
       >
-        <label style={{ display: 'grid', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+        <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           From
           <input
             type="date"
@@ -255,7 +255,7 @@ export function DcExportCenterBody() {
             className="admin-input"
           />
         </label>
-        <label style={{ display: 'grid', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+        <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           To
           <input
             type="date"
@@ -275,17 +275,17 @@ export function DcExportCenterBody() {
               height: 34,
               padding: '0 12px',
               borderRadius: 9,
-              border: '1px solid var(--line-2)',
-              background: 'var(--surface-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
-              font: `600 12px/1 ${FONT}`,
+              font: `700 12.5px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >
             Clear dates
           </button>
         ) : null}
-        <p style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0, flex: '1 1 180px' }}>
+        <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0, flex: '1 1 180px' }}>
           Asia/Dhaka. Leave empty to export every row.
         </p>
       </div>
@@ -309,9 +309,7 @@ export function DcExportCenterBody() {
           <div key={k.label} style={{ ...card, padding: '12px 14px' }}>
             <div
               style={{
-                font: `600 10.5px/1 ${FONT}`,
-                letterSpacing: '.08em',
-                textTransform: 'uppercase',
+                font: `600 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
                 marginBottom: 6,
               }}
@@ -351,7 +349,7 @@ export function DcExportCenterBody() {
               </span>
               <div>
                 <p style={{ font: `600 13.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{ex.label}</p>
-                <p style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{ex.desc}</p>
+                <p style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{ex.desc}</p>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -370,7 +368,7 @@ export function DcExportCenterBody() {
                   border: 0,
                   background: 'var(--violet-solid)',
                   color: 'var(--on-violet)',
-                  font: `600 12.5px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
                   cursor: busy || apiOffline ? 'not-allowed' : 'pointer',
                   opacity: busy || apiOffline ? 0.55 : 1,
                 }}
@@ -391,10 +389,10 @@ export function DcExportCenterBody() {
                     flex: 1,
                     height: 36,
                     borderRadius: 9,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
-                    font: `600 12.5px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                     cursor: busy || apiOffline ? 'not-allowed' : 'pointer',
                     opacity: busy || apiOffline ? 0.55 : 1,
                   }}
@@ -411,20 +409,20 @@ export function DcExportCenterBody() {
       <section style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <p style={{ font: `600 13.5px/1.2 ${FONT}`, color: 'var(--ink)', margin: 0 }}>Export history</p>
         {history.isError ? (
-          <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
+          <p style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
             History unavailable — {history.error instanceof Error ? history.error.message : 'request failed'}.
           </p>
         ) : history.isLoading ? (
-          <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>Loading history…</p>
+          <p style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>Loading history…</p>
         ) : historyItems.length === 0 ? (
-          <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
+          <p style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
             No exports logged yet. A row appears after a successful download.
           </p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', font: `500 12.5px/1.4 ${FONT}` }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', font: `500 13px/1.4 ${FONT}` }}>
               <thead>
-                <tr style={{ textAlign: 'left', color: 'var(--ink-3)', font: `600 10.5px/1 ${FONT}`, letterSpacing: '.06em', textTransform: 'uppercase' }}>
+                <tr style={{ textAlign: 'left', color: 'var(--ink-3)', font: `600 11.5px/1 ${FONT}` }}>
                   <th style={{ padding: '8px 10px 8px 0' }}>Date</th>
                   <th style={{ padding: '8px 10px' }}>Type</th>
                   <th style={{ padding: '8px 10px' }}>Rows</th>
@@ -441,7 +439,7 @@ export function DcExportCenterBody() {
                       {row.kind}
                       {row.format ? ` · ${row.format.toUpperCase()}` : ''}
                     </td>
-                    <td style={{ padding: '9px 10px', font: `600 12.5px/1.4 ${MONO}`, color: 'var(--ink)' }}>
+                    <td style={{ padding: '9px 10px', font: `600 13px/1.4 ${MONO}`, color: 'var(--ink)' }}>
                       {row.rowCount}
                     </td>
                     <td style={{ padding: '9px 0 9px 10px', color: 'var(--ink-2)' }}>{row.triggeredBy}</td>
@@ -453,7 +451,7 @@ export function DcExportCenterBody() {
         )}
       </section>
 
-      <p style={{ font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+      <p style={{ font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
         Product import (create/update) lives under Catalog → Bulk & CSV. PDF invoices use Orders →
         Print. Google Sheets sync lives under Integrations → Google Sheets.
       </p>
@@ -465,10 +463,10 @@ export function DcExportCenterBody() {
             height: 34,
             padding: '0 12px',
             borderRadius: 9,
-            border: '1px solid var(--line-2)',
-            background: 'var(--surface-2)',
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
-            font: `600 12.5px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
             cursor: 'pointer',
           }}
         >
@@ -481,10 +479,10 @@ export function DcExportCenterBody() {
             height: 34,
             padding: '0 12px',
             borderRadius: 9,
-            border: '1px solid var(--line-2)',
-            background: 'var(--surface-2)',
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
-            font: `600 12.5px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
             cursor: 'pointer',
           }}
         >

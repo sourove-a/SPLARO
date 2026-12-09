@@ -48,9 +48,7 @@ export function BrandSelectChips({ brands, brandId, onBrandId }: BrandSelectChip
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <span
         style={{
-          font: '600 10.5px/1 var(--font-ui, inherit)',
-          letterSpacing: '.09em',
-          textTransform: 'uppercase',
+          font: '600 11.5px/1 var(--font-ui, inherit)',
           color: 'var(--ink-3)',
         }}
       >
@@ -116,10 +114,10 @@ export function BrandSelectChips({ brands, brandId, onBrandId }: BrandSelectChip
             height: 30,
             padding: '0 12px',
             borderRadius: 8,
-            border: '1px solid var(--line-2)',
-            background: 'var(--surface)',
-            color: 'var(--ink-2)',
-            font: `600 11.5px/30px ${FONT}`,
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
+            color: 'var(--ink)',
+            font: `700 12px/30px ${FONT}`,
             cursor: uploading ? 'wait' : 'pointer',
           }}
         >

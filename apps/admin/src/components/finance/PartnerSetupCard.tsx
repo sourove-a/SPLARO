@@ -189,7 +189,7 @@ export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupC
         <>
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] pb-5">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--violet)]">
+              <p className="text-[11.5px] font-black text-[var(--violet)]">
                 Add partner
               </p>
               <h3 className="mt-1 text-xl font-semibold text-[var(--ink)]">Invite to the equity roster</h3>
@@ -272,7 +272,7 @@ export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupC
         <div className={cn(canAddPartner && 'mt-8 border-t border-[var(--line)] pt-5')}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--ink-3)]">
+              <p className="text-[11.5px] font-black text-[var(--ink-3)]">
                 Equity split
               </p>
               <p className="mt-1 text-sm font-medium text-[var(--ink-2)]">

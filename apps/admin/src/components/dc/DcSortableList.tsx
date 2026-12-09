@@ -45,9 +45,9 @@ export function DcDragHandle({
         height: 28,
         flex: 'none',
         borderRadius: 8,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
-        color: 'var(--ink-3)',
+        border: '1px solid transparent',
+        background: 'var(--dc-btn-fill)',
+        color: 'var(--ink)',
         cursor: disabled ? 'not-allowed' : 'grab',
         touchAction: 'none',
       }}

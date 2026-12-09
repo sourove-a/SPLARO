@@ -647,7 +647,7 @@ export function DcFunnelHub() {
               <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--ink-1)' }}>
                 {editingUniverseId ? 'Update Funnel Settings' : 'Configure New Drop Universe'}
               </h2>
-              <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>
+              <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 2 }}>
                 Full-window workspace · Standalone domain & express checkout engine
               </div>
             </div>
@@ -662,9 +662,9 @@ export function DcFunnelHub() {
                 style={{
                   padding: '10px 18px',
                   borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: 'transparent',
-                  color: 'var(--ink-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -753,7 +753,7 @@ export function DcFunnelHub() {
 
                 <div className="dc-funnel-form-row-2col" style={{ marginBottom: 16 }}>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Universe Name *
                     </label>
                     <input
@@ -780,7 +780,7 @@ export function DcFunnelHub() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Slug Identifier *
                     </label>
                     <input
@@ -806,7 +806,7 @@ export function DcFunnelHub() {
 
                 <div className="dc-funnel-form-row-2col">
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Subdomain on splaro.co
                     </label>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -844,7 +844,7 @@ export function DcFunnelHub() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       OR Custom Root Domain (Optional)
                     </label>
                     <input
@@ -891,7 +891,7 @@ export function DcFunnelHub() {
                       <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ink-1)' }}>
                         Attach Drop Product & Display Language
                       </h3>
-                      <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>
+                      <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 2 }}>
                         Choose catalog item and select Bangla vs English display with custom override
                       </div>
                     </div>
@@ -902,7 +902,7 @@ export function DcFunnelHub() {
                     target="_blank"
                     rel="noreferrer"
                     style={{
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: 600,
                       color: 'var(--violet)',
                       textDecoration: 'none',
@@ -990,11 +990,11 @@ export function DcFunnelHub() {
                             {bnName ? `${prod.name} (${bnName})` : prod.name}
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                            <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>
+                            <span style={{ fontSize: 12.5, color: 'var(--ink-3)' }}>
                               {formatTaka(Number(prod.basePrice))}
                             </span>
                             {(prod.productCode || prod.sku) && (
-                              <span style={{ fontSize: 10, padding: '1px 5px', borderRadius: 4, background: 'rgba(255, 255, 255, 0.05)', color: 'var(--violet)', fontWeight: 700 }}>
+                              <span style={{ fontSize: 11.5, padding: '1px 5px', borderRadius: 4, background: 'rgba(255, 255, 255, 0.05)', color: 'var(--violet)', fontWeight: 700 }}>
                                 #{prod.productCode || prod.sku}
                               </span>
                             )}
@@ -1012,7 +1012,7 @@ export function DcFunnelHub() {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 900,
                             }}
                           >
@@ -1041,7 +1041,7 @@ export function DcFunnelHub() {
                       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-1)' }}>
                         Funnel Product Display Language
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--ink-3)' }}>
+                      <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>
                         Select whether this funnel displays in Bangla (with Hind Siliguri typography) or English
                       </div>
                     </div>
@@ -1093,7 +1093,7 @@ export function DcFunnelHub() {
 
                   {/* Custom Product Title */}
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Product Title on Funnel (Editable)
                     </label>
                     <input
@@ -1117,7 +1117,7 @@ export function DcFunnelHub() {
 
                   {/* Custom Product Description */}
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Product Story & Highlights (Editable)
                     </label>
                     <textarea
@@ -1142,7 +1142,7 @@ export function DcFunnelHub() {
                   {/* Custom Price & Strikethrough Compare Price */}
                   <div className="dc-funnel-form-row-2col">
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                         Special Funnel Promo Price (৳) (Optional Override)
                       </label>
                       <input
@@ -1164,7 +1164,7 @@ export function DcFunnelHub() {
                     </div>
 
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                         Compare-at / Strikethrough Price (৳) (Optional)
                       </label>
                       <input
@@ -1214,7 +1214,7 @@ export function DcFunnelHub() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Main Hero Headline (Massive Banner Text)
                     </label>
                     <input
@@ -1237,7 +1237,7 @@ export function DcFunnelHub() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Subheadline (Supporting Narrative)
                     </label>
                     <textarea
@@ -1261,7 +1261,7 @@ export function DcFunnelHub() {
 
                   <div className="dc-funnel-form-row-2col">
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                         Hero Top Badge / Tag
                       </label>
                       <input
@@ -1283,7 +1283,7 @@ export function DcFunnelHub() {
                     </div>
 
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                         Customer Review & Social Proof Text
                       </label>
                       <input
@@ -1307,7 +1307,7 @@ export function DcFunnelHub() {
 
                   <div className="dc-funnel-form-row-2col">
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                         CTA Button Text (Express Checkout Button)
                       </label>
                       <input
@@ -1329,7 +1329,7 @@ export function DcFunnelHub() {
                     </div>
 
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                         Urgency & Scarcity Badge Text
                       </label>
                       <input
@@ -1352,7 +1352,7 @@ export function DcFunnelHub() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Trust & Guarantee Badge Text
                     </label>
                     <input
@@ -1399,13 +1399,13 @@ export function DcFunnelHub() {
                       <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ink-1)' }}>
                         Package Bundles & Quantity Discounts
                       </h3>
-                      <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>
+                      <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 2 }}>
                         Configure volume incentive discount tiers shown on the 1-page checkout
                       </div>
                     </div>
                   </div>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--ink-2)' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)' }}>
                     <input
                       type="checkbox"
                       checked={showBundleCards}
@@ -1419,8 +1419,8 @@ export function DcFunnelHub() {
                 <div className="dc-funnel-bundles-grid">
                   {/* Tier 1 */}
                   <div style={{ padding: 14, borderRadius: 8, background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--line)' }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Tier 1 (Qty: 1)</div>
-                    <label style={{ fontSize: 11, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Title / Label</label>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Tier 1 (Qty: 1)</div>
+                    <label style={{ fontSize: 12, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Title / Label</label>
                     <input
                       type="text"
                       placeholder="e.g. ১ টি নিন"
@@ -1433,12 +1433,12 @@ export function DcFunnelHub() {
                         background: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid var(--line)',
                         color: 'var(--ink-1)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         outline: 'none',
                         marginBottom: 8,
                       }}
                     />
-                    <label style={{ fontSize: 11, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Offer Badge / Subtitle</label>
+                    <label style={{ fontSize: 12, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Offer Badge / Subtitle</label>
                     <input
                       type="text"
                       placeholder="e.g. রেগুলার প্রাইস"
@@ -1451,7 +1451,7 @@ export function DcFunnelHub() {
                         background: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid var(--line)',
                         color: 'var(--ink-1)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         outline: 'none',
                       }}
                     />
@@ -1459,8 +1459,8 @@ export function DcFunnelHub() {
 
                   {/* Tier 2 */}
                   <div style={{ padding: 14, borderRadius: 8, background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--line)' }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Tier 2 (Qty: 2)</div>
-                    <label style={{ fontSize: 11, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Title / Label</label>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Tier 2 (Qty: 2)</div>
+                    <label style={{ fontSize: 12, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Title / Label</label>
                     <input
                       type="text"
                       placeholder="e.g. ২ টি নিন"
@@ -1473,12 +1473,12 @@ export function DcFunnelHub() {
                         background: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid var(--line)',
                         color: 'var(--ink-1)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         outline: 'none',
                         marginBottom: 8,
                       }}
                     />
-                    <label style={{ fontSize: 11, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Discount (৳)</label>
+                    <label style={{ fontSize: 12, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Discount (৳)</label>
                     <input
                       type="number"
                       value={bundleTier2Discount}
@@ -1490,12 +1490,12 @@ export function DcFunnelHub() {
                         background: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid var(--line)',
                         color: 'var(--ink-1)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         outline: 'none',
                         marginBottom: 8,
                       }}
                     />
-                    <label style={{ fontSize: 11, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Offer Badge / Subtitle</label>
+                    <label style={{ fontSize: 12, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Offer Badge / Subtitle</label>
                     <input
                       type="text"
                       placeholder="e.g. ৳২০০ ছাড়!"
@@ -1508,7 +1508,7 @@ export function DcFunnelHub() {
                         background: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid var(--line)',
                         color: 'var(--ink-1)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         outline: 'none',
                       }}
                     />
@@ -1516,8 +1516,8 @@ export function DcFunnelHub() {
 
                   {/* Tier 3 */}
                   <div style={{ padding: 14, borderRadius: 8, background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--line)' }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Tier 3 (Qty: 3+)</div>
-                    <label style={{ fontSize: 11, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Title / Label</label>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Tier 3 (Qty: 3+)</div>
+                    <label style={{ fontSize: 12, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Title / Label</label>
                     <input
                       type="text"
                       placeholder="e.g. ৩ টি নিন"
@@ -1530,12 +1530,12 @@ export function DcFunnelHub() {
                         background: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid var(--line)',
                         color: 'var(--ink-1)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         outline: 'none',
                         marginBottom: 8,
                       }}
                     />
-                    <label style={{ fontSize: 11, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Discount (৳)</label>
+                    <label style={{ fontSize: 12, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Discount (৳)</label>
                     <input
                       type="number"
                       value={bundleTier3Discount}
@@ -1547,12 +1547,12 @@ export function DcFunnelHub() {
                         background: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid var(--line)',
                         color: 'var(--ink-1)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         outline: 'none',
                         marginBottom: 8,
                       }}
                     />
-                    <label style={{ fontSize: 11, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Offer Badge / Subtitle</label>
+                    <label style={{ fontSize: 12, color: 'var(--ink-3)', display: 'block', marginBottom: 4 }}>Offer Badge / Subtitle</label>
                     <input
                       type="text"
                       placeholder="e.g. ৳৪৫০ ছাড়! (জনপ্রিয়)"
@@ -1565,7 +1565,7 @@ export function DcFunnelHub() {
                         background: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid var(--line)',
                         color: 'var(--ink-1)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         outline: 'none',
                       }}
                     />
@@ -1596,7 +1596,7 @@ export function DcFunnelHub() {
                     <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ink-1)' }}>
                       Key Feature Highlights & Bullets
                     </h3>
-                    <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>
+                    <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 2 }}>
                       Displayed alongside the main drop media showcase
                     </div>
                   </div>
@@ -1664,8 +1664,8 @@ export function DcFunnelHub() {
                     style={{
                       padding: '10px 18px',
                       borderRadius: 8,
-                      background: 'var(--surface-2)',
-                      border: '1px solid var(--line)',
+                      background: 'var(--surface-3)',
+                      border: '1px solid transparent',
                       color: 'var(--ink-1)',
                       fontSize: 13,
                       fontWeight: 600,
@@ -1738,21 +1738,20 @@ export function DcFunnelHub() {
                       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-1)' }}>
                         Delivery Rates Inherited from SPLARO Main Admin
                       </div>
-                      <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>
+                      <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 2 }}>
                         Central rates (Inside & Outside Dhaka) are synced from Main Admin Settings. No manual input needed.
                       </div>
                     </div>
                   </div>
                   <span
                     style={{
-                      fontSize: 10,
+                      fontSize: 11.5,
                       fontWeight: 800,
                       padding: '4px 8px',
                       borderRadius: 4,
                       background: 'rgba(16, 185, 129, 0.15)',
                       color: 'var(--emerald)',
                       border: '1px solid rgba(16, 185, 129, 0.3)',
-                      letterSpacing: '0.5px',
                     }}
                   >
                     SYNCED
@@ -1760,7 +1759,7 @@ export function DcFunnelHub() {
                 </div>
 
                 <div style={{ marginBottom: 16 }}>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                  <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                     Delivery Timeline Notice Text
                   </label>
                   <input
@@ -1783,10 +1782,10 @@ export function DcFunnelHub() {
 
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)' }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)' }}>
                       WhatsApp Customer Support & Order Number
                     </label>
-                    <span style={{ fontSize: 11, color: 'var(--violet)', fontWeight: 700 }}>
+                    <span style={{ fontSize: 12, color: 'var(--violet)', fontWeight: 700 }}>
                       Official: 01905010205
                     </span>
                   </div>
@@ -1806,7 +1805,7 @@ export function DcFunnelHub() {
                       outline: 'none',
                     }}
                   />
-                  <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 4 }}>
+                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
                     Adds a luxury 1-click WhatsApp order button with pre-filled product details, SKU code, price, and direct product link.
                   </div>
                 </div>
@@ -1877,7 +1876,7 @@ export function DcFunnelHub() {
                 {heroMediaType === 'video' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                         Product Video URL (YouTube, Vimeo, or MP4)
                       </label>
                       <input
@@ -1896,7 +1895,7 @@ export function DcFunnelHub() {
                           outline: 'none',
                         }}
                       />
-                      <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 4 }}>
+                      <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
                         Supports YouTube short links (youtu.be), standard watch links, shorts, Vimeo, and direct MP4 videos
                       </div>
                     </div>
@@ -1912,7 +1911,7 @@ export function DcFunnelHub() {
                               borderRadius: 8,
                               background: 'rgba(255, 255, 255, 0.02)',
                               border: '1px dashed var(--line)',
-                              fontSize: 12,
+                              fontSize: 12.5,
                               color: 'var(--ink-3)',
                               textAlign: 'center',
                             }}
@@ -1952,7 +1951,7 @@ export function DcFunnelHub() {
                               />
                             )}
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--admin-c-10b981)', fontWeight: 600 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--admin-c-10b981)', fontWeight: 600 }}>
                             <span>✓</span>
                             <span>Live Video Player Verified ({videoEmbed.type.toUpperCase()})</span>
                           </div>
@@ -1986,7 +1985,7 @@ export function DcFunnelHub() {
                     <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ink-1)' }}>
                       Luxury Theme Atmosphere & Customization
                     </h3>
-                    <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>
+                    <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 2 }}>
                       Select a luxury preset and freely edit theme name, accent color & backdrop
                     </div>
                   </div>
@@ -2033,16 +2032,15 @@ export function DcFunnelHub() {
 
                         <div style={{ flex: 1 }}>
                           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-1)' }}>{t.name}</div>
-                          <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 2 }}>{t.desc}</div>
+                          <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>{t.desc}</div>
                         </div>
 
                         {isSelected && (
                           <span
                             style={{
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 800,
                               color: 'var(--violet)',
-                              letterSpacing: '0.05em',
                             }}
                           >
                             SELECTED
@@ -2072,7 +2070,7 @@ export function DcFunnelHub() {
 
                   {/* Editable Theme Name */}
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Theme Display Name (Editable)
                     </label>
                     <input
@@ -2096,7 +2094,7 @@ export function DcFunnelHub() {
 
                   {/* Editable Theme Description */}
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       Theme Tagline / Mood Description (Editable)
                     </label>
                     <input
@@ -2111,7 +2109,7 @@ export function DcFunnelHub() {
                         background: 'rgba(255, 255, 255, 0.04)',
                         border: '1px solid var(--line)',
                         color: 'var(--ink-1)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         outline: 'none',
                       }}
                     />
@@ -2119,7 +2117,7 @@ export function DcFunnelHub() {
 
                   {/* Custom Accent Color Picker */}
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 8 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 8 }}>
                       Accent Color (Spotlight Aura & CTA Button)
                     </label>
                     {/* Quick chips */}
@@ -2147,7 +2145,7 @@ export function DcFunnelHub() {
                             border: themeAccentColor.toLowerCase() === swatch.hex.toLowerCase() ? '2px solid var(--violet-solid)' : '1px solid var(--line)',
                             background: 'var(--surface-2)',
                             cursor: 'pointer',
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: 600,
                             color: 'var(--ink-2)',
                           }}
@@ -2194,7 +2192,7 @@ export function DcFunnelHub() {
 
                   {/* Custom Background Color Picker */}
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 8 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 8 }}>
                       Atmosphere Backdrop Color
                     </label>
                     {/* Quick background chips */}
@@ -2220,7 +2218,7 @@ export function DcFunnelHub() {
                             border: themeBgColor.toLowerCase() === swatch.hex.toLowerCase() ? '2px solid var(--violet-solid)' : '1px solid var(--line)',
                             background: 'var(--surface-2)',
                             cursor: 'pointer',
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: 600,
                             color: 'var(--ink-2)',
                           }}
@@ -2283,7 +2281,7 @@ export function DcFunnelHub() {
                       <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--admin-color-white)' }}>
                         {themeName || 'Selected Theme'}
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>
                         Accent: {themeAccentColor} · Backdrop: {themeBgColor}
                       </div>
                     </div>
@@ -2336,10 +2334,10 @@ export function DcFunnelHub() {
                 <div className="dc-funnel-form-row-2col">
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)' }}>
+                      <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)' }}>
                         Facebook / Meta Pixel ID
                       </label>
-                      <span style={{ fontSize: 11, color: masterPixel ? 'var(--ok)' : 'var(--ink-3)', fontWeight: 600 }}>
+                      <span style={{ fontSize: 12, color: masterPixel ? 'var(--ok)' : 'var(--ink-3)', fontWeight: 600 }}>
                         {masterPixel ? `✓ Global Settings: ${masterPixel}` : 'Configure in Settings → Marketing'}
                       </span>
                     </div>
@@ -2359,13 +2357,13 @@ export function DcFunnelHub() {
                         outline: 'none',
                       }}
                     />
-                    <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 4 }}>
+                    <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
                       Leave blank to automatically use your global Pixel from Settings. You can also enter comma-separated multiple IDs for dual/backup pixels.
                     </div>
                   </div>
 
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', display: 'block', marginBottom: 6 }}>
                       TikTok Pixel ID
                     </label>
                     <input
@@ -2398,26 +2396,26 @@ export function DcFunnelHub() {
                     background: 'rgba(255, 255, 255, 0.02)',
                   }}
                 >
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--violet)', textTransform: 'uppercase', marginBottom: 12 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--violet)', marginBottom: 12 }}>
                     Universe Summary Preview
                   </div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-1)' }}>{name || 'Untitled Drop'}</div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
+                  <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 4 }}>
                     URL:{' '}
                     <code>
                       {domain && domain.includes('.') ? `https://${domain}` : subdomain ? `https://${subdomain}.splaro.co` : `https://${slug || 'drop'}.splaro.co`}
                     </code>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-2)', marginTop: 8 }}>
+                  <div style={{ fontSize: 12.5, color: 'var(--ink-2)', marginTop: 8 }}>
                     Featured: <strong>{customProductTitle || selectedProduct.name}</strong> ({formatTaka(Number(customProductPrice || selectedProduct.basePrice))})
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
+                  <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 4 }}>
                     Language: <strong>{productLanguage === 'bn' ? '🇧🇩 বাংলা (Hind Siliguri Font)' : '🇬🇧 English'}</strong>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
+                  <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 4 }}>
                     Theme: <strong>{themeName || (THEME_PRESETS.find((t) => t.id === themePreset)?.name ?? themePreset)}</strong>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
+                  <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 4 }}>
                     Delivery: <strong>SPLARO Main Admin Rates</strong>
                   </div>
                 </div>
@@ -2434,9 +2432,9 @@ export function DcFunnelHub() {
                   style={{
                     padding: '10px 18px',
                     borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: 'transparent',
-                    color: 'var(--ink-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
                     fontSize: 13,
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -2506,7 +2504,7 @@ export function DcFunnelHub() {
         {/* KPI Strip */}
         <div className="dc-funnel-kpi-grid">
           <div style={{ ...hubCard, padding: 20 }}>
-            <div style={{ fontSize: 12, color: 'var(--ink-3)', fontWeight: 600, textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 12.5, color: 'var(--ink-3)', fontWeight: 600 }}>
               Active Universes
             </div>
             <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--ink-1)', marginTop: 6 }}>
@@ -2515,7 +2513,7 @@ export function DcFunnelHub() {
           </div>
 
           <div style={{ ...hubCard, padding: 20 }}>
-            <div style={{ fontSize: 12, color: 'var(--ink-3)', fontWeight: 600, textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 12.5, color: 'var(--ink-3)', fontWeight: 600 }}>
               Total Funnel Orders
             </div>
             <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--ink-1)', marginTop: 6 }}>
@@ -2524,7 +2522,7 @@ export function DcFunnelHub() {
           </div>
 
           <div style={{ ...hubCard, padding: 20 }}>
-            <div style={{ fontSize: 12, color: 'var(--ink-3)', fontWeight: 600, textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 12.5, color: 'var(--ink-3)', fontWeight: 600 }}>
               Catalog Products Ready
             </div>
             <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--ink-1)', marginTop: 6 }}>
@@ -2612,7 +2610,7 @@ export function DcFunnelHub() {
                       <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--ink-1)' }}>
                         {f.name}
                       </h3>
-                      <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
+                      <div style={{ fontSize: 12.5, color: 'var(--ink-3)', marginTop: 4 }}>
                         <code>{publicDomain}</code>
                       </div>
                     </div>
@@ -2621,7 +2619,7 @@ export function DcFunnelHub() {
                       style={{
                         padding: '4px 10px',
                         borderRadius: 20,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 700,
                         background: 'var(--surface-2)',
                         color: 'var(--ink-2)',
@@ -2639,7 +2637,7 @@ export function DcFunnelHub() {
                       borderRadius: 8,
                       background: 'rgba(255, 255, 255, 0.03)',
                       border: '1px solid var(--line)',
-                      fontSize: 12,
+                      fontSize: 12.5,
                       color: 'var(--ink-2)',
                       fontStyle: 'italic',
                     }}
@@ -2648,7 +2646,7 @@ export function DcFunnelHub() {
                   </div>
 
                   {/* Attached Product & Delivery */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--ink-3)' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5, color: 'var(--ink-3)' }}>
                     <div>
                       Product:{' '}
                       <strong style={{ color: 'var(--ink-1)' }}>
@@ -2688,7 +2686,7 @@ export function DcFunnelHub() {
                         border: '1px solid var(--line)',
                         background: 'var(--surface-2)',
                         color: 'var(--violet)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: 700,
                         textDecoration: 'none',
                         textAlign: 'center',
@@ -2711,7 +2709,7 @@ export function DcFunnelHub() {
                         border: '1px solid var(--line)',
                         background: 'var(--violet-solid)',
                         color: 'var(--on-violet)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: 700,
                         cursor: 'pointer',
                       }}
@@ -2729,7 +2727,7 @@ export function DcFunnelHub() {
                         border: '1px solid var(--line)',
                         background: 'rgba(239, 68, 68, 0.08)',
                         color: 'var(--admin-c-f87171)',
-                        fontSize: 12,
+                        fontSize: 12.5,
                         cursor: 'pointer',
                       }}
                     >

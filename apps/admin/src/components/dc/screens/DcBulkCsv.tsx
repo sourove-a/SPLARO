@@ -8,6 +8,7 @@ import { DcIcon } from '@/components/dc/DcIcon'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcModal } from '@/components/dc/DcModal'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatCount, toneStyle } from '@/components/dc/tokens'
 import {
   BULK_CSV_WORKSPACE_LABEL,
@@ -49,30 +50,22 @@ type WorkMode = BulkImportMode | 'catalog'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 const th = {
   textAlign: 'left' as const,
   padding: '9px 15px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
 }
 
-const td = { padding: '9px 15px', font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-2)' } as const
+const td = { padding: '9px 15px', font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-2)' } as const
 
 const MODES: Array<{
   id: WorkMode
@@ -539,7 +532,7 @@ function DcBulkCsvBody() {
             padding: '12px 14px',
             borderColor: 'var(--warn-bd)',
             background: 'var(--warn-soft)',
-            font: `600 12.5px/1.4 ${FONT}`,
+            font: `600 13px/1.4 ${FONT}`,
             color: 'var(--ink-2)',
           }}
         >
@@ -549,7 +542,7 @@ function DcBulkCsvBody() {
 
       {applyProgress ? (
         <div style={{ ...card, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span style={{ font: `600 12.5px/1.4 ${FONT}`, color: 'var(--ink)' }}>
+          <span style={{ font: `600 13px/1.4 ${FONT}`, color: 'var(--ink)' }}>
             Writing row {applyProgress.done} of {applyProgress.total}…
           </span>
           <div
@@ -604,7 +597,7 @@ function DcBulkCsvBody() {
                 background: on ? 'var(--violet-solid)' : 'var(--surface)',
                 color: on ? 'var(--on-violet)' : 'var(--ink-2)',
                 cursor: 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `600 12.5px/1 ${FONT}`,
               }}
             >
               {m.label}
@@ -651,12 +644,12 @@ function DcBulkCsvBody() {
             {active.label} bulk — what it overwrites
           </span>
           <span
-            style={{ font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+            style={{ font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
           >
             {active.what} Every file is dry-run against the live catalogue first, so you see the
             rejects before anything is written.
           </span>
-          <span style={{ font: `400 11.5px/1.5 ${MONO}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12px/1.5 ${MONO}`, color: 'var(--ink-3)' }}>
             columns: {active.columns} · {active.endpoint}
           </span>
         </span>
@@ -679,7 +672,7 @@ function DcBulkCsvBody() {
           >
             Bulk operations
           </span>
-          <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             all write through a dry run first
           </span>
         </div>
@@ -731,10 +724,10 @@ function DcBulkCsvBody() {
                       gap: 3,
                     }}
                   >
-                    <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                    <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                       {op.title}
                     </span>
-                    <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                       {op.sub}
                     </span>
                   </span>
@@ -746,8 +739,7 @@ function DcBulkCsvBody() {
                       border: '1px solid var(--ok-bd)',
                       background: 'var(--ok-soft)',
                       color: 'var(--ok)',
-                      font: `700 9px/1.3 ${FONT}`,
-                      letterSpacing: '.08em',
+                      font: `700 11px/1.3 ${FONT}`,
                     }}
                   >
                     LIVE
@@ -774,9 +766,7 @@ function DcBulkCsvBody() {
                         style={{
                           width: 62,
                           flex: 'none',
-                          font: `600 9.5px/1.4 ${FONT}`,
-                          letterSpacing: '.08em',
-                          textTransform: 'uppercase',
+                          font: `600 11px/1.4 ${FONT}`,
                           color: 'var(--ink-3)',
                         }}
                       >
@@ -786,7 +776,7 @@ function DcBulkCsvBody() {
                         style={{
                           flex: 1,
                           minWidth: 0,
-                          font: `400 11px/1.45 ${MONO}`,
+                          font: `400 12px/1.45 ${MONO}`,
                           color: 'var(--ink-2)',
                           wordBreak: 'break-word',
                         }}
@@ -818,7 +808,7 @@ function DcBulkCsvBody() {
                     background: on ? 'var(--violet-solid)' : 'transparent',
                     color: on ? 'var(--on-violet)' : 'var(--ink-2)',
                     cursor: 'pointer',
-                    font: `600 11.5px/1 ${FONT}`,
+                    font: `600 12px/1 ${FONT}`,
                   }}
                 >
                   {op.cta}
@@ -874,7 +864,7 @@ function DcBulkCsvBody() {
           <span
             style={{
               maxWidth: 520,
-              font: `400 12.5px/1.65 ${FONT}`,
+              font: `400 13px/1.65 ${FONT}`,
               color: 'var(--ink-3)',
               textWrap: 'pretty',
             }}
@@ -890,11 +880,11 @@ function DcBulkCsvBody() {
                 height: 34,
                 padding: '0 14px',
                 borderRadius: 9,
-                border: '1px solid var(--line-2)',
-                background: 'transparent',
-                color: 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: parsing || apiOffline ? 'not-allowed' : 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `700 12.5px/1 ${FONT}`,
               }}
             >
               Download template
@@ -911,7 +901,7 @@ function DcBulkCsvBody() {
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
                 cursor: parsing || apiOffline ? 'not-allowed' : 'pointer',
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
               }}
             >
               {parsing ? 'Reading…' : 'Choose import file'}
@@ -922,7 +912,6 @@ function DcBulkCsvBody() {
         <div
           style={{
             ...card,
-            borderLeft: '3px solid var(--bad)',
             padding: '14px 16px',
             display: 'flex',
             flexDirection: 'column',
@@ -939,7 +928,7 @@ function DcBulkCsvBody() {
               border: '1px solid var(--bad-bd)',
               background: 'var(--bad-soft)',
               color: 'var(--bad)',
-              font: `400 11.5px/1.5 ${MONO}`,
+              font: `400 12px/1.5 ${MONO}`,
               wordBreak: 'break-word',
             }}
           >
@@ -953,11 +942,11 @@ function DcBulkCsvBody() {
               height: 30,
               padding: '0 12px',
               borderRadius: 8,
-              border: '1px solid var(--line-2)',
-              background: 'transparent',
-              color: 'var(--ink-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
               cursor: 'pointer',
-              font: `600 11.5px/1 ${FONT}`,
+              font: `700 12px/1 ${FONT}`,
             }}
           >
             Choose another file
@@ -1006,7 +995,6 @@ function DcBulkCsvBody() {
           <div
             style={{
               ...card,
-              borderLeft: `3px solid ${okRows.length > 0 ? 'var(--warn)' : 'var(--bad)'}`,
               padding: '13px 16px',
               display: 'flex',
               gap: 11,
@@ -1018,7 +1006,7 @@ function DcBulkCsvBody() {
               style={{
                 flex: '1 1 240px',
                 minWidth: 0,
-                font: `400 12.5px/1.55 ${FONT}`,
+                font: `400 13px/1.55 ${FONT}`,
                 color: 'var(--ink-2)',
                 textWrap: 'pretty',
               }}
@@ -1036,11 +1024,11 @@ function DcBulkCsvBody() {
                     height: 32,
                     padding: '0 13px',
                     borderRadius: 9,
-                    border: '1px solid var(--line-2)',
-                    background: 'transparent',
-                    color: 'var(--ink-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 12px/1 ${FONT}`,
+                    font: `700 12.5px/1 ${FONT}`,
                   }}
                 >
                   Download rejects
@@ -1053,11 +1041,11 @@ function DcBulkCsvBody() {
                   height: 32,
                   padding: '0 13px',
                   borderRadius: 9,
-                  border: '1px solid var(--line-2)',
-                  background: 'transparent',
-                  color: 'var(--ink-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `700 12.5px/1 ${FONT}`,
                 }}
               >
                 Discard
@@ -1067,15 +1055,15 @@ function DcBulkCsvBody() {
                 disabled={okRows.length === 0 || applying}
                 onClick={() => setConfirmApply(true)}
                 style={{
-                  height: 32,
-                  padding: '0 14px',
-                  borderRadius: 9,
+                  height: 36,
+                  padding: '0 15px',
+                  borderRadius: 10,
                   border: '1px solid var(--violet-solid)',
                   background: 'var(--violet-solid)',
                   color: 'var(--on-violet)',
                   cursor: okRows.length === 0 || applying ? 'not-allowed' : 'pointer',
                   opacity: okRows.length === 0 || applying ? 0.55 : 1,
-                  font: `600 12px/1 ${FONT}`,
+                  font: `600 12.5px/1 ${FONT}`,
                 }}
               >
                 {applying ? 'Writing…' : `Apply ${okRows.length} row${okRows.length === 1 ? '' : 's'}`}
@@ -1099,7 +1087,7 @@ function DcBulkCsvBody() {
               >
                 Dry-run preview
               </span>
-              <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 rejects first
               </span>
             </div>
@@ -1127,13 +1115,13 @@ function DcBulkCsvBody() {
                         style={{
                           ...td,
                           textAlign: 'right',
-                          font: `500 12px/1 ${MONO}`,
+                          font: `500 12.5px/1 ${MONO}`,
                           color: 'var(--ink-3)',
                         }}
                       >
                         {r.line}
                       </td>
-                      <td style={{ ...td, font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                      <td style={{ ...td, font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                         {r.key}
                       </td>
                       <td style={{ ...td, color: r.label ? 'var(--ink-2)' : 'var(--ink-3)' }}>
@@ -1143,7 +1131,7 @@ function DcBulkCsvBody() {
                         style={{
                           ...td,
                           textAlign: 'right',
-                          font: `500 12.5px/1 ${MONO}`,
+                          font: `500 13px/1 ${MONO}`,
                           color: 'var(--ink-3)',
                         }}
                       >
@@ -1153,7 +1141,7 @@ function DcBulkCsvBody() {
                         style={{
                           ...td,
                           textAlign: 'right',
-                          font: `600 12.5px/1 ${MONO}`,
+                          font: `600 13px/1 ${MONO}`,
                           color: r.status === 'ok' ? 'var(--ink)' : 'var(--ink-3)',
                         }}
                       >
@@ -1163,7 +1151,7 @@ function DcBulkCsvBody() {
                         style={{
                           ...td,
                           textAlign: 'right',
-                          font: `500 12.5px/1 ${MONO}`,
+                          font: `500 13px/1 ${MONO}`,
                           color: delta.tone,
                         }}
                       >
@@ -1180,7 +1168,7 @@ function DcBulkCsvBody() {
                             border: `1px solid ${tone.bd}`,
                             background: tone.bg,
                             color: tone.fg,
-                            font: `600 11px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -1208,7 +1196,6 @@ function DcBulkCsvBody() {
         <div
           style={{
             ...card,
-            borderLeft: '3px solid var(--bad)',
             padding: '13px 16px',
             display: 'flex',
             flexDirection: 'column',
@@ -1222,13 +1209,13 @@ function DcBulkCsvBody() {
             {lastApplyErrors.slice(0, 8).map((e) => (
               <span
                 key={`${e.key}-${e.error}`}
-                style={{ font: `400 11.5px/1.45 ${MONO}`, color: 'var(--bad)', wordBreak: 'break-word' }}
+                style={{ font: `400 12px/1.45 ${MONO}`, color: 'var(--bad)', wordBreak: 'break-word' }}
               >
                 {e.key}: {e.error}
               </span>
             ))}
             {lastApplyErrors.length > 8 ? (
-              <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                 + {lastApplyErrors.length - 8} more
               </span>
             ) : null}
@@ -1332,12 +1319,12 @@ function DcBulkCsvBody() {
                 <span
                   style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}
                 >
-                  <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                     {x.title}
                   </span>
                   <span
                     style={{
-                      font: `400 11px/1.45 ${MONO}`,
+                      font: `400 12px/1.45 ${MONO}`,
                       color: 'var(--ink-3)',
                       wordBreak: 'break-word',
                     }}
@@ -1354,11 +1341,11 @@ function DcBulkCsvBody() {
                       height: 28,
                       padding: '0 11px',
                       borderRadius: 8,
-                      border: '1px solid var(--line-2)',
-                      background: 'transparent',
-                      color: 'var(--ink-2)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-btn-fill)',
+                      color: 'var(--ink)',
                       cursor: 'pointer',
-                      font: `600 11.5px/1 ${FONT}`,
+                      font: `700 12px/1 ${FONT}`,
                     }}
                   >
                     Download
@@ -1372,8 +1359,7 @@ function DcBulkCsvBody() {
                       border: '1px solid var(--warn-bd)',
                       background: 'var(--warn-soft)',
                       color: 'var(--warn)',
-                      font: `700 9px/1.4 ${FONT}`,
-                      letterSpacing: '.08em',
+                      font: `700 11px/1.4 ${FONT}`,
                     }}
                   >
                     NOT BUILT
@@ -1440,12 +1426,12 @@ function DcBulkCsvBody() {
                 <span
                   style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}
                 >
-                  <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                     {r.title}
                   </span>
                   <span
                     style={{
-                      font: `400 11.5px/1.45 ${FONT}`,
+                      font: `400 12px/1.45 ${FONT}`,
                       color: 'var(--ink-3)',
                       textWrap: 'pretty',
                     }}
@@ -1461,8 +1447,7 @@ function DcBulkCsvBody() {
                     border: '1px solid var(--ok-bd)',
                     background: 'var(--ok-soft)',
                     color: 'var(--ok)',
-                    font: `700 9px/1.4 ${FONT}`,
-                    letterSpacing: '.08em',
+                    font: `700 11px/1.4 ${FONT}`,
                   }}
                 >
                   ON
@@ -1496,28 +1481,3 @@ function deltaOf(current: string | undefined, next: string): { label: string; to
   }
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string | undefined
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

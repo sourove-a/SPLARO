@@ -75,9 +75,9 @@ export function DcPresencePopover({ open, onClose, admins, storefrontCount, load
               width: 28,
               height: 28,
               borderRadius: 7,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
               cursor: 'pointer',
             }}
           >
@@ -87,11 +87,11 @@ export function DcPresencePopover({ open, onClose, admins, storefrontCount, load
 
         <div style={{ maxHeight: 320, overflowY: 'auto' }}>
           {loading ? (
-            <div style={{ padding: '18px 14px', font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+            <div style={{ padding: '18px 14px', font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
               Loading…
             </div>
           ) : list.length === 0 ? (
-            <div style={{ padding: '18px 14px', font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+            <div style={{ padding: '18px 14px', font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
               No staff online right now.
             </div>
           ) : (
@@ -116,7 +116,7 @@ export function DcPresencePopover({ open, onClose, admins, storefrontCount, load
                     background: 'var(--surface-2)',
                     border: '1px solid var(--line)',
                     color: 'var(--ink-2)',
-                    font: `700 11.5px/1 ${FONT}`,
+                    font: `700 12px/1 ${FONT}`,
                     flexShrink: 0,
                     position: 'relative',
                   }}
@@ -138,7 +138,7 @@ export function DcPresencePopover({ open, onClose, admins, storefrontCount, load
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div
                     style={{
-                      font: `600 12.5px/1.3 ${FONT}`,
+                      font: `600 13px/1.3 ${FONT}`,
                       color: 'var(--ink)',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -147,7 +147,7 @@ export function DcPresencePopover({ open, onClose, admins, storefrontCount, load
                   >
                     {admin.name || admin.email || 'Staff member'}
                   </div>
-                  <div style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <div style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                     {formatAdminRoleLabel(admin.role, admin.email ?? undefined)}
                   </div>
                 </div>
@@ -160,7 +160,7 @@ export function DcPresencePopover({ open, onClose, admins, storefrontCount, load
           style={{
             padding: '10px 14px',
             borderTop: '1px solid var(--line)',
-            font: `500 11.5px/1.4 ${FONT}`,
+            font: `500 12px/1.4 ${FONT}`,
             color: 'var(--ink-3)',
           }}
         >

@@ -50,7 +50,7 @@ export function DcContentNav({ active }: { active: string }) {
               height: 31,
               padding: '0 12px',
               borderRadius: 8,
-              font: `600 12px/1 ${FONT}`,
+              font: `600 12.5px/1 ${FONT}`,
               border: `1px solid ${on ? 'var(--violet-solid)' : 'transparent'}`,
               background: on ? 'var(--violet-solid)' : 'transparent',
               color: on ? 'var(--on-violet)' : 'var(--ink-2)',

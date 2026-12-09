@@ -1,19 +1,22 @@
 'use client'
 
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type ChangeEvent,
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Check, Mail, Phone, UserRound } from 'lucide-react'
-import { AnimatePresence, motion } from '@/lib/motion/react'
+import { Check } from 'lucide-react'
 import { AuthField } from '@/components/auth/AuthField'
 import { AuthModeSwitch } from '@/components/auth/AuthModeSwitch'
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
-import {
-  authFadeSlide,
-  authFormMotion,
-  authMotionTransition,
-  useAuthShowMotion,
-} from '@/lib/auth/auth-motion'
+import { useAuthShowMotion } from '@/lib/auth/auth-motion'
+import { useSmoothHeight } from '@/lib/auth/use-smooth-height'
 import { authFetch } from '@/lib/auth/auth-fetch'
 import { invalidateAuthSessionReconcile } from '@/lib/api/session'
 import { navigateAfterAuth, safeClientNavigate } from '@/lib/navigation/safe-client-navigate'
@@ -37,18 +40,34 @@ function useAuthMode(): AuthMode {
   return pathname === '/signup' ? 'signup' : 'login'
 }
 
-function useAuthCopy(mode: AuthMode) {
-  return useMemo(
-    () =>
-      mode === 'login'
-        ? { title: 'Sign in', subtitle: 'Welcome back — Google is the fastest way in.' }
-        : { title: 'Create account', subtitle: 'Continue with Google — then add your mobile.' },
-    [mode],
-  )
+/** Field an error belongs to — null when it is about the attempt as a whole. */
+type AuthErrorField = 'phone' | 'password' | 'otp' | null
+
+function isCheckoutPath(path: string): boolean {
+  return path === '/checkout' || path.startsWith('/checkout?')
+}
+
+function useAuthCopy(mode: AuthMode, nextPath: string) {
+  return useMemo(() => {
+    const toCheckout = isCheckoutPath(nextPath)
+    return mode === 'login'
+      ? {
+          title: 'Welcome back',
+          subtitle: toCheckout
+            ? 'Sign in to finish your order.'
+            : 'Sign in to track orders and check out faster.',
+        }
+      : {
+          title: 'Create your account',
+          subtitle: toCheckout
+            ? 'One quick step, then back to your order.'
+            : 'Faster checkout, and every order in one place.',
+        }
+  }, [mode, nextPath])
 }
 
 function checkoutNextPhone(nextPath: string): string {
-  if (nextPath !== '/checkout' && !nextPath.startsWith('/checkout?')) return ''
+  if (!isCheckoutPath(nextPath)) return ''
   return loadCheckoutCustomerDraft().phone
 }
 
@@ -60,19 +79,20 @@ export function AuthExperience() {
   const nextPath = searchParams.get('next') ?? '/account'
   const phoneQuery = isSignupPhoneQuery(searchParams.get('phone'))
   const googleErrorQuery = searchParams.get('google_error')
-  const copy = useAuthCopy(mode)
+  const copy = useAuthCopy(mode, nextPath)
   const showMotion = useAuthShowMotion()
-  const fadeSlide = authFadeSlide(!showMotion)
-  const formMotion = authFormMotion(!showMotion)
-  const motionTransition = authMotionTransition(!showMotion, 0.22)
-  const formTransition = authMotionTransition(!showMotion, 0.24)
 
   const signIn = useAuthStore((state) => state.signIn)
   const signUp = useAuthStore((state) => state.signUp)
   const signOut = useAuthStore((state) => state.signOut)
   const user = useAuthStore((state) => state.user)
   const authHydrated = useAuthStore((state) => state._hydrated)
-  const { setStep: setGoogleStep, registerGoogleHandler, setGoogleError } = useAuthGoogleBridge()
+  const {
+    setStep: setGoogleStep,
+    registerGoogleHandler,
+    googleError,
+    setGoogleError,
+  } = useAuthGoogleBridge()
 
   // Single source of truth — incomplete Google signup always shows the phone step.
   const showPhoneStep = Boolean(user?.needsPhone)
@@ -84,7 +104,8 @@ export function AuthExperience() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [signupPassword, setSignupPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setErrorMessage] = useState('')
+  const [errorField, setErrorField] = useState<AuthErrorField>(null)
   const [loading, setLoading] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
   const [successCopy, setSuccessCopy] = useState('')
@@ -98,6 +119,16 @@ export function AuthExperience() {
   const [otpDevHint, setOtpDevHint] = useState('')
   const [sendingOtp, setSendingOtp] = useState(false)
   const phoneInputRef = useRef<HTMLInputElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
+
+  const setError = useCallback((message: string, field: AuthErrorField = null) => {
+    setErrorMessage(message)
+    setErrorField(field)
+  }, [])
+
+  // Which screen the card is showing. A change swaps the view and eases the height.
+  const viewKey = redirecting ? 'success' : showPhoneStep ? 'google-phone' : mode
+  useSmoothHeight(stageRef, viewKey, showMotion && !showPhoneStep)
 
   // Login ↔ signup share AuthExperience. Never wipe an in-progress phone step.
   useEffect(() => {
@@ -110,7 +141,7 @@ export function AuthExperience() {
     setOtpSent(false)
     setOtpDevHint('')
     setGoogleError('')
-  }, [mode, setGoogleStep, setGoogleError])
+  }, [mode, setError, setGoogleStep, setGoogleError])
 
   // GIS redirect callback returns here with ?google_error=… when token exchange fails.
   useEffect(() => {
@@ -123,7 +154,7 @@ export function AuthExperience() {
           : 'Google sign-in did not complete. Please try again.'
     setError(message)
     setGoogleError(message)
-  }, [googleErrorQuery, setGoogleError])
+  }, [googleErrorQuery, setError, setGoogleError])
 
   // Already signed in — skip login/signup UI (except incomplete Google phone step).
   useEffect(() => {
@@ -213,7 +244,7 @@ export function AuthExperience() {
       invalidateAuthSessionReconcile()
       signIn(payload.user)
 
-        if (payload.user.needsPhone) {
+      if (payload.user.needsPhone) {
         setGoogleName(payload.user.name)
         setPhone('')
         setGoogleStep('google-phone')
@@ -314,7 +345,7 @@ export function AuthExperience() {
         setGoogleError(message)
       }
     },
-    [finishAuth, nextPath, router, setGoogleError, setGoogleStep, signIn],
+    [finishAuth, nextPath, router, setError, setGoogleError, setGoogleStep, signIn],
   )
 
   useEffect(() => {
@@ -325,7 +356,7 @@ export function AuthExperience() {
   const handleSendOtp = async () => {
     const phoneError = getBdPhoneError(phone)
     if (phoneError) {
-      setError(phoneError)
+      setError(phoneError, 'phone')
       return
     }
     setError('')
@@ -357,11 +388,11 @@ export function AuthExperience() {
     event.preventDefault()
     const phoneError = getBdPhoneError(phone)
     if (phoneError) {
-      setError(phoneError)
+      setError(phoneError, 'phone')
       return
     }
     if (phoneOtpEnabled && !otpCode.trim()) {
-      setError('Enter the verification code sent to your phone.')
+      setError('Enter the verification code sent to your phone.', 'otp')
       return
     }
 
@@ -411,11 +442,11 @@ export function AuthExperience() {
     setError('')
     const phoneError = getBdPhoneError(phone)
     if (phoneError) {
-      setError(phoneError)
+      setError(phoneError, 'phone')
       return
     }
     if (signupPassword.length < 8 || !/[A-Za-z]/.test(signupPassword) || !/\d/.test(signupPassword)) {
-      setError('Password must be at least 8 characters and include a letter and a number.')
+      setError('Password must be at least 8 characters and include a letter and a number.', 'password')
       return
     }
     setLoading(true)
@@ -462,34 +493,50 @@ export function AuthExperience() {
     }
   }
 
+  /** Editing is the fix — stop showing the error as soon as the shopper starts. */
+  const edit = (apply: (value: string) => void) => (event: ChangeEvent<HTMLInputElement>) => {
+    apply(event.target.value)
+    if (error) setError('')
+  }
+
+  // Google failures already sit beside the Google button; don't say them twice.
+  const formError =
+    error && error !== googleError ? (
+      <p className="auth-form__error" role="alert">
+        {error}
+      </p>
+    ) : null
+
   const loginFields = (
     <>
       <AuthField
         required
         type="text"
+        name="username"
+        label="Phone number or email"
         value={identifier}
-        onChange={(event) => setIdentifier(event.target.value)}
-        placeholder="Phone number or email"
+        onChange={edit(setIdentifier)}
         autoComplete="username"
-        trailing={
-          <span className="auth-field__icon-chip">
-            <UserRound className="h-4 w-4" strokeWidth={2.1} />
-          </span>
-        }
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="next"
       />
       <AuthField
         required
         type="password"
+        name="password"
+        label="Password"
         value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        placeholder="Password"
+        onChange={edit(setPassword)}
         autoComplete="current-password"
+        enterKeyHint="go"
       />
 
       <div className="auth-form__row">
         <Link
           href="/forgot-password"
-          className="auth-link auth-link--muted"
+          className="auth-link auth-link--quiet"
           prefetch
           onClick={(event) => {
             event.preventDefault()
@@ -500,13 +547,11 @@ export function AuthExperience() {
         </Link>
       </div>
 
-      {error && mode === 'login' ? <p className="auth-form__error">{error}</p> : null}
+      {formError}
 
       <AuthSubmitButton loading={loading} loadingLabel="Signing in…">
         Sign in
       </AuthSubmitButton>
-
-      <AuthGoogleGlassFooter placement="in-card" />
     </>
   )
 
@@ -514,73 +559,61 @@ export function AuthExperience() {
     <>
       <AuthField
         required
+        confirmValid
         type="text"
+        name="name"
+        label="Full name"
         value={name}
-        onChange={(event) => setName(event.target.value)}
-        placeholder="Full name"
+        onChange={edit(setName)}
         autoComplete="name"
-        trailing={
-          <span className="auth-field__icon-chip">
-            <UserRound className="h-4 w-4" strokeWidth={2.1} />
-          </span>
-        }
+        enterKeyHint="next"
       />
       <AuthField
         required
+        confirmValid
         type="email"
+        name="email"
+        label="Email address"
         value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        placeholder="Email address"
+        onChange={edit(setEmail)}
         autoComplete="email"
-        trailing={
-          <span className="auth-field__icon-chip">
-            <Mail className="h-4 w-4" strokeWidth={2.1} />
-          </span>
-        }
+        autoCapitalize="none"
+        enterKeyHint="next"
       />
       <AuthField
         required
+        confirmValid
         type="tel"
+        name="phone"
         inputMode="numeric"
-        value={phone}
-        onChange={(event) => setPhone(formatBdPhoneInput(event.target.value))}
+        label="Mobile number"
         placeholder="01XXXXXXXXX"
+        value={phone}
+        onChange={edit((value) => setPhone(formatBdPhoneInput(value)))}
+        invalid={errorField === 'phone'}
         autoComplete="tel-national"
-        trailing={
-          <span className="auth-field__icon-chip">
-            <Phone className="h-4 w-4" strokeWidth={2.1} />
-          </span>
-        }
+        enterKeyHint="next"
       />
       <AuthField
         required
+        confirmValid
         type="password"
+        name="new-password"
+        label="Password"
+        hint="8 or more characters, with a letter and a number."
         value={signupPassword}
-        onChange={(event) => setSignupPassword(event.target.value)}
-        placeholder="Password (min 8 characters)"
+        onChange={edit(setSignupPassword)}
+        invalid={errorField === 'password'}
         autoComplete="new-password"
         minLength={8}
+        enterKeyHint="go"
       />
 
-      {error && mode === 'signup' ? <p className="auth-form__error">{error}</p> : null}
+      {formError}
 
       <AuthSubmitButton loading={loading} loadingLabel="Creating account…">
         Create account
       </AuthSubmitButton>
-
-      <AuthGoogleGlassFooter placement="in-card" />
-
-      <p className="auth-card__legal">
-        By creating an account, you agree to our{' '}
-        <Link href="/terms" className="auth-link auth-link--legal">
-          Terms
-        </Link>{' '}
-        and{' '}
-        <Link href="/privacy" className="auth-link auth-link--legal">
-          Privacy Policy
-        </Link>
-        .
-      </p>
     </>
   )
 
@@ -611,35 +644,29 @@ export function AuthExperience() {
 
   const googlePhoneFields = (
     <>
-      <p className="auth-card__subtitle auth-card__subtitle--phone-step">
-        Hi {googleName.split(' ')[0] || user?.name?.split(' ')[0] || 'there'} — your mobile for
-        delivery, then you&apos;re in.
-      </p>
-      <p className="auth-form__hint">01XXXXXXXXX</p>
       <AuthField
         required
+        confirmValid
         type="tel"
+        name="phone"
         inputMode="numeric"
         inputRef={phoneInputRef}
+        label="Mobile number"
+        placeholder="01XXXXXXXXX"
         value={phone}
-        onChange={(event) => {
-          setPhone(formatBdPhoneInput(event.target.value))
+        onChange={edit((value) => {
+          setPhone(formatBdPhoneInput(value))
           // Typing a different number clears the "belongs to another account" branch.
           if (phoneTaken) setPhoneTaken(null)
-        }}
-        placeholder="01XXXXXXXXX"
+        })}
+        invalid={errorField === 'phone' || phoneTaken !== null}
         autoComplete="tel-national"
-        trailing={
-          <span className="auth-field__icon-chip">
-            <Phone className="h-4 w-4" strokeWidth={2.1} />
-          </span>
-        }
       />
       {phoneOtpEnabled ? (
         <>
           <button
             type="button"
-            className="auth-link auth-link--muted auth-otp-send"
+            className="auth-link auth-link--quiet auth-otp-send"
             onClick={() => void handleSendOtp()}
             disabled={sendingOtp || loading}
           >
@@ -649,15 +676,18 @@ export function AuthExperience() {
           <AuthField
             required
             type="text"
+            name="otp"
             inputMode="numeric"
+            label="6-digit code"
             value={otpCode}
-            onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="6-digit code"
+            onChange={edit((value) => setOtpCode(value.replace(/\D/g, '').slice(0, 6)))}
+            invalid={errorField === 'otp'}
             autoComplete="one-time-code"
+            className="auth-field__input--code"
           />
         </>
       ) : null}
-      {error ? <p className="auth-form__error">{error}</p> : null}
+      {formError}
       {phoneTaken === 'recoverable' ? (
         <div className="auth-form__recovery">
           <p className="auth-form__hint">
@@ -676,7 +706,7 @@ export function AuthExperience() {
             </Link>
             <Link
               href={`/forgot-password?identifier=${encodeURIComponent(normalizeBdPhone(phone))}`}
-              className="auth-link auth-link--muted"
+              className="auth-link auth-link--quiet"
             >
               Forgot password?
             </Link>
@@ -700,7 +730,7 @@ export function AuthExperience() {
       </AuthSubmitButton>
       <button
         type="button"
-        className="auth-link auth-link--muted auth-google-phone-cancel"
+        className="auth-link auth-link--quiet auth-google-phone-cancel"
         onClick={() => void handleCancelGooglePhone()}
         disabled={loading}
       >
@@ -709,107 +739,68 @@ export function AuthExperience() {
     </>
   )
 
-  const heading = (
-    <>
-      <h1 className="auth-card__title">{copy.title}</h1>
-      <p className="auth-card__subtitle">{copy.subtitle}</p>
-    </>
-  )
+  const greetingName = googleName.split(' ')[0] || user?.name?.split(' ')[0] || 'there'
+  const heading = showPhoneStep
+    ? {
+        title: 'One last detail',
+        subtitle: `Hi ${greetingName} — add your mobile for delivery, then you’re in.`,
+      }
+    : copy
 
-  const successPanel = (
-    <>
-      <span className="auth-success__icon" aria-hidden="true">
-        <Check className="h-5 w-5" strokeWidth={2.4} />
-      </span>
-      <p className="auth-success__title">{successCopy}</p>
-      <p className="auth-success__hint">One moment…</p>
-    </>
-  )
-
-  const renderForm = (
-    fields: React.ReactNode,
-    formKey: string,
-    onSubmit: (event: FormEvent<HTMLFormElement>) => void,
-  ) => {
-    // Phone step: no enter/exit motion — GIS teardown + AnimatePresence wait
-    // previously left an empty (white) card on first Google signup.
-    if (showMotion && formKey !== 'google-phone') {
-      return (
-        <motion.form
-          key={formKey}
-          onSubmit={onSubmit}
-          className="auth-form"
-          {...formMotion}
-          transition={formTransition}
-        >
-          {fields}
-        </motion.form>
-      )
-    }
-
-    return (
-      <form key={formKey} onSubmit={onSubmit} className="auth-form auth-form--stable">
-        {fields}
-      </form>
-    )
-  }
-
-  const bodyContent = redirecting ? (
-    showMotion ? (
-      <motion.div
-        key="auth-success"
-        className="auth-success"
-        initial={{ opacity: 1, scale: 1 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 1 }}
-        transition={motionTransition}
-        aria-live="polite"
-      >
-        {successPanel}
-      </motion.div>
-    ) : (
-      <div className="auth-success" aria-live="polite">
-        {successPanel}
-      </div>
-    )
-  ) : showPhoneStep ? (
-    renderForm(googlePhoneFields, 'google-phone', handleCompleteGooglePhone)
-  ) : mode === 'login' ? (
-    renderForm(loginFields, 'login', handleLogin)
-  ) : (
-    renderForm(signupFields, 'signup', handleSignup)
-  )
+  const form = showPhoneStep
+    ? { fields: googlePhoneFields, onSubmit: handleCompleteGooglePhone }
+    : mode === 'login'
+      ? { fields: loginFields, onSubmit: handleLogin }
+      : { fields: signupFields, onSubmit: handleSignup }
 
   return (
     <div className="auth-card" data-auth-step={step}>
-      {showPhoneStep ? null : <AuthModeSwitch nextPath={nextPath} />}
+      {showPhoneStep || redirecting ? null : <AuthModeSwitch nextPath={nextPath} />}
 
-      {showPhoneStep ? (
-        <div className="auth-card__heading" aria-live="polite">
-          <h1 className="auth-card__title">Finish with your phone</h1>
-        </div>
-      ) : (
-        <div className="auth-card__heading" aria-live="polite">
-          {showMotion ? (
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={mode} {...fadeSlide} transition={motionTransition}>
-                {heading}
-              </motion.div>
-            </AnimatePresence>
+      <div ref={stageRef} className="auth-card__stage">
+        {/*
+          Keyed so each view plays its own CSS entrance. Deliberately not
+          AnimatePresence: its exit wait stalled the tab switch, and once left a
+          blank card behind when Google tore its iframe down mid-exit.
+        */}
+        <div key={viewKey} className="auth-card__view">
+          {redirecting ? (
+            <div className="auth-success" role="status">
+              <span className="auth-success__icon" aria-hidden="true">
+                <Check className="h-5 w-5" strokeWidth={2.4} />
+              </span>
+              <p className="auth-success__title">{successCopy}</p>
+              <p className="auth-success__hint">One moment…</p>
+            </div>
           ) : (
-            <div>{heading}</div>
+            <>
+              <div className="auth-card__heading">
+                <h1 className="auth-card__title">{heading.title}</h1>
+                <p className="auth-card__subtitle">{heading.subtitle}</p>
+              </div>
+              <form onSubmit={form.onSubmit} className="auth-form">
+                {form.fields}
+              </form>
+            </>
           )}
         </div>
-      )}
 
-      <div className="auth-card__body">
-        {showMotion && !showPhoneStep && !redirecting ? (
-          <AnimatePresence mode="wait" initial={false}>
-            {bodyContent}
-          </AnimatePresence>
-        ) : (
-          bodyContent
-        )}
+        {/* Outside the keyed view: Google's button survives the Sign in ↔ Create account switch. */}
+        {showPhoneStep || redirecting ? null : <AuthGoogleGlassFooter placement="in-card" />}
+
+        {viewKey === 'signup' ? (
+          <p className="auth-card__legal">
+            By creating an account, you agree to our{' '}
+            <Link href="/terms" className="auth-link auth-link--legal">
+              Terms
+            </Link>{' '}
+            and{' '}
+            <Link href="/privacy" className="auth-link auth-link--legal">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        ) : null}
       </div>
     </div>
   )

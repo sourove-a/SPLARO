@@ -32,7 +32,7 @@ const REELS_POSITION = 'reels'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -237,7 +237,7 @@ function DcReelsBody() {
                           ...toneStyle(row.isActive ? 'ok' : 'warn'),
                           padding: '3px 8px',
                           borderRadius: 999,
-                          font: `600 10px/1 ${FONT}`,
+                          font: `600 11.5px/1 ${FONT}`,
                           height: 'fit-content',
                         }}
                       >
@@ -263,7 +263,7 @@ function DcReelsBody() {
           </div>
         )}
 
-        <div style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+        <div style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           {active.length} live · {rows.length - active.length} hidden
         </div>
       </div>
@@ -322,9 +322,9 @@ const btn: CSSProperties = {
   height: 30,
   padding: '0 10px',
   borderRadius: 8,
-  border: '1px solid var(--line)',
-  background: 'var(--bg)',
-  font: `600 12px/1 ${FONT}`,
-  color: 'var(--ink-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-btn-fill)',
+  font: `700 12.5px/1 ${FONT}`,
+  color: 'var(--ink)',
   cursor: 'pointer',
 }

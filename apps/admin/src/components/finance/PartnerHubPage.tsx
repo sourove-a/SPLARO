@@ -52,15 +52,13 @@ import { cn } from '@/lib/utils/cn'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 const EXPENSE_CATEGORIES = [
@@ -192,7 +190,7 @@ function KpiTile({
       </div>
       <p style={{ margin: '8px 0 0', font: `600 20px/1.2 ${FONT}`, color: 'var(--ink)' }}>{value}</p>
       {sub ? (
-        <p style={{ margin: '4px 0 0', font: `600 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</p>
+        <p style={{ margin: '4px 0 0', font: `600 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</p>
       ) : null}
     </div>
   )
@@ -516,7 +514,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
             backgroundImage: 'none',
           }}
         >
-          <p className="flex items-center gap-2" style={{ margin: 0, font: `600 12px/1.4 ${FONT}`, color: 'var(--warn)' }}>
+          <p className="flex items-center gap-2" style={{ margin: 0, font: `600 12.5px/1.4 ${FONT}`, color: 'var(--warn)' }}>
             <WifiOff className="h-4 w-4" />
             API offline — start backend on port 4000. No fake data is shown.
           </p>
@@ -570,7 +568,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                 border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
                 background: active ? 'var(--violet-soft)' : 'var(--surface)',
                 color: active ? 'var(--violet)' : 'var(--ink-2)',
-                font: `600 12px/1 ${FONT}`,
+                font: `600 12.5px/1 ${FONT}`,
                 cursor: 'pointer',
               }}
             >
@@ -594,7 +592,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                       <p style={{ margin: 0, font: `600 16px/1.3 ${FONT}`, color: 'var(--ink)' }}>{partner.name}</p>
                       <PartnerInviteStatus status={partner.inviteStatus} />
                     </div>
-                    <p style={{ margin: '4px 0 0', font: `500 12.5px/1.35 ${FONT}`, color: 'var(--ink-2)', wordBreak: 'break-word' }}>
+                    <p style={{ margin: '4px 0 0', font: `500 13px/1.35 ${FONT}`, color: 'var(--ink-2)', wordBreak: 'break-word' }}>
                       {partner.email?.trim() || 'No email on file'}
                     </p>
                     <p
@@ -604,7 +602,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                         padding: '4px 10px',
                         borderRadius: 999,
                         border: '1px solid var(--line)',
-                        font: `600 11px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         color: 'var(--ink-2)',
                         background: 'var(--surface-2)',
                       }}
@@ -613,7 +611,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                     </p>
                   </div>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-2" style={{ font: `500 12px/1.35 ${FONT}` }}>
+                <div className="mt-4 grid grid-cols-2 gap-2" style={{ font: `500 12.5px/1.35 ${FONT}` }}>
                   <div><p style={{ margin: 0, color: 'var(--ink-3)' }}>Balance</p><p style={{ margin: '2px 0 0', fontWeight: 600, color: 'var(--violet)' }}>{formatBDT(Number(partner.currentBalance))}</p></div>
                   <div><p style={{ margin: 0, color: 'var(--ink-3)' }}>Invested</p><p style={{ margin: '2px 0 0', fontWeight: 600, color: 'var(--ink)' }}>{formatBDT(Number(partner.totalInvestment))}</p></div>
                   <div><p style={{ margin: 0, color: 'var(--ink-3)' }}>Profit share</p><p style={{ margin: '2px 0 0', fontWeight: 600, color: 'var(--ok)' }}>{formatBDT(Number(partner.totalProfitShare))}</p></div>
@@ -638,7 +636,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                     >
                       <div>
                         <p style={{ margin: 0, font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{row.partner?.name ?? '—'}</p>
-                        <p style={{ margin: '2px 0 0', font: `500 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{row.note ?? 'Investment'} · {new Date(row.date).toLocaleDateString('en-BD')}</p>
+                        <p style={{ margin: '2px 0 0', font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{row.note ?? 'Investment'} · {new Date(row.date).toLocaleDateString('en-BD')}</p>
                       </div>
                       <p style={{ margin: 0, font: `600 13px/1 ${FONT}`, color: 'var(--ok)' }}>{formatBDT(row.amount)}</p>
                     </div>
@@ -734,9 +732,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                               display: 'inline-block',
                               borderRadius: 8,
                               padding: '3px 8px',
-                              font: `600 10px/1 ${FONT}`,
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.06em',
+                              font: `600 11.5px/1 ${FONT}`,
                               background: badge.bg,
                               color: badge.fg,
                               border: `1px solid ${badge.bd}`,
@@ -788,9 +784,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                             display: 'inline-block',
                             borderRadius: 8,
                             padding: '3px 8px',
-                            font: `600 10px/1 ${FONT}`,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.06em',
+                            font: `600 11.5px/1 ${FONT}`,
                             background: badge.bg,
                             color: badge.fg,
                             border: `1px solid ${badge.bd}`,
@@ -930,7 +924,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                         ) : row.status === 'APPROVED' ? (
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                         ) : (
-                          <span className="text-[10px] font-semibold uppercase text-[var(--ink-3)]">Pending</span>
+                          <span className="text-[11.5px] font-semibold text-[var(--ink-3)]">Pending</span>
                         )}
                       </td>
                     </tr>
@@ -1053,14 +1047,14 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                         <div className="flex flex-wrap gap-1">
                           <button
                             type="button"
-                            className="rounded-lg bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-700"
+                            className="rounded-lg bg-emerald-500/15 px-2 py-1 text-[11.5px] font-bold text-emerald-700"
                             onClick={() => void handleApproveTxn(row.id)}
                           >
                             Approve
                           </button>
                           <button
                             type="button"
-                            className="rounded-lg bg-red-500/10 px-2 py-1 text-[10px] font-bold text-red-600"
+                            className="rounded-lg bg-red-500/10 px-2 py-1 text-[11.5px] font-bold text-red-600"
                             onClick={() => void handleRejectTxn(row.id)}
                           >
                             Reject
@@ -1117,9 +1111,7 @@ function PartnerInviteStatus({ status }: { status?: string | null | undefined })
         borderRadius: 999,
         border: `1px solid ${border}`,
         color,
-        font: `600 10px/1 ${FONT}`,
-        letterSpacing: '0.04em',
-        textTransform: 'uppercase',
+        font: `600 11.5px/1 ${FONT}`,
       }}
     >
       {label}
@@ -1166,13 +1158,13 @@ function PartnerProfileCard({
     <article className="dc-partner-card flex flex-col">
       <div className="mb-3 border-b border-black/5 pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-2xl font-semibold tracking-wide text-[var(--ink)]">{partner.name}</h2>
+          <h2 className="text-2xl font-semibold text-[var(--ink)]">{partner.name}</h2>
           <PartnerInviteStatus status={partner.inviteStatus} />
         </div>
         <p className="mt-1 text-sm font-medium text-[var(--ink-2)]">
           {partner.email?.trim() || 'No email on file'}
         </p>
-        <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-3)]">
+        <p className="mt-2 text-[12px] font-semibold text-[var(--ink-3)]">
           {Number(partner.sharePercent)}% equity share
         </p>
       </div>
@@ -1184,7 +1176,7 @@ function PartnerProfileCard({
           canUpload={canEdit}
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--violet)]">Current balance</p>
+          <p className="text-[11.5px] font-semibold text-[var(--violet)]">Current balance</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--violet)]">{formatBDT(Number(partner.currentBalance))}</p>
         </div>
       </div>

@@ -10,6 +10,7 @@ import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail, toastIntegrationTestResult, toastWarn } from '@/lib/admin/feedback'
 import { useMarketingOverview } from '@/lib/api/hooks'
@@ -25,30 +26,26 @@ import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
 const th = {
   textAlign: 'left' as const,
   padding: '9px 15px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
 }
 
-const td = { padding: '10px 15px', font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-2)' } as const
+const td = { padding: '10px 15px', font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-2)' } as const
 
 /** Rate per segment used for the cost estimate on this screen only. */
 const TAKA_PER_SEGMENT = 0.35
@@ -347,7 +344,6 @@ function DcSmsCenterBody() {
       <div
         style={{
           ...card,
-          borderLeft: '3px solid var(--warn)',
           padding: '12px 15px',
           display: 'flex',
           gap: 11,
@@ -373,7 +369,7 @@ function DcSmsCenterBody() {
           style={{
             flex: 1,
             minWidth: 0,
-            font: `400 12.5px/1.6 ${FONT}`,
+            font: `400 13px/1.6 ${FONT}`,
             color: 'var(--ink-2)',
             textWrap: 'pretty',
           }}
@@ -398,7 +394,7 @@ function DcSmsCenterBody() {
           <span style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
             Gateway credentials
           </span>
-          <span style={{ font: `500 11.5px/1 ${FONT}`, color: configured ? 'var(--ok)' : 'var(--warn)' }}>
+          <span style={{ font: `500 12px/1 ${FONT}`, color: configured ? 'var(--ok)' : 'var(--warn)' }}>
             {configured
               ? enabled
                 ? `Live · ${gateway} · ${source === 'database' ? 'saved here' : 'from .env'}`
@@ -416,7 +412,7 @@ function DcSmsCenterBody() {
             <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
               SMS sending on
             </span>
-            <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+            <span style={{ font: `400 12.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
               off = nothing sends, including order SMS
             </span>
           </label>
@@ -437,7 +433,7 @@ function DcSmsCenterBody() {
                     background: on ? 'var(--violet-soft)' : 'var(--surface-2)',
                     color: on ? 'var(--violet)' : 'var(--ink-2)',
                     cursor: 'pointer',
-                    font: `600 12px/1 ${FONT}`,
+                    font: `600 12.5px/1 ${FONT}`,
                   }}
                 >
                   {g.title}
@@ -445,7 +441,7 @@ function DcSmsCenterBody() {
               )
             })}
           </div>
-          <p style={{ margin: 0, font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: 0, font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
             {GATEWAYS.find((g) => g.id === gateway)?.hint}
           </p>
 
@@ -575,7 +571,7 @@ function DcSmsCenterBody() {
           ) : null}
 
           {smsCfg.data?.lastTestMessage ? (
-            <p style={{ margin: 0, font: `400 12px/1.45 ${FONT}`, color: smsCfg.data.lastTestStatus === 'success' ? 'var(--ok)' : 'var(--ink-3)' }}>
+            <p style={{ margin: 0, font: `400 12.5px/1.45 ${FONT}`, color: smsCfg.data.lastTestStatus === 'success' ? 'var(--ok)' : 'var(--ink-3)' }}>
               Last test: {smsCfg.data.lastTestMessage}
             </p>
           ) : null}
@@ -594,7 +590,7 @@ function DcSmsCenterBody() {
                 color: 'var(--on-violet)',
                 cursor: saveSms.isPending ? 'not-allowed' : 'pointer',
                 opacity: saveSms.isPending ? 0.6 : 1,
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
               }}
             >
               {saveSms.isPending ? 'Saving…' : 'Save credentials'}
@@ -607,12 +603,12 @@ function DcSmsCenterBody() {
                 height: 34,
                 padding: '0 14px',
                 borderRadius: 9,
-                border: '1px solid var(--line-2)',
-                background: 'var(--surface)',
-                color: 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: testSms.isPending || !configured ? 'not-allowed' : 'pointer',
                 opacity: testSms.isPending || !configured ? 0.55 : 1,
-                font: `600 12.5px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               {testSms.isPending ? 'Testing…' : 'Test connection'}
@@ -689,7 +685,7 @@ function DcSmsCenterBody() {
                   >
                     Send one message
                   </span>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     goes to a real phone
                   </span>
                 </div>
@@ -699,9 +695,7 @@ function DcSmsCenterBody() {
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <span
                       style={{
-                        font: `600 11px/1 ${FONT}`,
-                        letterSpacing: '.07em',
-                        textTransform: 'uppercase',
+                        font: `600 12px/1 ${FONT}`,
                         color: 'var(--ink-3)',
                       }}
                     >
@@ -725,7 +719,7 @@ function DcSmsCenterBody() {
                     />
                     <span
                       style={{
-                        font: `400 11.5px/1.4 ${FONT}`,
+                        font: `400 12px/1.4 ${FONT}`,
                         color: phone && !phoneValid ? 'var(--bad)' : 'var(--ink-3)',
                       }}
                     >
@@ -740,9 +734,7 @@ function DcSmsCenterBody() {
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <span
                       style={{
-                        font: `600 11px/1 ${FONT}`,
-                        letterSpacing: '.07em',
-                        textTransform: 'uppercase',
+                        font: `600 12px/1 ${FONT}`,
                         color: 'var(--ink-3)',
                       }}
                     >
@@ -793,7 +785,7 @@ function DcSmsCenterBody() {
                       >
                         {seg.segments} SMS
                       </span>
-                      <span style={{ font: `600 12.5px/1.3 ${MONO}`, color: 'var(--ink-2)' }}>
+                      <span style={{ font: `600 13px/1.3 ${MONO}`, color: 'var(--ink-2)' }}>
                         ≈ ৳{seg.cost.toFixed(2)}
                       </span>
                       <span
@@ -801,7 +793,7 @@ function DcSmsCenterBody() {
                           flex: 1,
                           minWidth: 90,
                           textAlign: 'right',
-                          font: `500 11.5px/1.3 ${MONO}`,
+                          font: `500 12px/1.3 ${MONO}`,
                           color: 'var(--ink-3)',
                         }}
                       >
@@ -810,7 +802,7 @@ function DcSmsCenterBody() {
                     </span>
                     <span
                       style={{
-                        font: `400 11.5px/1.5 ${FONT}`,
+                        font: `400 12px/1.5 ${FONT}`,
                         color: 'var(--ink-3)',
                         textWrap: 'pretty',
                       }}
@@ -830,7 +822,7 @@ function DcSmsCenterBody() {
                         border: '1px solid var(--warn-bd)',
                         background: 'var(--warn-soft)',
                         color: 'var(--warn)',
-                        font: `600 12px/1.5 ${FONT}`,
+                        font: `600 12.5px/1.5 ${FONT}`,
                       }}
                     >
                       This template still says {PAYMENT_NUMBER_TOKEN}. Put your own bKash number in
@@ -865,7 +857,7 @@ function DcSmsCenterBody() {
                         cursor:
                           sending || !canSend ? 'not-allowed' : 'pointer',
                         opacity: sending || !canSend ? 0.55 : 1,
-                        font: `600 12.5px/1 ${FONT}`,
+                        font: `600 13px/1 ${FONT}`,
                       }}
                     >
                       <DcIcon name="icon-send" size={13} />
@@ -881,10 +873,10 @@ function DcSmsCenterBody() {
                           height: 34,
                           padding: '0 13px',
                           borderRadius: 9,
-                          border: '1px solid var(--line-2)',
-                          color: 'var(--ink-2)',
-                          font: `600 12.5px/1 ${FONT}`,
-                        }}
+                          border: '1px solid transparent',
+                          color: 'var(--ink)',
+                          font: `700 13px/1 ${FONT}`, background: 'var(--surface-3)',
+}}
                       >
                         <DcIcon name="icon-phone" size={13} />
                         <span>Call instead</span>
@@ -922,19 +914,19 @@ function DcSmsCenterBody() {
                           style={{
                             flex: 1,
                             minWidth: 90,
-                            font: `600 12.5px/1.3 ${FONT}`,
+                            font: `600 13px/1.3 ${FONT}`,
                             color: 'var(--ink)',
                           }}
                         >
                           {tpl.label}
                         </span>
-                        <span style={{ font: `600 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                           {s.segments} SMS · ৳{s.cost.toFixed(2)}
                         </span>
                       </span>
                       <span
                         style={{
-                          font: `400 11.5px/1.5 ${FONT}`,
+                          font: `400 12px/1.5 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -949,11 +941,11 @@ function DcSmsCenterBody() {
                           height: 28,
                           padding: '0 11px',
                           borderRadius: 8,
-                          border: '1px solid var(--line-2)',
-                          background: 'transparent',
-                          color: 'var(--ink-2)',
+                          border: '1px solid transparent',
+                          background: 'var(--dc-btn-fill)',
+                          color: 'var(--ink)',
                           cursor: 'pointer',
-                          font: `600 11.5px/1 ${FONT}`,
+                          font: `700 12px/1 ${FONT}`,
                         }}
                       >
                         Use this
@@ -990,7 +982,7 @@ function DcSmsCenterBody() {
                   >
                     Active gateway
                   </span>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     {configured ? (enabled ? 'will send' : 'keys saved · off') : 'not configured'}
                   </span>
                 </div>
@@ -1018,7 +1010,7 @@ function DcSmsCenterBody() {
                           border: `1px solid ${active ? 'var(--ok-bd)' : 'var(--line)'}`,
                           background: active ? 'var(--ok-soft)' : 'var(--surface-2)',
                           color: active ? 'var(--ok)' : 'var(--ink-3)',
-                          font: `600 11px/1 ${MONO}`,
+                          font: `600 12px/1 ${MONO}`,
                         }}
                       >
                         {active ? '●' : '○'}
@@ -1032,12 +1024,12 @@ function DcSmsCenterBody() {
                           gap: 3,
                         }}
                       >
-                        <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                        <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                           {p.title}
                         </span>
                         <span
                           style={{
-                            font: `400 11px/1.45 ${MONO}`,
+                            font: `400 12px/1.45 ${MONO}`,
                             color: 'var(--ink-3)',
                             wordBreak: 'break-word',
                           }}
@@ -1055,8 +1047,7 @@ function DcSmsCenterBody() {
                             border: '1px solid var(--ok-bd)',
                             background: 'var(--ok-soft)',
                             color: 'var(--ok)',
-                            font: `700 9px/1.4 ${FONT}`,
-                            letterSpacing: '.08em',
+                            font: `700 11px/1.4 ${FONT}`,
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -1072,8 +1063,7 @@ function DcSmsCenterBody() {
                             border: '1px solid var(--violet-bd)',
                             background: 'var(--violet-soft)',
                             color: 'var(--violet)',
-                            font: `700 9px/1.4 ${FONT}`,
-                            letterSpacing: '.08em',
+                            font: `700 11px/1.4 ${FONT}`,
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -1090,7 +1080,7 @@ function DcSmsCenterBody() {
                     borderRadius: 9,
                     border: '1px solid var(--line)',
                     background: 'var(--surface-2)',
-                    font: `400 11.5px/1.55 ${FONT}`,
+                    font: `400 12px/1.55 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -1141,12 +1131,12 @@ function DcSmsCenterBody() {
                         gap: 3,
                       }}
                     >
-                      <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         {f.title}
                       </span>
                       <span
                         style={{
-                          font: `400 11.5px/1.45 ${FONT}`,
+                          font: `400 12px/1.45 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -1162,8 +1152,7 @@ function DcSmsCenterBody() {
                         borderRadius: 6,
                         border: '1px solid var(--line-2)',
                         color: 'var(--ink-3)',
-                        font: `700 9px/1.4 ${FONT}`,
-                        letterSpacing: '.08em',
+                        font: `700 11px/1.4 ${FONT}`,
                       }}
                     >
                       {f.tag}
@@ -1190,7 +1179,7 @@ function DcSmsCenterBody() {
               >
                 Delivery log
               </span>
-              <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 newest first, straight from the API
               </span>
             </div>
@@ -1199,7 +1188,7 @@ function DcSmsCenterBody() {
                 style={{
                   padding: '40px 15px',
                   textAlign: 'center',
-                  font: `400 12.5px/1.55 ${FONT}`,
+                  font: `400 13px/1.55 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -1227,7 +1216,7 @@ function DcSmsCenterBody() {
                           <a
                             href={telHref(l.recipient)}
                             style={{
-                              font: `500 12.5px/1 ${MONO}`,
+                              font: `500 13px/1 ${MONO}`,
                               color: 'var(--ink)',
                               borderBottom: '1px solid var(--line-2)',
                             }}
@@ -1238,7 +1227,7 @@ function DcSmsCenterBody() {
                         <td style={{ ...td, maxWidth: 380 }}>
                           <span style={{ display: 'block' }}>{l.body ?? '—'}</span>
                           {l.subject || l.errorMsg ? (
-                            <span style={{ font: `500 11px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `500 12px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
                               {[l.subject, l.errorMsg].filter(Boolean).join(' · ')}
                             </span>
                           ) : null}
@@ -1247,7 +1236,7 @@ function DcSmsCenterBody() {
                           style={{
                             ...td,
                             textAlign: 'right',
-                            font: `500 12.5px/1 ${MONO}`,
+                            font: `500 13px/1 ${MONO}`,
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -1264,7 +1253,7 @@ function DcSmsCenterBody() {
                               border: `1px solid ${tone.bd}`,
                               background: tone.bg,
                               color: tone.fg,
-                              font: `600 11px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               whiteSpace: 'nowrap',
                             }}
                           >
@@ -1311,28 +1300,3 @@ function DcSmsCenterBody() {
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string | undefined
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

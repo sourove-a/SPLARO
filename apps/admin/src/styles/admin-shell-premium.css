@@ -88,7 +88,6 @@ html:not(.dark) .admin-sidebar .admin-nav-item--active .admin-nav-item__icon {
 }
 
 .admin-sidebar__flat-label {
-  letter-spacing: 0.14em !important;
   font-weight: 750 !important;
   color: var(--admin-c-94a3b8) !important;
 }
@@ -100,7 +99,7 @@ html:not(.dark) .admin-sidebar .admin-nav-item--active .admin-nav-item__icon {
   border-radius: 999px;
   background: var(--admin-foundation-primary-solid);
   color: var(--admin-color-white);
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 800;
   display: inline-flex;
   align-items: center;

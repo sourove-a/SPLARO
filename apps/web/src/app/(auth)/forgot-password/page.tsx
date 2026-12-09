@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { AuthCardSkeleton } from '@/components/auth/AuthSkeleton'
 import ForgotPasswordPageClient from './page-client'
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export default function ForgotPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="auth-card auth-card--loading" aria-busy="true" aria-label="Loading reset form" />
+        <AuthCardSkeleton label="Loading reset form" />
       }
     >
       <ForgotPasswordPageClient />

@@ -93,9 +93,7 @@ function SideCard({ title, icon: Icon, children }: { title: string; icon: React.
         <p
           style={{
             margin: 0,
-            font: '600 10.5px/1 var(--dc-font, inherit)',
-            letterSpacing: '0.09em',
-            textTransform: 'uppercase',
+            font: '600 11.5px/1 var(--dc-font, inherit)',
             color: 'var(--ink-3)',
           }}
         >
@@ -451,9 +449,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                       style={{
                         textAlign: 'left',
                         padding: '9px 14px',
-                        font: '600 10.5px/1 var(--dc-font, inherit)',
-                        letterSpacing: '0.09em',
-                        textTransform: 'uppercase',
+                        font: '600 11.5px/1 var(--dc-font, inherit)',
                         color: 'var(--ink-3)',
                         borderBottom: '1px solid var(--line)',
                       }}
@@ -466,7 +462,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
               <tbody>
                 {items.length === 0 ? (
                   <tr>
-                    <td colSpan={4} style={{ padding: '14px', fontSize: 12, fontWeight: 600, color: 'var(--ink-3)' }}>
+                    <td colSpan={4} style={{ padding: '14px', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-3)' }}>
                       No line items on this order.
                     </td>
                   </tr>
@@ -505,7 +501,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
 
           <SideCard title="Customer" icon={Phone}>
             <p style={{ fontSize: 14, fontWeight: 800, color: 'var(--ink)', margin: 0 }}>{order.shippingName}</p>
-            <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ink-3)', margin: '6px 0 0' }}>
+            <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--ink-3)', margin: '6px 0 0' }}>
               <Phone style={{ width: 12, height: 12 }} />{formatBdPhone(order.shippingPhone)}
             </p>
             <button
@@ -518,11 +514,11 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
           </SideCard>
 
           <SideCard title="Shipping" icon={MapPin}>
-            <p style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
+            <p style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
               <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--violet)]" />
               {formatCleanAddress(order.shippingAddress, order.shippingCity, order.shippingDistrict)}
             </p>
-            <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ink-3)', margin: '8px 0 0' }}>
+            <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--ink-3)', margin: '8px 0 0' }}>
               <Truck style={{ width: 12, height: 12 }} />
               {order.courier?.provider ?? 'Not assigned'}
               {order.courier?.consignmentId ? ` · ${order.courier.consignmentId}` : ''}
@@ -530,7 +526,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
             {!order.courier?.consignmentId ? (
               <>
                 {!courierReady ? (
-                  <p className="mt-3 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                  <p className="mt-3 text-[12px] font-bold text-amber-700 dark:text-amber-300">
                     Steadfast not configured — save keys in Settings → Infrastructure before booking.
                   </p>
                 ) : null}
@@ -554,7 +550,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
             </p>
             {canEditOrders ? (
               <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <label style={{ fontSize: 10, fontWeight: 800, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <label style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--ink-3)' }}>
                   Payment status
                 </label>
                 <select
@@ -567,7 +563,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                     border: '1px solid var(--line)',
                     background: 'var(--surface-2)',
                     padding: '8px 10px',
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: 700,
                     color: 'var(--ink)',
                   }}
@@ -578,21 +574,21 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                 </select>
               </div>
             ) : (
-              <p style={{ fontSize: 12, color: 'var(--ink-3)', margin: '4px 0 0' }}>Status: {order.paymentStatus}</p>
+              <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '4px 0 0' }}>Status: {order.paymentStatus}</p>
             )}
           </SideCard>
 
           {(order.paymentMethod === 'CASH_ON_DELIVERY' || order.isCodRisk) && canEditOrders ? (
             <SideCard title="COD risk" icon={AlertTriangle}>
-              <p style={{ fontSize: 12, color: 'var(--ink-3)', margin: '0 0 10px' }}>
+              <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 10px' }}>
                 Flag high-risk COD orders and optionally require advance payment before fulfillment.
               </p>
               {order.customer?.codRiskScore !== undefined ? (
-                <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)', margin: '0 0 10px' }}>
+                <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink)', margin: '0 0 10px' }}>
                   Customer COD score: {order.customer.codRiskScore}/100
                 </p>
               ) : null}
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 10 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 10 }}>
                 <input
                   type="checkbox"
                   checked={requireAdvance}
@@ -612,7 +608,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                 {order.isCodRisk ? 'Clear COD risk flag' : 'Flag as COD risk'}
               </AdminButton>
               {order.requireAdvancePayment ? (
-                <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--warn)', margin: '8px 0 0' }}>
+                <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--warn)', margin: '8px 0 0' }}>
                   Advance payment required on this order
                 </p>
               ) : null}
@@ -623,13 +619,13 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
             {order.internalNotes?.length ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: canEditOrders ? 12 : 0 }}>
                 {order.internalNotes.map((note) => (
-                  <div key={note.id} style={{ padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 10, background: 'var(--surface-2)' }}>
+                  <div key={note.id} style={{ padding: '8px 12px', fontSize: 12.5, fontWeight: 600, color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 10, background: 'var(--surface-2)' }}>
                     {note.body}
                   </div>
                 ))}
               </div>
             ) : (
-              <p style={{ fontSize: 12, color: 'var(--ink-3)', margin: canEditOrders ? '0 0 12px' : 0 }}>
+              <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: canEditOrders ? '0 0 12px' : 0 }}>
                 No internal notes yet.
               </p>
             )}
@@ -646,7 +642,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                     border: '1px solid var(--line)',
                     background: 'var(--surface-2)',
                     padding: '8px 10px',
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: 600,
                     color: 'var(--ink)',
                     resize: 'vertical',
@@ -667,7 +663,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
 
           {canEditOrders && order.status !== 'CANCELLED' ? (
             <SideCard title="Returns & refunds" icon={RotateCcw}>
-              <p style={{ fontSize: 12, color: 'var(--ink-3)', margin: '0 0 10px' }}>
+              <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 10px' }}>
                 Open an RMA linked to this order. Refund workflow continues in Finance → Returns.
               </p>
               {showReturnForm ? (
@@ -683,7 +679,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                       border: '1px solid var(--line)',
                       background: 'var(--surface-2)',
                       padding: '8px 10px',
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: 600,
                       color: 'var(--ink)',
                     }}

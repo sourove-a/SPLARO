@@ -125,9 +125,7 @@ const dcCard = {
 
 const dcCaps = {
   display: 'block',
-  font: `600 10.5px/1.4 ${FONT}`,
-  letterSpacing: '.11em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1.4 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -139,15 +137,13 @@ const dcInput = {
   border: '1px solid var(--line)',
   background: 'var(--surface-2)',
   color: 'var(--ink)',
-  font: `500 12.5px/1.4 ${MONO}`,
+  font: `500 13px/1.4 ${MONO}`,
 } as const
 
 const dcTh = {
   textAlign: 'left' as const,
   padding: '8px 12px',
-  font: `600 10px/1 ${FONT}`,
-  letterSpacing: '.1em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -167,7 +163,7 @@ function dcBtn(primary: boolean) {
     padding: '0 15px',
     borderRadius: 9,
     cursor: 'pointer',
-    font: `600 12.5px/1 ${FONT}`,
+    font: `600 13px/1 ${FONT}`,
     border: `1px solid var(${primary ? '--violet' : '--line'})`,
     background: primary ? 'var(--violet)' : 'var(--surface-2)',
     color: primary ? 'var(--on-violet)' : 'var(--ink-2)',
@@ -184,7 +180,7 @@ function dcBtnSm(primary: boolean) {
     padding: '0 10px',
     borderRadius: 8,
     cursor: 'pointer',
-    font: `600 11.5px/1 ${FONT}`,
+    font: `600 12px/1 ${FONT}`,
     border: `1px solid var(${primary ? '--violet' : '--line'})`,
     background: primary ? 'var(--violet)' : 'var(--surface-2)',
     color: primary ? 'var(--on-violet)' : 'var(--ink-2)',
@@ -208,8 +204,7 @@ function dcChip(tone: DcTone) {
     alignItems: 'center',
     padding: '2px 8px',
     borderRadius: 99,
-    font: `700 10px/1.6 ${FONT}`,
-    letterSpacing: '.06em',
+    font: `700 11.5px/1.6 ${FONT}`,
     ...toneStyle(tone),
   } as const
 }
@@ -285,7 +280,7 @@ function BrainSection({
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', font: `700 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
             {hint ? (
-              <span style={{ display: 'block', marginTop: 3, font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ display: 'block', marginTop: 3, font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                 {hint}
               </span>
             ) : null}
@@ -298,7 +293,7 @@ function BrainSection({
           <div style={{ minWidth: 0, flex: 1 }}>
             <p style={{ margin: 0, font: `700 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</p>
             {hint ? (
-              <p style={{ margin: '3px 0 0', font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>{hint}</p>
+              <p style={{ margin: '3px 0 0', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>{hint}</p>
             ) : null}
           </div>
         </div>
@@ -679,7 +674,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, paddingBottom: 96 }}>
-      <p style={{ margin: 0, font: `500 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }} role="note">
+      <p style={{ margin: 0, font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }} role="note">
         Confirm-gated writes — nothing touches orders, stock, or payouts without one explicit apply click.
       </p>
 
@@ -700,7 +695,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
           />
           <div style={{ minWidth: 0, flex: 1 }}>
             <p style={{ margin: 0, font: `700 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{decision.title}</p>
-            <p style={{ margin: '6px 0 0', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
+            <p style={{ margin: '6px 0 0', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
               {decision.body}
             </p>
             {decision.action ? (
@@ -749,7 +744,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 11, marginTop: 12 }}>
           <AgentChatLauncher online={chatReady} size="inline" />
-          <p style={{ margin: 0, flex: 1, minWidth: 220, font: `400 12.5px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
+          <p style={{ margin: 0, flex: 1, minWidth: 220, font: `400 13px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
             এখানে model + API key সেট করুন। Chat করবেন <strong style={{ color: 'var(--ink)' }}>CHAT</strong> বাটন
             দিয়ে — সেখানেই live brain (orders, finance, courier, SEO)।
           </p>
@@ -770,7 +765,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
           >
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
               <span style={dcCaps}>Today&apos;s AI budget</span>
-              <span style={{ font: `700 11.5px/1 ${MONO}`, color: budgetWarn ? 'var(--warn)' : 'var(--ink)' }}>
+              <span style={{ font: `700 12px/1 ${MONO}`, color: budgetWarn ? 'var(--warn)' : 'var(--ink)' }}>
                 ${budget.spentUsd.toFixed(3)} / ${budget.limitUsd.toFixed(2)} · {budgetPct}%
               </span>
             </div>
@@ -793,7 +788,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
               />
             </div>
             {budgetWarn ? (
-              <p style={{ margin: '8px 0 0', font: `600 10.5px/1.5 ${FONT}`, color: 'var(--warn)' }}>
+              <p style={{ margin: '8px 0 0', font: `600 11.5px/1.5 ${FONT}`, color: 'var(--warn)' }}>
                 Soft warn — 80%+ used. Hard refuse at 100% (AGENT_DAILY_COST_LIMIT_USD).
               </p>
             ) : null}
@@ -810,7 +805,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
             marginTop: 10,
           }}
         >
-          <p style={{ margin: 0, font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
+          <p style={{ margin: 0, font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
             {telegramReady
               ? 'Telegram থেকে same chatbot brain কাজ করে।'
               : 'Telegram Bot settings এ token + chat ID দিন।'}
@@ -842,10 +837,10 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                 style={{
                   padding: '6px 10px',
                   borderRadius: 99,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
                   color: chatReady ? 'var(--ink-2)' : 'var(--ink-3)',
-                  font: `600 11px/1 ${FONT}`,
+                  font: `700 12px/1 ${FONT}`,
                   cursor: chatReady ? 'pointer' : 'not-allowed',
                 }}
               >
@@ -862,7 +857,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
               borderRadius: 10,
               border: '1px solid var(--warn-bd)',
               background: 'var(--warn-soft)',
-              font: `500 11.5px/1.6 ${FONT}`,
+              font: `500 12px/1.6 ${FONT}`,
               color: 'var(--ink-2)',
             }}
           >
@@ -914,7 +909,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                   <span
                     style={{
                       display: 'block',
-                      font: `700 12px/1.3 ${FONT}`,
+                      font: `700 12.5px/1.3 ${FONT}`,
                       color: isActive ? 'var(--violet)' : 'var(--ink)',
                     }}
                   >
@@ -958,7 +953,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                       padding: '6px 10px',
                       borderRadius: 99,
                       cursor: 'pointer',
-                      font: `600 11px/1 ${FONT}`,
+                      font: `600 12px/1 ${FONT}`,
                       border: `1px solid var(${on ? '--violet-bd' : '--line'})`,
                       background: on ? 'var(--violet-soft)' : 'var(--surface-2)',
                       color: on ? 'var(--violet)' : 'var(--ink-2)',
@@ -969,7 +964,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                 )
               })}
             </div>
-            <p style={{ margin: '6px 0 0', font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+            <p style={{ margin: '6px 0 0', font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
               OpenRouter এ থাকা যেকোনো মডেলের আইডি এখানে দিতে পারবেন।
             </p>
           </div>
@@ -993,7 +988,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                     padding: '7px 12px',
                     borderRadius: 8,
                     cursor: 'pointer',
-                    font: `700 11.5px/1 ${FONT}`,
+                    font: `700 12px/1 ${FONT}`,
                     border: `1px solid var(${claudeAuthMode === mode ? '--violet-bd' : '--line'})`,
                     background: claudeAuthMode === mode ? 'var(--violet-soft)' : 'var(--surface-2)',
                     color: claudeAuthMode === mode ? 'var(--violet)' : 'var(--ink-2)',
@@ -1090,7 +1085,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                         alignItems: 'center',
                         gap: 5,
                         color: 'var(--ok)',
-                        font: `700 11px/1 ${FONT}`,
+                        font: `700 12px/1 ${FONT}`,
                       }}
                     >
                       <DcIcon name="icon-circle-check" size={13} color="var(--ok)" />
@@ -1169,7 +1164,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                       </button>
                     </span>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                      <span style={{ font: `500 10px/1.4 ${MONO}`, color: 'var(--ink-3)', flex: 1 }}>
+                      <span style={{ font: `500 11.5px/1.4 ${MONO}`, color: 'var(--ink-3)', flex: 1 }}>
                         Env: {m.envHint}
                       </span>
                       <button
@@ -1195,7 +1190,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                 ) : null}
 
                 {m.id === 'manus' ? (
-                  <span style={{ font: `400 10.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                     Manus runs its own agent — it replies async and cannot read SPLARO orders or stock.
                   </span>
                 ) : null}
@@ -1216,7 +1211,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
           <p
             style={{
               margin: 0,
-              font: `400 12.5px/1.5 ${FONT}`,
+              font: `400 13px/1.5 ${FONT}`,
               color: 'var(--ink-3)',
               display: '-webkit-box',
               WebkitLineClamp: 2,
@@ -1258,7 +1253,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
           {AGENT_TOOL_TIERS.map((tier) => (
             <span key={tier} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               <span style={dcChip(tierTone[tier] ?? 'mute')}>{tier}</span>
-              <span style={{ font: `500 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {tier === 'READ' ? 'runs directly' : 'needs an apply click'}
               </span>
             </span>
@@ -1266,7 +1261,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
         </div>
 
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', font: `400 12px/1.4 ${FONT}` }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', font: `400 12.5px/1.4 ${FONT}` }}>
             <thead>
               <tr>
                 {['Tool', 'When it runs', 'Gate'].map((h) => (
@@ -1293,7 +1288,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                       >
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <span style={dcChip(tierTone[tier] ?? 'mute')}>{tier}</span>
-                          <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+                          <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                             {tools.length} tool{tools.length === 1 ? '' : 's'}
                           </span>
                         </span>
@@ -1302,8 +1297,8 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                     {tools.map((tool) => (
                       <tr key={tool.name}>
                         <td style={{ ...dcTd, verticalAlign: 'middle' }}>
-                          <span style={{ display: 'block', font: `700 12px/1.3 ${FONT}` }}>{tool.label}</span>
-                          <span style={{ display: 'block', font: `500 10.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                          <span style={{ display: 'block', font: `700 12.5px/1.3 ${FONT}` }}>{tool.label}</span>
+                          <span style={{ display: 'block', font: `500 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                             {tool.labelBn}
                           </span>
                         </td>
@@ -1341,7 +1336,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
         collapsible
         defaultOpen={false}
         preview={
-          <p style={{ margin: 0, font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: 0, font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             {activity.length} run{activity.length === 1 ? '' : 's'}
             {activityCounts.failed > 0 ? ` · ${activityCounts.failed} failed` : ''} — expand to filter and page.
           </p>
@@ -1360,7 +1355,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                 padding: '6px 11px',
                 borderRadius: 99,
                 cursor: 'pointer',
-                font: `700 11px/1 ${FONT}`,
+                font: `700 12px/1 ${FONT}`,
                 border: `1px solid var(${activityFilter === f ? '--violet-bd' : '--line'})`,
                 background: activityFilter === f ? 'var(--violet-soft)' : 'var(--surface-2)',
                 color: activityFilter === f ? 'var(--violet)' : 'var(--ink-2)',
@@ -1373,15 +1368,15 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
         </div>
 
         {activityLoading ? (
-          <p style={{ margin: 0, font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>Loading activity…</p>
+          <p style={{ margin: 0, font: `500 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>Loading activity…</p>
         ) : filteredActivity.length === 0 ? (
-          <p style={{ margin: 0, font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: 0, font: `500 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             No agent runs yet — open CHAT and ask something to see runs here.
           </p>
         ) : (
           <>
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', font: `400 12px/1.4 ${FONT}` }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', font: `400 12.5px/1.4 ${FONT}` }}>
                 <thead>
                   <tr>
                     {['Time', 'Status', 'Model', 'Tools', 'Cost', 'Message'].map((h) => (
@@ -1394,7 +1389,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                 <tbody>
                   {visibleActivity.map((run) => (
                     <tr key={run.id}>
-                      <td style={{ ...dcTd, whiteSpace: 'nowrap', fontFamily: MONO, fontSize: 10.5 }}>
+                      <td style={{ ...dcTd, whiteSpace: 'nowrap', fontFamily: MONO, fontSize: 11.5 }}>
                         {new Date(run.startedAt).toLocaleString('en-BD', {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -1405,7 +1400,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                       <td style={dcTd}>
                         <span style={dcChip(runTone[run.status] ?? 'mute')}>{run.status}</span>
                       </td>
-                      <td style={{ ...dcTd, fontFamily: MONO, fontSize: 10.5 }}>{run.model}</td>
+                      <td style={{ ...dcTd, fontFamily: MONO, fontSize: 11.5 }}>{run.model}</td>
                       <td style={dcTd}>
                         {run.toolCalls.length === 0 ? (
                           <span style={{ color: 'var(--ink-3)' }}>—</span>
@@ -1420,7 +1415,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                           </span>
                         )}
                       </td>
-                      <td style={{ ...dcTd, fontFamily: MONO, fontSize: 10.5 }}>
+                      <td style={{ ...dcTd, fontFamily: MONO, fontSize: 11.5 }}>
                         ${run.costEstUsd < 0.01 ? run.costEstUsd.toFixed(4) : run.costEstUsd.toFixed(3)}
                       </td>
                       <td
@@ -1443,7 +1438,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                 marginTop: 12,
               }}
             >
-              <span style={{ font: `500 11px/1.4 ${FONT}`, color: 'var(--ink-3)', flex: 1, minWidth: 120 }}>
+              <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)', flex: 1, minWidth: 120 }}>
                 Showing {visibleActivity.length} of {filteredActivity.length}
               </span>
               {activityShown < filteredActivity.length ? (
@@ -1478,10 +1473,10 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
         }}
       >
         <span style={{ minWidth: 0 }}>
-          <span style={{ display: 'block', font: `700 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+          <span style={{ display: 'block', font: `700 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
             {activeModelLabel} · {saveTarget.label}
           </span>
-          <span style={{ display: 'block', font: `500 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ display: 'block', font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             {chatReady ? 'Ready for chat + Telegram' : 'Save API key for active model first'}
           </span>
         </span>
@@ -1503,7 +1498,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
           if (removeKeyTarget) void handleRemoveKey(removeKeyTarget)
         }}
       >
-        <p style={{ margin: 0, font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: 0, font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
           If the same key is also set in the server environment
           {removeKeyTarget ? ` (${MODELS.find((m) => m.id === removeKeyTarget)?.envHint})` : ''}, the provider keeps
           working from that value — you will be told when that happens.

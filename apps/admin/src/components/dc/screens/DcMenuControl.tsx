@@ -23,7 +23,7 @@ import { arrayMove, DcDragHandle, DcSortableList, useDcSortable, type DcSortHand
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -377,7 +377,7 @@ function DcMenuControlBody() {
       <p
         style={{
           margin: '0 0 12px',
-          font: `400 12.5px/1.45 ${FONT}`,
+          font: `400 13px/1.45 ${FONT}`,
           color: 'var(--ink-3)',
         }}
       >
@@ -426,7 +426,7 @@ function DcMenuControlBody() {
                 <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                   Accessories menu needs attention
                 </span>
-                <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                   {[
                     accessoriesMissingFromHeader ? 'missing from header links' : null,
                     accessoriesHiddenOnSite ? 'header link is hidden' : null,
@@ -443,13 +443,13 @@ function DcMenuControlBody() {
                   type="button"
                   onClick={restoreDefaultHeaderLinks}
                   style={{
-                    height: 32,
-                    padding: '0 12px',
-                    borderRadius: 9,
+                    height: 36,
+                    padding: '0 15px',
+                    borderRadius: 10,
                     border: '1px solid var(--violet-solid)',
                     background: 'var(--violet-solid)',
                     color: 'var(--on-violet)',
-                    font: `600 12px/1 ${FONT}`,
+                    font: `600 12.5px/1 ${FONT}`,
                     cursor: 'pointer',
                   }}
                 >
@@ -464,10 +464,10 @@ function DcMenuControlBody() {
                       height: 32,
                       padding: '0 12px',
                       borderRadius: 9,
-                      border: '1px solid var(--line-2)',
-                      background: 'var(--surface-2)',
-                      color: 'var(--ink-2)',
-                      font: `600 12px/1 ${FONT}`,
+                      border: '1px solid transparent',
+                      background: 'var(--dc-btn-fill)',
+                      color: 'var(--ink)',
+                      font: `700 12.5px/1 ${FONT}`,
                       cursor: seedDefaults.isPending ? 'wait' : 'pointer',
                     }}
                   >
@@ -496,7 +496,7 @@ function DcMenuControlBody() {
                 <p
                   style={{
                     margin: 0,
-                    font: `400 12px/1.55 ${FONT}`,
+                    font: `400 12.5px/1.55 ${FONT}`,
                     color: 'var(--ink-3)',
                     paddingBottom: 10,
                     textWrap: 'pretty',
@@ -570,7 +570,7 @@ function DcMenuControlBody() {
                       background: 'transparent',
                       color: 'var(--ink-2)',
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `600 12.5px/1 ${FONT}`,
                     }}
                   >
                     <DcIcon name="icon-plus" size={13} />
@@ -595,12 +595,12 @@ function DcMenuControlBody() {
                   <span
                     style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}
                   >
-                    <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                    <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                       Auto-sync categories from Catalog
                     </span>
                     <span
                       style={{
-                        font: `400 11.5px/1.4 ${FONT}`,
+                        font: `400 12px/1.4 ${FONT}`,
                         color: 'var(--ink-3)',
                         textWrap: 'pretty',
                       }}
@@ -611,8 +611,7 @@ function DcMenuControlBody() {
                   <span
                     style={{
                       flex: 'none',
-                      font: `600 11px/1 ${FONT}`,
-                      letterSpacing: '.06em',
+                      font: `600 12px/1 ${FONT}`,
                       color: draft.autoSync ? 'var(--violet)' : 'var(--ink-3)',
                     }}
                   >
@@ -662,12 +661,12 @@ function DcMenuControlBody() {
                   <span
                     style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}
                   >
-                    <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                    <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                       Auto-hide categories with 0 products
                     </span>
                     <span
                       style={{
-                        font: `400 11.5px/1.4 ${FONT}`,
+                        font: `400 12px/1.4 ${FONT}`,
                         color: 'var(--ink-3)',
                         textWrap: 'pretty',
                       }}
@@ -679,8 +678,7 @@ function DcMenuControlBody() {
                   <span
                     style={{
                       flex: 'none',
-                      font: `600 11px/1 ${FONT}`,
-                      letterSpacing: '.06em',
+                      font: `600 12px/1 ${FONT}`,
                       color: draft.hideEmptyCategories ? 'var(--violet)' : 'var(--ink-3)',
                     }}
                   >
@@ -740,7 +738,7 @@ function DcMenuControlBody() {
                     <p
                       style={{
                         margin: 0,
-                        font: `400 12px/1.55 ${FONT}`,
+                        font: `400 12.5px/1.55 ${FONT}`,
                         color: 'var(--ink-3)',
                         paddingBottom: 10,
                         textWrap: 'pretty',
@@ -781,11 +779,11 @@ function DcMenuControlBody() {
                             height: 30,
                             padding: '0 11px',
                             borderRadius: 8,
-                            border: '1px solid var(--line)',
-                            background: 'var(--surface-2)',
-                            color: 'var(--ink-2)',
+                            border: '1px solid transparent',
+                            background: 'var(--dc-btn-fill)',
+                            color: 'var(--ink)',
                             cursor: 'pointer',
-                            font: `600 12px/1 ${FONT}`,
+                            font: `700 12.5px/1 ${FONT}`,
                           }}
                         >
                           {forced ? 'Unforce' : 'Force visible'}
@@ -935,7 +933,7 @@ function SectionHead({ title, meta }: { title: string; meta: string }) {
         {title}
       </span>
       {meta ? (
-        <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
+        <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
       ) : null}
     </div>
   )
@@ -992,7 +990,7 @@ function VisRow({
         <span style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
           <span
             style={{
-              font: `500 12.5px/1.3 ${FONT}`,
+              font: `500 13px/1.3 ${FONT}`,
               color: on ? 'var(--ink)' : 'var(--ink-3)',
             }}
           >
@@ -1003,8 +1001,7 @@ function VisRow({
               style={{
                 padding: '2px 6px',
                 borderRadius: 5,
-                font: `600 9.5px/1 ${FONT}`,
-                letterSpacing: '.05em',
+                font: `600 11px/1 ${FONT}`,
                 border: '1px solid var(--warn-bd)',
                 background: 'var(--warn-soft)',
                 color: 'var(--warn)',
@@ -1014,7 +1011,7 @@ function VisRow({
             </span>
           ) : null}
         </span>
-        <span style={{ font: `400 11.5px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>{sub}</span>
+        <span style={{ font: `400 12px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>{sub}</span>
       </span>
       {before}
       <span
@@ -1026,8 +1023,7 @@ function VisRow({
           height: 24,
           padding: '0 9px',
           borderRadius: 6,
-          font: `600 10.5px/1 ${FONT}`,
-          letterSpacing: '.05em',
+          font: `600 11.5px/1 ${FONT}`,
           border: `1px solid ${t.bd}`,
           background: t.bg,
           color: t.fg,
@@ -1049,7 +1045,7 @@ function VisRow({
           padding: '0 12px',
           borderRadius: 8,
           cursor: 'pointer',
-          font: `600 12px/1 ${FONT}`,
+          font: `600 12.5px/1 ${FONT}`,
           border: `1px solid ${on ? 'var(--line)' : 'var(--violet-solid)'}`,
           background: on ? 'var(--surface-2)' : 'var(--violet-solid)',
           color: on ? 'var(--ink-2)' : 'var(--on-violet)',
@@ -1068,7 +1064,7 @@ function EmptyRow({ text }: { text: string }) {
       style={{
         padding: '26px 0',
         textAlign: 'center',
-        font: `400 12.5px/1.55 ${FONT}`,
+        font: `400 13px/1.55 ${FONT}`,
         color: 'var(--ink-3)',
         borderTop: '1px solid var(--line)',
       }}
@@ -1101,9 +1097,9 @@ function IconBtn({
         height: 28,
         flex: 'none',
         borderRadius: 8,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
-        color: 'var(--ink-3)',
+        border: '1px solid transparent',
+        background: 'var(--dc-btn-fill)',
+        color: 'var(--ink)',
         cursor: 'pointer',
       }}
     >

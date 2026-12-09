@@ -114,7 +114,7 @@ export function DcEmptyState({ icon, title, body, cta, onCta }: DcEmptyStateProp
             background: 'var(--violet-solid)',
             color: 'var(--on-violet)',
             cursor: 'pointer',
-            font: `700 12.5px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
           }}
         >
           {cta}
@@ -181,7 +181,7 @@ export function DcErrorState({ error, hint, onRetry }: DcErrorStateProps) {
               background: 'var(--bad)',
               color: 'var(--on-bad)',
               cursor: 'pointer',
-              font: `700 12.5px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
             }}
           >
             <DcIcon name="icon-refresh-cw" size={13} />
@@ -212,7 +212,7 @@ export function DcErrorState({ error, hint, onRetry }: DcErrorStateProps) {
               background: 'var(--surface-2)',
               color: 'var(--ink-3)',
               cursor: 'pointer',
-              font: `500 11.5px/1 ${FONT}`,
+              font: `500 12px/1 ${FONT}`,
             }}
           >
             {showEndpoint ? 'Hide technical detail' : 'Technical detail'}
@@ -226,7 +226,7 @@ export function DcErrorState({ error, hint, onRetry }: DcErrorStateProps) {
                 borderRadius: 9,
                 border: '1px solid var(--line)',
                 background: 'var(--surface)',
-                font: `500 11.5px/1.55 ${MONO}`,
+                font: `500 12px/1.55 ${MONO}`,
                 color: 'var(--ink-2)',
                 overflowX: 'auto',
               }}
@@ -237,7 +237,7 @@ export function DcErrorState({ error, hint, onRetry }: DcErrorStateProps) {
         </div>
       ) : null}
       {hint ? (
-        <span style={{ font: `400 12px/1.55 ${FONT}`, color: 'var(--ink-2)', textWrap: 'pretty' }}>
+        <span style={{ font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)', textWrap: 'pretty' }}>
           {hint}
         </span>
       ) : null}

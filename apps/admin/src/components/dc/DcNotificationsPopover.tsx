@@ -259,8 +259,7 @@ export function DcNotificationsPopover({
                 border: '1px solid var(--bad-bd)',
                 background: 'var(--bad-soft)',
                 color: 'var(--bad)',
-                font: `700 10.5px/1 ${FONT}`,
-                letterSpacing: '.05em',
+                font: `700 11.5px/1 ${FONT}`,
               }}
             >
               <span style={{ width: 5, height: 5, borderRadius: 99, background: 'currentColor' }} />
@@ -276,11 +275,11 @@ export function DcNotificationsPopover({
                 height: 26,
                 padding: '0 9px',
                 borderRadius: 7,
-                border: '1px solid var(--line)',
-                background: 'transparent',
-                color: 'var(--ink-3)',
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: 'pointer',
-                font: `600 11px/1 ${FONT}`,
+                font: `700 12px/1 ${FONT}`,
               }}
             >
               Mark all read
@@ -297,9 +296,9 @@ export function DcNotificationsPopover({
               width: 28,
               height: 28,
               borderRadius: 7,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
               cursor: 'pointer',
             }}
           >
@@ -313,7 +312,7 @@ export function DcNotificationsPopover({
               style={{
                 padding: '34px 20px',
                 textAlign: 'center',
-                font: `500 12.5px/1.4 ${FONT}`,
+                font: `500 13px/1.4 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -329,7 +328,7 @@ export function DcNotificationsPopover({
                 gap: 10,
               }}
             >
-              <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--bad)', textAlign: 'center' }}>
+              <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--bad)', textAlign: 'center' }}>
                 Notifications API offline.
               </span>
               <button
@@ -339,11 +338,11 @@ export function DcNotificationsPopover({
                   height: 28,
                   padding: '0 12px',
                   borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
-                  color: 'var(--ink-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `600 11.5px/1 ${FONT}`,
+                  font: `700 12px/1 ${FONT}`,
                 }}
               >
                 Retry
@@ -354,7 +353,7 @@ export function DcNotificationsPopover({
               style={{
                 padding: '34px 20px',
                 textAlign: 'center',
-                font: `500 12.5px/1.45 ${FONT}`,
+                font: `500 13px/1.45 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -419,7 +418,7 @@ export function DcNotificationsPopover({
                   >
                     <span
                       style={{
-                        font: `${isUnread ? 600 : 500} 12.5px/1.3 ${FONT}`,
+                        font: `${isUnread ? 600 : 500} 13px/1.3 ${FONT}`,
                         color: 'var(--ink)',
                       }}
                     >
@@ -427,7 +426,7 @@ export function DcNotificationsPopover({
                     </span>
                     <span
                       style={{
-                        font: `400 11px/1.4 ${FONT}`,
+                        font: `400 12px/1.4 ${FONT}`,
                         color: 'var(--ink-3)',
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
@@ -447,7 +446,7 @@ export function DcNotificationsPopover({
                       gap: 5,
                     }}
                   >
-                    <span style={{ font: `400 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                       {nt.time}
                     </span>
                     {isUnread ? (
@@ -491,7 +490,7 @@ export function DcNotificationsPopover({
               background: 'transparent',
               color: 'var(--ink-2)',
               cursor: 'pointer',
-              font: `600 12px/1 ${FONT}`,
+              font: `600 12.5px/1 ${FONT}`,
             }}
           >
             Open notification center

@@ -19,6 +19,7 @@ import {
 } from '@/components/dc/primitives/DcBulkBar'
 import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastFail, toastOk } from '@/lib/admin/feedback'
 import {
@@ -451,7 +452,7 @@ function DcProductsBody() {
                     background: on ? 'var(--surface)' : 'transparent',
                     color: on ? 'var(--ink)' : 'var(--ink-3)',
                     cursor: 'pointer',
-                    font: `600 12.5px/1 ${FONT}`,
+                    font: `600 13px/1 ${FONT}`,
                     boxShadow: on ? '0 0 0 1px var(--line)' : 'none',
                   }}
                 >
@@ -524,7 +525,7 @@ function DcProductsBody() {
                     style={{
                       padding: '1px 6px',
                       borderRadius: 99,
-                      font: `600 10.5px/1.5 ${FONT}`,
+                      font: `600 11.5px/1.5 ${FONT}`,
                       background: 'var(--surface-2)',
                       color: 'var(--ink-3)',
                     }}
@@ -745,7 +746,7 @@ function DcProductsBody() {
                               {p.name}
                             </span>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                              <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                                 {p.category?.name ?? 'Uncategorised'}
                               </span>
                               <span style={{ color: 'var(--line-strong)' }}>·</span>
@@ -755,7 +756,7 @@ function DcProductsBody() {
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: 3,
-                                  font: `400 11px/1 ${FONT}`,
+                                  font: `400 12px/1 ${FONT}`,
                                   color: 'var(--ink-2)',
                                   background: 'var(--surface-2)',
                                   padding: '1.5px 5px',
@@ -771,7 +772,7 @@ function DcProductsBody() {
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: 3,
-                                  font: `400 11px/1 ${FONT}`,
+                                  font: `400 12px/1 ${FONT}`,
                                   color: 'var(--ink-2)',
                                   background: 'var(--surface-2)',
                                   padding: '1.5px 5px',
@@ -785,7 +786,7 @@ function DcProductsBody() {
                                 <span
                                   title="Add-to-bag rate"
                                   style={{
-                                    font: `500 10.5px/1 ${FONT}`,
+                                    font: `500 11.5px/1 ${FONT}`,
                                     color: 'var(--ok)',
                                   }}
                                 >
@@ -797,7 +798,7 @@ function DcProductsBody() {
                         </div>
                       </td>
                       <td
-                        style={{ padding: '10px 14px', font: `500 12px/1 ${MONO}`, color: 'var(--ink-2)' }}
+                        style={{ padding: '10px 14px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}
                         onClick={(e) => e.stopPropagation()}
                       >
                         {p.productCode ? (
@@ -806,7 +807,7 @@ function DcProductsBody() {
                               <CopyableCode label="Product Code" value={p.productCode} />
                             </span>
                             {p.sku ? (
-                              <span style={{ font: `400 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                              <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                                 <CopyableCode label="SKU" value={p.sku} />
                               </span>
                             ) : null}
@@ -820,14 +821,14 @@ function DcProductsBody() {
                       <td
                         style={{
                           padding: '10px 14px',
-                          font: `500 12.5px/1 ${FONT}`,
+                          font: `500 13px/1 ${FONT}`,
                           color: 'var(--ink-2)',
                         }}
                       >
                         <span style={{ display: 'grid', gap: 2 }}>
                           <span>{variants}</span>
                           {sizeHint ? (
-                            <span style={{ font: `400 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                               {sizeHint}
                             </span>
                           ) : null}
@@ -837,7 +838,7 @@ function DcProductsBody() {
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                           <span
                             style={{
-                              font: `600 12.5px/1 ${MONO}`,
+                              font: `600 13px/1 ${MONO}`,
                               color:
                                 stock === 0
                                   ? 'var(--bad)'
@@ -868,7 +869,7 @@ function DcProductsBody() {
                                 border: '1px solid var(--line-strong)',
                                 background: 'var(--surface-2)',
                                 color: 'var(--ink-2)',
-                                font: `600 10px/1 ${FONT}`,
+                                font: `600 11.5px/1 ${FONT}`,
                                 cursor: 'pointer',
                               }}
                             >
@@ -896,7 +897,7 @@ function DcProductsBody() {
                             gap: 5,
                             padding: '3px 8px',
                             borderRadius: 6,
-                            font: `600 11px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                             border: `1px solid ${tone.bd}`,
                             background: tone.bg,
                             color: tone.fg,
@@ -932,8 +933,8 @@ function DcProductsBody() {
                                 width: 28,
                                 height: 28,
                                 borderRadius: 8,
-                                border: '1px solid var(--line)',
-                                background: 'var(--surface-2)',
+                                border: '1px solid transparent',
+                                background: 'var(--dc-btn-fill)',
                                 color: 'var(--warn, var(--ink-2))',
                                 cursor: 'pointer',
                               }}
@@ -956,9 +957,9 @@ function DcProductsBody() {
                               width: 28,
                               height: 28,
                               borderRadius: 8,
-                              border: '1px solid var(--line)',
-                              background: 'var(--surface-2)',
-                              color: 'var(--ink-3)',
+                              border: '1px solid transparent',
+                              background: 'var(--dc-btn-fill)',
+                              color: 'var(--ink)',
                               cursor: 'pointer',
                             }}
                           >
@@ -1134,7 +1135,7 @@ function DcProductsBody() {
                   <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                     {zeroStockTarget.name}
                   </span>
-                  <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                     Code: {zeroStockTarget.productCode ?? '—'} · Current: {stockOf(zeroStockTarget)} units
                   </span>
                 </div>
@@ -1240,7 +1241,7 @@ function MobileProductsList({
             background: 'var(--surface)',
             color: 'var(--ink-3)',
             textAlign: 'center',
-            font: `500 12.5px/1.5 ${FONT}`,
+            font: `500 13px/1.5 ${FONT}`,
           }}
         >
           No products match current filters.
@@ -1280,50 +1281,6 @@ function MobileProductsList({
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      className="dc-card"
-      style={{
-        padding: '13px 15px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 7,
-      }}
-    >
-      <span
-        style={{
-          font: `600 11px/1 ${FONT}`,
-          letterSpacing: '.09em',
-          textTransform: 'uppercase',
-          color: 'var(--ink-3)',
-        }}
-      >
-        {label}
-      </span>
-      <span
-        style={{
-          font: `700 23px/1 ${FONT}`,
-          letterSpacing: '-.025em',
-          color: color ?? 'var(--ink)',
-        }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}
 
 function ZeroStockByCodeModal({
   open,
@@ -1491,7 +1448,7 @@ function ZeroStockByCodeModal({
                 background: 'var(--bad-soft, rgba(239, 68, 68, 0.1))',
                 border: '1px solid var(--bad-bd, rgba(239, 68, 68, 0.3))',
                 color: 'var(--bad)',
-                fontSize: 12,
+                fontSize: 12.5,
               }}
             >
               {errorMsg}
@@ -1522,13 +1479,13 @@ function ZeroStockByCodeModal({
                 <span style={{ font: `600 13px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   {matched.name}
                 </span>
-                <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                   {matched.category?.name ?? 'Uncategorised'} · Code:{' '}
                   <strong style={{ color: 'var(--ink)' }}>{matched.productCode ?? '—'}</strong>
                 </span>
                 <span
                   style={{
-                    font: `600 12px/1 ${MONO}`,
+                    font: `600 12.5px/1 ${MONO}`,
                     color: stockOf(matched) > 0 ? 'var(--ok)' : 'var(--bad)',
                   }}
                 >

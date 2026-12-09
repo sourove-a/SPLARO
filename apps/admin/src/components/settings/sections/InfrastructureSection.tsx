@@ -44,7 +44,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--admin-text-muted)]">
+      <span className="mb-1 block text-[12px] font-bold text-[var(--admin-text-muted)]">
         {label}
       </span>
       <input
@@ -56,7 +56,7 @@ function Field({
         placeholder={placeholder}
       />
       {source === 'env' ? (
-        <span className="mt-1 block text-[10.5px] font-semibold text-[var(--warn)]">
+        <span className="mt-1 block text-[11.5px] font-semibold text-[var(--warn)]">
           Prefilled from the API .env — not saved in the database. Save to store it here.
         </span>
       ) : null}
@@ -77,7 +77,7 @@ function ConfigStatus({
 }) {
   const activeFromAdmin = adminManaged || source === 'database'
   return (
-    <p className="mb-3 text-[11px] font-semibold leading-relaxed text-[var(--admin-text-muted)]">
+    <p className="mb-3 text-[12px] font-semibold leading-relaxed text-[var(--admin-text-muted)]">
       {configured ? 'Configured' : 'Not configured'}
       {configured && lastTestStatus === 'success' ? (
         <span className="text-emerald-700 dark:text-emerald-400">
@@ -251,9 +251,9 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
 
       <SectionCard title="Health probes" subtitle="Required for API Health dashboard and invoice checks in admin.">
         <p className="text-[12px] font-semibold leading-relaxed text-amber-800 dark:text-amber-300">
-          Set <code className="rounded bg-black/5 px-1 py-0.5 text-[11px]">INTERNAL_HEALTH_SECRET</code> in{' '}
-          <code className="rounded bg-black/5 px-1 py-0.5 text-[11px]">apps/admin/.env.local</code> and root{' '}
-          <code className="rounded bg-black/5 px-1 py-0.5 text-[11px]">.env</code> (same value). Without it, database
+          Set <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">INTERNAL_HEALTH_SECRET</code> in{' '}
+          <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">apps/admin/.env.local</code> and root{' '}
+          <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">.env</code> (same value). Without it, database
           and invoice probes on <strong>API Health</strong> may show degraded.
         </p>
       </SectionCard>
@@ -339,16 +339,16 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
           <p className="text-[13px] font-bold text-[var(--ink)]">Webhook Integration</p>
           <p className="mt-1 text-[12px] font-medium leading-relaxed text-[var(--admin-text-muted)]">
             Paste these into Steadfast portal → Webhook Integration. Use either callback URL below
-            (both work). Callback is always your live domain (<code className="rounded bg-black/5 px-1 py-0.5 text-[11px]">https://api.splaro.co/api/v1/…</code>
-            or <code className="rounded bg-black/5 px-1 py-0.5 text-[11px]">https://splaro.co/api/v1/…</code>
+            (both work). Callback is always your live domain (<code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">https://api.splaro.co/api/v1/…</code>
+            or <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">https://splaro.co/api/v1/…</code>
             ) — never localhost. Steadfast will{' '}
-            <code className="rounded bg-black/5 px-1 py-0.5 text-[11px]">POST</code> delivery
-            status updates here with <code className="rounded bg-black/5 px-1 py-0.5 text-[11px]">Authorization: Bearer …</code>.
+            <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">POST</code> delivery
+            status updates here with <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">Authorization: Bearer …</code>.
             Green toast only after verified save.
           </p>
 
           <label className="mt-4 block">
-            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--admin-text-muted)]">
+            <span className="mb-1 block text-[12px] font-bold text-[var(--admin-text-muted)]">
               Callback Url
             </span>
             <div className="flex flex-wrap gap-2">
@@ -377,7 +377,7 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
           </label>
           {steadfast.data?.callbackUrlLegacy ? (
             <label className="mt-3 block">
-              <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--admin-text-muted)]">
+              <span className="mb-1 block text-[12px] font-bold text-[var(--admin-text-muted)]">
                 Callback Url (Steadfast portal alias)
               </span>
               <div className="flex flex-wrap gap-2">
@@ -401,7 +401,7 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
                   Copy
                 </AdminButton>
               </div>
-              <p className="mt-1 text-[11px] font-medium text-[var(--admin-text-muted)]">
+              <p className="mt-1 text-[12px] font-medium text-[var(--admin-text-muted)]">
                 Same handler as the URL above — use{' '}
                 <code className="rounded bg-black/5 px-1">/courier/steadfast-webhook</code> if your
                 portal already has it (e.g. api.splaro.co).
@@ -466,7 +466,7 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
             </AdminButton>
           </div>
 
-          <p className="mt-3 text-[11px] font-semibold text-[var(--admin-text-muted)]">
+          <p className="mt-3 text-[12px] font-semibold text-[var(--admin-text-muted)]">
             {steadfast.data?.webhookConfigured
               ? 'Webhook Bearer is saved (encrypted). To copy again: Generate → Copy → Save Steadfast → update Steadfast portal.'
               : 'Steps: Generate (auto-copies) → Save Steadfast → paste the same token into Steadfast → Auth Token (Bearer).'}
@@ -480,7 +480,7 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
               Steadfast sends <code className="rounded bg-black/5 px-1">POST</code> JSON. Example{' '}
               <code className="rounded bg-black/5 px-1">delivery_status</code> payload:
             </p>
-            <pre className="mt-2 overflow-x-auto rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[11px] leading-relaxed text-[var(--ink)]">
+            <pre className="mt-2 overflow-x-auto rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[12px] leading-relaxed text-[var(--ink)]">
 {`{
   "notification_type": "delivery_status",
   "consignment_id": 12345,

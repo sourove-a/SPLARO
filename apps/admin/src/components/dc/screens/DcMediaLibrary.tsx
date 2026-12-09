@@ -71,15 +71,13 @@ import '@/styles/dc-media-library.css'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -200,7 +198,7 @@ function FolderSelect({
           style={inputStyle}
         />
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <span style={{ font: `400 11px/1.4 ${FONT}`, color: slug ? 'var(--ink-3)' : 'var(--bad)' }}>
+          <span style={{ font: `400 12px/1.4 ${FONT}`, color: slug ? 'var(--ink-3)' : 'var(--bad)' }}>
             {slug ? `Saved as “${slug}”` : 'Enter a folder name'}
           </span>
           <button
@@ -216,7 +214,7 @@ function FolderSelect({
               background: 'none',
               padding: 0,
               cursor: 'pointer',
-              font: `600 11px/1 ${FONT}`,
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--violet)',
             }}
           >
@@ -1172,7 +1170,7 @@ function DcMediaLibraryBody() {
 
           {rows.length === 0 ? (
             <div style={{ ...card, padding: '48px 20px', textAlign: 'center' }}>
-              <span style={{ font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
                 {selectedLibraryFolder && selectedLibraryFolder.count === 0
                   ? 'This folder is empty. Upload to add files, or delete the empty folder.'
                   : 'Nothing matches that filter.'}
@@ -1387,14 +1385,14 @@ function DcMediaLibraryBody() {
                             border: `1px solid ${gradeTone.bd}`,
                             background: gradeTone.bg,
                             color: gradeTone.fg,
-                            font: `600 10.5px/1 ${FONT}`,
+                            font: `600 11.5px/1 ${FONT}`,
                             textTransform: 'capitalize',
                           }}
                         >
                           {grade.label}
                         </span>
                         {noAlt ? (
-                          <span style={{ font: `600 10.5px/1 ${FONT}`, color: 'var(--warn)' }}>
+                          <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--warn)' }}>
                             no alt
                           </span>
                         ) : null}
@@ -1564,7 +1562,7 @@ function DcMediaLibraryBody() {
 
                       <span
                         style={{
-                          font: `400 10.5px/1.35 ${MONO}`,
+                          font: `400 11.5px/1.35 ${MONO}`,
                           color: 'var(--ink-3)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -1590,11 +1588,11 @@ function DcMediaLibraryBody() {
                     height: 34,
                     padding: '0 16px',
                     borderRadius: 9,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface-2)',
-                    color: 'var(--ink-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
                     cursor: media.isFetchingNextPage ? 'wait' : 'pointer',
-                    font: `600 12px/1 ${FONT}`,
+                    font: `700 12.5px/1 ${FONT}`,
                   }}
                 >
                   {media.isFetchingNextPage ? 'Loading…' : 'Load more media'}
@@ -1652,10 +1650,10 @@ function DcMediaLibraryBody() {
                 style={{ width: 112, height: 84, objectFit: 'cover', borderRadius: 9, border: '1px solid var(--line)' }}
               />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
-                <span style={{ font: `600 12px/1.3 ${FONT}`, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {pendingFile?.name}
                 </span>
-                <span style={{ font: `400 11px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 12px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
                   {pendingFile ? `${(pendingFile.size / 1024 / 1024).toFixed(2)} MB` : ''}
                   {uploadDimensions ? ` · ${uploadDimensions.width} × ${uploadDimensions.height}px` : ''}
                 </span>
@@ -1663,7 +1661,7 @@ function DcMediaLibraryBody() {
             </div>
           ) : null}
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', letterSpacing: '.06em' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               MENU
             </span>
             <FolderSelect
@@ -1684,7 +1682,7 @@ function DcMediaLibraryBody() {
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', letterSpacing: '.06em' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               ALT TEXT
             </span>
             <input
@@ -1696,7 +1694,7 @@ function DcMediaLibraryBody() {
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', letterSpacing: '.06em' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               NAME
             </span>
             <input
@@ -1716,7 +1714,7 @@ function DcMediaLibraryBody() {
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', letterSpacing: '.06em' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               PRODUCT (OPTIONAL)
             </span>
             <select
@@ -1741,7 +1739,7 @@ function DcMediaLibraryBody() {
             </select>
           </label>
           {RASTER_UPLOAD.has(pendingFile?.type ?? '') ? (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
               <input type="checkbox" checked={watermarkUpload} onChange={(event) => setWatermarkUpload(event.target.checked)} />
               Overlay SPLARO mark on this raster upload
             </label>
@@ -1777,7 +1775,7 @@ function DcMediaLibraryBody() {
               disabled={queueBusy}
             />
           </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
             <input
               type="checkbox"
               checked={watermarkUpload}
@@ -1843,11 +1841,11 @@ function DcMediaLibraryBody() {
           />
         </label>
         {createParent ? (
-          <p style={{ marginTop: 10, font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ marginTop: 10, font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             Nested inside {mediaFolderLabel(createParent)}.
           </p>
         ) : selectedLibraryFolder && !selectedLibraryFolder.builtIn && !selectedLibraryFolder.name.includes('/') ? (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
             <input type="checkbox" checked={nestUnder} onChange={(event) => setNestUnder(event.target.checked)} />
             Nest inside {folderChipLabel(selectedLibraryFolder)}
           </label>
@@ -1885,13 +1883,13 @@ function DcMediaLibraryBody() {
       >
         {deleteUsage.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ font: `600 12px/1.4 ${FONT}`, color: 'var(--bad)' }}>
+            <span style={{ font: `600 12.5px/1.4 ${FONT}`, color: 'var(--bad)' }}>
               Delete blocked — image is linked in {deleteUsage.length} place{deleteUsage.length === 1 ? '' : 's'}.
             </span>
             {deleteUsage.map((usage) => (
               <div key={`${usage.type}-${usage.id}`} style={{ padding: '9px 10px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface-2)' }}>
-                <span style={{ font: `600 10px/1 ${FONT}`, color: 'var(--ink-3)', textTransform: 'uppercase' }}>{usage.type}</span>
-                <span style={{ marginLeft: 8, font: `500 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>{usage.label}</span>
+                <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{usage.type}</span>
+                <span style={{ marginLeft: 8, font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{usage.label}</span>
               </div>
             ))}
           </div>
@@ -2069,7 +2067,7 @@ function DcMediaLibraryBody() {
           input.click()
         }}
       >
-        <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
           {cropTarget?.name} — current file stays until the new upload is indexed.
         </span>
       </DcModal>
@@ -2083,12 +2081,12 @@ function DcMediaLibraryBody() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {(usageInspect?.usage ?? []).length === 0 ? (
-            <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>Not linked anywhere in the catalogue.</span>
+            <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>Not linked anywhere in the catalogue.</span>
           ) : (
             usageInspect?.usage.map((usage) => (
               <div key={`${usage.type}-${usage.id}`} style={{ padding: '9px 10px', border: '1px solid var(--line)', borderRadius: 8 }}>
-                <span style={{ font: `600 10px/1 ${FONT}`, color: 'var(--ink-3)', textTransform: 'uppercase' }}>{usage.type}</span>
-                <span style={{ marginLeft: 8, font: `500 12px/1.3 ${FONT}` }}>{usage.label}</span>
+                <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{usage.type}</span>
+                <span style={{ marginLeft: 8, font: `500 12.5px/1.3 ${FONT}` }}>{usage.label}</span>
               </div>
             ))
           )}
@@ -2172,7 +2170,7 @@ function MediaThumbnail({
         }}
       >
         <DcIcon name="icon-image-off" size={16} />
-        <span style={{ font: `600 10.5px/1 ${FONT}` }}>{failed ? 'Image unavailable' : 'No image URL'}</span>
+        <span style={{ font: `600 11.5px/1 ${FONT}` }}>{failed ? 'Image unavailable' : 'No image URL'}</span>
         {failed ? (
           <button
             type="button"
@@ -2182,7 +2180,7 @@ function MediaThumbnail({
               setFailed(false)
               setAttempt((value) => value + 1)
             }}
-            style={{ ...iconButton, font: `600 10.5px/1 ${FONT}` }}
+            style={{ ...iconButton, font: `600 11.5px/1 ${FONT}` }}
           >
             Retry
           </button>
@@ -2253,7 +2251,7 @@ function AssetAction({
         background: 'transparent',
         color: danger ? 'var(--bad)' : 'var(--ink-2)',
         cursor: 'pointer',
-        font: `600 11.5px/1.2 ${FONT}`,
+        font: `600 12px/1.2 ${FONT}`,
         textAlign: 'left',
       }}
     >

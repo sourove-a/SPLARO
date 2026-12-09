@@ -22,15 +22,13 @@ import { financePeriodPill, financePrimaryBtn } from '@/components/dc/screens/fi
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -188,7 +186,7 @@ function DcFinanceOverviewBody() {
 
       {preset === 'custom' ? (
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-          <label style={{ display: 'grid', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             From
             <input
               type="date"
@@ -197,7 +195,7 @@ function DcFinanceOverviewBody() {
               className="admin-input"
             />
           </label>
-          <label style={{ display: 'grid', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             To
             <input
               type="date"
@@ -238,7 +236,7 @@ function DcFinanceOverviewBody() {
               <strong style={{ font: `600 13px/1.4 ${FONT}`, color: 'var(--warn)' }}>
                 {m.incompleteOrders} order{m.incompleteOrders === 1 ? '' : 's'} incomplete
               </strong>
-              <p style={{ margin: '6px 0 0', font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
+              <p style={{ margin: '6px 0 0', font: `500 13px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
                 Missing product costPrice is counted as ৳0 — not selling price. Set cost on products
                 and packaging default below.
               </p>
@@ -262,7 +260,7 @@ function DcFinanceOverviewBody() {
                 Margin {m.marginPct == null ? '—' : `${m.marginPct}%`}
               </span>
               <ChangePill pct={m.netProfitChangePct} />
-              <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 13px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {m.orderCount} delivered order{m.orderCount === 1 ? '' : 's'}
               </span>
             </div>
@@ -284,7 +282,7 @@ function DcFinanceOverviewBody() {
                   <div style={{ marginTop: 8, font: `700 20px/1 ${MONO}`, color: 'var(--ink)' }}>
                     {formatTaka(value)}
                   </div>
-                  <div style={{ marginTop: 6, font: `500 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <div style={{ marginTop: 6, font: `500 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
                     {row.hint}
                   </div>
                 </div>
@@ -294,12 +292,12 @@ function DcFinanceOverviewBody() {
 
           <div style={{ ...card, padding: '16px 18px', marginBottom: 16 }}>
             <div style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>Cost assumptions</div>
-            <p style={{ margin: '6px 0 12px', font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
+            <p style={{ margin: '6px 0 12px', font: `500 13px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
               Packaging default is ৳0 until you set it — never a silent ৳15. Digital payment fee applies
               to non-COD only.
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'end' }}>
-              <label style={{ display: 'grid', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 Packaging / order (৳)
                 <input
                   type="number"
@@ -311,7 +309,7 @@ function DcFinanceOverviewBody() {
                   onChange={(e) => setPackaging(e.target.value)}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 Payment fee %
                 <input
                   type="number"
@@ -343,14 +341,14 @@ function DcFinanceOverviewBody() {
                 {saveSettings.isPending ? 'Saving…' : 'Save assumptions'}
               </button>
             </div>
-            <p style={{ margin: '12px 0 0', font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+            <p style={{ margin: '12px 0 0', font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
               {data?.adAllocationNote}
             </p>
           </div>
 
           <div style={{ ...card, padding: '16px 18px' }}>
             <div style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>Coming next</div>
-            <p style={{ margin: '6px 0 10px', font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
+            <p style={{ margin: '6px 0 10px', font: `500 13px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
               Not fake numbers — these modules are not in V1.
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -362,7 +360,7 @@ function DcFinanceOverviewBody() {
                     border: '1px solid var(--line)',
                     borderRadius: 999,
                     padding: '6px 10px',
-                    font: `600 11.5px/1 ${FONT}`,
+                    font: `600 12px/1 ${FONT}`,
                   }}
                 >
                   {label}
@@ -377,7 +375,7 @@ function DcFinanceOverviewBody() {
                 border: 0,
                 background: 'transparent',
                 cursor: 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `600 12.5px/1 ${FONT}`,
                 color: 'var(--violet)',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -395,13 +393,13 @@ function DcFinanceOverviewBody() {
 
 function ChangePill({ pct }: { pct: number | null }) {
   if (pct == null) {
-    return <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>vs prior window — n/a</span>
+    return <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>vs prior window — n/a</span>
   }
   const up = pct >= 0
   return (
     <span
       style={{
-        font: `600 12px/1 ${FONT}`,
+        font: `600 12.5px/1 ${FONT}`,
         color: up ? 'var(--ok)' : 'var(--bad)',
       }}
     >

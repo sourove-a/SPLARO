@@ -23,15 +23,13 @@ import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `700 10.5px/1 ${FONT}`,
-  letterSpacing: '0.14em',
-  textTransform: 'uppercase' as const,
+  font: `700 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -42,7 +40,7 @@ const field = {
   border: '1px solid var(--line)',
   background: 'var(--surface-2)',
   color: 'var(--ink)',
-  font: `500 12.5px/1 ${FONT}`,
+  font: `500 13px/1 ${FONT}`,
   width: '100%',
 } as const
 
@@ -260,7 +258,7 @@ function DcWholesaleProgrammeBody() {
                   <span style={{ font: `600 14px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                     {tier.name}
                   </span>
-                  <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                     {tier.minUnits > 0
                       ? `from ${formatCount(tier.minUnits)} pcs`
                       : 'no published minimum'}
@@ -283,7 +281,7 @@ function DcWholesaleProgrammeBody() {
               </div>
 
               {tier.summary ? (
-                <p style={{ margin: 0, font: `400 12.5px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
+                <p style={{ margin: 0, font: `400 13px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
                   {tier.summary}
                 </p>
               ) : null}
@@ -387,7 +385,7 @@ function DcWholesaleProgrammeBody() {
                 placeholder={'Seasonal line sheet\nPriority restock\nCo-op marketing'}
                 style={{ ...field, height: 'auto', padding: '9px 10px', lineHeight: 1.6 }}
               />
-              <span style={{ font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                 First eight are shown; the card is a summary, not a contract.
               </span>
             </label>
@@ -449,5 +447,5 @@ const chip = {
   background: 'var(--surface-2)',
   color: 'var(--ink-2)',
   cursor: 'pointer',
-  font: `600 12px/1 ${FONT}`,
+  font: `600 12.5px/1 ${FONT}`,
 } as const

@@ -128,7 +128,7 @@ function FormattedMessageContent({ text }: { text: string }) {
           <thead>
             <tr className="border-b border-[var(--line)] bg-[var(--surface-3)]">
               {headerCells.map((h, i) => (
-                <th key={i} className="px-3 py-2 font-bold text-[var(--ink)] tracking-wider text-[11px] uppercase">
+                <th key={i} className="px-3 py-2 font-bold text-[var(--ink)] text-[12px] ">
                   {h.replace(/\*\*/g, '')}
                 </th>
               ))}
@@ -142,7 +142,7 @@ function FormattedMessageContent({ text }: { text: string }) {
                     {cell.startsWith('**') && cell.endsWith('**') ? (
                       <strong className="text-[var(--ink)]">{cell.replace(/\*\*/g, '')}</strong>
                     ) : cell.includes('[') && cell.includes(']') ? (
-                      <span className="inline-flex rounded bg-[var(--surface)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--violet)] border border-[var(--line)]">
+                      <span className="inline-flex rounded bg-[var(--surface)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--violet)] border border-[var(--line)]">
                         {cell}
                       </span>
                     ) : (
@@ -260,7 +260,7 @@ function parseCodeInline(text: string): React.ReactNode {
     parts.push(
       <code
         key={`c-${match.index}`}
-        className="rounded px-1.5 py-0.5 font-mono text-[11.5px] font-semibold bg-[var(--surface-2)] text-[var(--violet)] border border-[var(--line)]"
+        className="rounded px-1.5 py-0.5 font-mono text-[12px] font-semibold bg-[var(--surface-2)] text-[var(--violet)] border border-[var(--line)]"
       >
         {match[1]}
       </code>,
@@ -570,7 +570,7 @@ export function AgentChatPanel({
             <p className="truncate text-[13px] font-bold text-[var(--ink)]">
               {embedded ? 'SPLARO Command Brain' : 'SPLARO AI'}
             </p>
-            <p className="truncate text-[11px] font-medium text-[var(--ink-3)]">
+            <p className="truncate text-[12px] font-medium text-[var(--ink-3)]">
               {!apiOnline
                 ? 'API offline'
                 : ready
@@ -587,7 +587,7 @@ export function AgentChatPanel({
               type="button"
               onClick={() => setModelOpen((v) => !v)}
               title={`Model: ${MODEL_LABELS[model]}`}
-              className="flex items-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold text-[var(--ink-3)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] transition-colors"
+              className="flex items-center gap-1 rounded-lg px-1.5 py-1.5 text-[12px] font-semibold text-[var(--ink-3)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] transition-colors"
             >
               <span className="truncate max-w-[64px]">{MODEL_LABELS[model].split(' ')[0]}</span>
               <ChevronDown className="h-3 w-3" />
@@ -676,7 +676,7 @@ export function AgentChatPanel({
             <ExternalLink className="h-3 w-3" />
           </Link>
           {configuredModels.length > 0 ? (
-            <p className="mt-2 text-[11px] text-[var(--ink-3)]">
+            <p className="mt-2 text-[12px] text-[var(--ink-3)]">
               Configured providers: {configuredModels.map((id) => MODEL_LABELS[id]).join(', ')}
             </p>
           ) : null}
@@ -689,10 +689,10 @@ export function AgentChatPanel({
           <button
             type="button"
             onClick={() => setQuickOpen((v) => !v)}
-            className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-3)] hover:text-[var(--ink)] transition-colors"
+            className="flex items-center gap-1 text-[12px] font-bold text-[var(--ink-3)] hover:text-[var(--ink)] transition-colors"
           >
             <span>Quick Commands</span>
-            <span className="text-[9px]">{quickOpen ? '▲' : '▼'}</span>
+            <span className="text-[11px]">{quickOpen ? '▲' : '▼'}</span>
           </button>
           {quickOpen ? (
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -702,7 +702,7 @@ export function AgentChatPanel({
                   type="button"
                   disabled={streaming || !ready}
                   onClick={() => void sendMessage(cmd.message)}
-                  className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:border-[var(--violet)] hover:text-[var(--violet)] transition-colors disabled:opacity-40 shadow-xs"
+                  className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--ink)] hover:border-[var(--violet)] hover:text-[var(--violet)] transition-colors disabled:opacity-40 shadow-xs"
                 >
                   {cmd.label}
                 </button>
@@ -743,7 +743,7 @@ export function AgentChatPanel({
                   type="button"
                   disabled={streaming || !ready}
                   onClick={() => void sendMessage(hint)}
-                  className="rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-3 py-1 text-[11.5px] font-semibold text-[var(--ink)] hover:border-[var(--violet)] hover:text-[var(--violet)] transition-all disabled:opacity-40"
+                  className="rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-3 py-1 text-[12px] font-semibold text-[var(--ink)] hover:border-[var(--violet)] hover:text-[var(--violet)] transition-all disabled:opacity-40"
                 >
                   {hint}
                 </button>
@@ -797,7 +797,7 @@ export function AgentChatPanel({
                     type="button"
                     disabled={streaming}
                     onClick={() => void sendMessage('confirm')}
-                    className="rounded-lg bg-[var(--ok)] px-3.5 py-1.5 text-[11.5px] font-bold text-[var(--on-primary,var(--admin-color-white))] hover:opacity-90 transition-opacity disabled:opacity-40"
+                    className="rounded-lg bg-[var(--ok)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--on-primary,var(--admin-color-white))] hover:opacity-90 transition-opacity disabled:opacity-40"
                   >
                     Confirm Action
                   </button>
@@ -805,7 +805,7 @@ export function AgentChatPanel({
                     type="button"
                     disabled={streaming}
                     onClick={() => void sendMessage('cancel')}
-                    className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[11.5px] font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors disabled:opacity-40"
+                    className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors disabled:opacity-40"
                   >
                     Cancel
                   </button>
@@ -832,7 +832,7 @@ export function AgentChatPanel({
                   <FormattedMessageContent text={msg.content} />
                   {msg.pending ? <Loader2 className="h-4 w-4 animate-spin opacity-60 mt-1 text-[var(--violet)]" /> : null}
                   {msg.costLabel ? (
-                    <p className="mt-2 text-[10.5px] font-medium text-[var(--ink-3)] border-t border-[var(--line)] pt-1">
+                    <p className="mt-2 text-[11.5px] font-medium text-[var(--ink-3)] border-t border-[var(--line)] pt-1">
                       {msg.costLabel}
                     </p>
                   ) : null}
@@ -844,7 +844,7 @@ export function AgentChatPanel({
 
         {activeTool ? (
           <div className="flex justify-center my-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[var(--violet-bd)] bg-[var(--violet-soft)] px-3 py-1 text-[11px] font-bold text-[var(--violet)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[var(--violet-bd)] bg-[var(--violet-soft)] px-3 py-1 text-[12px] font-bold text-[var(--violet)]">
               <Loader2 className="h-3 w-3 animate-spin" />
               Running {activeTool.replace(/_/g, ' ')}…
             </span>
@@ -890,7 +890,7 @@ export function AgentChatFab({ onClick, online }: { onClick: () => void; online?
       className="admin-agent-fab group fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 shadow-2xl hover:border-[var(--violet)] hover:shadow-[0_8px_30px_rgba(var(--admin-tint),0.3)] transition-all"
     >
       <AgentChatLauncher online={online !== false} size="inline" />
-      <span className="font-bold text-[12.5px] text-[var(--ink)] tracking-wide">
+      <span className="font-bold text-[12.5px] text-[var(--ink)] ">
         Ask SPLARO
       </span>
     </button>

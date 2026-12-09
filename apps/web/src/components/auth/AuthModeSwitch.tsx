@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils/cn'
@@ -8,37 +9,51 @@ interface AuthModeSwitchProps {
   nextPath?: string
 }
 
+type AuthTab = 'login' | 'signup'
+
+const tabFor = (pathname: string): AuthTab => (pathname === '/signup' ? 'signup' : 'login')
+
 export function AuthModeSwitch({ nextPath = '/account' }: AuthModeSwitchProps) {
   const pathname = usePathname()
-  const isLogin = pathname === '/login'
   const query = nextPath ? `?next=${encodeURIComponent(nextPath)}` : ''
 
+  // The pill leaves on tap rather than waiting for the route to commit; the
+  // pathname stays the authority and pulls it back if navigation never lands.
+  const [active, setActive] = useState<AuthTab>(() => tabFor(pathname))
+  useEffect(() => {
+    setActive(tabFor(pathname))
+  }, [pathname])
+
+  const select = (tab: AuthTab) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    setActive(tab)
+  }
+
+  const isLogin = active === 'login'
+
   return (
-    <div className="auth-mode-switch" role="tablist" aria-label="Account access">
+    <nav className="auth-mode-switch" aria-label="Account access" data-active={active}>
+      <span className="auth-mode-switch__pill" aria-hidden />
       <Link
         href={`/login${query}`}
-        prefetch={false}
         scroll={false}
         replace={pathname === '/signup'}
+        onClick={select('login')}
         className={cn('auth-mode-switch__btn', isLogin && 'auth-mode-switch__btn--active')}
-        role="tab"
-        aria-selected={isLogin}
+        aria-current={isLogin ? 'page' : undefined}
       >
-        {isLogin ? <span className="auth-mode-switch__pill" aria-hidden /> : null}
-        <span className="auth-mode-switch__label">Sign in</span>
+        Sign in
       </Link>
       <Link
         href={`/signup${query}`}
-        prefetch={false}
         scroll={false}
         replace={pathname === '/login'}
+        onClick={select('signup')}
         className={cn('auth-mode-switch__btn', !isLogin && 'auth-mode-switch__btn--active')}
-        role="tab"
-        aria-selected={!isLogin}
+        aria-current={isLogin ? undefined : 'page'}
       >
-        {!isLogin ? <span className="auth-mode-switch__pill" aria-hidden /> : null}
-        <span className="auth-mode-switch__label">Create account</span>
+        Create account
       </Link>
-    </div>
+    </nav>
   )
 }

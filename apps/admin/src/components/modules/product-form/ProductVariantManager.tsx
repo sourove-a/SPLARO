@@ -58,7 +58,7 @@ const btnPrimary: CSSProperties = {
   background: 'var(--violet-solid)',
   color: 'var(--on-violet)',
   cursor: 'pointer',
-  font: `600 12.5px/1 ${FONT}`,
+  font: `600 13px/1 ${FONT}`,
 }
 
 const btnGhost: CSSProperties = {
@@ -69,11 +69,11 @@ const btnGhost: CSSProperties = {
   height: 36,
   padding: '0 14px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface)',
-  color: 'var(--ink-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-btn-fill)',
+  color: 'var(--ink)',
   cursor: 'pointer',
-  font: `600 12.5px/1 ${FONT}`,
+  font: `700 13px/1 ${FONT}`,
 }
 
 const btnLink: CSSProperties = {
@@ -86,7 +86,7 @@ const btnLink: CSSProperties = {
   background: 'transparent',
   color: 'var(--violet)',
   cursor: 'pointer',
-  font: `600 12px/1 ${FONT}`,
+  font: `600 12.5px/1 ${FONT}`,
 }
 
 const selectStyle: CSSProperties = {
@@ -105,9 +105,7 @@ const selectStyle: CSSProperties = {
 const thStyle: CSSProperties = {
   textAlign: 'left',
   padding: '9px 12px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase',
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   background: 'var(--surface-2)',
@@ -147,7 +145,7 @@ function SizeChip({
         background: on ? 'var(--violet-soft)' : taken ? 'var(--surface-2)' : 'var(--surface)',
         color: on ? 'var(--violet)' : taken ? 'var(--ink-3)' : 'var(--ink-2)',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        font: `600 12px/1 ${FONT}`,
+        font: `600 12.5px/1 ${FONT}`,
         opacity: taken ? 0.5 : 1,
       }}
     >
@@ -401,11 +399,11 @@ function CodeChip({ label, value }: { label: string; value: string }) {
         background: 'var(--surface-2)',
         color: text ? 'var(--ink)' : 'var(--ink-3)',
         cursor: text ? 'pointer' : 'default',
-        font: `500 11px/1.2 ${MONO}`,
+        font: `500 12px/1.2 ${MONO}`,
         textAlign: 'left',
       }}
     >
-      <span style={{ font: `600 8.5px/1 ${FONT}`, letterSpacing: '.08em', color: 'var(--ink-3)' }}>
+      <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
         {label}
       </span>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
@@ -1284,14 +1282,14 @@ export function ProductVariantManager({
       >
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>Size × colour matrix</span>
-          <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             Pick sizes + colours, then generate only the missing combos.
           </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{ font: `500 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Preset:</span>
+            <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Preset:</span>
             {(
               [
                 { key: 'pants', label: 'Pants (28–40)' },
@@ -1314,7 +1312,7 @@ export function ProductVariantManager({
                     background: isActive ? 'var(--violet-soft)' : 'var(--surface)',
                     color: isActive ? 'var(--violet)' : 'var(--ink-2)',
                     cursor: 'pointer',
-                    font: `600 11px/1 ${FONT}`,
+                    font: `600 12px/1 ${FONT}`,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
@@ -1506,7 +1504,7 @@ export function ProductVariantManager({
           style={{ margin: 0 }}
         >
           <DcIcon name="icon-layers" size={14} color="var(--ink-3)" />
-          <span style={{ flex: 1, font: `500 12.5px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
+          <span style={{ flex: 1, font: `500 13px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
             {selectedSizes.length} sizes × {readyColours.length} colours → {generatePlan.fresh} new
             {generatePlan.skip ? ` · ${generatePlan.skip} already exist` : ''}
           </span>
@@ -1573,7 +1571,7 @@ export function ProductVariantManager({
 
       <div className="dc-variant-summary">
         <DcIcon name="icon-layers" size={14} color="var(--ink-3)" />
-        <span style={{ flex: 1, minWidth: 160, font: `500 12.5px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
+        <span style={{ flex: 1, minWidth: 160, font: `500 13px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
           {variants.length} variant{variants.length === 1 ? '' : 's'} · {totalAvailable} available
           {dirtyIds.size ? ` · ${dirtyIds.size} unsaved` : ''}
         </span>
@@ -1605,7 +1603,7 @@ export function ProductVariantManager({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <DcIcon name="icon-alert-circle" size={15} color="var(--warn)" />
-            <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink)' }}>
+            <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink)' }}>
               This pants product currently has letter sizes (S · M · L · XL). Quick-convert to numeric waist sizes?
             </span>
           </div>
@@ -1616,7 +1614,7 @@ export function ProductVariantManager({
               ...btnPrimary,
               height: 30,
               padding: '0 12px',
-              fontSize: 12,
+              fontSize: 12.5,
             }}
           >
             <DcIcon name="icon-repeat" size={12} />
@@ -1633,7 +1631,7 @@ export function ProductVariantManager({
             padding: '28px 16px',
             textAlign: 'center',
             color: 'var(--ink-3)',
-            font: `400 12.5px/1.5 ${FONT}`,
+            font: `400 13px/1.5 ${FONT}`,
           }}
         >
           No variants yet. Select sizes + colours above and generate.
@@ -1660,7 +1658,7 @@ export function ProductVariantManager({
                   background: stockFilter === key ? 'var(--violet-soft)' : 'var(--surface)',
                   color: stockFilter === key ? 'var(--violet)' : 'var(--ink-2)',
                   cursor: 'pointer',
-                  font: `600 11.5px/1 ${FONT}`,
+                  font: `600 12px/1 ${FONT}`,
                 }}
               >
                 {key === 'all' ? 'All stock' : key === 'in' ? 'In stock' : key === 'low' ? 'Low' : 'Out'}
@@ -1680,7 +1678,7 @@ export function ProductVariantManager({
                       background: colourFilter === 'all' ? 'var(--violet-soft)' : 'var(--surface)',
                       color: colourFilter === 'all' ? 'var(--violet)' : 'var(--ink-2)',
                       cursor: 'pointer',
-                      font: `600 11.5px/1 ${FONT}`,
+                      font: `600 12px/1 ${FONT}`,
                     }}
                   >
                     All colours
@@ -1701,7 +1699,7 @@ export function ProductVariantManager({
                         border: `1px solid ${colourFilter === c.hex ? 'var(--violet-bd)' : 'var(--line)'}`,
                         background: colourFilter === c.hex ? 'var(--violet-soft)' : 'var(--surface)',
                         cursor: 'pointer',
-                        font: `600 11.5px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         color: 'var(--ink-2)',
                       }}
                     >
@@ -1775,7 +1773,7 @@ export function ProductVariantManager({
               <tbody>
                 {filteredVariants.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ padding: 24, textAlign: 'center', font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <td colSpan={8} style={{ padding: 24, textAlign: 'center', font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                       No variants match this filter.
                     </td>
                   </tr>
@@ -1805,7 +1803,7 @@ export function ProductVariantManager({
                               background: 'transparent',
                               cursor: 'pointer',
                               padding: 0,
-                              font: `600 12.5px/1 ${FONT}`,
+                              font: `600 13px/1 ${FONT}`,
                               color: 'var(--ink)',
                             }}
                           >
@@ -1820,7 +1818,7 @@ export function ProductVariantManager({
                               }}
                             />
                             {group.name}
-                            <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                               {group.rows.length} · {groupQty} pcs
                             </span>
                           </button>
@@ -1898,7 +1896,7 @@ export function ProductVariantManager({
                                   height: 28,
                                   width: 62,
                                   fontWeight: 700,
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                   textAlign: 'center',
                                   borderRadius: 7,
                                   padding: '0 4px',
@@ -1910,7 +1908,7 @@ export function ProductVariantManager({
                                 ))}
                               </datalist>
                             </div>
-                            <span style={{ font: `400 11px/1 ${FONT}`, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
+                            <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
                               {d.colorName || 'Default'}
                             </span>
                           </span>
@@ -1991,14 +1989,14 @@ export function ProductVariantManager({
                                 border: `1px solid ${status.bd}`,
                                 background: status.bg,
                                 color: status.fg,
-                                font: `600 10px/1 ${FONT}`,
+                                font: `600 11.5px/1 ${FONT}`,
                               }}
                             >
                               {status.label}
                             </span>
                           </div>
                           {stockChanged ? (
-                            <span style={{ font: `500 11px/1.3 ${MONO}`, color: 'var(--ink-2)' }}>
+                            <span style={{ font: `500 12px/1.3 ${MONO}`, color: 'var(--ink-2)' }}>
                               was {wasStock} → {nowStock} ({stockDelta > 0 ? '+' : ''}
                               {stockDelta})
                             </span>
@@ -2057,7 +2055,7 @@ export function ProductVariantManager({
                               ...btnPrimary,
                               height: 32,
                               padding: '0 12px',
-                              font: `600 12px/1 ${FONT}`,
+                              font: `600 12.5px/1 ${FONT}`,
                               opacity: busy ? 0.55 : 1,
                             }}
                             disabled={busy}
@@ -2130,11 +2128,11 @@ export function ProductVariantManager({
                           }}
                         >
                           {historyLoading ? (
-                            <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                               Loading ledger…
                             </span>
                           ) : historyRows.length === 0 ? (
-                            <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                               No movements yet — first save creates the ledger.
                             </span>
                           ) : (
@@ -2147,15 +2145,15 @@ export function ProductVariantManager({
                                     flexWrap: 'wrap',
                                     gap: 10,
                                     alignItems: 'baseline',
-                                    font: `500 12px/1.35 ${FONT}`,
+                                    font: `500 12.5px/1.35 ${FONT}`,
                                     color: 'var(--ink-2)',
                                   }}
                                 >
-                                  <span style={{ font: `500 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                                  <span style={{ font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                                     {formatLedgerWhen(row.createdAt)}
                                   </span>
                                   <span>{row.action}</span>
-                                  <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>
+                                  <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
                                     {row.stockBefore} → {row.stockAfter} ({row.quantity > 0 ? '+' : ''}
                                     {row.quantity})
                                   </span>
@@ -2300,7 +2298,7 @@ export function ProductVariantManager({
             background: 'transparent',
             color: 'var(--ink-2)',
             cursor: 'pointer',
-            font: `600 12.5px/1 ${FONT}`,
+            font: `600 13px/1 ${FONT}`,
             alignSelf: 'flex-start',
           }}
         >

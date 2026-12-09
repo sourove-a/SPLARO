@@ -9,6 +9,7 @@ import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { useCourierShipments, useCourierStats, useCourierProviders } from '@/lib/api/hooks'
 import {
@@ -32,7 +33,7 @@ import { formatBdPhone } from '@/lib/format/bd-phone'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -40,9 +41,7 @@ const card = {
 const th = {
   textAlign: 'left' as const,
   padding: '9px 14px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -56,7 +55,7 @@ const inputStyle = {
   outline: 0,
   background: 'var(--surface-2)',
   color: 'var(--ink)',
-  font: `400 12px/1.4 ${FONT}`,
+  font: `400 12.5px/1.4 ${FONT}`,
 } as const
 
 const COURIER_PROVIDERS = [
@@ -434,7 +433,7 @@ function DcCourierBody() {
               }}
             >
               <DcIcon name="icon-info" size={15} color="var(--info)" />
-              <span style={{ flex: 1, font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
+              <span style={{ flex: 1, font: `500 13px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
                 A parcel only reads <strong style={{ color: 'var(--ink)' }}>Booked</strong> once the courier API returns a valid consignment ID. Until then it stays <strong style={{ color: 'var(--ink)' }}>Queued</strong> — no optimistic green states.
               </span>
             </div>
@@ -486,7 +485,7 @@ function DcCourierBody() {
                               border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
                               background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
                               color: active ? 'var(--violet)' : 'var(--ink-2)',
-                              font: `600 11.5px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               cursor: 'pointer',
                             }}
                           >
@@ -553,7 +552,7 @@ function DcCourierBody() {
 
                       {selectedIds.length > 0 ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
-                          <span style={{ font: `600 11.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                          <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>
                             {selectedIds.length} selected
                           </span>
                           <button
@@ -565,7 +564,7 @@ function DcCourierBody() {
                               border: '1px solid var(--violet-bd)',
                               background: 'var(--violet-soft)',
                               color: 'var(--violet)',
-                              font: `600 11.5px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               cursor: 'pointer',
                             }}
                           >
@@ -577,10 +576,10 @@ function DcCourierBody() {
                             style={{
                               padding: '6px 10px',
                               borderRadius: 7,
-                              border: '1px solid var(--line)',
-                              background: 'var(--surface-2)',
-                              color: 'var(--ink-3)',
-                              font: `500 11px/1 ${FONT}`,
+                              border: '1px solid transparent',
+                              background: 'var(--dc-btn-fill)',
+                              color: 'var(--ink)',
+                              font: `700 12px/1 ${FONT}`,
                               cursor: 'pointer',
                             }}
                           >
@@ -598,7 +597,7 @@ function DcCourierBody() {
                       <p style={{ margin: '12px 0 4px', font: `600 14px/1 ${FONT}`, color: 'var(--ink)' }}>
                         No matching shipments found
                       </p>
-                      <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+                      <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                         Try clearing search terms or selecting a different status filter.
                       </span>
                     </div>
@@ -659,7 +658,7 @@ function DcCourierBody() {
                                         border: 0,
                                         background: 'transparent',
                                         padding: 0,
-                                        font: `600 12.5px/1 ${MONO}`,
+                                        font: `600 13px/1 ${MONO}`,
                                         color: 'var(--violet)',
                                         cursor: 'pointer',
                                         textAlign: 'left',
@@ -667,29 +666,29 @@ function DcCourierBody() {
                                     >
                                       {r.order?.invoiceNumber ?? r.orderId}
                                     </button>
-                                    <span style={{ font: `400 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                                    <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                                       Order: {r.order?.status ?? '—'}
                                     </span>
                                   </div>
                                 </td>
                                 <td style={{ padding: '11px 14px' }}>
                                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                                    <strong style={{ font: `500 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>
+                                    <strong style={{ font: `500 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>
                                       {r.order?.shippingName ?? '—'}
                                     </strong>
-                                    <span style={{ font: `400 11px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>
+                                    <span style={{ font: `400 12px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>
                                       {r.order?.shippingPhone ? formatBdPhone(r.order.shippingPhone) : '—'}
                                     </span>
                                   </div>
                                 </td>
-                                <td style={{ padding: '11px 14px', font: `600 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+                                <td style={{ padding: '11px 14px', font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                                   {r.provider}
                                 </td>
                                 <td style={{ padding: '11px 14px' }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                     <span
                                       style={{
-                                        font: `500 12px/1 ${MONO}`,
+                                        font: `500 12.5px/1 ${MONO}`,
                                         color: booked ? 'var(--ink)' : simulated ? 'var(--warn)' : 'var(--ink-3)',
                                       }}
                                     >
@@ -724,7 +723,7 @@ function DcCourierBody() {
                                       gap: 5,
                                       padding: '3px 8px',
                                       borderRadius: 6,
-                                      font: `600 11px/1 ${FONT}`,
+                                      font: `600 12px/1 ${FONT}`,
                                       border: `1px solid ${tone.bd}`,
                                       background: tone.bg,
                                       color: tone.fg,
@@ -742,7 +741,7 @@ function DcCourierBody() {
                                         display: 'block',
                                         maxWidth: 230,
                                         marginTop: 5,
-                                        font: `500 11px/1.4 ${FONT}`,
+                                        font: `500 12px/1.4 ${FONT}`,
                                         color: r.status.toUpperCase() === 'FAILED' ? 'var(--bad)' : 'var(--warn)',
                                       }}
                                     >
@@ -762,14 +761,14 @@ function DcCourierBody() {
                                           setConfirmBook({ orderId: r.orderId, invoice: r.order?.invoiceNumber ?? r.orderId })
                                         }}
                                         style={{
-                                          height: 28,
-                                          padding: '0 10px',
-                                          borderRadius: 7,
+                                          height: 36,
+                                          padding: '0 15px',
+                                          borderRadius: 10,
                                           border: '1px solid var(--violet-solid)',
                                           background: 'var(--violet-solid)',
                                           color: 'var(--on-violet)',
                                           cursor: 'pointer',
-                                          font: `600 11.5px/1 ${FONT}`,
+                                          font: `600 12px/1 ${FONT}`,
                                         }}
                                       >
                                         Book
@@ -790,7 +789,7 @@ function DcCourierBody() {
                                           background: 'var(--bad-soft)',
                                           color: 'var(--bad)',
                                           cursor: 'pointer',
-                                          font: `600 11.5px/1 ${FONT}`,
+                                          font: `600 12px/1 ${FONT}`,
                                         }}
                                       >
                                         Retry
@@ -803,11 +802,11 @@ function DcCourierBody() {
                                           height: 28,
                                           padding: '0 9px',
                                           borderRadius: 7,
-                                          border: '1px solid var(--line)',
-                                          background: 'var(--surface-2)',
+                                          border: '1px solid transparent',
+                                          background: 'var(--dc-btn-fill)',
                                           color: 'var(--ink)',
                                           cursor: 'pointer',
-                                          font: `600 11.5px/1 ${FONT}`,
+                                          font: `700 12px/1 ${FONT}`,
                                         }}
                                       >
                                         Track
@@ -823,9 +822,9 @@ function DcCourierBody() {
                                         width: 28,
                                         height: 28,
                                         borderRadius: 7,
-                                        border: '1px solid var(--line)',
-                                        background: 'var(--surface-2)',
-                                        color: 'var(--ink-2)',
+                                        border: '1px solid transparent',
+                                        background: 'var(--dc-btn-fill)',
+                                        color: 'var(--ink)',
                                         cursor: 'pointer',
                                         display: 'grid',
                                         placeItems: 'center',
@@ -854,7 +853,7 @@ function DcCourierBody() {
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                      <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                         Showing {Math.min((page - 1) * pageSize + 1, totalCount)}–{Math.min(page * pageSize, totalCount)} of {totalCount}
                       </span>
                       <div style={{ display: 'flex', gap: 6 }}>
@@ -869,12 +868,12 @@ function DcCourierBody() {
                             background: 'var(--surface-2)',
                             color: page <= 1 ? 'var(--ink-4)' : 'var(--ink)',
                             cursor: page <= 1 ? 'not-allowed' : 'pointer',
-                            font: `600 11px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                           }}
                         >
                           Prev
                         </button>
-                        <span style={{ padding: '4px 8px', font: `600 11px/1 ${MONO}`, color: 'var(--ink)' }}>
+                        <span style={{ padding: '4px 8px', font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>
                           {page} / {totalPages}
                         </span>
                         <button
@@ -888,7 +887,7 @@ function DcCourierBody() {
                             background: 'var(--surface-2)',
                             color: page >= totalPages ? 'var(--ink-4)' : 'var(--ink)',
                             cursor: page >= totalPages ? 'not-allowed' : 'pointer',
-                            font: `600 11px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                           }}
                         >
                           Next
@@ -923,22 +922,22 @@ function DcCourierBody() {
                     </span>
                   </div>
                   {providersQuery.isLoading ? (
-                    <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                       Checking courier credentials…
                     </span>
                   ) : providersQuery.isError ? (
-                    <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--bad)' }}>
+                    <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--bad)' }}>
                       Courier configuration could not be checked.
                     </span>
                   ) : bookingProviders.filter((p) => p.configured).length === 0 ? (
-                    <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                       No courier credentials saved. Configure a provider in Settings → Infrastructure.
                     </span>
                   ) : (
                     bookingProviders.filter((p) => p.configured).map((p) => (
                       <div key={p.value} style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                         <span style={{ width: 7, height: 7, borderRadius: 99, background: 'var(--ok)' }} />
-                        <span style={{ flex: 1, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+                        <span style={{ flex: 1, font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                           {p.label}
                         </span>
                       </div>
@@ -964,9 +963,7 @@ function DcCourierBody() {
                       <span
                         style={{
                           flex: 1,
-                          font: `700 10.5px/1 ${FONT}`,
-                          letterSpacing: '.09em',
-                          textTransform: 'uppercase',
+                          font: `700 11.5px/1 ${FONT}`,
                           color: 'var(--bad)',
                         }}
                       >
@@ -998,14 +995,14 @@ function DcCourierBody() {
                         }}
                       >
                         <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                          <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>
+                          <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
                             {f.order?.invoiceNumber ?? f.orderId}
                           </span>
-                          <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                          <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                             {f.order?.shippingName ?? 'Customer'}
                           </span>
                         </span>
-                        <span style={{ font: `500 11px/1.45 ${MONO}`, color: 'var(--bad)' }}>
+                        <span style={{ font: `500 12px/1.45 ${MONO}`, color: 'var(--bad)' }}>
                           {f.provider} · {f.failureReason ?? 'No reason returned'}
                         </span>
                       </button>
@@ -1041,7 +1038,7 @@ function DcCourierBody() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Select Courier Provider</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Select Courier Provider</span>
             <select
               value={selectedProvider}
               onChange={(e) => setSelectedProvider(e.target.value)}
@@ -1055,7 +1052,7 @@ function DcCourierBody() {
             </select>
           </label>
           {!bookingProviders.some((p) => p.configured) ? (
-            <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+            <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
               No courier credentials saved. Configure Steadfast in Settings → Infrastructure.
             </span>
           ) : null}
@@ -1083,7 +1080,7 @@ function DcCourierBody() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Provider</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Provider</span>
             <select
               value={retryProvider}
               onChange={(e) => setRetryProvider(e.target.value)}
@@ -1110,19 +1107,19 @@ function DcCourierBody() {
         onConfirm={() => setTrackingModal(null)}
       >
         {liveTracking.isLoading ? (
-          <div style={{ padding: '24px 0', textAlign: 'center', font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <div style={{ padding: '24px 0', textAlign: 'center', font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             Querying courier network…
           </div>
         ) : liveTracking.data ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ padding: '12px 14px', borderRadius: 9, background: 'var(--surface-2)', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Live Status</span>
+                <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Live Status</span>
                 <span
                   style={{
                     padding: '3px 8px',
                     borderRadius: 6,
-                    font: `600 11.5px/1 ${MONO}`,
+                    font: `600 12px/1 ${MONO}`,
                     background: 'var(--info-soft)',
                     color: 'var(--info)',
                   }}
@@ -1131,17 +1128,17 @@ function DcCourierBody() {
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>Provider</span>
-                <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink)' }}>{liveTracking.data.provider ?? '—'}</span>
+                <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>Provider</span>
+                <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>{liveTracking.data.provider ?? '—'}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>Consignment ID</span>
-                <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>{liveTracking.data.consignmentId ?? '—'}</span>
+                <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>Consignment ID</span>
+                <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>{liveTracking.data.consignmentId ?? '—'}</span>
               </div>
               {liveTracking.data.trackingCode ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>Tracking Code</span>
-                  <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>{liveTracking.data.trackingCode}</span>
+                  <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>Tracking Code</span>
+                  <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>{liveTracking.data.trackingCode}</span>
                 </div>
               ) : null}
             </div>
@@ -1161,7 +1158,7 @@ function DcCourierBody() {
                   border: '1px solid var(--line)',
                   background: 'var(--surface-3)',
                   color: 'var(--ink)',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `600 12.5px/1 ${FONT}`,
                   textDecoration: 'none',
                 }}
               >
@@ -1170,7 +1167,7 @@ function DcCourierBody() {
             ) : null}
           </div>
         ) : (
-          <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             No live tracking info returned by courier.
           </span>
         )}
@@ -1186,7 +1183,7 @@ function DcCourierBody() {
         onConfirm={() => setDetailModal(null)}
       >
         {shipmentDetail.isLoading ? (
-          <div style={{ padding: '24px 0', textAlign: 'center', font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <div style={{ padding: '24px 0', textAlign: 'center', font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             Loading shipment details…
           </div>
         ) : shipmentDetail.data ? (
@@ -1207,10 +1204,10 @@ function DcCourierBody() {
                   flex: 1,
                   height: 32,
                   borderRadius: 7,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
-                  font: `600 11.5px/1 ${FONT}`,
+                  font: `700 12px/1 ${FONT}`,
                   cursor: 'pointer',
                 }}
               >
@@ -1232,7 +1229,7 @@ function DcCourierBody() {
                   border: '1px solid var(--bad-bd)',
                   background: 'var(--bad-soft)',
                   color: 'var(--bad)',
-                  font: `600 11.5px/1 ${FONT}`,
+                  font: `600 12px/1 ${FONT}`,
                   cursor: 'pointer',
                 }}
               >
@@ -1242,19 +1239,19 @@ function DcCourierBody() {
 
             {/* Recipient Info Card */}
             <div style={{ padding: '11px 13px', borderRadius: 9, background: 'var(--surface-2)', display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <span style={{ font: `600 10.5px/1 ${FONT}`, color: 'var(--ink-3)', textTransform: 'uppercase' }}>Recipient Info</span>
+              <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>Recipient Info</span>
               <strong style={{ font: `600 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>{shipmentDetail.data.order?.shippingName}</strong>
-              <span style={{ font: `400 11.5px/1.2 ${MONO}`, color: 'var(--ink-2)' }}>{shipmentDetail.data.order?.shippingPhone ? formatBdPhone(shipmentDetail.data.order.shippingPhone) : '—'}</span>
-              <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{shipmentDetail.data.order?.shippingAddress ?? 'No address'}</span>
+              <span style={{ font: `400 12px/1.2 ${MONO}`, color: 'var(--ink-2)' }}>{shipmentDetail.data.order?.shippingPhone ? formatBdPhone(shipmentDetail.data.order.shippingPhone) : '—'}</span>
+              <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{shipmentDetail.data.order?.shippingAddress ?? 'No address'}</span>
             </div>
 
             {/* Webhook Events Timeline */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ font: `600 10.5px/1 ${FONT}`, color: 'var(--ink-3)', textTransform: 'uppercase' }}>
+              <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 Webhook Event History ({(shipmentDetail.data.webhookEvents ?? []).length})
               </span>
               {(shipmentDetail.data.webhookEvents ?? []).length === 0 ? (
-                <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                   No webhook events received from courier yet.
                 </span>
               ) : (
@@ -1272,8 +1269,8 @@ function DcCourierBody() {
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <strong style={{ font: `600 11.5px/1 ${MONO}`, color: 'var(--ink)' }}>{ev.event}</strong>
-                      <span style={{ font: `400 10px/1 ${MONO}`, color: 'var(--ink-3)' }}>{stableTime(ev.createdAt)}</span>
+                      <strong style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>{ev.event}</strong>
+                      <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{stableTime(ev.createdAt)}</span>
                     </div>
                   </div>
                 ))
@@ -1303,7 +1300,7 @@ function DcCourierBody() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>New Status</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>New Status</span>
             <select
               value={overrideStatusVal}
               onChange={(e) => setOverrideStatusVal(e.target.value)}
@@ -1317,7 +1314,7 @@ function DcCourierBody() {
             </select>
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Audit Note</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Audit Note</span>
             <input
               value={overrideNote}
               onChange={(e) => setOverrideNote(e.target.value)}
@@ -1347,7 +1344,7 @@ function DcCourierBody() {
         }}
       >
         <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Reason</span>
+          <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Reason</span>
           <input
             value={cancelNote}
             onChange={(e) => setCancelNote(e.target.value)}
@@ -1376,7 +1373,7 @@ function DcCourierBody() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>New Status</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>New Status</span>
             <select
               value={bulkStatusVal}
               onChange={(e) => setBulkStatusVal(e.target.value)}
@@ -1389,7 +1386,7 @@ function DcCourierBody() {
             </select>
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Audit Note</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Audit Note</span>
             <input
               value={bulkStatusNote}
               onChange={(e) => setBulkStatusNote(e.target.value)}
@@ -1427,7 +1424,7 @@ function MobileCourierList({
             background: 'var(--surface)',
             color: 'var(--ink-3)',
             textAlign: 'center',
-            font: `500 12.5px/1.5 ${FONT}`,
+            font: `500 13px/1.5 ${FONT}`,
           }}
         >
           No shipments in the queue.
@@ -1505,37 +1502,3 @@ function MobileCourierList({
   )
 }
 
-function Kpi({
-  label: text,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span
-        style={{
-          font: `600 11px/1 ${FONT}`,
-          letterSpacing: '.09em',
-          textTransform: 'uppercase',
-          color: 'var(--ink-3)',
-        }}
-      >
-        {text}
-      </span>
-      <span
-        style={{ font: `700 26px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

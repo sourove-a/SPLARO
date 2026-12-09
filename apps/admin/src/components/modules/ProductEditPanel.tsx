@@ -957,7 +957,7 @@ export function ProductEditPanel({
             borderRadius: 12,
             border: '1px solid var(--warn-bd, var(--line))',
             background: 'var(--warn-soft, var(--surface-2))',
-            font: `600 12px/1.4 ${FONT}`,
+            font: `600 12.5px/1.4 ${FONT}`,
             color: 'var(--ink-2)',
           }}
         >
@@ -990,7 +990,7 @@ export function ProductEditPanel({
                   background: 'var(--violet-soft)',
                   color: 'var(--violet)',
                   cursor: aiLoading ? 'wait' : 'pointer',
-                  font: `600 11.5px/1 ${FONT}`,
+                  font: `600 12px/1 ${FONT}`,
                   opacity: aiLoading ? 0.7 : 1,
                 }}
               >
@@ -1039,7 +1039,7 @@ export function ProductEditPanel({
                 <span
                   style={{
                     padding: '0 10px',
-                    font: `500 11.5px/38px ${MONO}`,
+                    font: `500 12px/38px ${MONO}`,
                     color: 'var(--ink-3)',
                     borderRight: '1px solid var(--line)',
                     whiteSpace: 'nowrap',
@@ -1087,11 +1087,11 @@ export function ProductEditPanel({
                     height: 28,
                     padding: '0 10px',
                     borderRadius: 8,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface)',
-                    color: 'var(--ink-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 11px/1 ${FONT}`,
+                    font: `700 12px/1 ${FONT}`,
                   }}
                 >
                   {BN_COPY.polishButton}
@@ -1151,11 +1151,11 @@ export function ProductEditPanel({
                   height: 32,
                   padding: '0 12px',
                   borderRadius: 8,
-                  border: '1px solid var(--line-2)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `700 12.5px/1 ${FONT}`,
                 }}
               >
                 {fillAllLoading ? 'Filling…' : 'AI fill all fields'}
@@ -1167,11 +1167,11 @@ export function ProductEditPanel({
                   height: 32,
                   padding: '0 12px',
                   borderRadius: 8,
-                  border: '1px solid var(--line-2)',
-                  background: 'var(--surface)',
-                  color: 'var(--ink-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `700 12.5px/1 ${FONT}`,
                 }}
               >
                 Draft copy
@@ -1189,9 +1189,7 @@ export function ProductEditPanel({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               <span
                 style={{
-                  font: `600 10.5px/1 ${FONT}`,
-                  letterSpacing: '.09em',
-                  textTransform: 'uppercase',
+                  font: `600 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -1236,16 +1234,14 @@ export function ProductEditPanel({
             >
               <span
                 style={{
-                  font: `600 10.5px/1 ${FONT}`,
-                  letterSpacing: '.09em',
-                  textTransform: 'uppercase',
+                  font: `600 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
                 Step 2 · Category
               </span>
               {!departmentId ? (
-                <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                   Choose a menu above to see categories here.
                 </span>
               ) : (
@@ -1260,7 +1256,7 @@ export function ProductEditPanel({
                     </DcChip>
                   ))}
                   {subcategories.length === 0 ? (
-                    <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                       No categories under this menu yet.
                     </span>
                   ) : null}
@@ -1270,9 +1266,7 @@ export function ProductEditPanel({
                 <>
                   <span
                     style={{
-                      font: `600 10.5px/1 ${FONT}`,
-                      letterSpacing: '.09em',
-                      textTransform: 'uppercase',
+                      font: `600 11.5px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                       paddingTop: 4,
                     }}
@@ -1394,7 +1388,7 @@ export function ProductEditPanel({
 
           <DcSectionCard id="pe-versions" num="05" title="Version history" hint="Snapshot before each save · max 20.">
             {versions.length === 0 ? (
-              <p style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+              <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                 No saved versions yet — save once to create the first snapshot.
               </p>
             ) : (
@@ -1413,10 +1407,10 @@ export function ProductEditPanel({
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ font: `600 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <p style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         v{v.version} · {v.changedBy}
                       </p>
-                      <p style={{ font: `500 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+                      <p style={{ font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                         {new Date(v.createdAt).toLocaleString()}
                         {v.changeNote ? ` · ${v.changeNote}` : ''}
                       </p>
@@ -1451,11 +1445,11 @@ export function ProductEditPanel({
                         height: 30,
                         padding: '0 12px',
                         borderRadius: 8,
-                        border: '1px solid var(--line-2)',
-                        background: 'var(--surface)',
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `600 11.5px/1 ${FONT}`,
+                        font: `700 12px/1 ${FONT}`,
                       }}
                     >
                       Restore
@@ -1485,7 +1479,7 @@ export function ProductEditPanel({
             <span
               style={{
                 flex: 1,
-                font: `600 12.5px/1.3 ${FONT}`,
+                font: `600 13px/1.3 ${FONT}`,
                 color: dirty || variantUnsaved > 0 ? 'var(--warn)' : 'var(--ink-3)',
               }}
             >
@@ -1503,12 +1497,12 @@ export function ProductEditPanel({
                 height: 38,
                 padding: '0 14px',
                 borderRadius: 10,
-                border: '1px solid var(--line-2)',
-                background: 'var(--surface)',
-                color: 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: !canCreateProducts || cloning || saving ? 'not-allowed' : 'pointer',
                 opacity: !canCreateProducts || cloning || saving ? 0.55 : 1,
-                font: `600 12.5px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               <DcIcon name="icon-copy" size={14} />
@@ -1532,7 +1526,7 @@ export function ProductEditPanel({
                 color: 'var(--on-violet)',
                 cursor: !canEditProducts || saving ? 'not-allowed' : 'pointer',
                 opacity: !canEditProducts || saving ? 0.55 : 1,
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
               }}
             >
               <DcIcon name="icon-check" size={14} />
@@ -1578,7 +1572,7 @@ export function ProductEditPanel({
               </div>
               <span
                 style={{
-                  font: `500 10.5px/1 ${FONT}`,
+                  font: `500 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                   background: 'var(--surface-2)',
                   padding: '2px 6px',
@@ -1607,7 +1601,7 @@ export function ProductEditPanel({
                   gap: 4,
                 }}
               >
-                <span style={{ font: `400 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Views</span>
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Views</span>
                 <span style={{ font: `600 15px/1 ${FONT}`, color: 'var(--ink)' }}>
                   👁️ {product?.viewCount ?? 0}
                 </span>
@@ -1624,7 +1618,7 @@ export function ProductEditPanel({
                   gap: 4,
                 }}
               >
-                <span style={{ font: `400 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>In Bag</span>
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>In Bag</span>
                 <span style={{ font: `600 15px/1 ${FONT}`, color: 'var(--ink)' }}>
                   🛍️ {product?.bagCount ?? 0}
                 </span>
@@ -1641,7 +1635,7 @@ export function ProductEditPanel({
                   gap: 4,
                 }}
               >
-                <span style={{ font: `400 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Bag Rate</span>
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Bag Rate</span>
                 <span
                   style={{
                     font: `600 15px/1 ${FONT}`,
@@ -1661,7 +1655,7 @@ export function ProductEditPanel({
               </div>
             </div>
 
-            <p style={{ margin: 0, font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+            <p style={{ margin: 0, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
               Unique visitor views and items placed into shopping bags. Never visible to storefront customers.
             </p>
           </div>
@@ -1683,7 +1677,7 @@ export function ProductEditPanel({
                 background: 'var(--warn-soft, var(--surface-2))',
                 color: 'var(--ink)',
                 cursor: 'pointer',
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
               }}
               className="dc-hover-line"
             >
@@ -1740,9 +1734,7 @@ export function ProductEditPanel({
               <div style={{ padding: '4px 8px 8px' }}>
                 <span
                   style={{
-                    font: `600 10.5px/1 ${FONT}`,
-                    letterSpacing: '.07em',
-                    textTransform: 'uppercase',
+                    font: `600 11.5px/1 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -1788,7 +1780,7 @@ export function ProductEditPanel({
               }}
             >
               <DcIcon name="icon-triangle-alert" size={14} color="var(--warn)" />
-              <span style={{ font: `500 12px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
+              <span style={{ font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
                 Stock is low ({totalStock} units). Publishing stays visible but marked low stock on the storefront.
               </span>
             </div>
@@ -1805,16 +1797,14 @@ export function ProductEditPanel({
             >
               <p
                 style={{
-                  font: `600 11px/1 ${FONT}`,
-                  letterSpacing: '.1em',
-                  textTransform: 'uppercase',
+                  font: `600 12px/1 ${FONT}`,
                   color: 'var(--bad)',
                   marginBottom: 8,
                 }}
               >
                 Danger zone
               </p>
-              <p style={{ font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)', marginBottom: 12 }}>
+              <p style={{ font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)', marginBottom: 12 }}>
                 Hides product from storefront. Cannot be undone from here.
               </p>
               <AdminButton

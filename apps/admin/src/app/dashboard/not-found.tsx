@@ -6,10 +6,8 @@ export default function DashboardNotFound() {
       <p
         style={{
           margin: 0,
-          fontSize: 10,
+          fontSize: 11.5,
           fontWeight: 700,
-          letterSpacing: '0.08em',
-          textTransform: 'uppercase',
           color: 'var(--ink-3)',
         }}
       >

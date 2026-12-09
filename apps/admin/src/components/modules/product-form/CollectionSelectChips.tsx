@@ -60,9 +60,7 @@ export function CollectionSelectChips({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <span
         style={{
-          font: '600 10.5px/1 var(--font-ui, inherit)',
-          letterSpacing: '.09em',
-          textTransform: 'uppercase',
+          font: '600 11.5px/1 var(--font-ui, inherit)',
           color: 'var(--ink-3)',
         }}
       >

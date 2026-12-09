@@ -10,6 +10,7 @@ import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/bloc
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import type { ProcurementOrder, ProcurementSupplier } from '@/lib/api/commerce-os'
 import type { SupplierMailResult } from '@/lib/api/admin-hub'
@@ -29,24 +30,16 @@ import { downloadCsv } from '@/lib/admin/admin-actions'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 const th = {
   textAlign: 'left' as const,
   padding: '9px 15px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -541,7 +534,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
       <p
         style={{
           margin: '0 0 12px',
-          font: `400 12.5px/1.45 ${FONT}`,
+          font: `400 13px/1.45 ${FONT}`,
           color: 'var(--ink-3)',
         }}
       >
@@ -615,7 +608,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                   style={{
                     flex: 1,
                     minWidth: 60,
-                    font: `400 11.5px/1.4 ${FONT}`,
+                    font: `400 12px/1.4 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -626,7 +619,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                 style={{
                   padding: 12,
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(330px, 100%), 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
                   gap: 10,
                 }}
               >
@@ -644,11 +637,10 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                     <div
                       key={o.id}
                       style={{
-                        border: '1px solid var(--line)',
-                        borderLeft: `3px solid ${tone.fg}`,
-                        borderRadius: 11,
+                        border: 0,
+                        borderRadius: 14,
                         background: 'var(--surface-2)',
-                        padding: '12px 13px',
+                        padding: 18,
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 9,
@@ -668,7 +660,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                         <span
                           style={{
                             flex: 'none',
-                            font: `400 10.5px/1.5 ${MONO}`,
+                            font: `400 11.5px/1.5 ${MONO}`,
                             color: 'var(--ink-3)',
                           }}
                         >
@@ -683,9 +675,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
-                          font: `700 9.5px/1.3 ${FONT}`,
-                          letterSpacing: '.07em',
-                          textTransform: 'uppercase',
+                          font: `700 11px/1.3 ${FONT}`,
                         }}
                       >
                         {o.status} · {o.items?.length ?? 0} line
@@ -697,16 +687,12 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           alignItems: 'baseline',
                           gap: 7,
                           flexWrap: 'wrap',
-                          padding: '9px 10px',
-                          border: '1px solid var(--line)',
-                          borderRadius: 9,
-                          background: 'var(--surface)',
                         }}
                       >
                         <span style={{ font: `700 14.5px/1.3 ${MONO}`, color: 'var(--ink)' }}>
                           {formatTaka(Number(o.total || 0))}
                         </span>
-                        <span style={{ font: `500 11px/1.4 ${FONT}`, color: tone.fg }}>
+                        <span style={{ font: `500 12px/1.4 ${FONT}`, color: tone.fg }}>
                           raised{' '}
                           {new Date(o.createdAt).toLocaleDateString('en-GB', {
                             day: '2-digit',
@@ -745,16 +731,14 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           >
                             <span
                               style={{
-                                font: `600 9.5px/1 ${FONT}`,
-                                letterSpacing: '.08em',
-                                textTransform: 'uppercase',
+                                font: `600 11px/1 ${FONT}`,
                                 color: 'var(--ink-3)',
                               }}
                             >
                               {k}
                             </span>
                             <span
-                              style={{ font: `600 12px/1.2 ${MONO}`, color: color ?? 'var(--ink)' }}
+                              style={{ font: `600 12.5px/1.2 ${MONO}`, color: color ?? 'var(--ink)' }}
                             >
                               {v}
                             </span>
@@ -763,7 +747,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                       </div>
                       <span
                         style={{
-                          font: `400 11.5px/1.55 ${FONT}`,
+                          font: `400 12px/1.55 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -780,14 +764,14 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           disabled={receiveGrn.isPending}
                           onClick={() => setConfirmGrn(o)}
                           style={{
-                            height: 30,
-                            padding: '0 12px',
-                            borderRadius: 8,
+                            height: 36,
+                            padding: '0 15px',
+                            borderRadius: 10,
                             border: '1px solid var(--violet-solid)',
                             background: 'var(--violet-solid)',
                             color: 'var(--on-violet)',
                             cursor: receiveGrn.isPending ? 'not-allowed' : 'pointer',
-                            font: `600 11.5px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                           }}
                         >
                           File GRN
@@ -803,11 +787,11 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                             height: 30,
                             padding: '0 11px',
                             borderRadius: 8,
-                            border: '1px solid var(--line-2)',
-                            background: 'transparent',
-                            color: 'var(--ink-2)',
+                            border: '1px solid transparent',
+                            background: 'var(--dc-btn-fill)',
+                            color: 'var(--ink)',
                             cursor: 'pointer',
-                            font: `600 11.5px/1 ${FONT}`,
+                            font: `700 12px/1 ${FONT}`,
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -844,11 +828,11 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                               height: 30,
                               padding: '0 11px',
                               borderRadius: 8,
-                              border: '1px solid var(--line-2)',
-                              color: 'var(--ink-2)',
-                              font: `600 11.5px/1 ${FONT}`,
-                              whiteSpace: 'nowrap',
-                            }}
+                              border: '1px solid transparent',
+                              color: 'var(--ink)',
+                              font: `700 12px/1 ${FONT}`,
+                              whiteSpace: 'nowrap', background: 'var(--surface-3)',
+}}
                           >
                             <DcIcon name="icon-phone" size={12} />
                             <span>Call {formatBdPhone(phone)}</span>
@@ -906,7 +890,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                         const etaTone = toneStyle(ETA_TONE[eta.state])
                         return (
                         <tr key={o.id} style={{ borderBottom: '1px solid var(--line)' }}>
-                          <td style={{ padding: '10px 15px', font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                          <td style={{ padding: '10px 15px', font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                             {o.poNumber}
                           </td>
                           <td style={{ padding: '10px 15px', font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)' }}>
@@ -918,7 +902,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           <td style={{ padding: '10px 15px', textAlign: 'right', font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                             {formatTaka(Number(o.total || 0))}
                           </td>
-                          <td style={{ padding: '10px 15px', font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                          <td style={{ padding: '10px 15px', font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                             {new Date(o.createdAt).toLocaleDateString('en-GB', {
                               day: '2-digit',
                               month: 'short',
@@ -927,13 +911,13 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           <td style={{ padding: '10px 15px', whiteSpace: 'nowrap' }}>
                             {o.expectedAt ? (
                               <span
-                                style={{ font: `500 12px/1.35 ${MONO}`, color: 'var(--ink-2)' }}
+                                style={{ font: `500 12.5px/1.35 ${MONO}`, color: 'var(--ink-2)' }}
                               >
                                 {shortDate(o.expectedAt)}{' '}
                                 <span style={{ color: etaTone.fg }}>· {eta.label}</span>
                               </span>
                             ) : (
-                              <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                              <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                                 not set
                               </span>
                             )}
@@ -1019,7 +1003,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                                   where the operator is already looking. */}
                               <span
                                 style={{
-                                  font: `400 11px/1.3 ${MONO}`,
+                                  font: `400 12px/1.3 ${MONO}`,
                                   color: s.email ? 'var(--ink-3)' : 'var(--warn)',
                                 }}
                               >
@@ -1032,7 +1016,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                               <a
                                 href={telHref(s.phone)}
                                 style={{
-                                  font: `500 12px/1 ${MONO}`,
+                                  font: `500 12.5px/1 ${MONO}`,
                                   color: 'var(--ink-2)',
                                   borderBottom: '1px solid var(--line-2)',
                                 }}
@@ -1040,7 +1024,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                                 {formatBdPhone(s.phone)}
                               </a>
                             ) : (
-                              <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                              <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                                 —
                               </span>
                             )}
@@ -1112,7 +1096,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                   <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
                     Goods received
                   </span>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     {grns.length} note{grns.length === 1 ? '' : 's'}
                   </span>
                 </div>
@@ -1121,7 +1105,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                     style={{
                       padding: '26px 0',
                       textAlign: 'center',
-                      font: `400 12.5px/1.55 ${FONT}`,
+                      font: `400 13px/1.55 ${FONT}`,
                       color: 'var(--ink-3)',
                       borderTop: '1px solid var(--line)',
                     }}
@@ -1164,10 +1148,10 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           gap: 4,
                         }}
                       >
-                        <span style={{ font: `500 12.5px/1.3 ${MONO}`, color: 'var(--ink)' }}>
+                        <span style={{ font: `500 13px/1.3 ${MONO}`, color: 'var(--ink)' }}>
                           {g.grnNumber} · {g.purchaseOrder.poNumber}
                         </span>
-                        <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
                           {g.purchaseOrder.supplier.name}
                           {g.notes ? ` · ${g.notes}` : ' · stock added to the ledger'}
                         </span>
@@ -1175,7 +1159,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                       <span
                         style={{
                           flex: 'none',
-                          font: `500 11px/1 ${MONO}`,
+                          font: `500 12px/1 ${MONO}`,
                           color: 'var(--ink-3)',
                           whiteSpace: 'nowrap',
                         }}
@@ -1259,12 +1243,12 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                         gap: 3,
                       }}
                     >
-                      <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         {l.title}
                       </span>
                       <span
                         style={{
-                          font: `400 11.5px/1.4 ${FONT}`,
+                          font: `400 12px/1.4 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -1362,9 +1346,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span
             style={{
-              font: `600 11px/1 ${FONT}`,
-              letterSpacing: '.07em',
-              textTransform: 'uppercase',
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -1380,7 +1362,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
               border: '1px solid var(--line)',
               background: 'var(--surface-2)',
               color: 'var(--ink)',
-              font: `400 12.5px/1 ${FONT}`,
+              font: `400 13px/1 ${FONT}`,
               outline: 'none',
             }}
           >
@@ -1396,9 +1378,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span
             style={{
-              font: `600 11px/1 ${FONT}`,
-              letterSpacing: '.07em',
-              textTransform: 'uppercase',
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -1411,7 +1391,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
             style={{ ...inputStyle, height: 40, fontFamily: 'var(--mono)' }}
           />
           <span
-            style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+            style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
           >
             {leadTimeOfSelected
               ? `Leave blank and this supplier's ${leadTimeOfSelected}-day lead time sets it.`
@@ -1422,9 +1402,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span
             style={{
-              font: `600 11px/1 ${FONT}`,
-              letterSpacing: '.07em',
-              textTransform: 'uppercase',
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -1446,7 +1424,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span
                   style={{
-                    font: `600 11px/1 ${MONO}`,
+                    font: `600 12px/1 ${MONO}`,
                     color: 'var(--ink-3)',
                     width: 18,
                   }}
@@ -1550,7 +1528,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
               background: 'transparent',
               color: 'var(--ink-2)',
               cursor: 'pointer',
-              font: `600 12px/1 ${FONT}`,
+              font: `600 12.5px/1 ${FONT}`,
             }}
           >
             <DcIcon name="icon-plus" size={13} />
@@ -1585,11 +1563,11 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
             style={{ width: 15, height: 15, marginTop: 2, accentColor: 'var(--violet-solid)' }}
           />
           <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+            <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
               Email this order to the supplier
             </span>
             <span
-              style={{ font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+              style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
             >
               {selectedSupplierEmail
                 ? `Sends the full order — lines, rates, totals and the ETA — to ${selectedSupplierEmail}.`
@@ -1661,9 +1639,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span
             style={{
-              font: `600 11px/1 ${FONT}`,
-              letterSpacing: '.07em',
-              textTransform: 'uppercase',
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -1676,7 +1652,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
             style={{ ...inputStyle, height: 40, fontFamily: 'var(--mono)' }}
           />
           <span
-            style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+            style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
           >
             {etaValue
               ? `Reads as ${etaInfo(etaValue).label} on this screen.`
@@ -1706,7 +1682,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
             border: '1px solid var(--line)',
             borderRadius: 10,
             background: 'var(--surface-2)',
-            font: `400 12px/1.5 ${FONT}`,
+            font: `400 12.5px/1.5 ${FONT}`,
             color: 'var(--ink-2)',
           }}
         >
@@ -1798,7 +1774,7 @@ const inputStyle = {
   background: 'var(--surface)',
   outline: 'none',
   color: 'var(--ink)',
-  font: `400 12.5px/1 ${FONT}`,
+  font: `400 13px/1 ${FONT}`,
 } as const
 
 function SectionHead({ title, meta }: { title: string; meta: string }) {
@@ -1816,7 +1792,7 @@ function SectionHead({ title, meta }: { title: string; meta: string }) {
       <span style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
         {title}
       </span>
-      <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
+      <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
     </div>
   )
 }
@@ -1830,7 +1806,7 @@ function Chip({ tone, label }: { tone: { bg: string; fg: string; bd: string }; l
         gap: 5,
         padding: '3px 8px',
         borderRadius: 6,
-        font: `600 11px/1 ${FONT}`,
+        font: `600 12px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,
         color: tone.fg,
@@ -1849,7 +1825,7 @@ function Note({ text }: { text: string }) {
       style={{
         padding: '40px 15px',
         textAlign: 'center',
-        font: `400 12.5px/1.55 ${FONT}`,
+        font: `400 13px/1.55 ${FONT}`,
         color: 'var(--ink-3)',
       }}
     >
@@ -1858,28 +1834,3 @@ function Note({ text }: { text: string }) {
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

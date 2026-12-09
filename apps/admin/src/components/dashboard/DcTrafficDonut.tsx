@@ -49,7 +49,7 @@ export function DcTrafficDonut({ slices }: { slices: SourceSlice[] }) {
                 background: 'var(--surface)',
                 border: '1px solid var(--line)',
                 borderRadius: 10,
-                font: `600 11.5px/1.4 ${FONT}`,
+                font: `600 12px/1.4 ${FONT}`,
                 color: 'var(--ink)',
               }}
               formatter={(value: number, name: string) => [`${value} orders`, name]}
@@ -75,7 +75,7 @@ export function DcTrafficDonut({ slices }: { slices: SourceSlice[] }) {
               style={{
                 flex: 1,
                 minWidth: 0,
-                font: `600 12px/1.3 ${FONT}`,
+                font: `600 12.5px/1.3 ${FONT}`,
                 color: 'var(--ink)',
                 textTransform: 'capitalize',
                 overflow: 'hidden',
@@ -85,10 +85,10 @@ export function DcTrafficDonut({ slices }: { slices: SourceSlice[] }) {
             >
               {slice.source}
             </span>
-            <span style={{ font: `600 11px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+            <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>
               {Math.round(slice.share * 100)}%
             </span>
-            <span style={{ font: `500 10.5px/1 ${MONO}`, color: 'var(--ink-3)', minWidth: 58, textAlign: 'right' }}>
+            <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)', minWidth: 58, textAlign: 'right' }}>
               {formatTaka(slice.revenue)}
             </span>
           </li>

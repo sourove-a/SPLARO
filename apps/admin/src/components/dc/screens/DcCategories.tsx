@@ -375,7 +375,7 @@ function DcCategoriesBody() {
                             </span>
                             {node.description ? (
                               <span
-                                style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}
+                                style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}
                               >
                                 {node.description}
                               </span>
@@ -414,7 +414,7 @@ function DcCategoriesBody() {
                               gap: 5,
                               padding: '3px 8px',
                               borderRadius: 6,
-                              font: `600 11px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                               border: `1px solid ${tone.bd}`,
                               background: tone.bg,
                               color: tone.fg,
@@ -462,7 +462,7 @@ function DcCategoriesBody() {
                                 background: visible ? 'var(--surface-2)' : 'var(--violet-solid)',
                                 color: visible ? 'var(--ink-2)' : 'var(--on-violet)',
                                 cursor: busy !== null ? 'not-allowed' : 'pointer',
-                                font: `600 11.5px/1 ${FONT}`,
+                                font: `600 12px/1 ${FONT}`,
                                 whiteSpace: 'nowrap',
                               }}
                             >
@@ -666,9 +666,7 @@ function ParentSelect({
     <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <span
         style={{
-          font: `600 11px/1 ${FONT}`,
-          letterSpacing: '.07em',
-          textTransform: 'uppercase',
+          font: `600 12px/1 ${FONT}`,
           color: 'var(--ink-3)',
         }}
       >
@@ -684,7 +682,7 @@ function ParentSelect({
           border: '1px solid var(--line)',
           background: 'var(--surface-2)',
           color: 'var(--ink)',
-          font: `400 12.5px/1 ${FONT}`,
+          font: `400 13px/1 ${FONT}`,
           outline: 'none',
         }}
       >
@@ -695,7 +693,7 @@ function ParentSelect({
           </option>
         ))}
       </select>
-      <span style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+      <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
         The storefront menu renders {MAX_CATEGORY_DEPTH} levels, so a category that would push the branch
         deeper is not offered here — nor is the category itself or anything under it.
       </span>
@@ -726,9 +724,7 @@ function SlugField({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span
           style={{
-            font: `600 11px/1 ${FONT}`,
-            letterSpacing: '.07em',
-            textTransform: 'uppercase',
+            font: `600 12px/1 ${FONT}`,
             color: 'var(--ink-3)',
           }}
         >
@@ -743,7 +739,7 @@ function SlugField({
               border: 'none',
               background: 'none',
               color: 'var(--violet-solid)',
-              fontSize: '11px',
+              fontSize: '12px',
               fontWeight: 600,
               cursor: 'pointer',
               padding: 0,
@@ -769,13 +765,13 @@ function SlugField({
           border: '1px solid var(--line)',
           background: 'var(--surface-2)',
           color: 'var(--ink)',
-          font: `400 12.5px/1.5 ${MONO}`,
+          font: `400 13px/1.5 ${MONO}`,
           outline: 'none',
         }}
       />
       <span
         style={{
-          font: `400 11.5px/1.45 ${FONT}`,
+          font: `400 12px/1.45 ${FONT}`,
           color: 'var(--ink-3)',
           display: 'flex',
           alignItems: 'center',
@@ -787,7 +783,7 @@ function SlugField({
         <code
           style={{
             fontFamily: MONO,
-            fontSize: '11.5px',
+            fontSize: '12px',
             color: 'var(--ink)',
             background: 'var(--surface-2)',
             border: '1px solid var(--line)',
@@ -881,9 +877,9 @@ function Fact({
         <DcIcon name={icon} size={13} />
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
+        <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
         <span
-          style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+          style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
         >
           {sub}
         </span>
@@ -891,7 +887,7 @@ function Fact({
       <span
         style={{
           flex: 'none',
-          font: `600 12.5px/1 ${MONO}`,
+          font: `600 13px/1 ${MONO}`,
           color: 'var(--ink)',
           whiteSpace: 'nowrap',
         }}

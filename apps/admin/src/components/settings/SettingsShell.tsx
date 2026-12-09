@@ -225,7 +225,7 @@ export function SettingsShell() {
               background: TONE.warn.bg,
               color: TONE.warn.fg,
               borderColor: TONE.warn.bd,
-              font: `600 12px/1.5 ${FONT}`,
+              font: `600 12.5px/1.5 ${FONT}`,
             }}
           >
             {!settingsLoaded

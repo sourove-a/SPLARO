@@ -269,7 +269,7 @@ export function DcCommandPalette({ open, onClose, items, recent = [] }: DcComman
               padding: '2px 6px',
               borderRadius: 5,
               border: '1px solid var(--line)',
-              font: `600 10.5px/1.4 ${MONO}`,
+              font: `600 11.5px/1.4 ${MONO}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -346,7 +346,7 @@ export function DcCommandPalette({ open, onClose, items, recent = [] }: DcComman
                     {item.description ? (
                       <span
                         style={{
-                          font: `400 11.5px/1.35 ${FONT}`,
+                          font: `400 12px/1.35 ${FONT}`,
                           color: 'var(--ink-3)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -360,9 +360,7 @@ export function DcCommandPalette({ open, onClose, items, recent = [] }: DcComman
                   <span
                     style={{
                       flex: 'none',
-                      font: `500 10.5px/1 ${FONT}`,
-                      letterSpacing: '.08em',
-                      textTransform: 'uppercase',
+                      font: `500 11.5px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                     }}
                   >
@@ -381,7 +379,7 @@ export function DcCommandPalette({ open, onClose, items, recent = [] }: DcComman
             gap: 14,
             padding: '9px 15px',
             borderTop: '1px solid var(--line)',
-            font: `500 11px/1 ${FONT}`,
+            font: `500 12px/1 ${FONT}`,
             color: 'var(--ink-3)',
           }}
         >

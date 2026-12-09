@@ -103,12 +103,10 @@ export function AuthShell({ children, hideSkipLink = false }: AuthShellProps) {
   return (
     <main
       id="main-content"
-      className="auth-shell auth-template-enter"
+      className="auth-shell"
       tabIndex={-1}
       data-lenis-prevent
     >
-      <div className="auth-shell__glow" aria-hidden="true" />
-
       {/* Plain buttons — framer motion wrappers were swallowing Close Link clicks. */}
       <header className="auth-topbar">
         <button
@@ -117,28 +115,24 @@ export function AuthShell({ children, hideSkipLink = false }: AuthShellProps) {
           className="auth-topbar__back"
           aria-label={`Back to ${returnPath === '/' ? 'home' : 'previous page'}`}
         >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
+          <ArrowLeft className="auth-topbar__back-icon" strokeWidth={1.9} aria-hidden />
           Back
         </button>
+        <div className="auth-shell__logo">
+          <SplaroBrandLogo href="/" tone="light" size="footerLuxury" priority />
+        </div>
         <button
           type="button"
           onClick={leaveAuth}
           className="auth-topbar__close lux-icon-btn lux-icon-btn--round"
           aria-label="Close and return"
         >
-          <X className="h-4 w-4" strokeWidth={2.2} />
+          <X className="h-[1.05rem] w-[1.05rem]" strokeWidth={1.9} aria-hidden />
         </button>
       </header>
 
       <div className="auth-shell__inner">
-        <div className="auth-shell__logo">
-          <SplaroBrandLogo href="/" tone="light" size="footerLuxury" priority />
-        </div>
-
-        <div className="auth-glass-panel">
-          <div className="auth-glass-panel__shine" aria-hidden="true" />
-          {children}
-        </div>
+        <div className="auth-glass-panel">{children}</div>
 
         {skipCheckoutLink ? null : (
           <Link href="/" className="auth-skip-link" onClick={() => clearAuthReturnPath()}>

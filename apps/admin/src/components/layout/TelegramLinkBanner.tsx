@@ -94,7 +94,7 @@ export function TelegramLinkBanner() {
       <span
         style={{
           flex: 1,
-          font: `500 12.5px/1.4 ${FONT}`,
+          font: `500 13px/1.4 ${FONT}`,
           color: 'var(--ink-2)',
           textWrap: 'pretty',
         }}
@@ -113,7 +113,7 @@ export function TelegramLinkBanner() {
           border: '1px solid var(--info-bd)',
           background: 'transparent',
           color: 'var(--info)',
-          font: `600 12px/1 ${FONT}`,
+          font: `600 12.5px/1 ${FONT}`,
           cursor: 'pointer',
           flex: 'none',
         }}

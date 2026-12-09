@@ -26,15 +26,13 @@ import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.085em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -272,7 +270,7 @@ function DcSecurityCenterBody() {
             borderRadius: 10,
             background: 'var(--bad-soft)',
             color: 'var(--ink-2)',
-            font: `400 12px/1.5 ${FONT}`,
+            font: `400 12.5px/1.5 ${FONT}`,
           }}
         >
           Access ends immediately. User must complete secure sign-in again.
@@ -395,7 +393,7 @@ function Kpi({
         style={{
           gridColumn: '1 / -1',
           paddingTop: 2,
-          font: `400 11.5px/1.3 ${FONT}`,
+          font: `400 12px/1.3 ${FONT}`,
           color: colors.fg,
         }}
       >
@@ -440,7 +438,7 @@ function SectionTitle({
         <DcIcon name={icon} size={14} />
       </span>
       <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
-      {meta ? <span style={{ font: `500 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{meta}</span> : null}
+      {meta ? <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{meta}</span> : null}
     </div>
   )
 }
@@ -462,7 +460,7 @@ function AuditLog({ rows }: { rows: AuditRow[] }) {
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9 }}>
             <DcIcon name="icon-shield-check" size={24} color="var(--ok)" />
             <strong style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Audit log is empty</strong>
-            <span style={{ font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+            <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
               Logins, settings changes, refunds, and blocked actions appear here.
             </span>
           </span>
@@ -483,19 +481,19 @@ function AuditLog({ rows }: { rows: AuditRow[] }) {
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td style={cellStyle}>
-                    <span style={{ font: `500 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{row.time}</span>
+                    <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{row.time}</span>
                   </td>
                   <td style={cellStyle}>
-                    <span style={{ font: `600 11.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{row.actor}</span>
+                    <span style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>{row.actor}</span>
                   </td>
                   <td style={cellStyle}>
-                    <span style={{ font: `500 11.5px/1.25 ${FONT}`, color: 'var(--ink-2)' }}>{row.action}</span>
+                    <span style={{ font: `500 12px/1.25 ${FONT}`, color: 'var(--ink-2)' }}>{row.action}</span>
                   </td>
                   <td style={cellStyle}>
-                    <span style={{ font: `400 10.5px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>{row.target || '—'}</span>
+                    <span style={{ font: `400 11.5px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>{row.target || '—'}</span>
                   </td>
                   <td style={cellStyle}>
-                    <span style={{ font: `400 10.5px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>{row.resource || '—'}</span>
+                    <span style={{ font: `400 11.5px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>{row.resource || '—'}</span>
                   </td>
                   <td style={cellStyle}>
                     <MiniBadge
@@ -519,7 +517,7 @@ function PolicyCard({ rows }: { rows: PostureRow[] }) {
       <SectionTitle icon="icon-shield-check" title="Policies" meta={`${rows.length} checks`} />
       <div style={{ padding: '5px 14px' }}>
         {rows.length === 0 ? (
-          <p style={{ margin: '16px 0', font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: '16px 0', font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             Server returned no policy checks.
           </p>
         ) : (
@@ -556,14 +554,14 @@ function PolicyRow({ row, last }: { row: PostureRow; last: boolean }) {
       >
         <DcIcon name={row.ok ? 'icon-check' : 'icon-triangle-alert'} size={13} />
       </span>
-      <span style={{ flex: 1, minWidth: 0, font: `500 11.5px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
+      <span style={{ flex: 1, minWidth: 0, font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
         {row.label}
       </span>
       <span
         style={{
           maxWidth: 120,
           textAlign: 'right',
-          font: `600 10.5px/1.3 ${MONO}`,
+          font: `600 11.5px/1.3 ${MONO}`,
           color: tone.fg,
         }}
       >
@@ -595,7 +593,7 @@ function ThreatCard({
           }}
         >
           <DcIcon name="icon-circle-check" size={17} color="var(--ok)" />
-          <span style={{ font: `500 11.5px/1.45 ${FONT}`, color: 'var(--ok)' }}>
+          <span style={{ font: `500 12px/1.45 ${FONT}`, color: 'var(--ok)' }}>
             No blocked or failed audit events detected.
           </span>
         </div>
@@ -612,10 +610,10 @@ function ThreatCard({
               }}
             >
               <DcIcon name="icon-triangle-alert" size={14} color={tone.fg} />
-              <span style={{ flex: 1, font: `500 11.5px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
+              <span style={{ flex: 1, font: `500 12px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
                 {row.action}
               </span>
-              <span style={{ font: `500 10px/1.35 ${MONO}`, color: 'var(--ink-3)' }}>{row.time}</span>
+              <span style={{ font: `500 11.5px/1.35 ${MONO}`, color: 'var(--ink-3)' }}>{row.time}</span>
             </div>
           ))}
         </div>
@@ -654,7 +652,7 @@ function SessionsCard({
         </div>
       ) : rows.length === 0 ? (
         <div style={{ padding: '24px 14px', textAlign: 'center' }}>
-          <span style={{ font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             No active device sessions returned by server.
           </span>
         </div>
@@ -688,14 +686,14 @@ function SessionsCard({
                 <DcIcon name="icon-monitor" size={14} />
               </span>
               <span style={{ flex: '1 1 210px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <strong style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>
+                <strong style={{ font: `600 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>
                   {row.user.firstName} {row.user.lastName}
                 </strong>
-                <span style={{ font: `400 10.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 11.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
                   {row.user.email ?? 'No email'} · {sessionDevice(row)}
                 </span>
               </span>
-              <span style={{ flex: '0 1 190px', font: `400 10.5px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
+              <span style={{ flex: '0 1 190px', font: `400 11.5px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
                 {row.ipAddress ?? 'Unknown IP'}
                 <br />
                 Last active {stableTime(row.lastActive)}
@@ -712,7 +710,7 @@ function SessionsCard({
                   background: 'var(--bad-soft)',
                   color: 'var(--bad)',
                   cursor: busy ? 'not-allowed' : 'pointer',
-                  font: `600 11px/1 ${FONT}`,
+                  font: `600 12px/1 ${FONT}`,
                   opacity: busy ? 0.65 : 1,
                 }}
               >
@@ -739,8 +737,7 @@ function MiniBadge({ label, tone }: { label: string; tone: DcTone }) {
         borderRadius: 6,
         background: style.bg,
         color: style.fg,
-        font: `600 10px/1 ${FONT}`,
-        letterSpacing: '.035em',
+        font: `600 11.5px/1 ${FONT}`,
       }}
     >
       {label}

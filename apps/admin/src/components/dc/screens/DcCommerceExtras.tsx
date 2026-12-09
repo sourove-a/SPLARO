@@ -130,7 +130,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background:
               row.status === 'paid'
@@ -159,7 +159,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             padding: '4px 8px',
             background: 'var(--surface)',
             color: 'var(--ink)',
-            fontSize: 11,
+            fontSize: 12,
             cursor: 'pointer',
           }}
         >
@@ -184,7 +184,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
       }
 
       return list.slice(0, 40).map((row) => [
-        <span key={`tx-${row.id}`} style={{ font: `600 12.5px/1.2 ${MONO}`, color: 'var(--ink)' }}>
+        <span key={`tx-${row.id}`} style={{ font: `600 13px/1.2 ${MONO}`, color: 'var(--ink)' }}>
           {row.paymentNumber ?? row.id.slice(0, 8)}
         </span>,
         row.orderNumber,
@@ -195,7 +195,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             padding: '2px 6px',
             borderRadius: 4,
             background: 'var(--surface-2)',
-            fontSize: 11,
+            fontSize: 12,
             fontFamily: MONO,
           }}
         >
@@ -208,7 +208,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background: row.status === 'success' ? 'var(--ok-soft)' : 'var(--warn-soft)',
             color: row.status === 'success' ? 'var(--ok)' : 'var(--warn)',
@@ -230,7 +230,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
           display: 'inline-flex',
           padding: '2px 8px',
           borderRadius: 6,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 600,
           background: row.status === 'ACTIVE' ? 'var(--ok-soft)' : 'var(--surface-2)',
           color: row.status === 'ACTIVE' ? 'var(--ok)' : 'var(--ink-2)',
@@ -321,7 +321,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
               border: '1px solid var(--line)',
               background: 'var(--surface)',
               color: 'var(--ink)',
-              fontSize: 12,
+              fontSize: 12.5,
               minWidth: 240,
               fontFamily: FONT,
             }}
@@ -336,7 +336,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
               border: '1px solid var(--line)',
               background: 'var(--surface)',
               color: 'var(--ink)',
-              fontSize: 12,
+              fontSize: 12.5,
               fontFamily: FONT,
             }}
           >

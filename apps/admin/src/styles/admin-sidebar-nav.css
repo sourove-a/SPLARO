@@ -14,10 +14,8 @@
 
 .admin-sidebar__flat-label {
   padding: 0.7rem 0.8rem 0.3rem;
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--admin-c-94a3b8);
 }
 
@@ -146,9 +144,8 @@
 
 .admin-sidebar .admin-nav-maturity {
   margin-left: auto;
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 650;
-  letter-spacing: 0.06em;
   opacity: 0.9;
 }
 
@@ -157,8 +154,7 @@
 .admin-sidebar__group--advanced {
   margin-top: 0.85rem;
   margin-bottom: 0.25rem;
-  font-size: 0.56rem;
-  letter-spacing: 0.14em;
+  font-size: 0.72rem;
 }
 
 /* ── Dark mode ── */

@@ -151,7 +151,7 @@ export function DcMediaPickModal({
                   border: `1px solid ${on ? 'var(--violet-bd)' : 'var(--line)'}`,
                   background: on ? 'var(--violet-soft)' : 'var(--surface-2)',
                   color: on ? 'var(--violet)' : 'var(--ink-2)',
-                  font: `600 11.5px/1 ${FONT}`,
+                  font: `600 12px/1 ${FONT}`,
                   cursor: 'pointer',
                 }}
               >
@@ -174,7 +174,7 @@ export function DcMediaPickModal({
               border: `1px solid ${showUsed ? 'var(--violet-bd)' : 'var(--line)'}`,
               background: showUsed ? 'var(--violet-soft)' : 'var(--surface-2)',
               color: showUsed ? 'var(--violet)' : 'var(--ink-2)',
-              font: `600 11.5px/1 ${FONT}`,
+              font: `600 12px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >
@@ -210,7 +210,7 @@ export function DcMediaPickModal({
               border: '1px solid var(--line)',
               background: 'var(--surface-2)',
               color: 'var(--ink)',
-              font: `500 12.5px/1 ${FONT}`,
+              font: `500 13px/1 ${FONT}`,
               outline: 'none',
               boxSizing: 'border-box',
             }}
@@ -280,7 +280,7 @@ export function DcMediaPickModal({
             </span>
             <span
               style={{
-                font: `400 11.5px/1.5 ${FONT}`,
+                font: `400 12px/1.5 ${FONT}`,
                 color: 'var(--ink-3)',
                 maxWidth: 360,
                 textWrap: 'pretty',
@@ -298,11 +298,11 @@ export function DcMediaPickModal({
                   height: 32,
                   padding: '0 14px',
                   borderRadius: 9,
-                  border: '1px solid var(--line-2)',
-                  background: 'var(--surface)',
-                  color: 'var(--ink-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: media.isFetchingNextPage ? 'wait' : 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `700 12.5px/1 ${FONT}`,
                 }}
               >
                 {media.isFetchingNextPage ? 'Loading…' : 'Keep looking'}
@@ -316,7 +316,7 @@ export function DcMediaPickModal({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
-                font: `500 11px/1 ${FONT}`,
+                font: `500 12px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -385,11 +385,11 @@ export function DcMediaPickModal({
                   height: 32,
                   padding: '0 14px',
                   borderRadius: 9,
-                  border: '1px solid var(--line-2)',
-                  background: 'var(--surface-2)',
-                  color: 'var(--ink-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: media.isFetchingNextPage ? 'wait' : 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `700 12.5px/1 ${FONT}`,
                 }}
               >
                 {media.isFetchingNextPage ? 'Loading…' : 'Load more media'}

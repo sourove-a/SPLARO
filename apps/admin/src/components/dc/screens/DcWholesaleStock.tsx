@@ -27,7 +27,7 @@ import { revalidateWebCache } from '@/lib/api/revalidate'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -182,7 +182,7 @@ function DcWholesaleStockBody() {
               <div style={{ font: `700 14px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                 Storefront gallery
               </div>
-              <p style={{ margin: '4px 0 0', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+              <p style={{ margin: '4px 0 0', font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                 These photos appear on /wholesale only. The first visible image is the hero. Main shop catalog is unchanged.
               </p>
             </div>
@@ -196,7 +196,7 @@ function DcWholesaleStockBody() {
                 background: 'var(--ink)',
                 color: 'var(--surface)',
                 padding: '10px 14px',
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
                 cursor: busy ? 'wait' : 'pointer',
                 opacity: busy ? 0.6 : 1,
               }}
@@ -254,7 +254,7 @@ function DcWholesaleStockBody() {
                             ...mute,
                             borderRadius: 999,
                             padding: '3px 8px',
-                            font: `600 10px/1 ${FONT}`,
+                            font: `600 11.5px/1 ${FONT}`,
                           }}
                         >
                           Hidden
@@ -268,7 +268,7 @@ function DcWholesaleStockBody() {
                             ...toneStyle('ok'),
                             borderRadius: 999,
                             padding: '3px 8px',
-                            font: `600 10px/1 ${FONT}`,
+                            font: `600 11.5px/1 ${FONT}`,
                           }}
                         >
                           Hero
@@ -292,7 +292,7 @@ function DcWholesaleStockBody() {
                           borderRadius: 8,
                           background: 'var(--surface)',
                           padding: '6px 8px',
-                          font: `400 12px/1.3 ${FONT}`,
+                          font: `400 12.5px/1.3 ${FONT}`,
                           color: 'var(--ink)',
                         }}
                       />
@@ -334,7 +334,7 @@ function DcWholesaleStockBody() {
           onClose={() => setDeleting(null)}
           onConfirm={() => void remove(deleting)}
         >
-          <span style={{ font: `400 12.5px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
+          <span style={{ font: `400 13px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
             This image will leave /wholesale. Buyer enquiry photos are not affected.
           </span>
         </DcModal>
@@ -365,7 +365,7 @@ function MiniBtn({
         background: danger ? 'var(--bad-soft, transparent)' : 'var(--surface)',
         color: danger ? 'var(--bad)' : 'var(--ink-2)',
         padding: '5px 8px',
-        font: `600 11px/1 ${FONT}`,
+        font: `600 12px/1 ${FONT}`,
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.45 : 1,
       }}

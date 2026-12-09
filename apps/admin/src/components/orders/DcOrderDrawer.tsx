@@ -29,7 +29,7 @@ const FLOW_LABEL = ['Pending', 'Confirmed', 'Processing', 'Packed', 'Shipped', '
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -204,7 +204,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   borderRadius: 9,
                   border: '1px solid var(--line)',
                   background: 'var(--surface)',
-                  font: `500 12px/1.55 ${MONO}`,
+                  font: `500 12.5px/1.55 ${MONO}`,
                   color: 'var(--ink)',
                   overflowX: 'auto',
                 }}
@@ -224,7 +224,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   background: 'transparent',
                   color: 'var(--bad)',
                   cursor: 'pointer',
-                  font: `600 12.5px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
                 }}
               >
                 Retry
@@ -240,7 +240,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   alignItems: 'center',
                   gap: 8,
                   flexWrap: 'wrap',
-                  font: `400 11.5px/1.5 ${FONT}`,
+                  font: `400 12px/1.5 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -271,7 +271,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                         background: 'rgba(var(--admin-tint), 0.08)',
                         color: 'var(--ink-1)',
                         fontWeight: 700,
-                        fontSize: 11,
+                        fontSize: 12,
                       }}
                     >
                       ⚡ {d.landingPage || 'D2C Funnel Drop'}
@@ -292,7 +292,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               >
                 <span style={sectionTitle}>Fulfilment</span>
                 {terminal ? (
-                  <span style={{ font: `500 12.5px/1.5 ${FONT}`, color: 'var(--bad)' }}>
+                  <span style={{ font: `500 13px/1.5 ${FONT}`, color: 'var(--bad)' }}>
                     This order is {titleCase(d.status)} — it has left the fulfilment ladder.
                   </span>
                 ) : (
@@ -353,8 +353,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           <span
                             style={{
                               textAlign: 'center',
-                              font: `600 10px/1.3 ${FONT}`,
-                              letterSpacing: '.02em',
+                              font: `600 11.5px/1.3 ${FONT}`,
                               color: done ? 'var(--ink)' : 'var(--ink-3)',
                               padding: '0 2px',
                             }}
@@ -364,7 +363,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           <span
                             style={{
                               textAlign: 'center',
-                              font: `400 9.5px/1 ${MONO}`,
+                              font: `400 11px/1 ${MONO}`,
                               color: 'var(--ink-3)',
                             }}
                           >
@@ -440,11 +439,11 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           gap: 3,
                         }}
                       >
-                        <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                        <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                           {name}
                         </span>
                         {variant ? (
-                          <span style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+                          <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                             {variant}
                           </span>
                         ) : null}
@@ -452,7 +451,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                             the code that was on their invoice, not the one the
                             product carries after a later edit. */}
                         {(it.productCode ?? it.product?.productCode) || it.sku ? (
-                          <span style={{ font: `500 10.5px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>
+                          <span style={{ font: `500 11.5px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>
                             {(it.productCode ?? it.product?.productCode)
                               ? `Code ${it.productCode ?? it.product?.productCode}`
                               : ''}
@@ -470,10 +469,10 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           gap: 3,
                         }}
                       >
-                        <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                        <span style={{ font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                           {money(it.subtotal ?? Number(it.price ?? 0) * it.quantity)}
                         </span>
-                        <span style={{ font: `400 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                           {it.quantity} × {money(it.price)}
                         </span>
                       </span>
@@ -517,7 +516,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                         borderRadius: 99,
                         background: 'var(--violet-solid)',
                         color: 'var(--on-violet)',
-                        font: `700 12px/1 ${FONT}`,
+                        font: `700 12.5px/1 ${FONT}`,
                       }}
                     >
                       {initialsOf(d.shippingName)}
@@ -525,21 +524,21 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                     <span
                       style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}
                     >
-                      <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         {d.shippingName}
                       </span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                         <a
                           href={telHref(d.shippingPhone)}
                           style={{
-                            font: `500 11.5px/1.3 ${MONO}`,
+                            font: `500 12px/1.3 ${MONO}`,
                             color: 'var(--ink-2)',
                             borderBottom: '1px solid var(--line-2)',
                           }}
                         >
                           {formatBdPhone(d.shippingPhone)}
                         </a>
-                        <span style={{ font: `400 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                           {operatorOf(d.shippingPhone)}
                         </span>
                       </span>
@@ -547,7 +546,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   </div>
                   <span
                     style={{
-                      font: `400 11.5px/1.5 ${FONT}`,
+                      font: `400 12px/1.5 ${FONT}`,
                       color: 'var(--ink-3)',
                       textWrap: 'pretty',
                     }}
@@ -555,7 +554,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                     {formatCleanAddress(d.shippingAddress, d.shippingCity, d.shippingDistrict) || 'No address on the order'}
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ flex: 1, font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <span style={{ flex: 1, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                       {d.customer?.loyaltyTier ? `${d.customer.loyaltyTier} tier` : 'Guest checkout'}
                       {d.isCodRisk ? ' · flagged COD risk' : ''}
                     </span>
@@ -588,11 +587,11 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                             height: 28,
                             padding: '0 10px',
                             borderRadius: 8,
-                            border: '1px solid var(--line)',
-                            background: 'var(--surface-2)',
-                            color: 'var(--ink-2)',
+                            border: '1px solid transparent',
+                            background: 'var(--dc-btn-fill)',
+                            color: 'var(--ink)',
                             cursor: canOpen ? 'pointer' : 'not-allowed',
-                            font: `600 11.5px/1 ${FONT}`,
+                            font: `700 12px/1 ${FONT}`,
                             opacity: canOpen ? 1 : 0.55,
                           }}
                           title="Open Customer 360° profile"
@@ -736,7 +735,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               padding: '0 15px',
               borderRadius: 9,
               cursor: nextStatus && !terminal ? 'pointer' : 'not-allowed',
-              font: `600 12.5px/1 ${FONT}`,
+              font: `600 13px/1 ${FONT}`,
               border: `1px solid ${nextStatus && !terminal ? 'var(--violet-solid)' : 'var(--line)'}`,
               background: nextStatus && !terminal ? 'var(--violet-solid)' : 'var(--surface-2)',
               color: nextStatus && !terminal ? 'var(--on-violet)' : 'var(--ink-3)',
@@ -839,7 +838,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
         }}
       >
         <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             Type {d?.invoiceNumber ?? 'order number'} to confirm
           </span>
           <input
@@ -903,7 +902,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
         }}
       >
         <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             Type {d?.invoiceNumber ?? 'order number'} to confirm
           </span>
           <input
@@ -920,7 +919,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               background: 'var(--surface-2)',
               color: 'var(--ink)',
               outline: 'none',
-              font: `600 12.5px/1 ${MONO}`,
+              font: `600 13px/1 ${MONO}`,
             }}
           />
         </label>
@@ -946,7 +945,7 @@ function Chip({ label, tone }: { label: string; tone: { bg: string; fg: string; 
         gap: 5,
         padding: '3px 8px',
         borderRadius: 6,
-        font: `600 11px/1 ${FONT}`,
+        font: `600 12px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,
         color: tone.fg,
@@ -965,7 +964,7 @@ function TotalRow({ label, value, strong }: { label: string; value: string; stro
       <span
         style={{
           flex: 1,
-          font: `${strong ? 600 : 500} 12px/1 ${FONT}`,
+          font: `${strong ? 600 : 500} 12.5px/1 ${FONT}`,
           color: strong ? 'var(--ink)' : 'var(--ink-3)',
         }}
       >
@@ -986,10 +985,10 @@ function TotalRow({ label, value, strong }: { label: string; value: string; stro
 function MetaRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <span style={{ flex: 1, font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{label}</span>
+      <span style={{ flex: 1, font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{label}</span>
       <span
         style={{
-          font: `600 12px/1 ${mono ? MONO : FONT}`,
+          font: `600 12.5px/1 ${mono ? MONO : FONT}`,
           color: 'var(--ink)',
           textAlign: 'right',
         }}
@@ -1022,7 +1021,7 @@ function TimelineRow({ icon, text, time }: { icon: string; text: string; time: s
         style={{
           flex: 1,
           minWidth: 0,
-          font: `500 12px/1.45 ${FONT}`,
+          font: `500 12.5px/1.45 ${FONT}`,
           color: 'var(--ink-2)',
           textWrap: 'pretty',
         }}
@@ -1032,7 +1031,7 @@ function TimelineRow({ icon, text, time }: { icon: string; text: string; time: s
       <span
         style={{
           flex: 'none',
-          font: `400 11px/1.5 ${MONO}`,
+          font: `400 12px/1.5 ${MONO}`,
           color: 'var(--ink-3)',
           whiteSpace: 'nowrap',
         }}
@@ -1073,7 +1072,7 @@ function FooterBtn({
         background: danger ? 'var(--bad-soft)' : 'var(--surface-2)',
         color: danger ? 'var(--bad)' : 'var(--ink-2)',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        font: `600 12.5px/1 ${FONT}`,
+        font: `600 13px/1 ${FONT}`,
         opacity: disabled ? 0.55 : 1,
       }}
     >
@@ -1106,9 +1105,9 @@ function IconBtn({
         height: 30,
         flex: 'none',
         borderRadius: 8,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
-        color: 'var(--ink-3)',
+        border: '1px solid transparent',
+        background: 'var(--dc-btn-fill)',
+        color: 'var(--ink)',
         cursor: 'pointer',
       }}
     >
@@ -1123,7 +1122,7 @@ function Note({ text }: { text: string }) {
       style={{
         padding: '40px 16px',
         textAlign: 'center',
-        font: `400 12.5px/1.55 ${FONT}`,
+        font: `400 13px/1.55 ${FONT}`,
         color: 'var(--ink-3)',
       }}
     >

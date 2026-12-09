@@ -10,6 +10,7 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { verifyPersisted, verifyStringEquals } from '@/lib/admin/mutation-verify'
@@ -55,15 +56,13 @@ function followUpLabel(lead: ApiWholesaleInquiry): string | null {
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -386,7 +385,7 @@ function DcWholesaleLeadsBody() {
                 border: '1px solid var(--line)',
                 background: 'var(--surface-2)',
                 color: 'var(--ink-2)',
-                font: `600 12px/1 ${FONT}`,
+                font: `600 12.5px/1 ${FONT}`,
                 cursor: 'pointer',
               }}
             >
@@ -405,7 +404,7 @@ function DcWholesaleLeadsBody() {
                 borderRadius: 10,
                 background: 'var(--surface)',
                 padding: '8px 11px',
-                font: `400 12.5px/1 ${FONT}`,
+                font: `400 13px/1 ${FONT}`,
                 color: 'var(--ink)',
               }}
             />
@@ -450,7 +449,7 @@ function DcWholesaleLeadsBody() {
                 >
                   Previous
                 </button>
-                <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 13px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                   Page {leads.data?.page ?? page} of {leads.data?.pages ?? 1}
                 </span>
                 <button
@@ -538,10 +537,10 @@ function DcWholesaleLeadsBody() {
                   border: '1px solid var(--line)',
                   background: 'var(--surface-2)',
                   color: 'var(--ink)',
-                  font: `500 12.5px/1 ${FONT}`,
+                  font: `500 13px/1 ${FONT}`,
                 }}
               />
-              <span style={{ font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                 {open.status === 'WON' || open.status === 'LOST'
                   ? 'Decided leads carry no reminder.'
                   : 'Saved with the note. Overdue leads are counted at the top of this page.'}
@@ -598,7 +597,7 @@ function DcWholesaleLeadsBody() {
                   borderRadius: 10,
                   background: 'var(--surface)',
                   padding: '9px 11px',
-                  font: `400 12.5px/1.5 ${FONT}`,
+                  font: `400 13px/1.5 ${FONT}`,
                   color: 'var(--ink)',
                   resize: 'vertical',
                 }}
@@ -651,7 +650,7 @@ function DcWholesaleLeadsBody() {
           onClose={() => setDeleting(null)}
           onConfirm={() => void runDelete(deleting)}
         >
-          <span style={{ font: `400 12.5px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
+          <span style={{ font: `400 13px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
             {deleting.fullName} · {deleting.phone} will be removed from this list. This cannot be
             undone.
           </span>
@@ -662,12 +661,12 @@ function DcWholesaleLeadsBody() {
 }
 
 const chipButton = {
-  border: '1px solid var(--line)',
+  border: '1px solid transparent',
   borderRadius: 999,
-  background: 'var(--surface)',
+  background: 'var(--surface-3)',
   color: 'var(--ink)',
   padding: '7px 12px',
-  font: `600 12px/1 ${FONT}`,
+  font: `700 12.5px/1 ${FONT}`,
   cursor: 'pointer',
 } as const
 
@@ -731,27 +730,6 @@ function DetailRow({
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div style={{ ...card, padding: '14px 15px' }}>
-      <span style={capsLabel}>{label}</span>
-      <div style={{ font: `600 24px/1.1 ${FONT}`, color: color ?? 'var(--ink)', margin: '7px 0 3px' }}>
-        {value}
-      </div>
-      <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}
 
 function LeadCard({
   lead,
@@ -773,12 +751,12 @@ function LeadCard({
               {lead.companyName || lead.fullName}
             </span>
             {lead.referenceCode ? (
-              <span style={{ font: `600 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `600 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                 {lead.referenceCode}
               </span>
             ) : null}
           </span>
-          <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             {lead.industry} · {lead.country}
             {lead.tier ? ` · ${lead.tier.name}` : ''}
           </span>
@@ -790,30 +768,30 @@ function LeadCard({
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <span style={{ font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>{lead.phone}</span>
+        <span style={{ font: `500 13px/1 ${MONO}`, color: 'var(--ink-2)' }}>{lead.phone}</span>
         {lead.monthlyUnits ? (
           <span
             title={lead.monthlyQuantity ?? undefined}
-            style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-2)' }}
+            style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}
           >
             {formatCount(lead.monthlyUnits)} pcs/mo
           </span>
         ) : lead.monthlyQuantity ? (
-          <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             {lead.monthlyQuantity}
           </span>
         ) : null}
         {followUpLabel(lead) ? (
           <span
             style={{
-              font: `600 12px/1 ${FONT}`,
+              font: `600 12.5px/1 ${FONT}`,
               color: isOverdue(lead) ? 'var(--bad)' : 'var(--ink-3)',
             }}
           >
             {followUpLabel(lead)}
           </span>
         ) : null}
-        <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', marginLeft: 'auto' }}>
+        <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)', marginLeft: 'auto' }}>
           {waitedLabel(lead.createdAt)}
         </span>
       </div>

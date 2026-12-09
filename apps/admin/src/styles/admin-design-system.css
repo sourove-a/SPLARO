@@ -166,10 +166,8 @@
 }
 
 .admin-type-label {
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--admin-label-ink);
 }
 
@@ -246,7 +244,6 @@ html:not(.dark) .admin-module-card {
 .admin-kpi__label {
   color: var(--admin-label-ink) !important;
   font-weight: 700;
-  letter-spacing: 0.09em;
 }
 
 .admin-kpi__value {
@@ -288,9 +285,8 @@ html:not(.dark) .admin-module-card {
   padding: 0.2rem 0.55rem;
   border-radius: var(--admin-radius-pill);
   border: 1px solid transparent;
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
   line-height: 1;
   white-space: nowrap;
   max-width: 100%;
@@ -450,10 +446,8 @@ html:not(.dark) .admin-module-card {
   position: sticky;
   top: 0;
   z-index: 2;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--admin-label-ink);
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(8px);
@@ -604,7 +598,6 @@ html:not(.dark) .admin-module-card {
   color: var(--admin-color-white);
   font-size: 0.7rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
   user-select: none;
 }
 
@@ -810,7 +803,7 @@ textarea.admin-input--premium,
 .admin-form-hint,
 .admin-form-message {
   color: var(--admin-foundation-ink-muted);
-  font-size: 0.6875rem;
+  font-size: 0.72rem;
   font-weight: 500;
   line-height: 1.45;
 }

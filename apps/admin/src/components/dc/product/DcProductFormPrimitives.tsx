@@ -193,7 +193,7 @@ export function DcSectionCard({
   return (
     <div id={id} className="dc-pform-card" data-open={open ? 'true' : 'false'}>
       <div className="dc-pform-card__head">
-        <span className="dc-pform-card__num" style={{ font: `700 11px/1 ${MONO}` }}>
+        <span className="dc-pform-card__num" style={{ font: `700 12px/1 ${MONO}` }}>
           {num}
         </span>
         <span style={{ flex: 1, minWidth: 120, display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -201,7 +201,7 @@ export function DcSectionCard({
             {title}
           </span>
           {hint ? (
-            <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{hint}</span>
+            <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{hint}</span>
           ) : null}
         </span>
         {badge}
@@ -259,7 +259,7 @@ export function DcField({
       {hint ? (
         <span
           style={{
-            font: `${tone === 'warn' ? 500 : 400} 11px/1.4 ${FONT}`,
+            font: `${tone === 'warn' ? 500 : 400} 12px/1.4 ${FONT}`,
             color: tone === 'warn' ? 'var(--warn)' : 'var(--ink-3)',
           }}
         >
@@ -312,7 +312,7 @@ export function DcTextarea({
       style={{
         padding: '10px 12px',
         borderRadius: 10,
-        font: `400 12.5px/1.55 ${FONT}`,
+        font: `400 13px/1.55 ${FONT}`,
         resize: 'vertical',
         width: '100%',
         boxSizing: 'border-box',
@@ -385,7 +385,7 @@ export function DcJumpRail({
         ) : null}
         <span className="dc-pform-rail__ready" title={`${doneCount} of ${items.length} sections filled`}>
           <DcReadyRing pct={readyPct} size={26} fg={readyFg} />
-          <span style={{ font: `700 11.5px/1 ${MONO}`, color: readyFg }}>{Math.round(readyPct)}%</span>
+          <span style={{ font: `700 12px/1 ${MONO}`, color: readyFg }}>{Math.round(readyPct)}%</span>
         </span>
       </div>
     </nav>
@@ -450,12 +450,12 @@ export function DcStickyPublishBar({
       >
         <DcReadyRing pct={readyPct} size={34} showNum fg={fg} />
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>
+          <span style={{ font: `600 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>
             {ready
               ? 'Ready to go live'
               : `${blockers} blocker${blockers === 1 ? '' : 's'} before this can go live`}
           </span>
-          <span style={{ font: `400 10.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
             {ready
               ? `${readyDone}/${readyTotal} · ${saveNote}`
               : blockerHint
@@ -483,7 +483,7 @@ export function DcStickyPublishBar({
           color: saveDisabled && !saving ? 'var(--ink-3)' : 'var(--on-violet)',
           cursor: saving ? 'not-allowed' : 'pointer',
           opacity: saving ? 0.7 : 1,
-          font: `600 12.5px/1 ${FONT}`,
+          font: `600 13px/1 ${FONT}`,
           boxShadow: ready && !saving ? '0 2px 8px -2px rgba(124, 58, 237, 0.4)' : 'none',
           transition: 'all 0.15s ease',
         }}
@@ -509,11 +509,11 @@ export function DcStickyPublishBar({
           height: 38,
           padding: '0 16px',
           borderRadius: 10,
-          border: '1px solid var(--line-2)',
-          background: 'var(--surface)',
+          border: '1px solid transparent',
+          background: 'var(--dc-btn-fill)',
           color: 'var(--ink)',
           cursor: 'pointer',
-          font: `600 12.5px/1 ${FONT}`,
+          font: `700 13px/1 ${FONT}`,
           boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
           transition: 'all 0.15s ease',
         }}
@@ -534,7 +534,7 @@ export function DcStickyPublishBar({
           background: 'transparent',
           color: 'var(--ink-3)',
           cursor: 'pointer',
-          font: `600 12.5px/1 ${FONT}`,
+          font: `600 13px/1 ${FONT}`,
         }}
       >
         Discard
@@ -567,14 +567,14 @@ export function DcReadinessList({
         }}
       >
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Readiness</span>
-          <span style={{ font: `400 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Readiness</span>
+          <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             {remaining === 0
               ? 'Everything needed to publish is in place'
               : `${remaining} left — tap one to jump there`}
           </span>
         </span>
-        <span style={{ font: `700 12px/1 ${MONO}`, color: fg }}>{Math.round(readyPct)}%</span>
+        <span style={{ font: `700 12.5px/1 ${MONO}`, color: fg }}>{Math.round(readyPct)}%</span>
       </div>
       <div style={{ height: 3, background: 'var(--surface-2)' }}>
         <div
@@ -605,13 +605,13 @@ export function DcReadinessList({
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <span
               style={{
-                font: `500 12px/1.35 ${FONT}`,
+                font: `500 12.5px/1.35 ${FONT}`,
                 color: r.ok ? 'var(--ink)' : 'var(--ink-2)',
               }}
             >
               {r.label}
             </span>
-            <span style={{ font: `400 10.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{r.sub}</span>
+            <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{r.sub}</span>
           </span>
           {!r.ok && r.jumpTo ? (
             <DcIcon name="icon-chevron-right" size={12} color="var(--ink-3)" />
@@ -682,10 +682,10 @@ export function DcStorefrontPreview({
           gap: 8,
         }}
       >
-        <span style={{ flex: 1, font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+        <span style={{ flex: 1, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
           Storefront preview
         </span>
-        <span style={{ font: `500 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>card</span>
+        <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>card</span>
       </div>
       <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 11 }}>
         {/* 4/5 mirrors `.shop-product-card__media` — the crop the shop really renders. */}
@@ -714,8 +714,8 @@ export function DcStorefrontPreview({
               }}
             >
               <DcIcon name="icon-image" size={20} />
-              <span style={{ font: `500 11px/1 ${FONT}` }}>Main photo</span>
-              <span style={{ font: `400 10px/1 ${FONT}`, color: 'var(--ink-3)', opacity: 0.75 }}>
+              <span style={{ font: `500 12px/1 ${FONT}` }}>Main photo</span>
+              <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)', opacity: 0.75 }}>
                 First media slot fills this
               </span>
             </span>
@@ -725,9 +725,7 @@ export function DcStorefrontPreview({
           {dept ? (
             <span
               style={{
-                font: `600 9.5px/1 ${FONT}`,
-                letterSpacing: '.11em',
-                textTransform: 'uppercase',
+                font: `600 11px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -742,7 +740,7 @@ export function DcStorefrontPreview({
             {compareLabel ? (
               <span
                 style={{
-                  font: `400 12px/1 ${MONO}`,
+                  font: `400 12.5px/1 ${MONO}`,
                   color: 'var(--ink-3)',
                   textDecoration: 'line-through',
                 }}
@@ -771,7 +769,7 @@ export function DcStorefrontPreview({
             </span>
           ) : null}
           {meta ? (
-            <span style={{ font: `400 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
+            <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
           ) : null}
           <span
             style={{
@@ -782,7 +780,7 @@ export function DcStorefrontPreview({
               borderRadius: 9,
               border: '1px solid var(--line-2)',
               background: 'var(--surface-2)',
-              font: `600 11.5px/1 ${FONT}`,
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-2)',
             }}
           >
@@ -817,7 +815,7 @@ export function DcChip({
         padding: '0 13px',
         borderRadius: 9,
         cursor: 'pointer',
-        font: `600 12px/1 ${FONT}`,
+        font: `600 12.5px/1 ${FONT}`,
       }}
     >
       {on ? <DcIcon name="icon-check" size={12} /> : null}
@@ -837,7 +835,7 @@ export function DcPill({ children }: { children: ReactNode }) {
         borderRadius: 7,
         border: '1px solid var(--line)',
         background: 'var(--surface-2)',
-        font: `600 11.5px/1 ${FONT}`,
+        font: `600 12px/1 ${FONT}`,
         color: 'var(--ink-2)',
       }}
     >

@@ -103,7 +103,7 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background: k.status === 'active' ? 'var(--ok-soft)' : 'var(--bad-soft)',
             color: k.status === 'active' ? 'var(--ok)' : 'var(--bad)',
@@ -123,7 +123,7 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
             padding: '4px 8px',
             background: 'var(--surface)',
             color: 'var(--bad)',
-            fontSize: 11,
+            fontSize: 12,
             cursor: 'pointer',
           }}
         >
@@ -139,7 +139,7 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
           display: 'inline-flex',
           padding: '2px 8px',
           borderRadius: 6,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 600,
           background: s.status === 'healthy' ? 'var(--ok-soft)' : 'var(--warn-soft)',
           color: s.status === 'healthy' ? 'var(--ok)' : 'var(--warn)',
@@ -286,7 +286,7 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
                   background: 'var(--primary)',
                   color: 'var(--on-violet)',
                   border: 'none',
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: 600,
                   cursor: 'pointer',
                   flexShrink: 0,
@@ -295,7 +295,7 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
                 Copy
               </button>
             </div>
-            <p style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
+            <p style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
               Make sure to save this key in your environment variables. It has been hashed and cannot be retrieved later.
             </p>
           </div>
@@ -311,9 +311,7 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <label
                 style={{
-                  font: `600 11px/1.4 ${FONT}`,
-                  letterSpacing: '.08em',
-                  textTransform: 'uppercase',
+                  font: `600 12px/1.4 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -337,8 +335,8 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
                       }}
                     >
                       <div>
-                        <div style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>{opt.label}</div>
-                        <div style={{ font: `400 11px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>{opt.desc}</div>
+                        <div style={{ font: `600 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{opt.label}</div>
+                        <div style={{ font: `400 12px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>{opt.desc}</div>
                       </div>
                       <input
                         type="checkbox"

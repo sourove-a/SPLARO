@@ -307,7 +307,7 @@
   padding: 0 9px;
   border-radius: 8px;
   color: var(--ink-3);
-  font: 600 11.5px/1 var(--dc-font);
+  font: 600 12px/1 var(--dc-font);
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -363,7 +363,7 @@
   background: var(--surface-2);
   color: var(--ink-2);
   cursor: pointer;
-  font: 600 11.5px/1 var(--dc-font);
+  font: 600 12px/1 var(--dc-font);
 }
 
 .dc-pform-rail__ready {
@@ -429,12 +429,12 @@
 }
 
 .dc-draft-banner__title {
-  font: 600 12.5px/1.3 var(--dc-font);
+  font: 600 13px/1.3 var(--dc-font);
   color: var(--ink);
 }
 
 .dc-draft-banner__sub {
-  font: 400 11px/1.4 var(--dc-font);
+  font: 400 12px/1.4 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -446,7 +446,7 @@
   background: var(--violet-solid);
   color: var(--on-violet);
   cursor: pointer;
-  font: 600 12px/1 var(--dc-font);
+  font: 600 12.5px/1 var(--dc-font);
 }
 
 .dc-draft-banner__ghost {
@@ -457,7 +457,7 @@
   background: var(--surface);
   color: var(--ink-2);
   cursor: pointer;
-  font: 600 12px/1 var(--dc-font);
+  font: 600 12.5px/1 var(--dc-font);
 }
 
 .dc-pform-rail__saved {
@@ -469,7 +469,7 @@
   border-radius: 999px;
   background: var(--ok-soft, var(--surface-2));
   color: var(--ok, var(--ink-3));
-  font: 600 10.5px/1 var(--dc-font);
+  font: 600 11.5px/1 var(--dc-font);
 }
 
 /* Blocker jump lands here — a short flash so the field announces itself. */
@@ -514,9 +514,7 @@
 }
 
 .dc-clone__label {
-  font: 600 10.5px/1 var(--dc-font);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font: 600 11.5px/1 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -527,7 +525,7 @@
   border-radius: 9px;
   background: var(--surface);
   color: var(--ink);
-  font: 500 12.5px/1 var(--dc-font);
+  font: 500 13px/1 var(--dc-font);
 }
 
 .dc-clone__results {
@@ -553,14 +551,14 @@
 }
 
 .dc-clone__result-name {
-  font: 600 12px/1.3 var(--dc-font);
+  font: 600 12.5px/1.3 var(--dc-font);
   color: var(--ink);
 }
 
 .dc-clone__result-meta,
 .dc-clone__empty,
 .dc-clone__hint {
-  font: 400 10.5px/1.4 var(--dc-font);
+  font: 400 11.5px/1.4 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -577,9 +575,7 @@
 }
 
 .dc-bulk-stock__label {
-  font: 600 10.5px/1 var(--dc-font);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font: 600 11.5px/1 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -597,7 +593,7 @@
   border-radius: 9px;
   background: var(--surface);
   color: var(--ink);
-  font: 500 12.5px/1 var(--dc-mono, ui-monospace, monospace);
+  font: 500 13px/1 var(--dc-mono, ui-monospace, monospace);
 }
 
 .dc-bulk-stock__apply {
@@ -609,7 +605,7 @@
   background: var(--violet-solid);
   color: var(--on-violet);
   cursor: pointer;
-  font: 600 12px/1 var(--dc-font);
+  font: 600 12.5px/1 var(--dc-font);
 }
 
 .dc-bulk-stock__apply:disabled {
@@ -633,7 +629,7 @@
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink-2);
-  font: 600 11px/1 var(--dc-font);
+  font: 600 12px/1 var(--dc-font);
 }
 
 /* A token that matched no size in the run — shown, never applied. */
@@ -645,7 +641,7 @@
 }
 
 .dc-bulk-stock__note {
-  font: 400 10.5px/1.4 var(--dc-font);
+  font: 400 11.5px/1.4 var(--dc-font);
   color: var(--ink-3);
 }
 
@@ -709,7 +705,7 @@
   border-radius: var(--r-pill, 99px);
   background: transparent;
   color: var(--ink-3);
-  font: 700 12px/1 var(--dc-font, inherit);
+  font: 700 12.5px/1 var(--dc-font, inherit);
   white-space: nowrap;
   cursor: pointer;
   transition:

@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
+import { AuthShellSkeleton } from '@/components/auth/AuthSkeleton'
 import { SmoothScroll } from '@/components/layout/SmoothScroll'
 import { StorefrontPresence } from '@/components/layout/StorefrontPresence'
 import { Header } from '@/components/layout/Header'
@@ -133,15 +134,7 @@ function AuthRoutePaintGuard({ children }: { children: ReactNode }) {
   return (
     <div className="auth-route-paint-guard">
       {!ready ? (
-        <main className="auth-shell auth-template-enter" tabIndex={-1}>
-          <div className="auth-shell__glow" aria-hidden="true" />
-          <div className="auth-shell__inner">
-            <div className="auth-glass-panel">
-              <div className="auth-glass-panel__shine" aria-hidden="true" />
-              <div className="auth-card auth-card--loading" aria-busy="true" aria-label="Loading sign in" />
-            </div>
-          </div>
-        </main>
+        <AuthShellSkeleton />
       ) : null}
       <div
         ref={childrenRef}

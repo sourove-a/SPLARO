@@ -194,7 +194,7 @@ function DcProductionBody() {
             padding: '4px 8px',
             background: 'var(--surface)',
             color: 'var(--ink)',
-            fontSize: 11,
+            fontSize: 12,
             cursor: 'pointer',
           }}
         >
@@ -212,7 +212,7 @@ function DcProductionBody() {
           display: 'inline-flex',
           padding: '2px 8px',
           borderRadius: 6,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 600,
           background:
             b.status === 'READY'
@@ -242,7 +242,7 @@ function DcProductionBody() {
             padding: '4px 8px',
             background: 'var(--violet-soft)',
             color: 'var(--violet)',
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             cursor: 'pointer',
           }}

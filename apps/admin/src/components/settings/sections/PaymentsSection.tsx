@@ -20,9 +20,7 @@ const card = {
 } as const
 
 const caps = {
-  font: `700 10.5px/1 ${FONT}`,
-  letterSpacing: '0.09em',
-  textTransform: 'uppercase' as const,
+  font: `700 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -84,8 +82,7 @@ function DcChip({ label, tone }: { label: string; tone: DcTone }) {
         border: `1px solid ${t.bd}`,
         background: t.bg,
         color: t.fg,
-        font: `700 10.5px/1 ${FONT}`,
-        letterSpacing: '0.04em',
+        font: `700 11.5px/1 ${FONT}`,
         whiteSpace: 'nowrap',
       }}
     >
@@ -213,7 +210,7 @@ function PaymentProviderCard({
             <h3 style={{ margin: 0, font: `700 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>{title}</h3>
             <DcChip label={status.label} tone={status.tone} />
           </div>
-          <p style={{ margin: '6px 0 0', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: '6px 0 0', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
             {desc}
           </p>
         </div>
@@ -228,10 +225,10 @@ function PaymentProviderCard({
             height: 30,
             padding: '0 11px',
             borderRadius: 8,
-            border: '1px solid var(--line-2)',
-            background: 'var(--surface-2)',
-            color: 'var(--ink-2)',
-            font: `600 11.5px/1 ${FONT}`,
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
+            color: 'var(--ink)',
+            font: `700 12px/1 ${FONT}`,
             cursor: 'pointer',
           }}
         >
@@ -259,7 +256,7 @@ function PaymentProviderCard({
             background: 'var(--surface-2)',
           }}
         >
-          <p style={{ margin: 0, font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: 0, font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             {keySourceNote(source, adminManaged)}
           </p>
           <div
@@ -316,7 +313,7 @@ function PaymentProviderCard({
             border: '1px solid var(--bad-bd)',
             background: 'var(--bad-soft)',
             color: 'var(--bad)',
-            font: `600 11.5px/1.5 ${FONT}`,
+            font: `600 12px/1.5 ${FONT}`,
           }}
         >
           {title} is switched on but its keys are not verified — checkout will fail. Save and test
@@ -450,7 +447,7 @@ export function PaymentsSection({ draft, setDraft, save, saving, apiOnline }: Se
       <section style={{ ...card, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
           <span style={caps}>At checkout now</span>
-          <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             {liveCount === 0
               ? 'nothing is available — customers cannot pay'
               : `${liveCount} method${liveCount === 1 ? '' : 's'} available`}
@@ -476,7 +473,7 @@ export function PaymentsSection({ draft, setDraft, save, saving, apiOnline }: Se
           <h3 style={{ margin: 0, font: `700 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>
             Cash on delivery
           </h3>
-          <p style={{ margin: '6px 0 0', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: '6px 0 0', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
             No gateway, no API keys — the rider collects on handover.
           </p>
         </div>

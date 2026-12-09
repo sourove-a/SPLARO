@@ -11,6 +11,7 @@ import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatCount, toneStyle } from '@/components/dc/tokens'
 import {
   confirmCollectionSaved,
@@ -30,17 +31,11 @@ import { resolveMediaUrl } from '@/lib/media-url'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 export function DcCollections() {
   const router = useRouter()
@@ -296,7 +291,7 @@ function DcCollectionsBody() {
             <span
               style={{
                 flex: 1,
-                font: `400 12px/1.5 ${FONT}`,
+                font: `400 12.5px/1.5 ${FONT}`,
                 color: 'var(--ink-3)',
                 textWrap: 'pretty',
               }}
@@ -403,7 +398,7 @@ function CollectionCard({
           >
             {collection.name}
           </span>
-          <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             {collection.description?.trim() || `/collections/${collection.slug}`}
           </span>
         </span>
@@ -414,8 +409,7 @@ function CollectionCard({
             alignItems: 'center',
             padding: '3px 8px',
             borderRadius: 6,
-            font: `600 10.5px/1 ${FONT}`,
-            letterSpacing: '.04em',
+            font: `600 11.5px/1 ${FONT}`,
             border: `1px solid ${tone.bd}`,
             background: tone.bg,
             color: tone.fg,
@@ -452,7 +446,7 @@ function CollectionCard({
             background:
               'repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 6px, var(--surface-3) 6px, var(--surface-3) 12px)',
             color: 'var(--ink-3)',
-            font: `500 10.5px/1 ${FONT}`,
+            font: `500 11.5px/1 ${FONT}`,
           }}
         >
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
@@ -476,11 +470,11 @@ function CollectionCard({
             height: 28,
             padding: '0 11px',
             borderRadius: 8,
-            border: '1px solid var(--line)',
-            background: 'var(--surface-2)',
-            color: 'var(--ink-2)',
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
+            color: 'var(--ink)',
             cursor: 'pointer',
-            font: `600 11.5px/1 ${FONT}`,
+            font: `700 12px/1 ${FONT}`,
           }}
         >
           Edit
@@ -497,7 +491,7 @@ function CollectionCard({
             padding: '0 11px',
             borderRadius: 8,
             cursor: busy ? 'not-allowed' : 'pointer',
-            font: `600 11.5px/1 ${FONT}`,
+            font: `600 12px/1 ${FONT}`,
             border: `1px solid ${collection.isActive ? 'var(--line)' : 'var(--violet-solid)'}`,
             background: collection.isActive ? 'var(--surface-2)' : 'var(--violet-solid)',
             color: collection.isActive ? 'var(--ink-2)' : 'var(--on-violet)',
@@ -514,10 +508,10 @@ function CollectionCard({
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <span style={{ flex: 1, font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{label}</span>
+      <span style={{ flex: 1, font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{label}</span>
       <span
         style={{
-          font: `600 12px/1 ${mono ? MONO : FONT}`,
+          font: `600 12.5px/1 ${mono ? MONO : FONT}`,
           color: 'var(--ink)',
           textAlign: 'right',
         }}
@@ -528,35 +522,3 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{
-          font: `700 25px/1 ${FONT}`,
-          letterSpacing: '-.025em',
-          color: color ?? 'var(--ink)',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

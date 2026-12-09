@@ -35,7 +35,7 @@
   background: transparent;
   color: var(--ink-3);
   cursor: pointer;
-  font: 600 12px/1 var(--dc-font, inherit);
+  font: 600 12.5px/1 var(--dc-font, inherit);
 }
 
 .dc-mlib__seg button.is-on {
@@ -73,7 +73,7 @@
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--ink-2);
-  font: 600 12px/1 var(--dc-font, inherit);
+  font: 600 12.5px/1 var(--dc-font, inherit);
   flex: none;
 }
 
@@ -85,7 +85,7 @@
   background: var(--surface-2);
   color: var(--ink-2);
   cursor: pointer;
-  font: 600 12px/1 var(--dc-font, inherit);
+  font: 600 12.5px/1 var(--dc-font, inherit);
 }
 
 .dc-mlib__tool.is-danger {
@@ -95,7 +95,7 @@
 }
 
 .dc-mlib__quiet {
-  font: 500 12px/1 var(--dc-font, inherit);
+  font: 500 12.5px/1 var(--dc-font, inherit);
   color: var(--ink-3);
   margin-left: auto;
 }
@@ -171,9 +171,7 @@
   height: 22px;
   padding: 0 8px;
   border-radius: 6px;
-  font: 600 10px/22px var(--dc-font, inherit);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font: 600 11.5px/22px var(--dc-font, inherit);
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -216,7 +214,7 @@
   background: transparent;
   color: var(--bad);
   cursor: pointer;
-  font: 600 12px/1 var(--dc-font, inherit);
+  font: 600 12.5px/1 var(--dc-font, inherit);
 }
 
 .dc-mlib__tile summary {
@@ -241,9 +239,7 @@
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(10, 10, 14, 0.72);
   color: var(--admin-color-white);
-  font: 600 10px/1 var(--dc-font, inherit);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 600 11.5px/1 var(--dc-font, inherit);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.14s ease;
@@ -279,9 +275,7 @@
 .dc-mlib__table th {
   text-align: left;
   padding: 12px 14px;
-  font: 600 11px/1 var(--dc-font, inherit);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 12px/1 var(--dc-font, inherit);
   color: var(--ink-3);
   border-bottom: 1px solid var(--line);
 }
@@ -362,14 +356,12 @@
 }
 
 .dc-mlbox__counter {
-  font: 600 12px/1 var(--dc-font, inherit);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 12.5px/1 var(--dc-font, inherit);
 }
 
 .dc-mlbox__hint {
   flex: 1;
-  font: 500 11px/1 var(--dc-font, inherit);
+  font: 500 12px/1 var(--dc-font, inherit);
   color: rgba(255, 255, 255, 0.38);
 }
 
@@ -487,7 +479,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--admin-color-white);
-  font: 600 11px/30px var(--dc-font, inherit);
+  font: 600 12px/30px var(--dc-font, inherit);
 }
 
 .dc-mlbox__zoom button {
@@ -527,7 +519,7 @@
 
 .dc-mlbox__meta-head p {
   margin: 4px 0 0;
-  font: 500 12px/1.4 var(--dc-font, inherit);
+  font: 500 12.5px/1.4 var(--dc-font, inherit);
   color: var(--ink-3);
 }
 
@@ -550,7 +542,7 @@
   background: var(--surface-2);
   color: var(--ink-2);
   cursor: pointer;
-  font: 600 12px/1 var(--dc-font, inherit);
+  font: 600 12.5px/1 var(--dc-font, inherit);
 }
 
 .dc-mlbox__tool:hover,
@@ -610,7 +602,7 @@
 }
 
 .dc-mlbox__copy button span {
-  font: 600 11.5px/1.2 var(--dc-font, inherit);
+  font: 600 12px/1.2 var(--dc-font, inherit);
 }
 
 .dc-mlbox__copy button code {
@@ -618,7 +610,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 400 10.5px/1.3 var(--mono);
+  font: 400 11.5px/1.3 var(--mono);
   color: var(--ink-3);
 }
 
@@ -644,9 +636,7 @@
 }
 
 .dc-mlbox__facts dt {
-  font: 600 10.5px/1.4 var(--dc-font, inherit);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 11.5px/1.4 var(--dc-font, inherit);
   color: var(--ink-3);
 }
 
@@ -656,7 +646,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font: 500 12.5px/1.4 var(--dc-font, inherit);
+  font: 500 13px/1.4 var(--dc-font, inherit);
   color: var(--ink);
 }
 
@@ -667,7 +657,7 @@
   padding: 0 7px;
   border-radius: 6px;
   border: 1px solid;
-  font: 600 10px/1 var(--dc-font, inherit);
+  font: 600 11.5px/1 var(--dc-font, inherit);
   text-transform: capitalize;
 }
 
@@ -675,7 +665,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 400 11px/1.4 var(--mono);
+  font: 400 12px/1.4 var(--mono);
   color: var(--ink-2);
 }
 
@@ -686,9 +676,7 @@
 }
 
 .dc-mlbox__field > span:first-child {
-  font: 600 10.5px/1 var(--dc-font, inherit);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font: 600 11.5px/1 var(--dc-font, inherit);
   color: var(--ink-3);
 }
 
@@ -717,7 +705,7 @@
 
 .dc-mlbox__note {
   margin: 0;
-  font: 400 11.5px/1.45 var(--dc-font, inherit);
+  font: 400 12px/1.45 var(--dc-font, inherit);
   color: var(--ink-3);
 }
 
@@ -778,7 +766,7 @@
   background: var(--surface-2);
   color: var(--ink);
   text-align: left;
-  font: 500 12.5px/1.3 var(--dc-font, inherit);
+  font: 500 13px/1.3 var(--dc-font, inherit);
 }
 
 .dc-mlbox__used button {
@@ -790,9 +778,7 @@
 }
 
 .dc-mlbox__used em {
-  font: 600 10px/1 var(--dc-font, inherit);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 11.5px/1 var(--dc-font, inherit);
   color: var(--ink-3);
   font-style: normal;
 }
@@ -825,7 +811,7 @@
   border-radius: 10px;
   background: var(--surface-2);
   color: var(--ink-3);
-  font: 500 11.5px/1.45 var(--dc-font, inherit);
+  font: 500 12px/1.45 var(--dc-font, inherit);
 }
 
 /* Phones keep two columns — one giant card per row reads as a broken layout. */

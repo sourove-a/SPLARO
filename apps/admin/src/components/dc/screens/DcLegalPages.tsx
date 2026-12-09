@@ -20,7 +20,7 @@ import { getStorefrontOrigin } from '@/lib/storefront-origin'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -227,7 +227,7 @@ function DcLegalPagesBody() {
                 style={{
                   flex: 1,
                   minWidth: 170,
-                  font: `500 12.5px/1.5 ${FONT}`,
+                  font: `500 13px/1.5 ${FONT}`,
                   color: 'var(--ink-2)',
                   textWrap: 'pretty',
                 }}
@@ -243,11 +243,11 @@ function DcLegalPagesBody() {
                   height: 32,
                   padding: '0 13px',
                   borderRadius: 9,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
-                  color: 'var(--ink-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `600 12.5px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                 }}
               >
                 Reset
@@ -260,14 +260,14 @@ function DcLegalPagesBody() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 7,
-                  height: 32,
-                  padding: '0 14px',
-                  borderRadius: 9,
+                  height: 36,
+                  padding: '0 15px',
+                  borderRadius: 10,
                   border: '1px solid var(--violet-solid)',
                   background: 'var(--violet-solid)',
                   color: 'var(--on-violet)',
                   cursor: save.isPending ? 'not-allowed' : 'pointer',
-                  font: `600 12.5px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
                   opacity: save.isPending ? 0.7 : 1,
                 }}
               >
@@ -288,7 +288,7 @@ function DcLegalPagesBody() {
               }}
             >
               <DcIcon name="icon-circle-check" size={15} color="var(--ok)" />
-              <span style={{ flex: 1, font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
+              <span style={{ flex: 1, font: `500 13px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
                 No unsaved changes.{' '}
                 {selected.isCustomized
                   ? 'This page has been edited from the shipped default.'
@@ -354,9 +354,7 @@ function DcLegalPagesBody() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <span
                     style={{
-                      font: `600 11px/1 ${FONT}`,
-                      letterSpacing: '.07em',
-                      textTransform: 'uppercase',
+                      font: `600 12px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                     }}
                   >
@@ -374,12 +372,12 @@ function DcLegalPagesBody() {
                       background: 'var(--surface-2)',
                     }}
                   >
-                    <span style={{ flex: 1, font: `400 12.5px/1.55 ${MONO}`, color: 'var(--ink)' }}>
+                    <span style={{ flex: 1, font: `400 13px/1.55 ${MONO}`, color: 'var(--ink)' }}>
                       {selected.path}
                     </span>
                     <DcIcon name="icon-lock" size={12} color="var(--ink-3)" />
                   </div>
-                  <span style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                     The path is fixed by the slug — changing it would break every existing link.
                   </span>
                 </div>
@@ -405,13 +403,13 @@ function DcLegalPagesBody() {
                   >
                     Sections
                   </span>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     {draft.sections.length} on the page
                   </span>
                 </div>
                 <div
                   style={{
-                    font: `400 12px/1.55 ${FONT}`,
+                    font: `400 12.5px/1.55 ${FONT}`,
                     color: 'var(--ink-3)',
                     paddingBottom: 10,
                     textWrap: 'pretty',
@@ -426,7 +424,7 @@ function DcLegalPagesBody() {
                     style={{
                       padding: '30px 0',
                       textAlign: 'center',
-                      font: `400 12.5px/1.55 ${FONT}`,
+                      font: `400 13px/1.55 ${FONT}`,
                       color: 'var(--ink-3)',
                       borderTop: '1px solid var(--line)',
                     }}
@@ -463,7 +461,7 @@ function DcLegalPagesBody() {
                             borderRadius: 8,
                             border: '1px solid var(--line)',
                             background: 'var(--surface-2)',
-                            font: `600 11px/1 ${MONO}`,
+                            font: `600 12px/1 ${MONO}`,
                             color: 'var(--ink-3)',
                           }}
                         >
@@ -489,7 +487,7 @@ function DcLegalPagesBody() {
                             background: 'var(--surface-2)',
                             outline: 'none',
                             color: 'var(--ink)',
-                            font: `500 12.5px/1 ${FONT}`,
+                            font: `500 13px/1 ${FONT}`,
                           }}
                         />
                         <span
@@ -501,8 +499,7 @@ function DcLegalPagesBody() {
                             height: 24,
                             padding: '0 9px',
                             borderRadius: 6,
-                            font: `600 10.5px/1 ${FONT}`,
-                            letterSpacing: '.05em',
+                            font: `600 11.5px/1 ${FONT}`,
                             border: `1px solid ${toneStyle('mute').bd}`,
                             background: toneStyle('mute').bg,
                             color: toneStyle('mute').fg,
@@ -527,11 +524,11 @@ function DcLegalPagesBody() {
                             height: 30,
                             padding: '0 12px',
                             borderRadius: 8,
-                            border: '1px solid var(--line)',
-                            background: 'var(--surface-2)',
-                            color: 'var(--ink-2)',
+                            border: '1px solid transparent',
+                            background: 'var(--dc-btn-fill)',
+                            color: 'var(--ink)',
                             cursor: 'pointer',
-                            font: `600 12px/1 ${FONT}`,
+                            font: `700 12.5px/1 ${FONT}`,
                           }}
                         >
                           Remove
@@ -556,7 +553,7 @@ function DcLegalPagesBody() {
                           outline: 'none',
                           resize: 'vertical',
                           color: 'var(--ink)',
-                          font: `400 12.5px/1.55 ${FONT}`,
+                          font: `400 13px/1.55 ${FONT}`,
                         }}
                       />
                     </div>
@@ -579,7 +576,7 @@ function DcLegalPagesBody() {
                       background: 'transparent',
                       color: 'var(--ink-2)',
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `600 12.5px/1 ${FONT}`,
                     }}
                   >
                     <DcIcon name="icon-plus" size={13} />
@@ -602,7 +599,7 @@ function DcLegalPagesBody() {
                   <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
                     Legal pages
                   </span>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     always editable · no publish flag
                   </span>
                 </div>
@@ -663,14 +660,14 @@ function DcLegalPagesBody() {
                       >
                         <span
                           style={{
-                            font: `500 12.5px/1.3 ${FONT}`,
+                            font: `500 13px/1.3 ${FONT}`,
                             color: on ? 'var(--violet)' : 'var(--ink)',
                           }}
                         >
                           {p.label}
                         </span>
                         <span
-                          style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}
+                          style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}
                         >
                           {p.updatedAt
                             ? `updated ${new Date(p.updatedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}`
@@ -680,8 +677,7 @@ function DcLegalPagesBody() {
                       <span
                         style={{
                           flex: 'none',
-                          font: `600 10.5px/1 ${FONT}`,
-                          letterSpacing: '.05em',
+                          font: `600 11.5px/1 ${FONT}`,
                           color: on ? 'var(--violet)' : 'var(--ink-3)',
                         }}
                       >
@@ -722,9 +718,9 @@ function IconBtn({
         height: 30,
         flex: 'none',
         borderRadius: 8,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
-        color: 'var(--ink-3)',
+        border: '1px solid transparent',
+        background: 'var(--dc-btn-fill)',
+        color: 'var(--ink)',
         cursor: 'pointer',
       }}
     >

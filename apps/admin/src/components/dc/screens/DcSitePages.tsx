@@ -31,7 +31,7 @@ import { getStorefrontOrigin } from '@/lib/storefront-origin'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -271,7 +271,7 @@ function SitePagesBody({
                 { label: 'Drafts', value: String(drafts.length) },
               ].map((k) => (
                 <div key={k.label} style={{ ...card, padding: '14px 16px' }}>
-                  <div style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.09em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+                  <div style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     {k.label}
                   </div>
                   <div style={{ marginTop: 8, font: `700 22px/1 ${MONO}`, color: 'var(--ink)' }}>{k.value}</div>
@@ -298,9 +298,7 @@ function SitePagesBody({
                           style={{
                             textAlign: 'left',
                             padding: '12px 14px',
-                            font: `600 11px/1 ${FONT}`,
-                            letterSpacing: '.08em',
-                            textTransform: 'uppercase',
+                            font: `600 12px/1 ${FONT}`,
                             color: 'var(--ink-3)',
                           }}
                         >
@@ -315,7 +313,7 @@ function SitePagesBody({
                         <td style={{ padding: '12px 14px', font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                           {row.title}
                         </td>
-                        <td style={{ padding: '12px 14px', font: `500 12px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+                        <td style={{ padding: '12px 14px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
                           /{row.slug}
                         </td>
                         <td style={{ padding: '12px 14px' }}>
@@ -325,13 +323,13 @@ function SitePagesBody({
                               display: 'inline-flex',
                               padding: '3px 8px',
                               borderRadius: 999,
-                              font: `600 11px/1 ${FONT}`,
+                              font: `600 12px/1 ${FONT}`,
                             }}
                           >
                             {row.isPublished ? 'Published' : 'Draft'}
                           </span>
                         </td>
-                        <td style={{ padding: '12px 14px', font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                        <td style={{ padding: '12px 14px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                           {new Date(row.updatedAt).toLocaleDateString()}
                         </td>
                         <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
@@ -439,7 +437,7 @@ const linkBtn: CSSProperties = {
   border: 'none',
   padding: '0 8px 0 0',
   cursor: 'pointer',
-  font: `600 12px/1 ${FONT}`,
+  font: `600 12.5px/1 ${FONT}`,
   color: 'var(--violet-solid)',
 }
 
