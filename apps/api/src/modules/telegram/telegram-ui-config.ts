@@ -15,13 +15,16 @@ export const TG_UI = {
     success: '5359595813578224654',
     warning: '5359399078306264360',
   },
+  // Real emoji, not box glyphs: ▣ ◫ ◧ rendered as hollow squares on most
+  // phones and could never take a custom-emoji upgrade (see tgEmoji).
   sections: {
-    orders: { icon: '▣', label: 'Orders Desk' },
-    courier: { icon: '◫', label: 'Courier Hub' },
-    finance: { icon: '◧', label: 'Finance Hub' },
-    inventory: { icon: '◨', label: 'Inventory Desk' },
-    admin: { icon: '◩', label: 'Admin Desk' },
-    ai: { icon: '◎', label: 'AI Assistant' },
+    orders: { icon: '🛍', label: 'Orders Desk' },
+    courier: { icon: '🚚', label: 'Courier Hub' },
+    finance: { icon: '💰', label: 'Finance Hub' },
+    inventory: { icon: '📦', label: 'Inventory Desk' },
+    customers: { icon: '👥', label: 'Customer Desk' },
+    admin: { icon: '🛡', label: 'Admin Desk' },
+    ai: { icon: '🤖', label: 'AI Assistant' },
   },
   aiPrompts: {
     salesToday: 'Give me a short summary of today sales, pending pressure, and what I should act on now.',

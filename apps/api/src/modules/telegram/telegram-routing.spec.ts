@@ -2,6 +2,7 @@ import {
   BUTTON_ROUTES,
   TELEGRAM_AI_UNAVAILABLE,
   TG_BTN,
+  TG_BTN_LABEL,
   TG_CALLBACK,
   collectNewOrderChatIds,
   isStaleTelegramKeyboardLabel,
@@ -42,7 +43,11 @@ describe('Telegram button aliases', () => {
     expect(resolveTelegramButtonRoute('🩺 API Health')).toBe(TG_CALLBACK.API_HEALTH)
     expect(resolveTelegramButtonRoute('🤖 AI Chat')).toBe(TG_CALLBACK.MENU_AI)
     expect(isStaleTelegramKeyboardLabel('📊 Dashboard')).toBe(true)
-    expect(isStaleTelegramKeyboardLabel(TG_BTN.DASHBOARD)).toBe(false)
+    // The keyboard now shows emoji labels; a plain label is an older pinned keyboard.
+    expect(isStaleTelegramKeyboardLabel(TG_BTN_LABEL.DASHBOARD)).toBe(false)
+    expect(isStaleTelegramKeyboardLabel(TG_BTN.DASHBOARD)).toBe(true)
+    expect(resolveTelegramButtonRoute(TG_BTN_LABEL.PENDING)).toBe(TG_CALLBACK.PENDING)
+    expect(resolveTelegramButtonRoute(TG_BTN_LABEL.MENU)).toBe(TG_CALLBACK.MENU_MAIN)
     expect(telegramOpsHint(null)).not.toMatch(/1881/)
     expect(telegramOpsHint('SPL-1007')).toContain('SPL-1007')
   })

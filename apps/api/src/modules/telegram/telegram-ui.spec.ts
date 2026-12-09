@@ -187,13 +187,13 @@ describe('Order + list callbacks', () => {
 describe('Customer desk', () => {
   it('exposes lookup and top-customer entries', () => {
     const labels = buttonLabels(inlineCustomersMenu().inline_keyboard)
-    expect(labels).toContain('Top Customers')
+    expect(labels).toContain('⭐ Top Customers')
     // Was "Phone Lookup" while a whole mobile number was the only thing it took.
     // The same entry now searches names, emails and customer codes as well, and
     // the label has to stop promising less than the screen does.
-    expect(labels).toContain('Search Customer')
-    expect(labels).toContain('All Customers')
-    expect(buttonLabels(inlineMainMenu().inline_keyboard)).toContain('◐ Customer Desk')
+    expect(labels).toContain('🔎 Search Customer')
+    expect(labels).toContain('👥 All Customers')
+    expect(buttonLabels(inlineMainMenu().inline_keyboard)).toContain('👥 Customer Desk')
     expect(TG_CALLBACK.MENU_CUSTOMERS).toBe('menu:customers')
   })
 

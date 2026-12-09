@@ -7,9 +7,19 @@ import type {
 } from 'node-telegram-bot-api'
 import { escapeTelegramHtml } from './telegram.util'
 import { TG_UI, tgEmoji, tgSectionTitle } from './telegram-ui-config'
-import { tgCard, tgCopyButton, tgCopyValue, tgHeader, tgJoin } from './telegram-format'
+import { tgCopyButton, tgCopyValue, tgHeader, tgJoin } from './telegram-format'
+import {
+  TG_NAV,
+  confirmKeyboard,
+  homeMessage,
+  navRow,
+  pagerRow,
+  promptCallback,
+  tgButton,
+  type TgHomeStats,
+} from './telegram-screens'
 
-/** Reply keyboard button labels — also used as route keys */
+/** Reply keyboard route keys. Emoji are stripped before lookup, so these stay plain. */
 export const TG_BTN = {
   MENU: 'Control Center',
   DASHBOARD: 'Live Status',
@@ -27,8 +37,22 @@ export const TG_BTN = {
   BACK: 'Back',
 } as const
 
+/** What the persistent reply keyboard shows. A plain label is now a stale keyboard. */
+export const TG_BTN_LABEL = {
+  MENU: '🏠 Control Center',
+  DASHBOARD: '⚡ Live Status',
+  ORDERS_TODAY: '📊 Orders Today',
+  PENDING: '⏳ Pending Orders',
+  FINANCE: '💰 Finance Hub',
+  LOW_STOCK: '📉 Low Stock',
+  CUSTOMERS: '👥 Customers',
+  AI_CHAT: '🤖 AI Chat',
+} as const
+
 export const TG_CALLBACK = {
-  MENU_MAIN: 'menu:main',
+  MENU_MAIN: TG_NAV.HOME,
+  /** Home as a new message, for screens that must not be overwritten (login token). */
+  MENU_MAIN_NEW: TG_NAV.HOME_NEW,
   MENU_ORDERS: 'menu:orders',
   MENU_COURIER: 'menu:courier',
   MENU_FINANCE: 'menu:finance',
@@ -36,10 +60,13 @@ export const TG_CALLBACK = {
   MENU_ADMIN: 'menu:admin',
   MENU_CUSTOMERS: 'menu:customers',
   MENU_AI: 'menu:ai',
+  NOOP: TG_NAV.NOOP,
   STATUS_SUMMARY: 'act:status_summary',
   ORDERS_LIST: 'act:orders_list',
   COURIER_SNAPSHOT: 'act:courier_snapshot',
+  COURIER_QUEUE: 'act:courier_queue',
   INVENTORY_SNAPSHOT: 'act:inventory_snapshot',
+  /** Legacy "help" screens — now open the matching input prompt. */
   INVENTORY_LOOKUP_HELP: 'act:inventory_lookup_help',
   CUSTOMER_LOOKUP_HELP: 'act:customer_lookup_help',
   TOP_CUSTOMERS: 'act:top_customers',
@@ -65,19 +92,31 @@ export const TG_CALLBACK = {
   SYNC_SHEETS: 'act:sync_sheets',
   LINK_GROUP: 'act:link_group',
   GROUP_INFO: 'act:group_info',
+  /** Opens the confirm screen — the dump itself runs only on DATABASE_BACKUP_GO. */
   DATABASE_BACKUP: 'act:database_backup',
+  DATABASE_BACKUP_GO: 'act:database_backup_go',
 } as const
 
-export type TelegramListKind = 'orders' | 'pending' | 'customers'
+export type TelegramListKind = 'orders' | 'pending' | 'customers' | 'courier' | 'lowstock'
 
 export function listCallback(kind: TelegramListKind, page: number): string {
   return `list:${kind}:${page}`
 }
 
 export function parseListCallback(data: string): { kind: TelegramListKind; page: number } | null {
-  const m = /^list:(orders|pending|customers):(\d+)$/.exec(data)
+  const m = /^list:(orders|pending|customers|courier|lowstock):(\d+)$/.exec(data)
   if (!m) return null
   return { kind: m[1] as TelegramListKind, page: Number(m[2] ?? '0') || 0 }
+}
+
+/** Stock card by product id — a cuid fits Telegram's 64-byte callback limit, a long SKU may not. */
+export function stockCallback(productId: string): string {
+  return `stock:${productId}`
+}
+
+export function parseStockCallback(data: string): string | null {
+  const m = /^stock:([A-Za-z0-9_-]{1,48})$/.exec(data)
+  return m ? m[1]! : null
 }
 
 export const CUSTOMER_ACTIONS = ['open', 'orders'] as const
@@ -114,11 +153,18 @@ export const ORDER_ACTIONS = [
   'courier',
   'track',
   'cancel',
+  'cancel_yes',
   'invoice',
   'processing',
   'delivered',
   'returned',
+  'returned_yes',
   'open',
+  'photo',
+  /** Book from the courier queue and stay on the queue. */
+  'qbook',
+  /** Confirm from the pending queue and stay on the queue. */
+  'qconfirm',
 ] as const
 
 export type TelegramOrderAction = (typeof ORDER_ACTIONS)[number]
@@ -140,43 +186,56 @@ export const ORDER_ACTION_STATUS: Partial<Record<TelegramOrderAction, string>> =
   processing: 'PROCESSING',
   delivered: 'DELIVERED',
   returned: 'RETURNED',
+  returned_yes: 'RETURNED',
   cancel: 'CANCELLED',
+  cancel_yes: 'CANCELLED',
+}
+
+/**
+ * Actions that only open a confirm screen. The transition runs on the "_yes"
+ * twin, so a stray tap on Cancel can never cancel an order by itself.
+ */
+export const ORDER_ACTION_NEEDS_CONFIRM: Partial<Record<TelegramOrderAction, TelegramOrderAction>> = {
+  cancel: 'cancel_yes',
+  returned: 'returned_yes',
 }
 
 export function mainReplyKeyboard(): ReplyKeyboardMarkup {
-  const row = (labels: string[]) => labels as unknown as KeyboardButton[]
+  const row = (labels: string[]): KeyboardButton[] => labels.map((text) => ({ text }))
   return {
     keyboard: [
-      row([TG_BTN.MENU, TG_BTN.DASHBOARD]),
-      row([TG_BTN.ORDERS_TODAY, TG_BTN.PENDING]),
-      row([TG_BTN.FINANCE, TG_BTN.LOW_STOCK]),
-      row([TG_BTN.CUSTOMERS, TG_BTN.AI_CHAT]),
+      row([TG_BTN_LABEL.MENU, TG_BTN_LABEL.DASHBOARD]),
+      row([TG_BTN_LABEL.ORDERS_TODAY, TG_BTN_LABEL.PENDING]),
+      row([TG_BTN_LABEL.FINANCE, TG_BTN_LABEL.LOW_STOCK]),
+      row([TG_BTN_LABEL.CUSTOMERS, TG_BTN_LABEL.AI_CHAT]),
     ],
     resize_keyboard: true,
     is_persistent: true,
-    input_field_placeholder: 'SPL-#### · 01XXXXXXXXX · or Control Center',
+    input_field_placeholder: 'Tap a button — or send SPL-1234 / a phone',
   }
 }
 
-export function inlineMainMenu(): InlineKeyboardMarkup {
+function deskButton(key: keyof typeof TG_UI.sections, data: string): InlineKeyboardButton {
+  const s = TG_UI.sections[key]
+  return tgButton(`${s.icon} ${s.label}`, data)
+}
+
+/** Home keyboard. With live stats the quick row carries the counts that need action. */
+export function inlineMainMenu(stats?: TgHomeStats | null): InlineKeyboardMarkup {
+  const pending = stats ? `⏳ Pending · ${stats.pending}` : '⏳ Pending'
+  const toBook = stats ? `🚚 To book · ${stats.toBook}` : '🚚 To book'
   return {
     inline_keyboard: [
       [
-        { text: `${TG_UI.sections.orders.icon} ${TG_UI.sections.orders.label}`, callback_data: TG_CALLBACK.MENU_ORDERS },
-        { text: `${TG_UI.sections.courier.icon} ${TG_UI.sections.courier.label}`, callback_data: TG_CALLBACK.MENU_COURIER },
+        tgButton('📊 Today', TG_CALLBACK.ORDERS_TODAY),
+        tgButton(pending, TG_CALLBACK.PENDING, stats?.pending ? 'primary' : undefined),
+        tgButton(toBook, TG_CALLBACK.COURIER_QUEUE, stats?.toBook ? 'primary' : undefined),
       ],
-      [
-        { text: `${TG_UI.sections.finance.icon} ${TG_UI.sections.finance.label}`, callback_data: TG_CALLBACK.MENU_FINANCE },
-        { text: `${TG_UI.sections.inventory.icon} ${TG_UI.sections.inventory.label}`, callback_data: TG_CALLBACK.MENU_INVENTORY },
-      ],
-      [
-        { text: '◐ Customer Desk', callback_data: TG_CALLBACK.MENU_CUSTOMERS },
-        { text: `${TG_UI.sections.ai.icon} ${TG_UI.sections.ai.label}`, callback_data: TG_CALLBACK.MENU_AI },
-      ],
-      [
-        { text: 'Live Status', callback_data: TG_CALLBACK.STATUS_SUMMARY },
-        { text: `${TG_UI.sections.admin.icon} ${TG_UI.sections.admin.label}`, callback_data: TG_CALLBACK.MENU_ADMIN },
-      ],
+      [deskButton('orders', TG_CALLBACK.MENU_ORDERS), deskButton('courier', TG_CALLBACK.MENU_COURIER)],
+      [deskButton('finance', TG_CALLBACK.MENU_FINANCE), deskButton('inventory', TG_CALLBACK.MENU_INVENTORY)],
+      [deskButton('customers', TG_CALLBACK.MENU_CUSTOMERS), deskButton('ai', TG_CALLBACK.MENU_AI)],
+      [tgButton('🔎 Search order or customer', promptCallback('order'))],
+      [deskButton('admin', TG_CALLBACK.MENU_ADMIN), tgButton('🔄 Refresh', TG_CALLBACK.MENU_MAIN)],
     ],
   }
 }
@@ -184,23 +243,10 @@ export function inlineMainMenu(): InlineKeyboardMarkup {
 export function inlineOrdersMenu(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [
-        { text: 'Today', callback_data: TG_CALLBACK.ORDERS_TODAY },
-        { text: 'Pending Queue', callback_data: TG_CALLBACK.PENDING },
-      ],
-      [
-        { text: 'Sales', callback_data: TG_CALLBACK.SALES_TODAY },
-        { text: 'Latest Orders', callback_data: TG_CALLBACK.ORDERS_LIST },
-      ],
-      [
-        { text: 'Delivered', callback_data: TG_CALLBACK.DELIVERED_TODAY },
-        { text: 'Daily Report', callback_data: TG_CALLBACK.REPORT_TODAY },
-      ],
-      [
-        { text: 'Find Order', callback_data: TG_CALLBACK.ORDER_SEARCH_HELP },
-        { text: 'Courier Hub', callback_data: TG_CALLBACK.MENU_COURIER },
-      ],
-      [{ text: '← Main', callback_data: TG_CALLBACK.MENU_MAIN }],
+      [tgButton('⏳ Pending queue', TG_CALLBACK.PENDING), tgButton('📊 Today', TG_CALLBACK.ORDERS_TODAY)],
+      [tgButton('🆕 Latest orders', TG_CALLBACK.ORDERS_LIST), tgButton('🎉 Delivered today', TG_CALLBACK.DELIVERED_TODAY)],
+      [tgButton('🚚 Courier queue', TG_CALLBACK.COURIER_QUEUE), tgButton('🔎 Find order', promptCallback('order'))],
+      navRow(),
     ],
   }
 }
@@ -208,15 +254,9 @@ export function inlineOrdersMenu(): InlineKeyboardMarkup {
 export function inlineCourierMenu(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [
-        { text: 'Courier Snapshot', callback_data: TG_CALLBACK.COURIER_SNAPSHOT },
-        { text: 'Pending Queue', callback_data: TG_CALLBACK.PENDING },
-      ],
-      [
-        { text: 'Delivery Logs', callback_data: TG_CALLBACK.DELIVERY_DIAGNOSTICS },
-        { text: 'Find Order', callback_data: TG_CALLBACK.ORDER_SEARCH_HELP },
-      ],
-      [{ text: '← Main', callback_data: TG_CALLBACK.MENU_MAIN }],
+      [tgButton('🚚 Ready to book', TG_CALLBACK.COURIER_QUEUE, 'primary'), tgButton('⏳ Pending queue', TG_CALLBACK.PENDING)],
+      [tgButton('🔎 Find order', promptCallback('order')), tgButton('🛡 COD risk check', promptCallback('check'))],
+      navRow({ refresh: TG_CALLBACK.MENU_COURIER }),
     ],
   }
 }
@@ -224,19 +264,10 @@ export function inlineCourierMenu(): InlineKeyboardMarkup {
 export function inlineFinanceMenu(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [
-        { text: 'Profit Today', callback_data: TG_CALLBACK.PROFIT_TODAY },
-        { text: 'Profit Month', callback_data: TG_CALLBACK.PROFIT_MONTH },
-      ],
-      [
-        { text: 'Expenses', callback_data: TG_CALLBACK.EXPENSES_TODAY },
-        { text: 'Sync Sheets', callback_data: TG_CALLBACK.SYNC_SHEETS },
-      ],
-      [
-        { text: 'Sales Today', callback_data: TG_CALLBACK.SALES_TODAY },
-        { text: 'Daily Report', callback_data: TG_CALLBACK.REPORT_TODAY },
-      ],
-      [{ text: '← Main', callback_data: TG_CALLBACK.MENU_MAIN }],
+      [tgButton('💹 Profit today', TG_CALLBACK.PROFIT_TODAY), tgButton('📅 Profit month', TG_CALLBACK.PROFIT_MONTH)],
+      [tgButton('📊 Today’s sales', TG_CALLBACK.SALES_TODAY), tgButton('💸 Expenses today', TG_CALLBACK.EXPENSES_TODAY)],
+      [tgButton('📑 Sync Google Sheets', TG_CALLBACK.SYNC_SHEETS)],
+      navRow(),
     ],
   }
 }
@@ -244,15 +275,9 @@ export function inlineFinanceMenu(): InlineKeyboardMarkup {
 export function inlineInventoryMenu(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [
-        { text: 'Low Stock', callback_data: TG_CALLBACK.LOW_STOCK },
-        { text: 'Stock Snapshot', callback_data: TG_CALLBACK.INVENTORY_SNAPSHOT },
-      ],
-      [
-        { text: 'Product Code Lookup', callback_data: TG_CALLBACK.INVENTORY_LOOKUP_HELP },
-        { text: 'AI Stock Brief', callback_data: TG_CALLBACK.AI_PROMPT_STOCK },
-      ],
-      [{ text: '← Main', callback_data: TG_CALLBACK.MENU_MAIN }],
+      [tgButton('📉 Low stock', TG_CALLBACK.LOW_STOCK, 'primary'), tgButton('🔎 Check stock', promptCallback('stock'))],
+      [tgButton('🤖 AI stock brief', TG_CALLBACK.AI_PROMPT_STOCK)],
+      navRow({ refresh: TG_CALLBACK.MENU_INVENTORY }),
     ],
   }
 }
@@ -260,40 +285,24 @@ export function inlineInventoryMenu(): InlineKeyboardMarkup {
 export function inlineCustomersMenu(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [
-        { text: 'All Customers', callback_data: TG_CALLBACK.CUSTOMERS_LIST },
-        { text: 'Top Customers', callback_data: TG_CALLBACK.TOP_CUSTOMERS },
-      ],
-      [{ text: 'Search Customer', callback_data: TG_CALLBACK.CUSTOMER_LOOKUP_HELP }],
-      [
-        { text: 'COD Risk Brief', callback_data: TG_CALLBACK.AI_PROMPT_RISK },
-        { text: 'Find Order', callback_data: TG_CALLBACK.ORDER_SEARCH_HELP },
-      ],
-      [{ text: '← Main', callback_data: TG_CALLBACK.MENU_MAIN }],
+      [tgButton('🔎 Search Customer', promptCallback('customer'), 'primary'), tgButton('⭐ Top Customers', TG_CALLBACK.TOP_CUSTOMERS)],
+      [tgButton('👥 All Customers', TG_CALLBACK.CUSTOMERS_LIST), tgButton('🛡 COD risk check', promptCallback('check'))],
+      [tgButton('🤖 AI COD risk brief', TG_CALLBACK.AI_PROMPT_RISK)],
+      navRow(),
     ],
   }
 }
 
-/** No login button here — login tokens arrive automatically from the admin panel. */
+/** No login-token button here — login tokens arrive automatically from the admin panel. */
 export function inlineAdminMenu(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [
-        { text: 'API Health', callback_data: TG_CALLBACK.API_HEALTH },
-        { text: 'Login Delivery', callback_data: TG_CALLBACK.DELIVERY_DIAGNOSTICS },
-      ],
-      [
-        { text: 'Linked Admins', callback_data: TG_CALLBACK.LINKED_ADMINS },
-        { text: 'Chat Info', callback_data: TG_CALLBACK.GROUP_INFO },
-      ],
-      [
-        { text: 'Link This Chat', callback_data: TG_CALLBACK.LINK_GROUP },
-        { text: 'Live Status', callback_data: TG_CALLBACK.STATUS_SUMMARY },
-      ],
-      [
-        { text: '💾 Backup Database', callback_data: TG_CALLBACK.DATABASE_BACKUP },
-      ],
-      [{ text: '← Main', callback_data: TG_CALLBACK.MENU_MAIN }],
+      [tgButton('🩺 API health', TG_CALLBACK.API_HEALTH), tgButton('📡 Login delivery', TG_CALLBACK.DELIVERY_DIAGNOSTICS)],
+      [tgButton('👤 Linked admins', TG_CALLBACK.LINKED_ADMINS), tgButton('💬 Chat info', TG_CALLBACK.GROUP_INFO)],
+      [tgButton('🔗 Link this chat', TG_CALLBACK.LINK_GROUP), tgButton('⚡ Live status', TG_CALLBACK.STATUS_SUMMARY)],
+      [tgButton('🔐 Link my Telegram', promptCallback('link'))],
+      [tgButton('💾 Backup database', TG_CALLBACK.DATABASE_BACKUP, 'danger')],
+      navRow(),
     ],
   }
 }
@@ -301,51 +310,172 @@ export function inlineAdminMenu(): InlineKeyboardMarkup {
 export function inlineAiMenu(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [
-        { text: 'Sales Brief', callback_data: TG_CALLBACK.AI_PROMPT_SALES },
-        { text: 'COD Risk', callback_data: TG_CALLBACK.AI_PROMPT_RISK },
-      ],
-      [
-        { text: 'Stock Risk', callback_data: TG_CALLBACK.AI_PROMPT_STOCK },
-        { text: 'Live Status', callback_data: TG_CALLBACK.STATUS_SUMMARY },
-      ],
-      [{ text: '← Main', callback_data: TG_CALLBACK.MENU_MAIN }],
+      [tgButton('✍️ Ask anything', promptCallback('ai'), 'primary')],
+      [tgButton('📊 Sales brief', TG_CALLBACK.AI_PROMPT_SALES), tgButton('🛡 COD risk', TG_CALLBACK.AI_PROMPT_RISK)],
+      [tgButton('📦 Stock risk', TG_CALLBACK.AI_PROMPT_STOCK), tgButton('⚡ Live status', TG_CALLBACK.STATUS_SUMMARY)],
+      navRow(),
     ],
   }
 }
 
+/** Pager + Refresh/Back/Home under any paged list. */
 export function orderListKeyboard(
   page: number,
   hasMore: boolean,
   kind: TelegramListKind = 'orders',
 ): InlineKeyboardMarkup {
-  const nav: InlineKeyboardButton[] = []
-  if (page > 0) nav.push({ text: '‹ Prev', callback_data: listCallback(kind, page - 1) })
-  if (hasMore) nav.push({ text: 'Next ›', callback_data: listCallback(kind, page + 1) })
+  const pager = pagerRow((p) => listCallback(kind, p), page, { hasMore })
   return {
     inline_keyboard: [
-      ...(nav.length > 0 ? [nav] : []),
-      [
-        { text: 'Refresh', callback_data: listCallback(kind, page) },
-        { text: 'Orders Hub', callback_data: TG_CALLBACK.MENU_ORDERS },
-      ],
+      ...(pager.length > 0 ? [pager] : []),
+      navRow({ refresh: listCallback(kind, page), back: { label: 'Orders', data: TG_CALLBACK.MENU_ORDERS } }),
     ],
   }
 }
 
+/** Today board: the two queues one tap away, then the order lists. */
+export function todayKeyboard(counts?: { pending: number; toBook: number } | null): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [
+        tgButton(counts ? `⏳ Pending · ${counts.pending}` : '⏳ Pending', TG_CALLBACK.PENDING, counts?.pending ? 'primary' : undefined),
+        tgButton(counts ? `🚚 To book · ${counts.toBook}` : '🚚 To book', TG_CALLBACK.COURIER_QUEUE, counts?.toBook ? 'primary' : undefined),
+      ],
+      [tgButton('🆕 Latest orders', TG_CALLBACK.ORDERS_LIST), tgButton('🎉 Delivered today', TG_CALLBACK.DELIVERED_TODAY)],
+      navRow({ refresh: TG_CALLBACK.ORDERS_TODAY, back: { label: 'Orders', data: TG_CALLBACK.MENU_ORDERS } }),
+    ],
+  }
+}
+
+/** One row per queued order (act + open), then pager and Refresh/Back/Home. */
+function queueKeyboard(
+  kind: 'pending' | 'courier',
+  invoices: string[],
+  page: number,
+  pages: number,
+): InlineKeyboardMarkup {
+  const act = (invoice: string): InlineKeyboardButton =>
+    kind === 'pending'
+      ? tgButton(`✅ Confirm ${invoice}`, orderCallback('qconfirm', invoice), 'success')
+      : tgButton(`🚚 Book ${invoice}`, orderCallback('qbook', invoice), 'primary')
+  const pager = pagerRow((p) => listCallback(kind, p), page, { pages })
+  return {
+    inline_keyboard: [
+      ...invoices.map((invoice) => [act(invoice), tgButton('📂 Open', orderCallback('open', invoice))]),
+      ...(pager.length > 0 ? [pager] : []),
+      navRow({
+        refresh: listCallback(kind, page),
+        back:
+          kind === 'pending'
+            ? { label: 'Orders', data: TG_CALLBACK.MENU_ORDERS }
+            : { label: 'Courier', data: TG_CALLBACK.MENU_COURIER },
+      }),
+    ],
+  }
+}
+
+export function pendingQueueKeyboard(invoices: string[], page: number, pages: number): InlineKeyboardMarkup {
+  return queueKeyboard('pending', invoices, page, pages)
+}
+
+export function courierQueueKeyboard(invoices: string[], page: number, pages: number): InlineKeyboardMarkup {
+  return queueKeyboard('courier', invoices, page, pages)
+}
+
+/** One button per product on the page (a product can have several low variants). */
+export function lowStockKeyboard(
+  products: Array<{ id: string; name: string }>,
+  page: number,
+  pages: number,
+): InlineKeyboardMarkup {
+  const seen = new Set<string>()
+  const unique = products.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
+  const pager = pagerRow((p) => listCallback('lowstock', p), page, { pages })
+  return {
+    inline_keyboard: [
+      ...unique.map((p) => [tgButton(`📦 ${p.name}`.slice(0, 60), stockCallback(p.id))]),
+      ...(pager.length > 0 ? [pager] : []),
+      navRow({ refresh: listCallback('lowstock', page), back: { label: 'Inventory', data: TG_CALLBACK.MENU_INVENTORY } }),
+    ],
+  }
+}
+
+export function stockCardKeyboard(productId?: string | null): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [tgButton('🔎 Check another', promptCallback('stock')), tgButton('📉 Low stock', TG_CALLBACK.LOW_STOCK)],
+      navRow({
+        ...(productId ? { refresh: stockCallback(productId) } : {}),
+        back: { label: 'Inventory', data: TG_CALLBACK.MENU_INVENTORY },
+      }),
+    ],
+  }
+}
+
+/** Yes/No in front of Cancel and Returned — No goes back to the live card. */
+export function orderConfirmKeyboard(kind: 'cancel' | 'returned', invoice: string): InlineKeyboardMarkup {
+  return confirmKeyboard({
+    yes:
+      kind === 'cancel'
+        ? { text: '❌ Yes, cancel order', data: orderCallback('cancel_yes', invoice) }
+        : { text: '↩️ Yes, mark returned', data: orderCallback('returned_yes', invoice) },
+    no: { text: '◀️ No, keep it', data: orderCallback('open', invoice) },
+  })
+}
+
+export function databaseBackupConfirmKeyboard(): InlineKeyboardMarkup {
+  return confirmKeyboard({
+    yes: { text: '💾 Yes, back up now', data: TG_CALLBACK.DATABASE_BACKUP_GO },
+    no: { text: '◀️ Not now', data: TG_CALLBACK.MENU_ADMIN },
+  })
+}
+
+/** Invoice screen: open the printable page, or go back to the live card. */
+export function invoiceKeyboard(invoice: string, invoiceUrl: string, adminOrderUrl?: string): InlineKeyboardMarkup {
+  const links: InlineKeyboardButton[] = [{ text: '🧾 Open invoice', url: invoiceUrl }]
+  if (adminOrderUrl) links.push({ text: '🖥 Admin', url: adminOrderUrl })
+  return {
+    inline_keyboard: [
+      links,
+      [tgCopyButton('🔗 Copy invoice link', tgCopyValue(invoiceUrl))],
+      navRow({ back: { label: 'Order', data: orderCallback('open', invoice) } }),
+    ],
+  }
+}
+
+/** Under an AI answer: ask again, back to the AI desk, Home. */
+export function aiAnswerKeyboard(): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [tgButton('✍️ Ask another', promptCallback('ai'), 'primary')],
+      navRow({ back: { label: 'AI', data: TG_CALLBACK.MENU_AI } }),
+    ],
+  }
+}
+
+/** Generic result keyboard: Refresh this screen, Back to its desk, Home. */
+export function deskResultKeyboard(
+  back: { label: string; data: string },
+  refresh?: string,
+): InlineKeyboardMarkup {
+  return { inline_keyboard: [navRow({ ...(refresh ? { refresh } : {}), back })] }
+}
+
 /** Screen title. Kept as premiumHeader for callers; no ASCII box any more. */
 export function premiumHeader(title: string, subtitle?: string): string {
-  return tgHeader('✦', title, subtitle)
+  return tgHeader('✨', title, subtitle)
 }
 
 export function controlCenterSections(): string {
+  const s = TG_UI.sections
   return [
-    tgSectionTitle(tgEmoji('orders', TG_UI.sections.orders.icon), TG_UI.sections.orders.label),
-    tgSectionTitle(tgEmoji('courier', TG_UI.sections.courier.icon), TG_UI.sections.courier.label),
-    tgSectionTitle(tgEmoji('finance', TG_UI.sections.finance.icon), TG_UI.sections.finance.label),
-    tgSectionTitle(tgEmoji('inventory', TG_UI.sections.inventory.icon), TG_UI.sections.inventory.label),
-    tgSectionTitle(tgEmoji('admin', TG_UI.sections.admin.icon), TG_UI.sections.admin.label),
-    tgSectionTitle(tgEmoji('ai', TG_UI.sections.ai.icon), TG_UI.sections.ai.label),
+    tgSectionTitle(tgEmoji('orders', s.orders.icon), s.orders.label),
+    tgSectionTitle(tgEmoji('courier', s.courier.icon), s.courier.label),
+    tgSectionTitle(tgEmoji('finance', s.finance.icon), s.finance.label),
+    tgSectionTitle(tgEmoji('inventory', s.inventory.icon), s.inventory.label),
+    tgSectionTitle(s.customers.icon, s.customers.label),
+    tgSectionTitle(tgEmoji('admin', s.admin.icon), s.admin.label),
+    tgSectionTitle(tgEmoji('ai', s.ai.icon), s.ai.label),
   ].join('\n')
 }
 
@@ -366,11 +496,8 @@ export function aiPromptLabel(action: string): string {
 export function deliveryDiagnosticsKeyboard(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [
-        { text: 'API Health', callback_data: TG_CALLBACK.API_HEALTH },
-        { text: 'Linked Admins', callback_data: TG_CALLBACK.LINKED_ADMINS },
-      ],
-      [{ text: '← Admin Desk', callback_data: TG_CALLBACK.MENU_ADMIN }],
+      [tgButton('🩺 API health', TG_CALLBACK.API_HEALTH), tgButton('👤 Linked admins', TG_CALLBACK.LINKED_ADMINS)],
+      navRow({ refresh: TG_CALLBACK.DELIVERY_DIAGNOSTICS, back: { label: 'Admin', data: TG_CALLBACK.MENU_ADMIN } }),
     ],
   }
 }
@@ -378,11 +505,8 @@ export function deliveryDiagnosticsKeyboard(): InlineKeyboardMarkup {
 export function linkedAdminsKeyboard(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [
-        { text: 'Link This Chat', callback_data: TG_CALLBACK.LINK_GROUP },
-        { text: 'Chat Info', callback_data: TG_CALLBACK.GROUP_INFO },
-      ],
-      [{ text: '← Admin Desk', callback_data: TG_CALLBACK.MENU_ADMIN }],
+      [tgButton('🔗 Link this chat', TG_CALLBACK.LINK_GROUP), tgButton('💬 Chat info', TG_CALLBACK.GROUP_INFO)],
+      navRow({ refresh: TG_CALLBACK.LINKED_ADMINS, back: { label: 'Admin', data: TG_CALLBACK.MENU_ADMIN } }),
     ],
   }
 }
@@ -406,9 +530,14 @@ export interface OrderActionKeyboardLinks {
   phone?: string | null
   address?: string | null
   status?: string | null
+  /** Card opened inside the bot: adds Customer / Invoice / Photo and Refresh·Back·Home. */
+  nav?: boolean
+  /** The order has a product photo the Photo button can send. */
+  photo?: boolean
 }
 
 const CLOSED_STATUSES = new Set(['DELIVERED', 'CANCELLED', 'RETURNED', 'REFUNDED'])
+const SHIPPED_STATUSES = new Set(['COURIER_BOOKED', 'SHIPPED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'])
 
 /**
  * Order action row set. The first row follows the order's current status so the
@@ -424,23 +553,23 @@ export function orderActionKeyboard(
 
   if (status === 'PENDING') {
     rows.push([
-      { text: '✅ Confirm', callback_data: orderCallback('confirm', invoiceNumber) },
-      { text: '🚚 Book Courier', callback_data: orderCallback('courier', invoiceNumber) },
+      tgButton('✅ Confirm', orderCallback('confirm', invoiceNumber), 'success'),
+      tgButton('🚚 Book Courier', orderCallback('courier', invoiceNumber), 'primary'),
     ])
-  } else if (status === 'CONFIRMED' || status === 'PROCESSING' || status === 'READY_TO_SHIP') {
+  } else if (status === 'CONFIRMED' || status === 'PROCESSING' || status === 'PACKED' || status === 'READY_TO_SHIP') {
     rows.push([
-      { text: '🚚 Book Courier', callback_data: orderCallback('courier', invoiceNumber) },
-      { text: '🎉 Delivered', callback_data: orderCallback('delivered', invoiceNumber) },
+      tgButton('🚚 Book Courier', orderCallback('courier', invoiceNumber), 'primary'),
+      tgButton('🎉 Delivered', orderCallback('delivered', invoiceNumber), 'success'),
     ])
   } else if (!CLOSED_STATUSES.has(status)) {
     rows.push([
-      { text: '📍 Track', callback_data: orderCallback('track', invoiceNumber) },
-      { text: '🎉 Delivered', callback_data: orderCallback('delivered', invoiceNumber) },
+      tgButton('📍 Track', orderCallback('track', invoiceNumber)),
+      tgButton('🎉 Delivered', orderCallback('delivered', invoiceNumber), 'success'),
     ])
   } else {
     rows.push([
-      { text: '📍 Track', callback_data: orderCallback('track', invoiceNumber) },
-      { text: '🧾 Invoice', callback_data: orderCallback('invoice', invoiceNumber) },
+      tgButton('📍 Track', orderCallback('track', invoiceNumber)),
+      tgButton('🧾 Invoice', orderCallback('invoice', invoiceNumber)),
     ])
   }
 
@@ -467,9 +596,30 @@ export function orderActionKeyboard(
     tgCopyButton('🧾 Copy invoice', tgCopyValue(invoiceNumber)),
   ]
   if (!CLOSED_STATUSES.has(status)) {
-    tailRow.push({ text: '❌ Cancel', callback_data: orderCallback('cancel', invoiceNumber) })
+    tailRow.push(tgButton('❌ Cancel', orderCallback('cancel', invoiceNumber), 'danger'))
   }
   rows.push(tailRow)
+
+  if (links?.nav) {
+    const more: InlineKeyboardButton[] = []
+    if (links.phone?.trim()) more.push(tgButton('👤 Customer', customerCallback('open', links.phone)))
+    if (!CLOSED_STATUSES.has(status)) more.push(tgButton('🧾 Invoice', orderCallback('invoice', invoiceNumber)))
+    if (links.photo) more.push(tgButton('🖼 Photo', orderCallback('photo', invoiceNumber)))
+    if (more.length > 0) rows.push(more)
+    // A parcel on the road can come back; the confirm screen guards the tap.
+    if (SHIPPED_STATUSES.has(status)) {
+      rows.push([tgButton('↩️ Mark returned', orderCallback('returned', invoiceNumber))])
+    }
+    rows.push(
+      navRow({
+        refresh: orderCallback('open', invoiceNumber),
+        back: { label: 'Orders', data: TG_CALLBACK.MENU_ORDERS },
+      }),
+    )
+  } else {
+    // Alerts get one live button: Refresh turns the alert into the live order card.
+    rows.push([tgButton('🔄 Live card', orderCallback('open', invoiceNumber))])
+  }
 
   return { inline_keyboard: rows }
 }
@@ -479,6 +629,8 @@ export function customerCopyKeyboard(opts: {
   phone?: string | null
   address?: string | null
   invoice?: string | null
+  /** Digits the Refresh button reloads this card for. */
+  refreshPhone?: string | null
 }): InlineKeyboardMarkup {
   const rows: InlineKeyboardButton[][] = []
   const copyRow: InlineKeyboardButton[] = []
@@ -490,11 +642,16 @@ export function customerCopyKeyboard(opts: {
   const wa = formatWhatsAppUrl(opts.phone ?? null)
   if (wa) actionRow.push({ text: '💬 WhatsApp', url: wa })
   if (opts.invoice?.trim()) {
-    actionRow.push({ text: '📦 Open order', callback_data: orderCallback('open', opts.invoice.trim()) })
+    actionRow.push(tgButton('📦 Open order', orderCallback('open', opts.invoice.trim())))
   }
   if (actionRow.length > 0) rows.push(actionRow)
 
-  rows.push([{ text: '← Customer Desk', callback_data: TG_CALLBACK.MENU_CUSTOMERS }])
+  rows.push(
+    navRow({
+      ...(opts.refreshPhone?.trim() ? { refresh: customerCallback('open', opts.refreshPhone) } : {}),
+      back: { label: 'Customers', data: TG_CALLBACK.MENU_CUSTOMERS },
+    }),
+  )
   return { inline_keyboard: rows }
 }
 
@@ -505,16 +662,25 @@ export function formatLoginTokenDisplay(code: string): string {
   return `${raw.slice(0, 4)}-${raw.slice(4)}`
 }
 
+/**
+ * The Control Center button opens Home as a *new* message: editing in place
+ * would wipe the token off the screen before the operator copied it.
+ */
 export function loginCopyKeyboard(code: string): InlineKeyboardMarkup {
   const display = formatLoginTokenDisplay(code)
   return {
     inline_keyboard: [
       [tgCopyButton('📋 Copy Login Token', display)],
-      [{ text: '← Control Center', callback_data: TG_CALLBACK.MENU_MAIN }],
+      [tgButton('🏠 Control Center', TG_CALLBACK.MENU_MAIN_NEW)],
     ],
   }
 }
 
+/**
+ * First message on /start. Its job is to greet, say whether this chat gets
+ * alerts, and carry the persistent reply keyboard — the live Home board with
+ * every desk follows right under it.
+ */
 export function welcomeMessage(opts: {
   name?: string
   isGroup: boolean
@@ -526,56 +692,28 @@ export function welcomeMessage(opts: {
   const greet = opts.name ? `Hi <b>${escapeTelegramHtml(opts.name)}</b>` : 'Welcome'
   const mode = opts.isGroup ? 'Store Command Center' : 'Personal Command Center'
   const linkHint = opts.storeLinked
-    ? '✅ This chat is linked to SPLARO notifications.'
-    : '⚠️ Chat not linked yet — tap <b>Link This Chat</b> or send /link_group (admin only).'
+    ? '✅ This chat gets SPLARO order alerts.'
+    : '⚠️ This chat is not linked for alerts yet — open 🛡 Admin Desk → 🔗 Link this chat.'
 
   return tgJoin(
-    `✦ <b>${escapeTelegramHtml(TG_UI.brandTitle)}</b>\n${greet} · ${escapeTelegramHtml(mode)}`,
+    `✨ <b>${escapeTelegramHtml(TG_UI.brandTitle)}</b>\n${greet} · ${escapeTelegramHtml(mode)}`,
     linkHint,
-    `<b>Desks</b>\n${tgCard([controlCenterSections()])}`,
-    `Send <code>SPL-1001</code> to open an order · <code>01XXXXXXXXX</code> to check a customer\nTap <b>AI Chat</b> to ask SPLARO AI`,
+    '<i>Everything runs on buttons. Tap one below — or just send an order code or a phone number.</i>',
   )
 }
 
-export function menuMessage(): string {
-  return tgJoin(
-    tgHeader('✦', 'SPLARO Control Panel', 'Every desk from one place'),
-    `<b>Desks</b>\n${tgCard([controlCenterSections()])}`,
-    `<b>Commands</b>\n${tgCard([
-      '<code>/status</code> — live status',
-      '<code>/orders</code> — latest orders',
-      '<code>/order SPL-1001</code> — order card',
-      '<code>/find 01712345678</code> — customer + orders',
-      '<code>/invoice SPL-1001</code> — invoice link',
-      '<code>/confirm</code> · <code>/courier</code> · <code>/cancel</code> — order actions',
-      '<code>/stock 895765</code> — stock by Product Code or SKU',
-      '<code>/backup</code> — safe database backup',
-      '<code>/ai pending orders?</code> — talk to SPLARO AI',
-    ])}`,
-  )
+/** Home screen text. Without stats it still renders every desk, just without live numbers. */
+export function menuMessage(stats?: TgHomeStats | null, now?: Date, opts?: { locked?: boolean }): string {
+  return homeMessage(stats ?? null, now ?? new Date(), opts)
 }
 
+/**
+ * Only /start is advertised. Every other slash command still works as a hidden
+ * shortcut, but the "/" menu no longer shows a list of commands to type —
+ * everything is reachable from the buttons.
+ */
 export const BOT_COMMANDS: BotCommand[] = [
-  { command: 'start', description: 'Welcome & open menu' },
-  { command: 'menu', description: 'Control panel' },
-  { command: 'status', description: 'API & order summary' },
-  { command: 'backup', description: 'Export safe read-only database backup' },
-  { command: 'orders', description: 'Latest orders' },
-  { command: 'order', description: 'Order details by invoice' },
-  { command: 'find', description: 'Find a customer by phone, name, email or code' },
-  { command: 'customers', description: 'Browse every customer' },
-  { command: 'check', description: 'Check customer number & fraud score' },
-  { command: 'invoice', description: 'View & share invoice' },
-  { command: 'confirm', description: 'Confirm order' },
-  { command: 'cancel', description: 'Cancel order' },
-  { command: 'courier', description: 'Book courier' },
-  { command: 'stock', description: 'Stock by Product Code or SKU' },
-  { command: 'code', description: 'Stock by Product Code' },
-  { command: 'ai', description: 'Talk to SPLARO AI (admin)' },
-  { command: 'login', description: 'Link this Telegram to an admin account' },
-  { command: 'link_group', description: 'Link group for notifications' },
-  { command: 'group_info', description: 'Show chat ID' },
-  { command: 'help', description: 'All commands' },
+  { command: 'start', description: '🏠 Open SPLARO Control Center' },
 ]
 
 export const BUTTON_ROUTES: Record<string, string> = {
@@ -600,16 +738,11 @@ export const BUTTON_ROUTES: Record<string, string> = {
   [TG_BTN.GROUP_INFO]: TG_CALLBACK.GROUP_INFO,
 }
 
-const CURRENT_KEYBOARD_LABELS = new Set<string>([
-  TG_BTN.MENU,
-  TG_BTN.DASHBOARD,
-  TG_BTN.ORDERS_TODAY,
-  TG_BTN.PENDING,
-  TG_BTN.FINANCE,
-  TG_BTN.LOW_STOCK,
-  TG_BTN.CUSTOMERS,
-  TG_BTN.AI_CHAT,
-])
+/**
+ * Labels the current reply keyboard shows. Anything else that still routes is
+ * a keyboard pinned by an older release, and gets swapped for this one.
+ */
+const CURRENT_KEYBOARD_LABELS = new Set<string>(Object.values(TG_BTN_LABEL))
 
 /** Strip emoji / VS16 so a stale persistent keyboard still routes. */
 export function normalizeTelegramButtonLabel(text: string): string {
@@ -650,10 +783,10 @@ export function telegramOpsHint(latestInvoice?: string | null): string {
 }
 
 export const TELEGRAM_AI_UNAVAILABLE =
-  'AI is not configured. Save a working OpenAI (or Claude/Gemini) key in Admin → AI Command Brain, then send /ai here.'
+  'AI is not configured. Save a working OpenAI (or Claude/Gemini) key in Admin → AI Command Brain, then tap 🤖 AI Assistant here.'
 
 export const TELEGRAM_AI_HINT =
-  'AI mode on. Type a question — orders, stock, courier, SEO. /menu to leave AI. Or send /ai your question.'
+  '🤖 AI mode on — type your question about orders, stock, courier or sales. Tap 🏠 Home to leave.'
 
 export function parseTelegramAiCommand(text: string): { prompt: string } | null {
   const m = text.trim().match(/^\/ai(?:@\w+)?(?:\s+([\s\S]+))?$/i)

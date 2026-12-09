@@ -1,4 +1,11 @@
-import { aiPromptForAction, TG_CALLBACK, parseListCallback, premiumHeader, welcomeMessage } from './telegram-ui'
+import {
+  aiPromptForAction,
+  TG_CALLBACK,
+  inlineMainMenu,
+  parseListCallback,
+  premiumHeader,
+  welcomeMessage,
+} from './telegram-ui'
 import { escapeTelegramHtml, stripTelegramHtml } from './telegram.util'
 
 /**
@@ -33,11 +40,15 @@ describe('Telegram HTML safety', () => {
     expect(html).not.toContain('undefined')
   })
 
-  it('shows the new control-center sections in the welcome copy', () => {
+  // The desks moved from the welcome text onto Home's buttons, which follow
+  // the welcome on /start — the greeting only says hello and alert status.
+  it('puts every control-center desk on the Home keyboard', () => {
+    const labels = inlineMainMenu().inline_keyboard.flat().map((b) => b.text)
+    expect(labels).toContain('🛍 Orders Desk')
+    expect(labels).toContain('🚚 Courier Hub')
+    expect(labels).toContain('📦 Inventory Desk')
     const html = welcomeMessage({ name: 'Sourove', isGroup: false, storeLinked: true })
-    expect(html).toContain('Orders Desk')
-    expect(html).toContain('Courier Hub')
-    expect(html).toContain('Inventory Desk')
+    expect(html).toContain('order alerts')
   })
 
   describe('escapeTelegramHtml', () => {

@@ -63,10 +63,21 @@ import {
   listCallback,
   parseCustomerCallback,
   type TelegramOrderAction,
+  aiAnswerKeyboard,
   aiPromptForAction,
   aiPromptLabel,
   collectNewOrderChatIds,
+  courierQueueKeyboard,
+  databaseBackupConfirmKeyboard,
+  deskResultKeyboard,
+  invoiceKeyboard,
+  lowStockKeyboard,
+  orderConfirmKeyboard,
+  parseStockCallback,
+  pendingQueueKeyboard,
+  stockCardKeyboard,
   telegramConfirmInvoiceAction,
+  todayKeyboard,
   deliveryDiagnosticsKeyboard,
   formatLoginTokenDisplay,
   formatTelegramAiReply,
@@ -89,7 +100,6 @@ import {
   parseListCallback,
   parseOrderCallback,
   parseTelegramAiCommand,
-  premiumHeader,
   resolveTelegramButtonRoute,
   sanitizeTelegramAiError,
   shouldRouteUnmatchedTextToAi,
@@ -97,24 +107,95 @@ import {
   welcomeMessage,
 } from './telegram-ui'
 import {
+  TG_LOW_STOCK_THRESHOLD,
+  confirmOrderActionMessage,
+  courierQueueMessage,
+  courierResultBanner,
+  dailyClosingMessage,
+  databaseBackupConfirmMessage,
+  dhakaDayStart,
+  dhakaMonthStart,
+  failureBanner,
+  loadingFrame,
+  lowStockMessage,
+  orderCardMessage,
+  pagerRow,
+  navRow,
+  parsePromptCallback,
+  pendingQueueMessage,
+  promptCallback,
+  promptKindFromText,
+  promptMarkup,
+  promptMessage,
+  salesSummaryMessage,
+  statusChangedBanner,
+  stockCardMessage,
+  tgButton,
+  tgLiveStamp,
+  tgStatTable,
+  type TgConfirmKind,
+  type TgCourierResult,
+  type TgDailyClosing,
+  type TgHomeStats,
+  type TgOrderCardInput,
+  type TgPromptKind,
+  type TgQueueOrder,
+} from './telegram-screens'
+import {
   tgCard,
   tgCopyButton,
   tgDhakaTime,
-  tgExpandableCard,
   tgHeader,
   tgJoin,
-  tgPrettyPayment,
   tgPrettyStatus,
   tgStatusEmoji,
 } from './telegram-format'
 import { GoogleSheetsService } from '../google-sheets/google-sheets.service'
+import { TG_UI } from './telegram-ui-config'
 
-interface TelegramCtx {
+/** Where a screen is drawn: the message a tapped button sits on, or a new one. */
+interface TgScreenTarget {
   chatId: string
+  /** Message the tapped button belongs to — the screen replaces it in place. */
+  messageId?: number
+  /** False for photo/document messages, which cannot become a text screen. */
+  editable?: boolean
+  isGroup?: boolean
+}
+
+interface TelegramCtx extends TgScreenTarget {
   userId: string
   storeId: string
   configId: string
   isGroup: boolean
+  /**
+   * The chat is the store's linked chat or the user is a linked staff member.
+   * False when the bot only fell back to the first store — that is a stranger,
+   * and order or customer details are not theirs to read.
+   */
+  trusted?: boolean
+  /** Answers the tapped button once (toast, or an alert popup). Absent for typed input. */
+  toast?: (text?: string, alert?: boolean) => Promise<boolean>
+}
+
+/** Telegram refuses the whole message over one bad entity — same class as a parse error. */
+const TG_ENTITY_ERROR = /can't parse entities|unsupported start tag|ENTITY_TEXT_INVALID|CUSTOM_EMOJI_INVALID/i
+
+/** 🎉 confetti — Telegram's public message effect, private chats only. */
+const TG_EFFECT_CONFETTI = '5046509860389126442'
+
+const QUEUE_PAGE = 5
+const LOW_STOCK_PAGE = 8
+const READY_TO_BOOK_STATUSES = ['CONFIRMED', 'PROCESSING', 'PACKED'] as const
+
+function tgErrorDetail(err: unknown, fallback: string): string {
+  if (err instanceof BadRequestException) {
+    const res = err.getResponse()
+    if (typeof res === 'string') return res
+    const msg = (res as { message?: string | string[] }).message
+    return Array.isArray(msg) ? msg.join(', ') : (msg ?? err.message)
+  }
+  return err instanceof Error ? err.message : fallback
 }
 
 @Injectable()
@@ -329,31 +410,140 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
     html: string,
     options: Record<string, unknown> = {},
   ): Promise<boolean> {
-    if (!this.bot) return false
+    return (await this.sendScreen(chatId, html, options)) !== null
+  }
+
+  /**
+   * sendHtmlWithPlainFallback that also returns the new message id, so the
+   * screen it drew can be edited in place by the next tap.
+   */
+  private async sendScreen(
+    chatId: string,
+    html: string,
+    options: Record<string, unknown> = {},
+  ): Promise<number | null> {
+    if (!this.bot) return null
     try {
-      await this.bot.sendMessage(chatId, html, { parse_mode: 'HTML', ...options })
-      return true
+      const sent = await this.bot.sendMessage(chatId, html, { parse_mode: 'HTML', ...options })
+      return sent?.message_id ?? 0
     } catch (err) {
       const message = err instanceof Error ? err.message : 'unknown'
       // ENTITY_TEXT_INVALID / CUSTOM_EMOJI_INVALID are the same class of failure
       // as a parse error — Telegram refuses the whole message over one bad
       // entity — so they must degrade to plain text instead of dropping a reply.
-      if (!/can't parse entities|unsupported start tag|ENTITY_TEXT_INVALID|CUSTOM_EMOJI_INVALID/i.test(message)) {
+      if (!TG_ENTITY_ERROR.test(message)) {
         this.logger.error(`Telegram send failed (${maskTelegramId(chatId)}): ${message}`)
-        return false
+        return null
       }
       this.logger.warn(
         `Telegram HTML rejected (${maskTelegramId(chatId)}): ${message} — resending as plain text`,
       )
     }
     try {
-      await this.bot.sendMessage(chatId, stripTelegramHtml(html), options)
-      return true
+      const sent = await this.bot.sendMessage(chatId, stripTelegramHtml(html), options)
+      return sent?.message_id ?? 0
     } catch (err) {
       this.logger.error(
         `Telegram plain fallback failed (${maskTelegramId(chatId)}): ${err instanceof Error ? err.message : 'unknown'}`,
       )
-      return false
+      return null
+    }
+  }
+
+  /**
+   * Draw a screen. A tapped button's own message is edited in place, so the
+   * bot behaves like one app screen instead of a stream of new messages; a
+   * typed command, a photo message or a failed edit gets a fresh message,
+   * which then becomes the screen the next tap edits.
+   *
+   * Passing no keyboard on an edit removes the old one — loading frames rely
+   * on that so a second tap cannot fire the same action twice.
+   */
+  private async show(
+    target: TgScreenTarget,
+    html: string,
+    replyMarkup?: InlineKeyboardMarkup,
+    opts: { fresh?: boolean; preview?: boolean } = {},
+  ): Promise<number | null> {
+    if (!this.bot) return null
+    const linkPreview = { is_disabled: !opts.preview }
+    if (target.messageId && target.editable !== false && !opts.fresh) {
+      const form = {
+        chat_id: target.chatId,
+        message_id: target.messageId,
+        link_preview_options: linkPreview,
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+      }
+      try {
+        await this.bot.editMessageText(html, { ...form, parse_mode: 'HTML' })
+        return target.messageId
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'unknown'
+        // A Refresh with nothing new is still a success — the screen is current.
+        if (/message is not modified/i.test(message)) return target.messageId
+        if (TG_ENTITY_ERROR.test(message)) {
+          try {
+            await this.bot.editMessageText(stripTelegramHtml(html), form)
+            return target.messageId
+          } catch {
+            /* fall through to a fresh message */
+          }
+        } else {
+          this.logger.warn(
+            `Telegram edit failed (${maskTelegramId(target.chatId)}): ${message} — sending a new message`,
+          )
+        }
+      }
+    }
+    const id = await this.sendScreen(target.chatId, html, {
+      link_preview_options: linkPreview,
+      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+    })
+    if (id) {
+      target.messageId = id
+      target.editable = true
+    }
+    return id
+  }
+
+  /**
+   * Run slow work behind a loading frame on the current screen. In a private
+   * chat the bar sweeps while the work runs (a spinner, never a fake
+   * percentage); groups get one still frame, because a group shares a small
+   * per-minute edit budget with every other message the bot sends there.
+   */
+  private async withLoading<T>(
+    target: TgScreenTarget,
+    title: string,
+    detail: string | undefined,
+    work: () => Promise<T>,
+  ): Promise<T> {
+    const started = Date.now()
+    await this.show(target, loadingFrame(title, detail, 0))
+    let tick = 0
+    let stopped = false
+    let inflight: Promise<unknown> = Promise.resolve()
+    const messageId = target.messageId
+    const timer =
+      target.isGroup || !messageId || !this.bot
+        ? null
+        : setInterval(() => {
+            if (stopped || tick >= 60) return
+            tick += 1
+            const frame = loadingFrame(title, detail, tick, Math.floor((Date.now() - started) / 1000))
+            inflight = inflight.then(() =>
+              this.bot
+                ?.editMessageText(frame, { chat_id: target.chatId, message_id: messageId, parse_mode: 'HTML' })
+                .catch(() => undefined),
+            )
+          }, 1500)
+    try {
+      return await work()
+    } finally {
+      stopped = true
+      if (timer) clearInterval(timer)
+      // The result edit must land after the last spinner frame, never under it.
+      await inflight
     }
   }
 
@@ -394,6 +584,7 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
     storeId: string,
     chatId: string,
     invoiceNumber: string,
+    opts: { celebrate?: boolean } = {},
   ): Promise<{ sent: boolean; format?: 'pdf' | 'html' }> {
     if (!this.bot) return { sent: false }
 
@@ -421,15 +612,17 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
         format = 'html'
       }
 
-      await this.bot.sendDocument(
-        chatId,
-        buffer,
-        {
-          caption: `📄 <b>Invoice ${invoiceNumber}</b>\n<i>SPLARO — confirmed order</i>`,
-          parse_mode: 'HTML',
-        },
-        { filename, contentType: format === 'pdf' ? 'application/pdf' : 'text/html' },
-      )
+      const caption = `📄 <b>Invoice ${escapeTelegramHtml(invoiceNumber)}</b>\n<i>SPLARO — confirmed order</i>`
+      const fileMeta = { filename, contentType: format === 'pdf' ? 'application/pdf' : 'text/html' }
+      // Message effects exist only in private chats (positive ids). An effect
+      // Telegram no longer accepts must never cost the operator the invoice.
+      const effect = opts.celebrate && /^\d+$/.test(chatId) ? { message_effect_id: TG_EFFECT_CONFETTI } : {}
+      try {
+        await this.bot.sendDocument(chatId, buffer, { caption, parse_mode: 'HTML', ...effect }, fileMeta)
+      } catch (err) {
+        if (!('message_effect_id' in effect) || !/EFFECT/i.test(err instanceof Error ? err.message : '')) throw err
+        await this.bot.sendDocument(chatId, buffer, { caption, parse_mode: 'HTML' }, fileMeta)
+      }
 
       if (config) {
         await this.prisma.telegramLog.create({
@@ -745,6 +938,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
           productName: true,
           variantName: true,
           sku: true,
+          image: true,
           quantity: true,
           price: true,
           subtotal: true,
@@ -759,162 +953,105 @@ Customer was charged AFTER this order was ${input.orderStatus}.
           consignmentId: true,
         },
       },
+      statusHistory: {
+        select: { status: true, createdAt: true },
+        orderBy: { createdAt: 'asc' as const },
+        take: 30,
+      },
+    }
+  }
+
+  private async loadOrderForCard(storeId: string, invoiceNumber: string) {
+    return this.prisma.order.findFirst({
+      where: { storeId, invoiceNumber },
+      include: this.orderCardInclude(),
+    })
+  }
+
+  /** Prisma row → the plain shape the card builder takes (Decimals to numbers). */
+  private toOrderCardInput(
+    order: NonNullable<Awaited<ReturnType<TelegramService['loadOrderForCard']>>>,
+  ): TgOrderCardInput {
+    return {
+      invoiceNumber: order.invoiceNumber,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+      paymentMethod: order.paymentMethod,
+      subtotal: Number(order.subtotal),
+      deliveryCharge: Number(order.deliveryCharge),
+      discount: Number(order.discount),
+      total: Number(order.total),
+      couponCode: order.couponCode,
+      shippingName: order.shippingName,
+      shippingPhone: order.shippingPhone,
+      address:
+        formatCleanAddress(order.shippingAddress, order.shippingCity, order.shippingDistrict) ||
+        order.shippingAddress,
+      isInsideDhaka: order.isInsideDhaka,
+      isCodRisk: order.isCodRisk,
+      notes: order.notes,
+      createdAt: order.createdAt,
+      items: order.items.map((item) => ({
+        productName: item.productName,
+        variantName: item.variantName,
+        quantity: item.quantity,
+        price: Number(item.price),
+        subtotal: Number(item.subtotal),
+      })),
+      courier: order.courier,
+      history: order.statusHistory,
     }
   }
 
   /**
-   * One order card shared by /order, invoice search, list drill-down and every
-   * status action, so the operator always sees the same layout. Phone, address
-   * and invoice are <code> spans (tap = copy) and the keyboard adds explicit
-   * copy buttons for the two fields couriers ask for.
+   * The live order card. Every order button lands here — Open, Refresh, and
+   * the result of Confirm / Book / Delivered — so the operator always reads
+   * the same screen, with what just happened as a banner on top.
    */
-  private renderOrderCard(order: {
-    invoiceNumber: string
-    status: string
-    paymentStatus: string
-    paymentMethod: string
-    subtotal: unknown
-    deliveryCharge: unknown
-    discount: unknown
-    total: unknown
-    couponCode?: string | null
-    shippingName: string
-    shippingPhone: string
-    shippingAddress: string
-    shippingCity: string
-    shippingDistrict?: string | null
-    isInsideDhaka?: boolean
-    notes?: string | null
-    createdAt: Date
-    items: {
-      productName: string
-      variantName?: string | null
-      sku?: string | null
-      quantity: number
-      price: unknown
-      subtotal: unknown
-    }[]
-    courier?: {
-      provider: string
-      status: string
-      trackingCode?: string | null
-      trackingUrl?: string | null
-      consignmentId?: string | null
-    } | null
-  }): string {
-    const address = formatCleanAddress(
-      order.shippingAddress,
-      order.shippingCity,
-      order.shippingDistrict ?? null,
-    )
-    const meta = [
-      tgDhakaTime(order.createdAt),
-      `${tgPrettyPayment(order.paymentMethod)} · ${tgPrettyStatus(order.paymentStatus)}`,
-      order.isInsideDhaka ? 'Inside Dhaka' : 'Outside Dhaka',
-    ]
-      .filter(Boolean)
-      .join(' · ')
-
-    const statusRows = [
-      `📌 Status · <b>${escapeTelegramHtml(tgPrettyStatus(order.status))}</b>`,
-    ]
-    if (order.courier) {
-      const courierBits = [
-        escapeTelegramHtml(tgPrettyStatus(order.courier.provider)),
-        escapeTelegramHtml(tgPrettyStatus(order.courier.status)),
-      ].join(' · ')
-      statusRows.push(`🚚 Courier · ${courierBits}`)
-      const tracking = order.courier.trackingCode ?? order.courier.consignmentId
-      if (tracking) {
-        statusRows.push(`📦 Tracking · <code>${escapeTelegramHtml(tracking)}</code>`)
-      }
-    } else {
-      statusRows.push('🚚 Courier · <i>not booked yet</i>')
-    }
-
-    const customerRows = [
-      `👤 <b>${escapeTelegramHtml(order.shippingName)}</b>`,
-      `📞 <code>${escapeTelegramHtml(order.shippingPhone)}</code>`,
-      `📍 <code>${escapeTelegramHtml(address || order.shippingAddress)}</code>`,
-    ]
-
-    const itemLines = order.items.map((item, index) => {
-      const variant = item.variantName?.trim()
-      const amount = formatBDT(Number(item.quantity > 1 ? item.subtotal : item.price))
-      return [
-        `${index + 1}. <b>${escapeTelegramHtml(item.productName)}</b>`,
-        ...(variant ? [escapeTelegramHtml(variant)] : []),
-        `×${item.quantity}`,
-        `<b>${escapeTelegramHtml(amount)}</b>`,
-      ].join(' · ')
-    })
-    const itemsCard = itemLines.length > 4 ? tgExpandableCard(itemLines) : tgCard(itemLines)
-
-    const moneyRows = [
-      `Subtotal — ${escapeTelegramHtml(formatBDT(Number(order.subtotal)))}`,
-      `Delivery — ${escapeTelegramHtml(formatBDT(Number(order.deliveryCharge)))}`,
-    ]
-    if (Number(order.discount) > 0) {
-      const coupon = order.couponCode?.trim()
-        ? ` (<code>${escapeTelegramHtml(order.couponCode.trim())}</code>)`
-        : ''
-      moneyRows.push(`Discount — −${escapeTelegramHtml(formatBDT(Number(order.discount)))}${coupon}`)
-    }
-    moneyRows.push(`<b>Total — ${escapeTelegramHtml(formatBDT(Number(order.total)))}</b>`)
-
-    return tgJoin(
-      `${tgStatusEmoji(order.status)} <b>Order</b> · <code>${escapeTelegramHtml(order.invoiceNumber)}</code>\n<i>${escapeTelegramHtml(meta)}</i>`,
-      tgCard(statusRows),
-      tgCard(customerRows),
-      `🧾 <b>Items</b> · ${order.items.length} line${order.items.length === 1 ? '' : 's'}\n${itemsCard}`,
-      tgCard(moneyRows),
-      order.notes?.trim() ? `📝 <i>${escapeTelegramHtml(order.notes.trim())}</i>` : '',
-    )
-  }
-
-  /** Full order card with status-aware actions + phone/address copy buttons. */
-  async replyOrderTrack(chatId: string, invoiceNumber: string, storeId?: string): Promise<void> {
-    const order = await this.prisma.order.findFirst({
-      where: { invoiceNumber, ...(storeId ? { storeId } : {}) },
-      include: this.orderCardInclude(),
-    })
-
+  private async showOrderCard(ctx: TelegramCtx, invoiceRaw: string, banner?: string | null): Promise<void> {
+    if (!(await this.requireTrusted(ctx))) return
+    const invoiceNumber = invoiceRaw.trim().toUpperCase()
+    const order = await this.loadOrderForCard(ctx.storeId, invoiceNumber)
     if (!order) {
-      const latest = storeId ? await this.latestInvoiceNumber(storeId) : null
-      const hint = latest
-        ? `\nLatest live invoice: <code>${latest}</code>`
-        : '\nSend a live invoice (SPL-####), or tap Control Center.'
-      await this.bot?.sendMessage(
-        chatId,
-        `❌ Order <code>${escapeTelegramHtml(invoiceNumber)}</code> not found.${hint}`,
-        { parse_mode: 'HTML', reply_markup: mainReplyKeyboard() },
+      const latest = await this.latestInvoiceNumber(ctx.storeId)
+      await this.show(
+        ctx,
+        tgJoin(
+          `🔍 <b>No order ${escapeTelegramHtml(invoiceNumber)}</b>`,
+          latest ? `Latest live order: <code>${escapeTelegramHtml(latest)}</code>` : '',
+          '<i>Check the code, or search by the buyer’s phone.</i>',
+        ),
+        {
+          inline_keyboard: [
+            [tgButton('🔎 Search again', promptCallback('order'), 'primary')],
+            ...(latest ? [[tgButton(`📂 Open ${latest}`, orderCallback('open', latest))]] : []),
+            navRow({ back: { label: 'Orders', data: TG_CALLBACK.MENU_ORDERS } }),
+          ],
+        },
       )
       return
     }
 
-    const address = formatCleanAddress(
-      order.shippingAddress,
-      order.shippingCity,
-      order.shippingDistrict,
-    )
-    const links = this.buildOrderLinks(order.invoiceNumber)
-
-    await this.bot?.sendMessage(chatId, this.renderOrderCard(order), {
-      parse_mode: 'HTML',
-      link_preview_options: { is_disabled: true },
-      reply_markup: orderActionKeyboard(order.invoiceNumber, {
-        ...links,
+    const input = this.toOrderCardInput(order)
+    await this.show(
+      ctx,
+      orderCardMessage(input, { banner }),
+      orderActionKeyboard(order.invoiceNumber, {
+        ...this.buildOrderLinks(order.invoiceNumber),
         phone: order.shippingPhone,
-        address: address || order.shippingAddress,
+        address: input.address,
         status: order.status,
+        nav: true,
+        photo: order.items.some((i) => Boolean(i.image?.trim())),
       }),
-    })
+    )
   }
 
   /**
-   * Status buttons (Processing / Delivered / Returned / Cancel) go through the
-   * same OrderStatusService the admin panel uses, so stock restore, history and
-   * order events stay identical no matter where the tap came from.
+   * Processing / Delivered / Returned / Cancel go through the same
+   * OrderStatusService the admin panel uses, so stock restore, history and
+   * order events stay identical no matter where the tap came from. The card
+   * redraws in place with the outcome — green only when the change landed.
    */
   private async executeOrderStatusAction(
     ctx: TelegramCtx,
@@ -924,7 +1061,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     const nextStatus = ORDER_ACTION_STATUS[action]
     if (!nextStatus) return
     const roles: TelegramRole[] =
-      action === 'cancel' || action === 'returned'
+      nextStatus === 'CANCELLED' || nextStatus === 'RETURNED'
         ? ['SUPER_ADMIN', 'MANAGER']
         : ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']
     if (!(await this.requireRoles(ctx, roles))) return
@@ -934,18 +1071,20 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       select: { id: true, status: true },
     })
     if (!order) {
-      await this.bot?.sendMessage(ctx.chatId, '❌ Order not found')
+      await this.showOrderCard(ctx, invoiceNumber)
       return
     }
     if (order.status === nextStatus) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        `ℹ️ <code>${escapeTelegramHtml(invoiceNumber)}</code> is already <b>${escapeTelegramHtml(tgPrettyStatus(nextStatus))}</b>`,
-        { parse_mode: 'HTML' },
+      await ctx.toast?.(`Already ${tgPrettyStatus(nextStatus)}`)
+      await this.showOrderCard(
+        ctx,
+        invoiceNumber,
+        `ℹ️ Already <b>${escapeTelegramHtml(tgPrettyStatus(nextStatus))}</b> — nothing changed.`,
       )
       return
     }
 
+    let banner: string
     try {
       await this.orderStatus.applyStatusChange(
         order.id,
@@ -953,16 +1092,136 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         `${tgPrettyStatus(nextStatus)} via Telegram bot`,
         ctx.storeId,
       )
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        `${tgStatusEmoji(nextStatus)} <code>${escapeTelegramHtml(invoiceNumber)}</code> → <b>${escapeTelegramHtml(tgPrettyStatus(nextStatus))}</b>`,
-        { parse_mode: 'HTML' },
-      )
       await this.logCommand(ctx.chatId, `/${action} ${invoiceNumber}`, ctx.userId)
-      await this.replyOrderTrack(ctx.chatId, invoiceNumber, ctx.storeId)
+      await ctx.toast?.(`${tgStatusEmoji(nextStatus)} ${invoiceNumber} → ${tgPrettyStatus(nextStatus)}`)
+      banner = statusChangedBanner(nextStatus)
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'Status change failed'
-      await this.bot?.sendMessage(ctx.chatId, `❌ ${escapeTelegramHtml(errMsg)}`, { parse_mode: 'HTML' })
+      banner = failureBanner(
+        `Could not mark ${tgPrettyStatus(nextStatus)}`,
+        tgErrorDetail(err, 'Status change failed'),
+      )
+    }
+    await this.showOrderCard(ctx, invoiceNumber, banner)
+  }
+
+  /** "Are you sure" screen in front of Cancel and Returned. */
+  private async showOrderConfirm(ctx: TelegramCtx, kind: TgConfirmKind, invoiceNumber: string): Promise<void> {
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
+    const order = await this.prisma.order.findFirst({
+      where: { storeId: ctx.storeId, invoiceNumber },
+      select: { invoiceNumber: true, shippingName: true, total: true, status: true },
+    })
+    const target = kind === 'cancel' ? 'CANCELLED' : 'RETURNED'
+    if (!order || order.status === target) {
+      await this.showOrderCard(ctx, invoiceNumber)
+      return
+    }
+    await this.show(
+      ctx,
+      confirmOrderActionMessage(kind, {
+        invoiceNumber: order.invoiceNumber,
+        shippingName: order.shippingName,
+        total: Number(order.total),
+      }),
+      orderConfirmKeyboard(kind, order.invoiceNumber),
+    )
+  }
+
+  /**
+   * Confirm from a button. Shares the guard with the REST path
+   * (telegramConfirmInvoiceAction) so the channel copy and the DM copy of an
+   * alert cannot both confirm, and sends the invoice only on the real change.
+   * Returns the banner for whichever screen called it.
+   */
+  private async confirmFromBot(ctx: TelegramCtx, invoiceNumber: string): Promise<string | null> {
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return null
+    const order = await this.prisma.order.findFirst({
+      where: { storeId: ctx.storeId, invoiceNumber },
+      select: { id: true, status: true },
+    })
+    if (!order) return failureBanner(`No order ${invoiceNumber}`)
+
+    const guard = telegramConfirmInvoiceAction(order.status)
+    if (guard === 'blocked') {
+      return failureBanner(`Cannot confirm ${invoiceNumber}`, `It is ${tgPrettyStatus(order.status)}.`)
+    }
+    if (guard === 'already') {
+      await ctx.toast?.(`${invoiceNumber} is already ${tgPrettyStatus(order.status)}`)
+      return `ℹ️ <b>${escapeTelegramHtml(invoiceNumber)}</b> is already ${escapeTelegramHtml(tgPrettyStatus(order.status))} — no second invoice sent.`
+    }
+
+    return this.withLoading(ctx, `Confirming ${invoiceNumber}`, 'Marking confirmed and preparing the invoice…', async () => {
+      try {
+        await this.orderStatus.applyStatusChange(order.id, 'CONFIRMED', 'Confirmed via Telegram bot', ctx.storeId)
+      } catch (err) {
+        return failureBanner(`Cannot confirm ${invoiceNumber}`, tgErrorDetail(err, 'Status transition not allowed'))
+      }
+      await this.logCommand(ctx.chatId, `/confirm_order ${invoiceNumber}`, ctx.userId)
+      await ctx.toast?.(`✅ ${invoiceNumber} confirmed`)
+      const invoice = await this.sendInvoiceToChat(ctx.storeId, ctx.chatId, invoiceNumber, { celebrate: true })
+      return invoice.sent
+        ? `✅ <b>Confirmed</b> — invoice sent below.`
+        : `✅ <b>Confirmed</b>\n⚠️ <i>The invoice file could not be sent — tap 🧾 Invoice for the link.</i>`
+    })
+  }
+
+  /**
+   * Book from a button, behind a loading frame. The banner is green only for
+   * a real consignment (courierResultBanner) — a dev-stub booking says so.
+   */
+  private async bookFromBot(ctx: TelegramCtx, invoiceNumber: string): Promise<string | null> {
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return null
+    const order = await this.prisma.order.findFirst({
+      where: { storeId: ctx.storeId, invoiceNumber },
+      select: { id: true },
+    })
+    if (!order) return failureBanner(`No order ${invoiceNumber}`)
+    await this.logCommand(ctx.chatId, `/book_courier ${invoiceNumber}`, ctx.userId)
+
+    const result = await this.withLoading<TgCourierResult>(
+      ctx,
+      `Booking courier · ${invoiceNumber}`,
+      'Sending the parcel to Steadfast…',
+      async () => {
+        try {
+          return await this.courier.bookCourier(order.id)
+        } catch (err) {
+          return { success: false, error: tgErrorDetail(err, 'Booking failed') }
+        }
+      },
+    )
+    const real = result.success && !result.simulated && !/^DEV-/i.test(result.consignmentId ?? '')
+    await ctx.toast?.(real ? `🚚 ${invoiceNumber} booked` : `${invoiceNumber} — not booked`)
+    return courierResultBanner(result)
+  }
+
+  /** First product photo of the order, sent as its own message under the card. */
+  private async sendOrderPhoto(ctx: TelegramCtx, invoiceNumber: string): Promise<void> {
+    if (!(await this.requireTrusted(ctx))) return
+    const item = await this.prisma.orderItem.findFirst({
+      where: { order: { storeId: ctx.storeId, invoiceNumber }, image: { not: null } },
+      orderBy: { createdAt: 'asc' },
+      select: { image: true, productName: true, variantName: true, quantity: true },
+    })
+    const raw = item?.image?.trim()
+    if (!item || !raw) {
+      await ctx.toast?.('This order has no product photo.', true)
+      return
+    }
+    const url = /^https?:\/\//i.test(raw)
+      ? raw
+      : `${resolveCustomerFacingSiteUrl().replace(/\/+$/, '')}/${raw.replace(/^\/+/, '')}`
+    const caption = `🖼 <b>${escapeTelegramHtml(item.productName)}</b>${item.variantName ? ` · ${escapeTelegramHtml(item.variantName)}` : ''} · ×${item.quantity}\n<code>${escapeTelegramHtml(invoiceNumber)}</code>`
+    const back = { inline_keyboard: [[tgButton('◀️ Order card', orderCallback('open', invoiceNumber))]] }
+    try {
+      await this.bot?.sendPhoto(ctx.chatId, url, { caption, parse_mode: 'HTML', reply_markup: back })
+    } catch (err) {
+      // WebP or a host Telegram cannot fetch — a link preview still shows it.
+      this.logger.warn(`Order photo send failed (${invoiceNumber}): ${err instanceof Error ? err.message : 'unknown'}`)
+      await this.show(ctx, `${caption}\n<a href="${escapeTelegramHtml(url)}">Open the photo</a>`, back, {
+        fresh: true,
+        preview: true,
+      })
     }
   }
 
@@ -1036,31 +1295,19 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     await this.sendToStore(storeId, msg)
   }
 
-  async sendDailyReport(storeId: string): Promise<void> {
-    const config = await this.prisma.telegramConfig.findUnique({ where: { storeId } })
-    if (!config?.reportDaily) return
-
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-
-    const [orders, revenue] = await Promise.all([
-      this.prisma.order.count({ where: { storeId, createdAt: { gte: today } } }),
-      this.prisma.order.aggregate({
-        where: { storeId, createdAt: { gte: today }, status: { not: 'CANCELLED' } },
-        _sum: { total: true },
-      }),
-    ])
-
-    const msg = tgJoin(
-      tgHeader('📊', 'Daily Report', tgDhakaTime(new Date())),
-      tgCard([
-        `📦 Orders today — <b>${orders}</b>`,
-        `💰 Revenue — <b>${escapeTelegramHtml(formatBDT(Number(revenue._sum.total ?? 0)))}</b>`,
-      ]),
-      '<i>Full analytics in the admin panel</i>',
-    )
-
-    await this.sendToStore(storeId, msg)
+  /**
+   * The "Daily closing summary" switch in admin (reportDaily): sent once when
+   * the day is locked (DailyClosingService.runClosing), with that closing's
+   * own numbers. Returns whether it reached the store chat; false when the
+   * switch is off or the chat is not linked.
+   */
+  async sendDailyClosingSummary(storeId: string, closing: TgDailyClosing): Promise<boolean> {
+    const config = await this.prisma.telegramConfig.findUnique({
+      where: { storeId },
+      select: { isActive: true, reportDaily: true },
+    })
+    if (!config?.isActive || !config.reportDaily) return false
+    return this.sendToStoreWithResult(storeId, dailyClosingMessage(closing))
   }
 
   // ── COMMAND REGISTRATION ──────────────────────────────────
@@ -1076,9 +1323,10 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       })
     }
 
-    route(/^\/start(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.MENU_MAIN)
+    // Only /start is advertised — the rest are hidden shortcuts to the same screens.
+    route(/^\/start(?:@\w+)?(?:\s|$)/i, 'start')
     route(/^\/menu(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.MENU_MAIN)
-    route(/^\/help(?:@\w+)?(?:\s|$)/i, 'help')
+    route(/^\/help(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.MENU_MAIN)
     route(/^\/today_orders(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.ORDERS_TODAY)
     route(/^\/today_sales(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.SALES_TODAY)
     route(/^\/pending_orders(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.PENDING)
@@ -1090,11 +1338,13 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     route(/^\/expenses_today(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.EXPENSES_TODAY)
     route(/^\/sync_sheets(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.SYNC_SHEETS)
     route(/^\/api_health(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.API_HEALTH)
-    route(/^\/status(?:@\w+)?(?:\s|$)/i, 'status')
-    route(/^\/orders(?:@\w+)?(?:\s|$)/i, 'orders')
+    route(/^\/status(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.STATUS_SUMMARY)
+    route(/^\/orders(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.ORDERS_LIST)
+    route(/^\/courier_queue(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.COURIER_QUEUE)
     route(/^\/link_group(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.LINK_GROUP)
     route(/^\/group_info(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.GROUP_INFO)
     route(/^\/chat_id(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.GROUP_INFO)
+    // Typed backups still stop at the confirm screen.
     route(/^\/backup(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.DATABASE_BACKUP)
     route(/^\/dbbackup(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.DATABASE_BACKUP)
     route(/^\/db_backup(?:@\w+)?(?:\s|$)/i, TG_CALLBACK.DATABASE_BACKUP)
@@ -1103,12 +1353,12 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
       const parsed = parseTelegramAiCommand(msg.text ?? '')
-      this.setAiMode(ctx.chatId, true)
       if (!parsed?.prompt) {
-        await this.bot?.sendMessage(ctx.chatId, TELEGRAM_AI_HINT, { reply_markup: inlineAiMenu() })
+        await this.executeAction(TG_CALLBACK.MENU_AI, ctx, msg)
         return
       }
-      await this.replyAgentChat(ctx.chatId, parsed.prompt, ctx.userId)
+      this.setAiMode(ctx.chatId, true)
+      await this.replyAgentChat(ctx, parsed.prompt, ctx.userId)
     })
 
     this.bot.onText(/^\/login(?:@\w+)?(?:\s+(.+))?$/i, async (msg, match) => {
@@ -1122,38 +1372,37 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       await this.executeAdminLogin(ctx)
     })
 
-    this.bot.onText(/\/order (.+)/i, async (msg, match) => {
+    this.bot.onText(/^\/order(?:@\w+)?\s+(.+)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
       const invoice = match?.[1]?.trim()
       if (!invoice) return
-      await this.replyOrderTrack(ctx.chatId, invoice, ctx.storeId)
+      await this.showOrderCard(ctx, invoice)
       await this.logCommand(ctx.chatId, `/order ${invoice}`, ctx.userId)
     })
 
-    this.bot.onText(/\/invoice(?:@\w+)?(?:\s+(.+)|$)/i, async (msg, match) => {
+    this.bot.onText(/^\/invoice(?:@\w+)?(?:\s+(.+)|$)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
-      const invoice = match?.[1]?.trim()
-      await this.executeInvoice(ctx, invoice)
+      await this.executeInvoice(ctx, match?.[1]?.trim())
     })
 
-    this.bot.onText(/\/find(?:@\w+)?(?:\s+(.+)|$)/i, async (msg, match) => {
+    this.bot.onText(/^\/find(?:@\w+)?(?:\s+(.+)|$)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
       const query = match?.[1]?.trim()
       if (!query) {
-        await this.executeCustomerLookupHelp(ctx)
+        await this.sendPrompt(ctx, 'customer')
         return
       }
       if (/^SPL-/i.test(query)) {
-        await this.replyOrderTrack(ctx.chatId, query.toUpperCase(), ctx.storeId)
+        await this.showOrderCard(ctx, query)
         return
       }
       await this.executeCustomerLookup(ctx, query)
     })
 
-    this.bot.onText(/\/customers(?:@\w+)?(?:\s+(\d+)|$)/i, async (msg, match) => {
+    this.bot.onText(/^\/customers(?:@\w+)?(?:\s+(\d+)|$)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
       // `/customers 3` opens page three, so a long book is reachable without
@@ -1162,54 +1411,41 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       await this.executeCustomerList(ctx, page)
     })
 
-    this.bot.onText(/\/check(?:@\w+)?(?:\s+(.+)|$)/i, async (msg, match) => {
+    this.bot.onText(/^\/check(?:@\w+)?(?:\s+(.+)|$)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
-      const phoneArg = match?.[1]?.trim()
-      await this.executePhoneCheck(ctx, phoneArg)
+      await this.executePhoneCheck(ctx, match?.[1]?.trim())
     })
 
-    this.bot.onText(/\/confirm(?:@\w+)?(?:\s+(.+)|_order\s+(.+))/i, async (msg, match) => {
+    // One pattern for /confirm X and /confirm_order X — two used to fire on the same message.
+    this.bot.onText(/^\/confirm(?:_order)?(?:@\w+)?\s+(.+)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
-      const invoice = (match?.[1] ?? match?.[2])?.trim()
+      const invoice = match?.[1]?.trim().toUpperCase()
       if (!invoice) return
-      await this.executeConfirmOrder(ctx, invoice)
+      const banner = await this.confirmFromBot(ctx, invoice)
+      if (banner) await this.showOrderCard(ctx, invoice, banner)
     })
 
-    this.bot.onText(/\/courier(?:@\w+)?(?:\s+(.+)|_order\s+(.+)|$)/i, async (msg, match) => {
+    this.bot.onText(/^\/(?:book_)?courier(?:_order)?(?:@\w+)?(?:\s+(.+)|$)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
-      const invoice = (match?.[1] ?? match?.[2])?.trim()
+      const invoice = match?.[1]?.trim().toUpperCase()
       if (!invoice) {
-        await this.bot?.sendMessage(ctx.chatId, 'Usage: <code>/courier SPL-1001</code>', { parse_mode: 'HTML' })
+        await this.executeCourierQueue(ctx, 0)
         return
       }
-      await this.executeBookCourier(ctx, invoice)
+      const banner = await this.bookFromBot(ctx, invoice)
+      if (banner) await this.showOrderCard(ctx, invoice, banner)
     })
 
-    this.bot.onText(/\/cancel(?:@\w+)?(?:\s+(.+)|_order\s+(.+))/i, async (msg, match) => {
+    // A typed cancel opens the same confirm screen as the button.
+    this.bot.onText(/^\/cancel(?:_order)?(?:@\w+)?\s+(.+)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
-      const invoice = (match?.[1] ?? match?.[2])?.trim()
+      const invoice = match?.[1]?.trim().toUpperCase()
       if (!invoice) return
-      await this.executeCancelOrder(ctx, invoice)
-    })
-
-    this.bot.onText(/\/book_courier (.+)/i, async (msg, match) => {
-      const ctx = await this.resolveContext(msg)
-      if (!ctx) return
-      const invoice = match?.[1]?.trim()
-      if (!invoice) return
-      await this.executeBookCourier(ctx, invoice)
-    })
-
-    this.bot.onText(/\/confirm_order (.+)/i, async (msg, match) => {
-      const ctx = await this.resolveContext(msg)
-      if (!ctx) return
-      const invoice = match?.[1]?.trim()
-      if (!invoice) return
-      await this.executeConfirmOrder(ctx, invoice)
+      await this.showOrderConfirm(ctx, 'cancel', invoice)
     })
 
     for (const slug of ['sourove', 'raju', 'hridoy'] as const) {
@@ -1227,118 +1463,71 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         }
         await this.bot?.sendMessage(
           ctx.chatId,
-          `👤 <b>Partner: ${partner.name}</b>\n💰 Balance: <b>${formatBDT(Number(partner.currentBalance))}</b>\n📈 Investment: ${formatBDT(Number(partner.totalInvestment))}\n📤 Withdrawals: ${formatBDT(Number(partner.totalWithdrawal))}\n📊 Profit Share: ${formatBDT(Number(partner.totalProfitShare))}\n📐 Share: ${Number(partner.sharePercent)}%`,
+          `👤 <b>Partner: ${escapeTelegramHtml(partner.name)}</b>\n💰 Balance: <b>${formatBDT(Number(partner.currentBalance))}</b>\n📈 Investment: ${formatBDT(Number(partner.totalInvestment))}\n📤 Withdrawals: ${formatBDT(Number(partner.totalWithdrawal))}\n📊 Profit Share: ${formatBDT(Number(partner.totalProfitShare))}\n📐 Share: ${Number(partner.sharePercent)}%`,
           { parse_mode: 'HTML' },
         )
       })
     }
 
-    this.bot.onText(/\/customer (.+)/i, async (msg, match) => {
+    // Legacy shortcut — the customer desk card supersedes it.
+    this.bot.onText(/^\/customer(?:@\w+)?\s+(.+)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
-      const phone = match?.[1]?.trim()
-      if (!phone) return
-      const customer = await this.prisma.customer.findFirst({
-        where: { storeId: ctx.storeId, phone: { contains: phone } },
-      })
-      if (!customer) {
-        await this.bot?.sendMessage(ctx.chatId, '❌ Customer not found')
-        return
-      }
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        `👤 ${customer.firstName} ${customer.lastName}\n📞 ${customer.phone}\n📦 Orders: ${customer.totalOrders}`,
-        { parse_mode: 'HTML' },
-      )
+      const query = match?.[1]?.trim()
+      if (!query) return
+      await this.executeCustomerLookup(ctx, query)
     })
 
-    this.bot.onText(/\/(?:stock|code)(?:@\w+)?(?:\s+(.+)|$)/i, async (msg, match) => {
+    this.bot.onText(/^\/(?:stock|code)(?:@\w+)?(?:\s+(.+)|$)/i, async (msg, match) => {
       const ctx = await this.resolveContext(msg)
       if (!ctx) return
       const query = match?.[1]?.trim()
       if (!query) {
-        await this.executeInventoryLookupHelp(ctx)
+        await this.sendPrompt(ctx, 'stock')
         return
       }
       await this.handleProductOrStockLookup(ctx, query)
     })
 
     this.bot.on('callback_query', async (query) => {
+      let answered = false
+      const answer = async (text?: string, alert = false): Promise<boolean> => {
+        if (answered) return false
+        answered = true
+        await this.bot
+          ?.answerCallbackQuery(query.id, text ? { text: text.slice(0, 190), show_alert: alert } : {})
+          .catch(() => undefined)
+        return true
+      }
+      // Telegram spins the tapped button until it is answered. Fast actions
+      // answer with their own toast; slow ones must not hold the spinner.
+      const early = setTimeout(() => void answer(), 2500)
       try {
         const msg = query.message
         if (!msg) return
-        const chatId = msg.chat.id.toString()
-        const userId = query.from.id.toString()
         const data = query.data ?? ''
-        const ctx = await this.resolveContextFromIds(chatId, userId)
-        if (!ctx) {
-          await this.bot?.answerCallbackQuery(query.id, { text: 'Store not configured', show_alert: true })
+        if (data === TG_CALLBACK.NOOP) return
+        const base = await this.resolveContextFromIds(msg.chat.id.toString(), query.from.id.toString(), msg.chat.type)
+        if (!base) {
+          await answer('Store not configured', true)
           return
         }
-
-        const orderAction = parseOrderCallback(data)
-        if (orderAction) {
-          await this.bot?.answerCallbackQuery(query.id)
-          switch (orderAction.action) {
-            case 'track':
-            case 'open':
-              await this.replyOrderTrack(ctx.chatId, orderAction.invoice, ctx.storeId)
-              break
-            case 'confirm':
-              await this.executeConfirmOrder(ctx, orderAction.invoice)
-              break
-            case 'courier':
-              await this.executeBookCourier(ctx, orderAction.invoice)
-              break
-            case 'invoice':
-              await this.executeInvoice(ctx, orderAction.invoice)
-              break
-            default:
-              await this.executeOrderStatusAction(ctx, orderAction.invoice, orderAction.action)
-              break
-          }
-          return
+        const ctx: TelegramCtx = {
+          ...base,
+          messageId: msg.message_id,
+          // Photo/document messages (and ones too old for Telegram to show) cannot become a text screen.
+          editable: 'text' in msg && typeof msg.text === 'string',
+          toast: answer,
         }
-
-        const customerAction = parseCustomerCallback(data)
-        if (customerAction) {
-          await this.bot?.answerCallbackQuery(query.id)
-          if (customerAction.action === 'orders') {
-            await this.executeCustomerOrders(ctx, customerAction.phone.slice(-10), customerAction.page)
-          } else {
-            await this.executeCustomerCard(ctx, customerAction.phone.slice(-10))
-          }
-          return
-        }
-
-        const listAction = parseListCallback(data)
-        if (listAction) {
-          await this.bot?.answerCallbackQuery(query.id)
-          if (listAction.kind === 'pending') {
-            await this.executePendingOrders(ctx, listAction.page)
-          } else if (listAction.kind === 'customers') {
-            await this.executeCustomerList(ctx, listAction.page)
-          } else {
-            await this.executeOrdersList(ctx, listAction.page)
-          }
-          return
-        }
-
-        if (data === 'agent:confirm' || data === 'agent:cancel') {
-          await this.bot?.answerCallbackQuery(query.id, {
-            text: data === 'agent:confirm' ? 'Confirming…' : 'Cancelled',
-          })
-          await this.replyAgentChat(chatId, data === 'agent:confirm' ? 'confirm' : 'cancel', userId)
-          return
-        }
-
-        await this.bot?.answerCallbackQuery(query.id)
-        await this.executeAction(data, ctx, msg, query.from.first_name)
+        await this.handleCallback(ctx, data, msg, query.from.first_name)
       } catch (err) {
         this.logger.error(
           `Telegram callback_query error: ${err instanceof Error ? err.message : 'unknown'}`,
           err instanceof Error ? err.stack : undefined,
         )
+      } finally {
+        clearTimeout(early)
+        await answer()
       }
     })
 
@@ -1349,11 +1538,19 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       const isGroup = chat.type === 'group' || chat.type === 'supergroup'
       if (!isGroup) return
 
-      const title = 'title' in chat ? chat.title : 'Group'
-      await this.bot?.sendMessage(
+      const title = 'title' in chat && chat.title ? chat.title : 'this group'
+      await this.sendScreen(
         chatId,
-        `👋 <b>SPLARO Bot joined ${title}</b>\n\n1. Make bot <b>admin</b> in this group\n2. Super admin sends <code>/link_group</code>\n3. In BotFather: <code>/setprivacy</code> → <b>Disable</b> (so bot reads order numbers & AI messages)\n\nThen all alerts & buttons work here.`,
-        { parse_mode: 'HTML', reply_markup: inlineMainMenu() },
+        tgJoin(
+          `👋 <b>SPLARO joined ${escapeTelegramHtml(title)}</b>`,
+          tgCard([
+            '1. Make the bot an <b>admin</b> of this group',
+            '2. An owner taps 🛡 <b>Admin Desk → 🔗 Link this chat</b>',
+            '3. In @BotFather: <code>/setprivacy</code> → <b>Disable</b>, so replies and order codes reach the bot',
+          ]),
+          '<i>Then every alert and button works here.</i>',
+        ),
+        { reply_markup: inlineMainMenu() },
       )
     })
 
@@ -1366,24 +1563,29 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         const ctx = await this.resolveContext(msg)
         if (!ctx) return
 
-        const routeKey = resolveTelegramButtonRoute(text)
-        if (routeKey) {
-          if (isStaleTelegramKeyboardLabel(text)) {
-            await this.bot?.sendMessage(ctx.chatId, '✅ Menu refreshed — use the buttons below.', {
-              reply_markup: mainReplyKeyboard(),
-            })
-          }
-          if (routeKey === TG_CALLBACK.MENU_MAIN) {
-            await this.sendWelcome(ctx, msg.from?.first_name)
-          } else {
-            await this.executeAction(routeKey, ctx, msg, msg.from?.first_name)
-          }
+        // A reply to one of the bot's input prompts. The prompt's own text names
+        // the job, so this still works after a restart or on a second instance.
+        const replied = msg.reply_to_message
+        const promptKind = replied?.from?.is_bot ? promptKindFromText(replied.text) : null
+        if (promptKind) {
+          if (replied) void this.bot?.deleteMessage(ctx.chatId, replied.message_id).catch(() => undefined)
+          await this.handlePromptReply(ctx, promptKind, text, msg.from?.username)
           return
         }
 
-        const invoiceNumber = text.toUpperCase()
-        if (/^SPL-\d+/.test(invoiceNumber)) {
-          await this.replyOrderTrack(ctx.chatId, invoiceNumber, ctx.storeId)
+        const routeKey = resolveTelegramButtonRoute(text)
+        if (routeKey) {
+          if (isStaleTelegramKeyboardLabel(text)) {
+            await this.bot?.sendMessage(ctx.chatId, '✨ Buttons refreshed — the new keyboard is below.', {
+              reply_markup: mainReplyKeyboard(),
+            })
+          }
+          await this.executeAction(routeKey, ctx, msg, msg.from?.first_name)
+          return
+        }
+
+        if (/^SPL-\d+/i.test(text)) {
+          await this.showOrderCard(ctx, text)
           return
         }
 
@@ -1412,7 +1614,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
           return
         }
 
-        await this.replyAgentChat(ctx.chatId, text, ctx.userId)
+        await this.replyAgentChat(ctx, text, ctx.userId)
       } catch (err) {
         this.logger.error(
           `Telegram message handler error: ${err instanceof Error ? err.message : 'unknown'}`,
@@ -1424,11 +1626,156 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     this.logger.log('Telegram commands registered')
   }
 
+  /** Every inline button lands here; anything not parsed below is a plain action key. */
+  private async handleCallback(ctx: TelegramCtx, data: string, msg: Message, firstName?: string): Promise<void> {
+    const orderAction = parseOrderCallback(data)
+    if (orderAction) {
+      await this.handleOrderAction(ctx, orderAction.action, orderAction.invoice)
+      return
+    }
+
+    const prompt = parsePromptCallback(data)
+    if (prompt) {
+      await this.sendPrompt(ctx, prompt)
+      return
+    }
+
+    const stockProductId = parseStockCallback(data)
+    if (stockProductId) {
+      await this.executeStockCard(ctx, stockProductId)
+      return
+    }
+
+    const customerAction = parseCustomerCallback(data)
+    if (customerAction) {
+      if (customerAction.action === 'orders') {
+        await this.executeCustomerOrders(ctx, customerAction.phone.slice(-10), customerAction.page)
+      } else {
+        await this.executeCustomerCard(ctx, customerAction.phone.slice(-10))
+      }
+      return
+    }
+
+    const listAction = parseListCallback(data)
+    if (listAction) {
+      switch (listAction.kind) {
+        case 'pending':
+          await this.executePendingOrders(ctx, listAction.page)
+          break
+        case 'courier':
+          await this.executeCourierQueue(ctx, listAction.page)
+          break
+        case 'lowstock':
+          await this.executeLowStock(ctx, listAction.page)
+          break
+        case 'customers':
+          await this.executeCustomerList(ctx, listAction.page)
+          break
+        default:
+          await this.executeOrdersList(ctx, listAction.page)
+      }
+      return
+    }
+
+    if (data === 'agent:confirm' || data === 'agent:cancel') {
+      await ctx.toast?.(data === 'agent:confirm' ? 'Confirming…' : 'Cancelled')
+      await this.replyAgentChat(ctx, data === 'agent:confirm' ? 'confirm' : 'cancel', ctx.userId)
+      return
+    }
+
+    await this.executeAction(data, ctx, msg, firstName)
+  }
+
+  private async handleOrderAction(ctx: TelegramCtx, action: TelegramOrderAction, invoice: string): Promise<void> {
+    switch (action) {
+      case 'open':
+      case 'track':
+        await this.showOrderCard(ctx, invoice)
+        return
+      case 'confirm': {
+        const banner = await this.confirmFromBot(ctx, invoice)
+        if (banner) await this.showOrderCard(ctx, invoice, banner)
+        return
+      }
+      case 'qconfirm': {
+        const banner = await this.confirmFromBot(ctx, invoice)
+        if (banner) await this.executePendingOrders(ctx, 0, banner)
+        return
+      }
+      case 'courier': {
+        const banner = await this.bookFromBot(ctx, invoice)
+        if (banner) await this.showOrderCard(ctx, invoice, banner)
+        return
+      }
+      case 'qbook': {
+        const banner = await this.bookFromBot(ctx, invoice)
+        if (banner) await this.executeCourierQueue(ctx, 0, `<code>${escapeTelegramHtml(invoice)}</code> · ${banner}`)
+        return
+      }
+      case 'cancel':
+        await this.showOrderConfirm(ctx, 'cancel', invoice)
+        return
+      case 'returned':
+        await this.showOrderConfirm(ctx, 'returned', invoice)
+        return
+      case 'invoice':
+        await this.executeInvoice(ctx, invoice)
+        return
+      case 'photo':
+        await this.sendOrderPhoto(ctx, invoice)
+        return
+      default:
+        // processing / delivered / cancel_yes / returned_yes
+        await this.executeOrderStatusAction(ctx, invoice, action)
+    }
+  }
+
+  /**
+   * Ask for typed input with a ForceReply prompt: Telegram opens the keyboard
+   * already replying, with a placeholder, so the operator never has to know a
+   * command. Always a new message — Telegram will not attach ForceReply to an edit.
+   */
+  private async sendPrompt(ctx: TelegramCtx, kind: TgPromptKind): Promise<void> {
+    if (kind === 'ai') this.setAiMode(ctx.chatId, true)
+    await this.sendScreen(ctx.chatId, promptMessage(kind), { reply_markup: promptMarkup(kind) })
+  }
+
+  private async handlePromptReply(
+    ctx: TelegramCtx,
+    kind: TgPromptKind,
+    text: string,
+    username?: string,
+  ): Promise<void> {
+    switch (kind) {
+      case 'order':
+        if (/^SPL-\d+/i.test(text)) await this.showOrderCard(ctx, text)
+        else await this.executeCustomerLookup(ctx, text)
+        return
+      case 'customer':
+        await this.executeCustomerLookup(ctx, text)
+        return
+      case 'stock':
+        await this.handleProductOrStockLookup(ctx, text)
+        return
+      case 'check':
+        await this.executePhoneCheck(ctx, text)
+        return
+      case 'ai':
+        this.setAiMode(ctx.chatId, true)
+        await this.replyAgentChat(ctx, text, ctx.userId)
+        return
+      case 'link':
+        await this.executeLoginWithToken(ctx, text, username)
+        return
+    }
+  }
+
   private setAiMode(chatId: string, on: boolean): void {
     if (on) this.aiModeChats.add(chatId)
     else this.aiModeChats.delete(chatId)
   }
 
+  /** /start: greeting + persistent keyboard, then the live Home board under it. */
   private async sendWelcome(ctx: TelegramCtx, firstName?: string): Promise<void> {
     this.setAiMode(ctx.chatId, false)
     const config = await this.prisma.telegramConfig.findUnique({ where: { id: ctx.configId } })
@@ -1438,9 +1785,129 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       welcomeMessage({ name: firstName, isGroup: ctx.isGroup, storeLinked: linked }),
       { reply_markup: mainReplyKeyboard() },
     )
-    await this.sendHtmlWithPlainFallback(ctx.chatId, menuMessage(), {
-      reply_markup: inlineMainMenu(),
-    })
+    await this.showHome(ctx, { fresh: true })
+  }
+
+  /**
+   * Live numbers for Home. Anyone can open the bot, so they are only read for
+   * a linked staff account; everyone else gets the locked board.
+   */
+  private async loadHomeStats(ctx: TelegramCtx): Promise<{ stats: TgHomeStats | null; locked: boolean }> {
+    const role = await this.telegramRoleOf(ctx.userId, ctx.configId)
+    if (!role) return { stats: null, locked: true }
+    try {
+      const start = dhakaDayStart()
+      const [ordersToday, revenue, pending, toBook, lowStock] = await Promise.all([
+        this.prisma.order.count({
+          where: { storeId: ctx.storeId, createdAt: { gte: start }, status: { not: 'CANCELLED' } },
+        }),
+        this.prisma.order.aggregate({
+          where: { storeId: ctx.storeId, createdAt: { gte: start }, status: { not: 'CANCELLED' } },
+          _sum: { total: true },
+        }),
+        this.prisma.order.count({ where: { storeId: ctx.storeId, status: 'PENDING' } }),
+        this.prisma.order.count({
+          where: { storeId: ctx.storeId, status: { in: [...READY_TO_BOOK_STATUSES] } },
+        }),
+        this.prisma.productVariant.count({
+          where: {
+            product: { storeId: ctx.storeId, isPublished: true },
+            isActive: true,
+            stock: { lte: TG_LOW_STOCK_THRESHOLD },
+          },
+        }),
+      ])
+      return {
+        stats: { ordersToday, revenueToday: Number(revenue._sum.total ?? 0), pending, toBook, lowStock },
+        locked: false,
+      }
+    } catch (err) {
+      this.logger.warn(`Telegram home stats failed: ${err instanceof Error ? err.message : 'unknown'}`)
+      return { stats: null, locked: false }
+    }
+  }
+
+  private async showHome(ctx: TelegramCtx, opts: { fresh?: boolean } = {}): Promise<void> {
+    this.setAiMode(ctx.chatId, false)
+    const { stats, locked } = await this.loadHomeStats(ctx)
+    await this.show(ctx, menuMessage(stats, new Date(), { locked }), inlineMainMenu(stats), opts)
+  }
+
+  /** Desk screens: a short header (live counts where they help) over the desk's buttons. */
+  private async showDesk(ctx: TelegramCtx, action: string): Promise<void> {
+    const s = TG_UI.sections
+    const head = (key: keyof typeof s, subtitle: string) => tgHeader(s[key].icon, s[key].label, subtitle)
+    const staff: TelegramRole[] = ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']
+
+    switch (action) {
+      case TG_CALLBACK.MENU_ORDERS:
+        await this.show(ctx, head('orders', 'Queues, today’s flow and every order.'), inlineOrdersMenu())
+        return
+      case TG_CALLBACK.MENU_COURIER: {
+        if (!(await this.requireRoles(ctx, staff))) return
+        const start = dhakaDayStart()
+        const [toBook, onTheWay, deliveredToday] = await Promise.all([
+          this.prisma.order.count({ where: { storeId: ctx.storeId, status: { in: [...READY_TO_BOOK_STATUSES] } } }),
+          this.prisma.order.count({
+            where: { storeId: ctx.storeId, courier: { is: { status: { in: ['BOOKED', 'PICKED_UP', 'IN_TRANSIT'] } } } },
+          }),
+          this.prisma.order.count({
+            where: { storeId: ctx.storeId, status: 'DELIVERED', deliveredAt: { gte: start } },
+          }),
+        ])
+        await this.show(
+          ctx,
+          tgJoin(
+            head('courier', `${tgLiveStamp()} · live`),
+            tgStatTable([
+              ['Ready to book', String(toBook)],
+              ['On the way', String(onTheWay)],
+              ['Delivered today', String(deliveredToday)],
+            ]),
+          ),
+          inlineCourierMenu(),
+        )
+        return
+      }
+      case TG_CALLBACK.MENU_FINANCE:
+        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'FINANCE_STAFF', 'PARTNER']))) return
+        await this.show(ctx, head('finance', 'Sales, profit, expenses and Sheets.'), inlineFinanceMenu())
+        return
+      case TG_CALLBACK.MENU_INVENTORY: {
+        if (!(await this.requireRoles(ctx, staff))) return
+        const live = { product: { storeId: ctx.storeId, isPublished: true }, isActive: true }
+        const [active, low, out] = await Promise.all([
+          this.prisma.productVariant.count({ where: live }),
+          this.prisma.productVariant.count({ where: { ...live, stock: { gt: 0, lte: TG_LOW_STOCK_THRESHOLD } } }),
+          this.prisma.productVariant.count({ where: { ...live, stock: { lte: 0 } } }),
+        ])
+        await this.show(
+          ctx,
+          tgJoin(
+            head('inventory', `${tgLiveStamp()} · live`),
+            tgStatTable([
+              ['Live variants', String(active)],
+              [`Low (1–${TG_LOW_STOCK_THRESHOLD})`, String(low)],
+              ['Out of stock', String(out)],
+            ]),
+          ),
+          inlineInventoryMenu(),
+        )
+        return
+      }
+      case TG_CALLBACK.MENU_CUSTOMERS:
+        if (!(await this.requireRoles(ctx, staff))) return
+        await this.show(ctx, head('customers', 'Buyer history, COD risk and one-tap contact.'), inlineCustomersMenu())
+        return
+      case TG_CALLBACK.MENU_ADMIN:
+        await this.show(ctx, head('admin', 'Bot health, login delivery, linked admins and backups.'), inlineAdminMenu())
+        return
+      case TG_CALLBACK.MENU_AI:
+        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
+        this.setAiMode(ctx.chatId, true)
+        await this.show(ctx, tgJoin(head('ai', 'Owners and managers only.'), escapeTelegramHtml(TELEGRAM_AI_HINT)), inlineAiMenu())
+        return
+    }
   }
 
   private async executeAction(
@@ -1450,111 +1917,58 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     firstName?: string,
   ): Promise<void> {
     this.setAiMode(ctx.chatId, isTelegramAiAction(action))
+    const staff: TelegramRole[] = ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']
     switch (action) {
-      case TG_CALLBACK.MENU_MAIN:
+      case 'start':
         await this.sendWelcome(ctx, firstName ?? msg.from?.first_name)
         break
+      case TG_CALLBACK.MENU_MAIN:
+        await this.showHome(ctx)
+        break
+      case TG_CALLBACK.MENU_MAIN_NEW:
+        await this.showHome(ctx, { fresh: true })
+        break
       case TG_CALLBACK.MENU_ORDERS:
-        await this.bot?.sendMessage(
-          ctx.chatId,
-          `${premiumHeader('Orders Hub', 'Daily order flow, queues, sales, and drill-down lists.')}`,
-          {
-            parse_mode: 'HTML',
-            reply_markup: inlineOrdersMenu(),
-          },
-        )
-        break
       case TG_CALLBACK.MENU_COURIER:
-        await this.bot?.sendMessage(
-          ctx.chatId,
-          `${premiumHeader('Courier Hub', 'Booking status, pending queue, delivery logs, and quick actions.')}`,
-          {
-            parse_mode: 'HTML',
-            reply_markup: inlineCourierMenu(),
-          },
-        )
-        break
       case TG_CALLBACK.MENU_FINANCE:
-        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'FINANCE_STAFF', 'PARTNER']))) return
-        await this.bot?.sendMessage(
-          ctx.chatId,
-          `${premiumHeader('Finance Hub', 'Revenue, profit, expenses, and reporting shortcuts.')}`,
-          {
-            parse_mode: 'HTML',
-            reply_markup: inlineFinanceMenu(),
-          },
-        )
-        break
       case TG_CALLBACK.MENU_INVENTORY:
-        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-        await this.bot?.sendMessage(
-          ctx.chatId,
-          `${premiumHeader('Inventory Desk', 'Low stock watch, Product Code lookup, and stock health snapshots.')}`,
-          {
-            parse_mode: 'HTML',
-            reply_markup: inlineInventoryMenu(),
-          },
-        )
-        break
-      case TG_CALLBACK.MENU_ADMIN:
-        await this.bot?.sendMessage(
-          ctx.chatId,
-          `${premiumHeader('Admin Desk', 'Login delivery, linked admins, chat diagnostics, and bot health.')}`,
-          {
-            parse_mode: 'HTML',
-            reply_markup: inlineAdminMenu(),
-          },
-        )
-        break
       case TG_CALLBACK.MENU_CUSTOMERS:
-        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-        await this.bot?.sendMessage(
-          ctx.chatId,
-          tgJoin(
-            tgHeader('◐', 'Customer Desk', 'Buyer history, COD risk, and one-tap contact.'),
-            tgCard([
-              'Send a phone number (<code>01XXXXXXXXX</code>) for an instant customer card',
-              'Send an invoice (<code>SPL-1001</code>) to open that order',
-            ]),
-          ),
-          { parse_mode: 'HTML', reply_markup: inlineCustomersMenu() },
-        )
+      case TG_CALLBACK.MENU_ADMIN:
+      case TG_CALLBACK.MENU_AI:
+        await this.showDesk(ctx, action)
+        break
+      // Retired screens from older messages land on their replacement.
+      case TG_CALLBACK.COURIER_SNAPSHOT:
+        await this.showDesk(ctx, TG_CALLBACK.MENU_COURIER)
+        break
+      case TG_CALLBACK.INVENTORY_SNAPSHOT:
+        await this.showDesk(ctx, TG_CALLBACK.MENU_INVENTORY)
+        break
+      case TG_CALLBACK.CUSTOMER_LOOKUP_HELP:
+        await this.sendPrompt(ctx, 'customer')
+        break
+      case TG_CALLBACK.ORDER_SEARCH_HELP:
+        await this.sendPrompt(ctx, 'order')
+        break
+      case TG_CALLBACK.INVENTORY_LOOKUP_HELP:
+        await this.sendPrompt(ctx, 'stock')
         break
       case TG_CALLBACK.TOP_CUSTOMERS:
         if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
         await this.executeTopCustomers(ctx)
         break
-      case TG_CALLBACK.CUSTOMER_LOOKUP_HELP:
-        await this.executeCustomerLookupHelp(ctx)
-        break
-      case TG_CALLBACK.ORDER_SEARCH_HELP:
-        await this.executeOrderSearchHelp(ctx)
-        break
-      case TG_CALLBACK.MENU_AI:
-        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
-        await this.bot?.sendMessage(
-          ctx.chatId,
-          `${premiumHeader('AI Assistant', 'Type a question, or /ai pending orders? — SUPER_ADMIN / MANAGER only.')}`,
-          {
-            parse_mode: 'HTML',
-            reply_markup: inlineAiMenu(),
-          },
-        )
-        break
       case TG_CALLBACK.STATUS_SUMMARY:
         await this.executeStatus(ctx)
         break
       case TG_CALLBACK.DATABASE_BACKUP:
+        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN']))) return
+        await this.show(ctx, databaseBackupConfirmMessage(), databaseBackupConfirmKeyboard())
+        break
+      case TG_CALLBACK.DATABASE_BACKUP_GO:
         await this.executeDatabaseBackup(ctx)
         break
-      case TG_CALLBACK.COURIER_SNAPSHOT:
-        await this.executeCourierSnapshot(ctx)
-        break
-      case TG_CALLBACK.INVENTORY_SNAPSHOT:
-        await this.executeInventorySnapshot(ctx)
-        break
-      case TG_CALLBACK.INVENTORY_LOOKUP_HELP:
-        await this.executeInventoryLookupHelp(ctx)
+      case TG_CALLBACK.COURIER_QUEUE:
+        await this.executeCourierQueue(ctx, 0)
         break
       case TG_CALLBACK.DELIVERY_DIAGNOSTICS:
         await this.executeDeliveryDiagnostics(ctx)
@@ -1563,36 +1977,30 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         await this.executeLinkedAdmins(ctx)
         break
       case TG_CALLBACK.ORDERS_LIST:
-        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
         await this.executeOrdersList(ctx, 0)
         break
       case TG_CALLBACK.ORDERS_TODAY:
-        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-        await this.executeTodayOrders(ctx)
+      case TG_CALLBACK.REPORT_TODAY:
+        if (!(await this.requireRoles(ctx, staff))) return
+        await this.executeToday(ctx)
         break
       case TG_CALLBACK.SALES_TODAY:
         if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
-        await this.executeTodaySales(ctx)
+        await this.executeToday(ctx)
         break
       case TG_CALLBACK.PENDING:
         await this.executePendingOrders(ctx, 0)
         break
       case TG_CALLBACK.LOW_STOCK:
-        await this.executeLowStock(ctx)
+        await this.executeLowStock(ctx, 0)
         break
       case TG_CALLBACK.DELIVERED_TODAY:
         await this.executeDeliveredToday(ctx)
         break
-      case TG_CALLBACK.REPORT_TODAY:
-        await this.sendDailyReport(ctx.storeId)
-        break
       case TG_CALLBACK.PROFIT_TODAY:
-        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'FINANCE_STAFF', 'PARTNER']))) return
-        await this.bot?.sendMessage(ctx.chatId, await this.getProfitSummary(ctx.storeId, 'today'), { parse_mode: 'HTML' })
-        break
       case TG_CALLBACK.PROFIT_MONTH:
         if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'FINANCE_STAFF', 'PARTNER']))) return
-        await this.bot?.sendMessage(ctx.chatId, await this.getProfitSummary(ctx.storeId, 'month'), { parse_mode: 'HTML' })
+        await this.executeProfit(ctx, action === TG_CALLBACK.PROFIT_TODAY ? 'today' : 'month')
         break
       case TG_CALLBACK.EXPENSES_TODAY:
         if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'FINANCE_STAFF']))) return
@@ -1605,9 +2013,9 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       case TG_CALLBACK.AI_PROMPT_SALES:
       case TG_CALLBACK.AI_PROMPT_RISK:
       case TG_CALLBACK.AI_PROMPT_STOCK:
-        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-        await this.bot?.sendMessage(ctx.chatId, `Running ${aiPromptLabel(action)}…`)
-        await this.replyAgentChat(ctx.chatId, aiPromptForAction(action) ?? '', ctx.userId)
+        // The agent itself is owners and managers only — say so up front.
+        if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
+        await this.replyAgentChat(ctx, aiPromptForAction(action) ?? '', ctx.userId, aiPromptLabel(action))
         break
       case TG_CALLBACK.CUSTOMERS_LIST:
         await this.executeCustomerList(ctx)
@@ -1624,246 +2032,279 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       case TG_CALLBACK.GROUP_INFO:
         await this.executeGroupInfo(ctx)
         break
-      case 'help':
-        await this.bot?.sendMessage(ctx.chatId, menuMessage(), {
-          parse_mode: 'HTML',
-          reply_markup: inlineMainMenu(),
-        })
-        break
-      case 'status':
-        await this.executeStatus(ctx)
-        break
-      case 'orders':
-        await this.executeOrdersList(ctx)
-        break
       default:
         break
     }
   }
 
-  private async requireRoles(ctx: TelegramCtx, roles: TelegramRole[]): Promise<boolean> {
-    const ok = await this.checkUserPermission(ctx.userId, roles, ctx.configId)
-    if (!ok) await this.bot?.sendMessage(ctx.chatId, '❌ Unauthorized for this action')
-    return ok
+  private async telegramRoleOf(telegramUserId: string, configId?: string): Promise<TelegramRole | null> {
+    if (!telegramUserId) return null
+    const user = await this.prisma.telegramUser.findFirst({
+      where: {
+        telegramId: telegramUserId,
+        isActive: true,
+        ...(configId ? { configId } : {}),
+        config: { isActive: true },
+      },
+      select: { role: true },
+    })
+    return user?.role ?? null
   }
 
-  private async executeTodayOrders(ctx: TelegramCtx): Promise<void> {
-    const today = new Date(); today.setHours(0, 0, 0, 0)
-    const [byStatus, revenue, latest] = await Promise.all([
+  /**
+   * Role gate. A button tap gets the answer as an alert on the button itself —
+   * the screen it sits on stays as it was; typed input gets a short reply.
+   */
+  private async requireRoles(ctx: TelegramCtx, roles: TelegramRole[]): Promise<boolean> {
+    const ok = await this.checkUserPermission(ctx.userId, roles, ctx.configId)
+    if (ok) return true
+    const text = '🔒 Your Telegram role cannot open this. Link your account (🛡 Admin Desk → 🔐 Link my Telegram) or ask the owner.'
+    if (!(ctx.toast && (await ctx.toast(text, true)))) {
+      await this.bot?.sendMessage(ctx.chatId, text)
+    }
+    return false
+  }
+
+  /** Order and customer details are for the store's own chat or linked staff only. */
+  private async requireTrusted(ctx: TelegramCtx): Promise<boolean> {
+    if (ctx.trusted !== false) return true
+    const text = '🔒 Link your Telegram first — 🛡 Admin Desk → 🔐 Link my Telegram.'
+    if (!(ctx.toast && (await ctx.toast(text, true)))) {
+      await this.bot?.sendMessage(ctx.chatId, text)
+    }
+    return false
+  }
+
+  /** Today at SPLARO — the shop's day in Dhaka, compared with the same hour yesterday. */
+  private async executeToday(ctx: TelegramCtx): Promise<void> {
+    const now = new Date()
+    const start = dhakaDayStart(now)
+    const yStart = dhakaDayStart(now, -1)
+    const yEnd = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+    const today = { storeId: ctx.storeId, createdAt: { gte: start }, status: { not: 'CANCELLED' as const } }
+
+    const [agg, byStatus, delivered, yesterday, byPayment, top, pending, toBook] = await Promise.all([
+      this.prisma.order.aggregate({ where: today, _sum: { total: true }, _count: true }),
       this.prisma.order.groupBy({
         by: ['status'],
-        where: { storeId: ctx.storeId, createdAt: { gte: today } },
+        where: { storeId: ctx.storeId, createdAt: { gte: start } },
         _count: { _all: true },
       }),
       this.prisma.order.aggregate({
-        where: { storeId: ctx.storeId, createdAt: { gte: today }, status: { not: 'CANCELLED' } },
+        where: { storeId: ctx.storeId, status: 'DELIVERED', deliveredAt: { gte: start } },
         _sum: { total: true },
+        _count: true,
       }),
-      this.prisma.order.findMany({
-        where: { storeId: ctx.storeId, createdAt: { gte: today } },
-        orderBy: { createdAt: 'desc' },
-        take: 5,
-        select: { invoiceNumber: true, status: true, total: true, shippingName: true },
+      this.prisma.order.aggregate({
+        where: { storeId: ctx.storeId, createdAt: { gte: yStart, lt: yEnd }, status: { not: 'CANCELLED' } },
+        _sum: { total: true },
+        _count: true,
       }),
+      this.prisma.order.groupBy({
+        by: ['paymentMethod'],
+        where: today,
+        _sum: { total: true },
+        _count: { _all: true },
+      }),
+      this.prisma.orderItem.groupBy({
+        by: ['productName'],
+        where: { order: today },
+        _sum: { quantity: true },
+        orderBy: { _sum: { quantity: 'desc' } },
+        take: 3,
+      }),
+      this.prisma.order.count({ where: { storeId: ctx.storeId, status: 'PENDING' } }),
+      this.prisma.order.count({ where: { storeId: ctx.storeId, status: { in: [...READY_TO_BOOK_STATUSES] } } }),
     ])
 
-    const count = byStatus.reduce((sum, row) => sum + row._count._all, 0)
-    const statusRows = byStatus
-      .sort((a, b) => b._count._all - a._count._all)
-      .map(
-        (row) =>
-          `${tgStatusEmoji(row.status)} ${escapeTelegramHtml(tgPrettyStatus(row.status))} — <b>${row._count._all}</b>`,
-      )
+    const cod = byPayment.find((r) => r.paymentMethod === 'CASH_ON_DELIVERY')
+    const prepaid = byPayment.filter((r) => r.paymentMethod !== 'CASH_ON_DELIVERY')
 
-    const latestRows = latest.map(
-      (o) =>
-        `<code>${escapeTelegramHtml(o.invoiceNumber)}</code> · ${escapeTelegramHtml(o.shippingName)} · <b>${escapeTelegramHtml(formatBDT(Number(o.total)))}</b>`,
+    await this.show(
+      ctx,
+      salesSummaryMessage({
+        now,
+        orders: agg._count,
+        revenue: Number(agg._sum.total ?? 0),
+        byStatus: byStatus.map((r) => ({ status: r.status, count: r._count._all })),
+        delivered: { count: delivered._count, value: Number(delivered._sum.total ?? 0) },
+        yesterday: { orders: yesterday._count, revenue: Number(yesterday._sum.total ?? 0) },
+        cod: { count: cod?._count._all ?? 0, value: Number(cod?._sum.total ?? 0) },
+        prepaid: {
+          count: prepaid.reduce((n, r) => n + r._count._all, 0),
+          value: prepaid.reduce((n, r) => n + Number(r._sum.total ?? 0), 0),
+        },
+        topProducts: top.map((t) => ({ name: t.productName, qty: t._sum.quantity ?? 0 })),
+      }),
+      todayKeyboard({ pending, toBook }),
     )
-
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      tgJoin(
-        tgHeader('📦', "Today's Orders", tgDhakaTime(new Date())),
-        tgCard([
-          `Orders — <b>${count}</b>`,
-          `Revenue — <b>${escapeTelegramHtml(formatBDT(Number(revenue._sum.total ?? 0)))}</b>`,
-        ]),
-        statusRows.length ? `<b>By status</b>\n${tgCard(statusRows)}` : '',
-        latestRows.length ? `<b>Latest</b>\n${tgCard(latestRows)}` : '<i>No orders yet today</i>',
-      ),
-      { parse_mode: 'HTML', reply_markup: inlineOrdersMenu() },
-    )
-    await this.logCommand(ctx.chatId, '/today_orders', ctx.userId)
-  }
-
-  private async executeTodaySales(ctx: TelegramCtx): Promise<void> {
-    const today = new Date(); today.setHours(0, 0, 0, 0)
-    const agg = await this.prisma.order.aggregate({
-      where: { storeId: ctx.storeId, createdAt: { gte: today }, status: { not: 'CANCELLED' } },
-      _sum: { total: true },
-      _count: true,
-    })
-    const orders = agg._count
-    const revenue = Number(agg._sum.total ?? 0)
-    const avg = orders > 0 ? revenue / orders : 0
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      tgJoin(
-        tgHeader('💰', "Today's Sales", tgDhakaTime(new Date())),
-        tgCard([
-          `Orders — <b>${orders}</b>`,
-          `Revenue — <b>${escapeTelegramHtml(formatBDT(revenue))}</b>`,
-          `Average order — ${escapeTelegramHtml(formatBDT(Math.round(avg)))}`,
-        ]),
-      ),
-      { parse_mode: 'HTML', reply_markup: inlineOrdersMenu() },
-    )
-    await this.logCommand(ctx.chatId, '/today_sales', ctx.userId)
+    await this.logCommand(ctx.chatId, '/today', ctx.userId)
   }
 
   /**
    * Pending queue is the screen the shop actually works from, so it lists the
-   * real orders (not a bare count) and gives each one a Confirm / Open row.
+   * real orders and gives each one a Confirm button that redraws the queue.
    */
-  private async executePendingOrders(ctx: TelegramCtx, page = 0): Promise<void> {
+  private async executePendingOrders(ctx: TelegramCtx, page = 0, banner?: string | null): Promise<void> {
     if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-    const pageSize = 5
-    const [count, orders] = await Promise.all([
-      this.prisma.order.count({ where: { storeId: ctx.storeId, status: 'PENDING' } }),
-      this.prisma.order.findMany({
-        where: { storeId: ctx.storeId, status: 'PENDING' },
-        orderBy: { createdAt: 'asc' },
-        skip: Math.max(0, page) * pageSize,
-        take: pageSize + 1,
-        select: {
-          invoiceNumber: true,
-          total: true,
-          shippingName: true,
-          shippingPhone: true,
-          isCodRisk: true,
-          createdAt: true,
-        },
-      }),
-    ])
-
-    if (count === 0) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        tgJoin(tgHeader('✅', 'Pending Queue', 'Queue is clear — nothing waiting to confirm.')),
-        { parse_mode: 'HTML', reply_markup: inlineOrdersMenu() },
-      )
-      return
-    }
-
-    const hasMore = orders.length > pageSize
-    const visible = orders.slice(0, pageSize)
-
-    const rows = visible.map((o) =>
-      [
-        `<code>${escapeTelegramHtml(o.invoiceNumber)}</code>${o.isCodRisk ? ' ⚠️' : ''}`,
-        escapeTelegramHtml(o.shippingName),
-        `<code>${escapeTelegramHtml(o.shippingPhone)}</code>`,
-        `<b>${escapeTelegramHtml(formatBDT(Number(o.total)))}</b> · ${escapeTelegramHtml(tgDhakaTime(o.createdAt))}`,
-      ].join('\n'),
-    )
-
-    const keyboard = orderListKeyboard(page, hasMore, 'pending')
-    keyboard.inline_keyboard = [
-      ...visible.map((o) => [
-        { text: `✅ ${o.invoiceNumber}`, callback_data: orderCallback('confirm', o.invoiceNumber) },
-        { text: '📂 Open', callback_data: orderCallback('open', o.invoiceNumber) },
-      ]),
-      ...keyboard.inline_keyboard,
-    ]
-
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      tgJoin(
-        tgHeader('⏳', 'Pending Queue', `${count} order${count === 1 ? '' : 's'} waiting · page ${page + 1}`),
-        tgCard([rows.join('\n\n')]),
-      ),
-      { parse_mode: 'HTML', reply_markup: keyboard },
-    )
+    await this.showQueue(ctx, 'pending', page, banner)
     await this.logCommand(ctx.chatId, '/pending_orders', ctx.userId)
   }
 
-  private async executeLowStock(ctx: TelegramCtx): Promise<void> {
-    const variants = await this.prisma.productVariant.findMany({
-      where: { product: { storeId: ctx.storeId, isPublished: true }, stock: { lte: 5 }, isActive: true },
-      include: { product: { select: { name: true } } },
-      take: 10,
-      orderBy: { stock: 'asc' },
+  /** Confirmed orders with no courier yet — one tap books each, and the queue redraws. */
+  private async executeCourierQueue(ctx: TelegramCtx, page = 0, banner?: string | null): Promise<void> {
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
+    await this.showQueue(ctx, 'courier', page, banner)
+  }
+
+  private async showQueue(
+    ctx: TelegramCtx,
+    kind: 'pending' | 'courier',
+    pageRaw: number,
+    banner?: string | null,
+  ): Promise<void> {
+    const where =
+      kind === 'pending'
+        ? { storeId: ctx.storeId, status: 'PENDING' as const }
+        : { storeId: ctx.storeId, status: { in: [...READY_TO_BOOK_STATUSES] } }
+    const total = await this.prisma.order.count({ where })
+    const pages = Math.max(1, Math.ceil(total / QUEUE_PAGE))
+    // After a confirm or a booking the list is shorter — never strand the operator on an empty page.
+    const page = Math.min(Math.max(0, pageRaw), pages - 1)
+    const rows = await this.prisma.order.findMany({
+      where,
+      orderBy: { createdAt: 'asc' },
+      skip: page * QUEUE_PAGE,
+      take: QUEUE_PAGE,
+      select: {
+        invoiceNumber: true,
+        total: true,
+        shippingName: true,
+        shippingPhone: true,
+        shippingDistrict: true,
+        paymentMethod: true,
+        isCodRisk: true,
+        createdAt: true,
+      },
     })
-    if (variants.length === 0) {
-      await this.bot?.sendMessage(ctx.chatId, '✅ No low stock items found', { reply_markup: inlineOrdersMenu() })
-      return
+    const orders: TgQueueOrder[] = rows.map((o) => ({
+      invoiceNumber: o.invoiceNumber,
+      shippingName: o.shippingName,
+      shippingPhone: o.shippingPhone,
+      total: Number(o.total),
+      createdAt: o.createdAt,
+      isCodRisk: o.isCodRisk,
+      paymentMethod: o.paymentMethod,
+      district: o.shippingDistrict,
+    }))
+    const screen = { total, page, pageSize: QUEUE_PAGE, orders, banner }
+    const invoices = orders.map((o) => o.invoiceNumber)
+    await this.show(
+      ctx,
+      kind === 'pending' ? pendingQueueMessage(screen) : courierQueueMessage(screen),
+      kind === 'pending' ? pendingQueueKeyboard(invoices, page, pages) : courierQueueKeyboard(invoices, page, pages),
+    )
+  }
+
+  private async executeLowStock(ctx: TelegramCtx, pageRaw = 0): Promise<void> {
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
+    const where = {
+      product: { storeId: ctx.storeId, isPublished: true },
+      isActive: true,
+      stock: { lte: TG_LOW_STOCK_THRESHOLD },
     }
-    const rows = variants.map((v) => {
-      const variantLabel = [v.size, v.color].filter(Boolean).join(' · ')
-      return [
-        `${v.stock <= 0 ? '🔴' : '🟠'} <b>${escapeTelegramHtml(v.product.name)}</b>`,
-        variantLabel ? escapeTelegramHtml(variantLabel) : '',
-        v.sku ? `<code>${escapeTelegramHtml(v.sku)}</code>` : '',
-        `<b>${v.stock}</b> left`,
-      ]
-        .filter(Boolean)
-        .join(' · ')
+    const total = await this.prisma.productVariant.count({ where })
+    const pages = Math.max(1, Math.ceil(total / LOW_STOCK_PAGE))
+    const page = Math.min(Math.max(0, pageRaw), pages - 1)
+    const variants = await this.prisma.productVariant.findMany({
+      where,
+      orderBy: [{ stock: 'asc' }, { productId: 'asc' }],
+      skip: page * LOW_STOCK_PAGE,
+      take: LOW_STOCK_PAGE,
+      select: {
+        productId: true,
+        sku: true,
+        size: true,
+        color: true,
+        colorName: true,
+        stock: true,
+        product: { select: { name: true } },
+      },
     })
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      tgJoin(
-        tgHeader('⚠️', 'Low Stock', `${variants.length} variant${variants.length === 1 ? '' : 's'} at or below 5`),
-        tgCard(rows),
-        'Send <code>/stock 895765</code> (Product Code or SKU) to check stock.',
+    const rows = variants.map((v) => ({
+      productId: v.productId,
+      name: v.product.name,
+      variant: [v.size, v.colorName || v.color].filter(Boolean).join(' / '),
+      sku: v.sku,
+      stock: v.stock,
+    }))
+    await this.show(
+      ctx,
+      lowStockMessage({ total, page, pageSize: LOW_STOCK_PAGE, rows }),
+      lowStockKeyboard(
+        rows.map((r) => ({ id: r.productId, name: r.name })),
+        page,
+        pages,
       ),
-      { parse_mode: 'HTML', reply_markup: inlineInventoryMenu() },
     )
   }
 
   private async executeDeliveredToday(ctx: TelegramCtx): Promise<void> {
-    const today = new Date(); today.setHours(0, 0, 0, 0)
-    const count = await this.prisma.order.count({
-      where: { storeId: ctx.storeId, status: 'DELIVERED', deliveredAt: { gte: today } },
-    })
-    const revenue = await this.prisma.order.aggregate({
-      where: { storeId: ctx.storeId, status: 'DELIVERED', deliveredAt: { gte: today } },
-      _sum: { total: true },
-    })
-    await this.bot?.sendMessage(
-      ctx.chatId,
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
+    const where = { storeId: ctx.storeId, status: 'DELIVERED' as const, deliveredAt: { gte: dhakaDayStart() } }
+    const [agg, latest] = await Promise.all([
+      this.prisma.order.aggregate({ where, _sum: { total: true }, _count: true }),
+      this.prisma.order.findMany({
+        where,
+        orderBy: { deliveredAt: 'desc' },
+        take: 6,
+        select: { invoiceNumber: true, shippingName: true, total: true },
+      }),
+    ])
+    const rows = latest.map(
+      (o) =>
+        `🎉 <code>${escapeTelegramHtml(o.invoiceNumber)}</code> · ${escapeTelegramHtml(o.shippingName)} · <b>${escapeTelegramHtml(formatBDT(Number(o.total)))}</b>`,
+    )
+    await this.show(
+      ctx,
       tgJoin(
-        tgHeader('🎉', 'Delivered Today', tgDhakaTime(new Date())),
-        tgCard([
-          `Parcels — <b>${count}</b>`,
-          `Collected value — <b>${escapeTelegramHtml(formatBDT(Number(revenue._sum.total ?? 0)))}</b>`,
+        tgHeader('🎉', 'Delivered today', `${tgLiveStamp()} · live`),
+        tgStatTable([
+          ['Parcels', String(agg._count)],
+          ['Collected value', formatBDT(Number(agg._sum.total ?? 0))],
         ]),
+        rows.length ? tgCard(rows) : '<i>No deliveries yet today.</i>',
       ),
-      { parse_mode: 'HTML', reply_markup: inlineOrdersMenu() },
+      {
+        inline_keyboard: [
+          ...latest.map((o) => [tgButton(`📂 ${o.invoiceNumber}`, orderCallback('open', o.invoiceNumber))]),
+          navRow({ refresh: TG_CALLBACK.DELIVERED_TODAY, back: { label: 'Orders', data: TG_CALLBACK.MENU_ORDERS } }),
+        ],
+      },
     )
   }
 
   private async executeExpensesToday(ctx: TelegramCtx): Promise<void> {
-    const today = new Date(); today.setHours(0, 0, 0, 0)
     const agg = await this.prisma.expense.aggregate({
-      where: { storeId: ctx.storeId, expenseDate: { gte: today }, status: 'APPROVED' },
+      where: { storeId: ctx.storeId, expenseDate: { gte: dhakaDayStart() }, status: 'APPROVED' },
       _sum: { amount: true },
       _count: true,
     })
-    await this.bot?.sendMessage(
-      ctx.chatId,
+    await this.show(
+      ctx,
       tgJoin(
-        tgHeader('💸', 'Expenses Today', tgDhakaTime(new Date())),
-        tgCard([
-          `Approved total — <b>${escapeTelegramHtml(formatBDT(Number(agg._sum.amount ?? 0)))}</b>`,
-          `Entries — ${agg._count}`,
+        tgHeader('💸', 'Expenses today', `${tgLiveStamp()} · approved only`),
+        tgStatTable([
+          ['Approved total', formatBDT(Number(agg._sum.amount ?? 0))],
+          ['Entries', String(agg._count)],
         ]),
       ),
-      { parse_mode: 'HTML', reply_markup: inlineFinanceMenu() },
+      deskResultKeyboard({ label: 'Finance', data: TG_CALLBACK.MENU_FINANCE }, TG_CALLBACK.EXPENSES_TODAY),
     )
   }
 
-  /** Live probe — the old version reported a stale systemHealthLog row. */
-  private async executeApiHealth(ctx: TelegramCtx): Promise<void> {
+  /** Live probe — database ping and Bot API, plus the last cron health row. */
+  private async probeSystem(): Promise<string[]> {
     const startedAt = Date.now()
     let dbOk = true
     try {
@@ -1889,22 +2330,28 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       `${dbOk ? '🟢' : '🔴'} Database — ${dbOk ? `<b>up</b> · ${dbMs}ms` : '<b>unreachable</b>'}`,
       `${botOk ? '🟢' : '🔴'} Bot API — ${botOk ? `<b>up</b>${botUsername ? ` · @${escapeTelegramHtml(botUsername)}` : ''}` : '<b>unreachable</b>'}`,
     ]
-
-    const lastLog = await this.prisma.systemHealthLog.findFirst({
-      where: { service: 'api' },
-      orderBy: { checkedAt: 'desc' },
-      select: { status: true, responseMs: true, checkedAt: true },
-    })
+    const lastLog = await this.prisma.systemHealthLog
+      .findFirst({
+        where: { service: 'api' },
+        orderBy: { checkedAt: 'desc' },
+        select: { status: true, responseMs: true, checkedAt: true },
+      })
+      .catch(() => null)
     if (lastLog) {
       rows.push(
         `🗒 Last cron check — ${escapeTelegramHtml(lastLog.status)}${lastLog.responseMs ? ` · ${lastLog.responseMs}ms` : ''} · ${escapeTelegramHtml(tgDhakaTime(lastLog.checkedAt))}`,
       )
     }
+    return rows
+  }
 
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      tgJoin(tgHeader('🩺', 'API Health', 'Checked just now'), tgCard(rows)),
-      { parse_mode: 'HTML', reply_markup: inlineAdminMenu() },
+  private async executeApiHealth(ctx: TelegramCtx): Promise<void> {
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
+    const rows = await this.probeSystem()
+    await this.show(
+      ctx,
+      tgJoin(tgHeader('🩺', 'API health', `Checked ${tgLiveStamp()}`), tgCard(rows)),
+      deskResultKeyboard({ label: 'Admin', data: TG_CALLBACK.MENU_ADMIN }, TG_CALLBACK.API_HEALTH),
     )
   }
 
@@ -2010,13 +2457,13 @@ Customer was charged AFTER this order was ${input.orderStatus}.
 
     const matches = await this.findCustomerMatches(ctx.storeId, queryRaw)
     if (matches.length === 0) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
+      await this.show(
+        ctx,
         tgJoin(
-          tgHeader('🔍', 'No customer found', `Nothing in this store for ${escapeTelegramHtml(query.term)}`),
+          tgHeader('🔍', 'No customer found', `Nothing in this store for ${query.term}`),
           'Try a name, an email, a customer code, or part of the number.',
         ),
-        { parse_mode: 'HTML', reply_markup: inlineCustomersMenu() },
+        this.searchAgainKeyboard('customer'),
       )
       await this.logCommand(ctx.chatId, `/find ${query.term}`, ctx.userId)
       return
@@ -2033,23 +2480,20 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         (m, i) =>
           `${i + 1}. <b>${escapeTelegramHtml(m.name)}</b> · <code>${escapeTelegramHtml(m.phone)}</code>${m.registered ? '' : ' · <i>guest</i>'}`,
       )
-    await this.bot?.sendMessage(
-      ctx.chatId,
+    await this.show(
+      ctx,
       tgJoin(
-        tgHeader('🔍', `${matches.length} matches`, `for "${escapeTelegramHtml(query.term)}"`),
+        tgHeader('🔍', `${matches.length} matches`, `for "${query.term}"`),
         tgCard(rows),
         matches.length > 10 ? '<i>Showing the first 10 — narrow the search to see the rest.</i>' : '',
       ),
       {
-        parse_mode: 'HTML',
-        reply_markup: {
-          inline_keyboard: [
-            ...matches.slice(0, 10).map((m) => [
-              { text: `${m.name} · ${m.phone}`.slice(0, 60), callback_data: customerCallback('open', m.digits10) },
-            ]),
-            [{ text: '← Customers', callback_data: TG_CALLBACK.MENU_CUSTOMERS }],
-          ],
-        },
+        inline_keyboard: [
+          ...matches.slice(0, 10).map((m) => [
+            tgButton(`👤 ${m.name} · ${m.phone}`.slice(0, 60), customerCallback('open', m.digits10)),
+          ]),
+          navRow({ back: { label: 'Customers', data: TG_CALLBACK.MENU_CUSTOMERS } }),
+        ],
       },
     )
     await this.logCommand(ctx.chatId, `/find ${query.term}`, ctx.userId)
@@ -2111,10 +2555,10 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     ])
 
     if (!customer && orders.length === 0) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
+      await this.show(
+        ctx,
         tgJoin(tgHeader('🔍', 'No customer found', `Nothing in this store for ${digits10}`)),
-        { parse_mode: 'HTML', reply_markup: inlineCustomersMenu() },
+        this.searchAgainKeyboard('customer'),
       )
       return
     }
@@ -2206,18 +2650,19 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       phone,
       address: address || undefined,
       invoice: latest?.invoiceNumber,
+      refreshPhone: digits10,
     })
     const keyboard = {
       inline_keyboard: [
         ...(orderCount > orders.length
-          ? [[{ text: `📜 All ${orderCount} orders`, callback_data: customerCallback('orders', digits10) }]]
+          ? [[tgButton(`📜 All ${orderCount} orders`, customerCallback('orders', digits10))]]
           : []),
         ...(copy.inline_keyboard ?? []),
       ],
     }
 
-    await this.bot?.sendMessage(
-      ctx.chatId,
+    await this.show(
+      ctx,
       tgJoin(
         tgHeader(
           '🔍',
@@ -2229,7 +2674,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         tgCard(riskRows),
         orderRows.length ? `<b>Recent orders</b>\n${tgCard(orderRows)}` : '<i>No orders yet</i>',
       ),
-      { parse_mode: 'HTML', link_preview_options: { is_disabled: true }, reply_markup: keyboard },
+      keyboard,
     )
     await this.logCommand(ctx.chatId, `/find ${digits10}`, ctx.userId)
   }
@@ -2271,25 +2716,20 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         `${tgStatusEmoji(o.status)} <code>${escapeTelegramHtml(o.invoiceNumber)}</code> · ${escapeTelegramHtml(tgPrettyStatus(o.status))} · <b>${escapeTelegramHtml(formatBDT(Number(o.total)))}</b>\n   ${escapeTelegramHtml(tgDhakaTime(o.createdAt))}`,
     )
 
-    const nav: Array<{ text: string; callback_data: string }> = []
-    if (page > 0) nav.push({ text: '← Prev', callback_data: customerCallback('orders', digits10, page - 1) })
-    if (page + 1 < pages) nav.push({ text: 'Next →', callback_data: customerCallback('orders', digits10, page + 1) })
+    const pager = pagerRow((p) => customerCallback('orders', digits10, p), page, { pages })
 
-    await this.bot?.sendMessage(
-      ctx.chatId,
+    await this.show(
+      ctx,
       tgJoin(
         tgHeader('📜', orders[0]!.shippingName || 'Order history', `${count} order${count === 1 ? '' : 's'} · page ${page + 1} of ${pages}`),
         tgCard(rows),
       ),
       {
-        parse_mode: 'HTML',
-        reply_markup: {
-          inline_keyboard: [
-            ...(nav.length ? [nav] : []),
-            [{ text: '👤 Customer card', callback_data: customerCallback('open', digits10) }],
-            [{ text: '← Customers', callback_data: TG_CALLBACK.MENU_CUSTOMERS }],
-          ],
-        },
+        inline_keyboard: [
+          ...orders.map((o) => [tgButton(`📂 ${o.invoiceNumber}`, orderCallback('open', o.invoiceNumber))]),
+          ...(pager.length ? [pager] : []),
+          navRow({ back: { label: 'Customer', data: customerCallback('open', digits10) } }),
+        ],
       },
     )
   }
@@ -2323,13 +2763,13 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     ])
 
     if (count === 0) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
+      await this.show(
+        ctx,
         tgJoin(
           tgHeader('👥', 'No customers yet', 'Nobody has registered in this store'),
           'Guest buyers still show up — search any order phone number.',
         ),
-        { parse_mode: 'HTML', reply_markup: inlineCustomersMenu() },
+        this.searchAgainKeyboard('customer'),
       )
       return
     }
@@ -2340,67 +2780,63 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       return `<b>${escapeTelegramHtml(name)}</b> · <code>${escapeTelegramHtml(c.phone)}</code>\n   ${c.totalOrders} order${c.totalOrders === 1 ? '' : 's'} · <b>${escapeTelegramHtml(formatBDT(Number(c.totalSpent)))}</b> · ${escapeTelegramHtml(c.loyaltyTier)}`
     })
 
-    const nav: Array<{ text: string; callback_data: string }> = []
-    if (page > 0) nav.push({ text: '← Prev', callback_data: listCallback('customers', page - 1) })
-    if (page + 1 < pages) nav.push({ text: 'Next →', callback_data: listCallback('customers', page + 1) })
+    const pager = pagerRow((p) => listCallback('customers', p), page, { pages })
 
-    await this.bot?.sendMessage(
-      ctx.chatId,
+    await this.show(
+      ctx,
       tgJoin(
         tgHeader('👥', 'All Customers', `${count} registered · page ${page + 1} of ${pages}`),
         tgCard(rows),
       ),
       {
-        parse_mode: 'HTML',
-        reply_markup: {
-          inline_keyboard: [
-            ...customers.map((c) => [
-              {
-                text: `${`${c.firstName} ${c.lastName}`.trim() || 'Customer'} · ${c.phone}`.slice(0, 60),
-                callback_data: customerCallback('open', c.phone),
-              },
-            ]),
-            ...(nav.length ? [nav] : []),
-            [{ text: '← Customers', callback_data: TG_CALLBACK.MENU_CUSTOMERS }],
-          ],
-        },
+        inline_keyboard: [
+          ...customers.map((c) => [
+            tgButton(
+              `👤 ${`${c.firstName} ${c.lastName}`.trim() || 'Customer'} · ${c.phone}`.slice(0, 60),
+              customerCallback('open', c.phone),
+            ),
+          ]),
+          ...(pager.length ? [pager] : []),
+          navRow({
+            refresh: listCallback('customers', page),
+            back: { label: 'Customers', data: TG_CALLBACK.MENU_CUSTOMERS },
+          }),
+        ],
       },
     )
     await this.logCommand(ctx.chatId, '/customers', ctx.userId)
   }
 
+  /** Search help, shown when the query is too short to search on. */
   private async executeCustomerLookupHelp(ctx: TelegramCtx): Promise<void> {
-    await this.bot?.sendMessage(
-      ctx.chatId,
+    await this.show(
+      ctx,
       tgJoin(
         tgHeader('🔍', 'Customer Search', 'Phone, name, email or code — all work.'),
         tgCard([
-          'Send <code>01712345678</code> — the customer card',
-          'Send <code>5678</code> — the last digits you remember',
-          '<code>/find Rahim</code> — search by name',
-          '<code>/find rahim@example.com</code> — by email',
-          '<code>/find CUS-00123</code> — by customer code',
-          '<code>/check 01712345678</code> — courier fraud score only',
+          '<code>01712345678</code> — the whole number',
+          '<code>5678</code> — the last digits you remember',
+          '<code>Rahim</code> — a name',
+          '<code>rahim@example.com</code> — an email',
+          '<code>CUS-00123</code> — a customer code',
         ]),
+        '<i>Tap Search and reply with any of them.</i>',
       ),
-      { parse_mode: 'HTML', reply_markup: inlineCustomersMenu() },
+      this.searchAgainKeyboard('customer'),
     )
   }
 
-  private async executeOrderSearchHelp(ctx: TelegramCtx): Promise<void> {
-    const latest = await this.latestInvoiceNumber(ctx.storeId)
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      tgJoin(
-        tgHeader('📂', 'Find Order', 'Invoice or phone — both work.'),
-        tgCard([
-          `Send <code>${escapeTelegramHtml(latest ?? 'SPL-1001')}</code> — full order card`,
-          'Send <code>01712345678</code> — every order from that buyer',
-          '<code>/invoice SPL-1001</code> — printable invoice link',
-        ]),
-      ),
-      { parse_mode: 'HTML', reply_markup: inlineOrdersMenu() },
-    )
+  /** "Search again" + Back/Home under an empty result. */
+  private searchAgainKeyboard(kind: 'customer' | 'order' | 'stock' | 'check'): InlineKeyboardMarkup {
+    const back =
+      kind === 'stock'
+        ? { label: 'Inventory', data: TG_CALLBACK.MENU_INVENTORY }
+        : kind === 'order'
+          ? { label: 'Orders', data: TG_CALLBACK.MENU_ORDERS }
+          : { label: 'Customers', data: TG_CALLBACK.MENU_CUSTOMERS }
+    return {
+      inline_keyboard: [[tgButton('🔎 Search again', promptCallback(kind), 'primary')], navRow({ back })],
+    }
   }
 
   private async executeTopCustomers(ctx: TelegramCtx): Promise<void> {
@@ -2413,10 +2849,9 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       take: 8,
     })
 
+    const back = { label: 'Customers', data: TG_CALLBACK.MENU_CUSTOMERS }
     if (grouped.length === 0) {
-      await this.bot?.sendMessage(ctx.chatId, '📭 No customer orders yet.', {
-        reply_markup: inlineCustomersMenu(),
-      })
+      await this.show(ctx, '📭 <b>No customer orders yet.</b>', deskResultKeyboard(back))
       return
     }
 
@@ -2428,64 +2863,74 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     })
     const nameByPhone = new Map(names.map((n) => [n.shippingPhone, n.shippingName]))
 
+    const medals = ['🥇', '🥈', '🥉']
     const rows = grouped.map((g, index) => {
       const name = nameByPhone.get(g.shippingPhone) ?? 'Customer'
-      return `${index + 1}. <b>${escapeTelegramHtml(name)}</b> · <code>${escapeTelegramHtml(g.shippingPhone)}</code>\n   ${g._count._all} order${g._count._all === 1 ? '' : 's'} · <b>${escapeTelegramHtml(formatBDT(Number(g._sum.total ?? 0)))}</b>`
+      return `${medals[index] ?? `${index + 1}.`} <b>${escapeTelegramHtml(name)}</b> · <code>${escapeTelegramHtml(g.shippingPhone)}</code>\n   ${g._count._all} order${g._count._all === 1 ? '' : 's'} · <b>${escapeTelegramHtml(formatBDT(Number(g._sum.total ?? 0)))}</b>`
     })
 
-    await this.bot?.sendMessage(
-      ctx.chatId,
+    await this.show(
+      ctx,
       tgJoin(tgHeader('⭐', 'Top Customers', 'By lifetime value'), tgCard([rows.join('\n')])),
-      { parse_mode: 'HTML', reply_markup: inlineCustomersMenu() },
+      {
+        inline_keyboard: [
+          ...grouped.map((g) => [
+            tgButton(
+              `👤 ${nameByPhone.get(g.shippingPhone) ?? 'Customer'} · ${g.shippingPhone}`.slice(0, 60),
+              customerCallback('open', g.shippingPhone),
+            ),
+          ]),
+          navRow({ refresh: TG_CALLBACK.TOP_CUSTOMERS, back }),
+        ],
+      },
     )
     await this.logCommand(ctx.chatId, '/top_customers', ctx.userId)
   }
 
-  /** Real Google Sheets run — the button used to only claim a sync was queued. */
+  /** Real Google Sheets run behind a loading frame — the result replaces it. */
   private async executeSyncSheets(ctx: TelegramCtx): Promise<void> {
-    await this.bot?.sendMessage(ctx.chatId, '📊 Running Google Sheets sync…')
-    try {
-      const sheets = this.moduleRef.get(GoogleSheetsService, { strict: false })
-      const result = await sheets.syncAll(ctx.storeId, `telegram:${ctx.userId}`)
-      const rows = Array.isArray(result)
-        ? result.map((entry) => {
-            const record = entry as { sheetType?: string; type?: string; success?: boolean; rows?: number; error?: string }
-            const label = record.sheetType ?? record.type ?? 'sheet'
-            const ok = record.success !== false && !record.error
-            return `${ok ? '🟢' : '🔴'} ${escapeTelegramHtml(String(label))}${record.rows != null ? ` · ${record.rows} rows` : ''}${record.error ? ` · ${escapeTelegramHtml(record.error)}` : ''}`
-          })
-        : ['🟢 Sync completed']
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        tgJoin(tgHeader('📊', 'Google Sheets Sync', tgDhakaTime(new Date())), tgCard(rows)),
-        { parse_mode: 'HTML', reply_markup: inlineFinanceMenu() },
-      )
-    } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'Sheets sync failed'
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        `❌ Sheets sync failed — ${escapeTelegramHtml(errMsg)}`,
-        { parse_mode: 'HTML', reply_markup: inlineFinanceMenu() },
-      )
-    }
+    const back = { label: 'Finance', data: TG_CALLBACK.MENU_FINANCE }
+    const outcome = await this.withLoading(ctx, 'Syncing Google Sheets', 'Writing orders, stock and finance tabs…', async () => {
+      try {
+        const sheets = this.moduleRef.get(GoogleSheetsService, { strict: false })
+        const result = await sheets.syncAll(ctx.storeId, `telegram:${ctx.userId}`)
+        const rows = Array.isArray(result)
+          ? result.map((entry) => {
+              const record = entry as { sheetType?: string; type?: string; success?: boolean; rows?: number; error?: string }
+              const label = record.sheetType ?? record.type ?? 'sheet'
+              const ok = record.success !== false && !record.error
+              return `${ok ? '🟢' : '🔴'} ${escapeTelegramHtml(String(label))}${record.rows != null ? ` · ${record.rows} rows` : ''}${record.error ? ` · ${escapeTelegramHtml(record.error)}` : ''}`
+            })
+          : ['🟢 Sync completed']
+        return tgJoin(tgHeader('📑', 'Google Sheets sync', `Finished ${tgLiveStamp()}`), tgCard(rows))
+      } catch (err) {
+        return failureBanner('Sheets sync failed', err instanceof Error ? err.message : 'Sheets sync failed')
+      }
+    })
+    await this.show(ctx, outcome, deskResultKeyboard(back))
     await this.logCommand(ctx.chatId, '/sync_sheets', ctx.userId)
   }
 
   private async executeAdminLogin(ctx: TelegramCtx): Promise<void> {
     const linked = await this.checkUserPermission(ctx.userId, ['SUPER_ADMIN', 'MANAGER'], ctx.configId)
     if (!linked) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
+      await this.show(
+        ctx,
         tgJoin(
           tgHeader('🔐', 'Link your Telegram', 'One-time setup — then login codes arrive here on their own.'),
           tgCard([
             '1. Open Admin → Telegram Bot',
             '2. Tap <b>Generate link token</b>',
-            '3. Send it here as <code>/login XXXX-XXXX</code>',
+            '3. Tap <b>🔐 Link my Telegram</b> below and paste it',
           ]),
-          'After linking, just sign in at the admin panel with your email — the token is pushed to this chat automatically.',
+          '<i>After linking, sign in at the admin panel with your email — the token is pushed to this chat automatically.</i>',
         ),
-        { parse_mode: 'HTML' },
+        {
+          inline_keyboard: [
+            [tgButton('🔐 Link my Telegram', promptCallback('link'), 'primary')],
+            navRow({ back: { label: 'Admin', data: TG_CALLBACK.MENU_ADMIN } }),
+          ],
+        },
       )
       return
     }
@@ -2500,7 +2945,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         const displayCode = formatLoginTokenDisplay(code)
         await this.bot?.sendMessage(
           ctx.chatId,
-          `❌ Could not deliver login token.\n\nToken: <code>${displayCode}</code>\n\nCopy and paste at ${this.adminLoginUrl()}`,
+          `❌ Could not deliver login token.\n\nToken: <code>${displayCode}</code>\n\nCopy and paste at ${escapeTelegramHtml(this.adminLoginUrl())}`,
           { parse_mode: 'HTML', reply_markup: loginCopyKeyboard(displayCode) },
         )
       }
@@ -2516,19 +2961,25 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     rawToken: string,
     username?: string,
   ): Promise<void> {
+    const retry = {
+      inline_keyboard: [
+        [tgButton('🔐 Try another token', promptCallback('link'), 'primary')],
+        navRow({ back: { label: 'Admin', data: TG_CALLBACK.MENU_ADMIN } }),
+      ],
+    }
     const loginTokens = this.moduleRef.get(AdminLoginTokenService, { strict: false })
-    const record = await loginTokens.peekByCode(rawToken)
+    const record = await loginTokens.peekByCode(rawToken.trim())
     if (!record) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        '❌ Invalid, expired, or already used token.\n\nGenerate a new link token in Admin → Telegram Bot.',
-        { parse_mode: 'HTML' },
+      await this.show(
+        ctx,
+        failureBanner('Invalid, expired or already used token', 'Generate a new link token in Admin → Telegram Bot.'),
+        retry,
       )
       return
     }
 
     if (record.storeId !== ctx.storeId) {
-      await this.bot?.sendMessage(ctx.chatId, '❌ This token belongs to a different store.')
+      await this.show(ctx, failureBanner('This token belongs to a different store'), retry)
       return
     }
 
@@ -2558,10 +3009,17 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       },
     })
 
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      `✅ <b>Telegram linked</b>\n\nAccount: <code>${record.email}</code>\nRole: ${telegramRole.replace(/_/g, ' ')}\n\nYou can now receive admin login tokens here.\nUse /login for a fresh panel token.`,
-      { parse_mode: 'HTML', reply_markup: inlineMainMenu() },
+    await this.show(
+      ctx,
+      tgJoin(
+        '✅ <b>Telegram linked</b>',
+        tgCard([
+          `👤 Account — <code>${escapeTelegramHtml(record.email)}</code>`,
+          `🛡 Role — <b>${escapeTelegramHtml(tgPrettyStatus(telegramRole))}</b>`,
+        ]),
+        '<i>Admin login tokens now arrive in this chat.</i>',
+      ),
+      { inline_keyboard: [[tgButton('🏠 Open Control Center', TG_CALLBACK.MENU_MAIN_NEW, 'primary')]] },
     )
     await this.logCommand(ctx.chatId, '/login link', ctx.userId)
   }
@@ -3006,41 +3464,31 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     return true
   }
 
+  /** ⚡ Live status — system probe plus the same numbers as Home. */
   private async executeStatus(ctx: TelegramCtx): Promise<void> {
     if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-
-    const [pending, todayOrders, todayRevenue, latestHealth] = await Promise.all([
-      this.prisma.order.count({ where: { storeId: ctx.storeId, status: 'PENDING' } }),
-      this.prisma.order.count({ where: { storeId: ctx.storeId, createdAt: { gte: today } } }),
-      this.prisma.order.aggregate({
-        where: { storeId: ctx.storeId, createdAt: { gte: today }, status: { not: 'CANCELLED' } },
-        _sum: { total: true },
-      }),
-      this.prisma.systemHealthLog.findFirst({ where: { service: 'api' }, orderBy: { checkedAt: 'desc' } }),
-    ])
-
-    const apiStatus = latestHealth?.status ?? 'UP'
-    const apiEmoji = apiStatus === 'UP' ? '🟢' : '🔴'
-    const botOk = Boolean(this.bot)
-
-    await this.bot?.sendMessage(
-      ctx.chatId,
+    const [system, home] = await Promise.all([this.probeSystem(), this.loadHomeStats(ctx)])
+    const stats = home.stats
+    await this.show(
+      ctx,
       tgJoin(
-        tgHeader('✦', 'Live Status', tgDhakaTime(new Date())),
-        tgCard([
-          `${apiEmoji} API — <b>${escapeTelegramHtml(apiStatus)}</b>${latestHealth?.responseMs ? ` · ${latestHealth.responseMs}ms` : ''}`,
-          `${botOk ? '🟢' : '🔴'} Bot — <b>${botOk ? 'running' : 'disabled'}</b>`,
-        ]),
-        tgCard([
-          `Orders today — <b>${todayOrders}</b>`,
-          `Revenue — <b>${escapeTelegramHtml(formatBDT(Number(todayRevenue._sum.total ?? 0)))}</b>`,
-          `Pending — <b>${pending}</b>`,
-        ]),
+        tgHeader('⚡', 'Live status', `${tgLiveStamp()} · live`),
+        tgCard(system),
+        stats
+          ? tgStatTable([
+              ['Orders today', String(stats.ordersToday)],
+              ...(stats.revenueToday != null ? [['Revenue', formatBDT(stats.revenueToday)] as [string, string]] : []),
+              ['Pending', String(stats.pending)],
+              ['To book', String(stats.toBook)],
+            ])
+          : '<i>Store numbers are unavailable right now.</i>',
       ),
-      { parse_mode: 'HTML', reply_markup: inlineMainMenu() },
+      {
+        inline_keyboard: [
+          [tgButton('📊 Today', TG_CALLBACK.ORDERS_TODAY), tgButton('⏳ Pending', TG_CALLBACK.PENDING)],
+          navRow({ refresh: TG_CALLBACK.STATUS_SUMMARY }),
+        ],
+      },
     )
     await this.logCommand(ctx.chatId, '/status', ctx.userId)
   }
@@ -3063,7 +3511,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     })
 
     if (!orders.length) {
-      await this.bot?.sendMessage(ctx.chatId, '📦 No orders yet.')
+      await this.show(ctx, '📦 <b>No orders yet.</b>', deskResultKeyboard({ label: 'Orders', data: TG_CALLBACK.MENU_ORDERS }))
       return
     }
 
@@ -3077,76 +3525,25 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     const keyboard = orderListKeyboard(page, hasMore)
     keyboard.inline_keyboard = [
       ...visible.map((o) => [
-        { text: `📂 ${o.invoiceNumber}`, callback_data: orderCallback('open', o.invoiceNumber) },
+        tgButton(`${tgStatusEmoji(o.status)} ${o.invoiceNumber} · ${o.shippingName}`.slice(0, 60), orderCallback('open', o.invoiceNumber)),
       ]),
       ...keyboard.inline_keyboard,
     ]
 
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      tgJoin(
-        tgHeader('📦', 'Latest Orders', `Page ${page + 1}`),
-        tgCard([rows.join('\n\n')]),
-      ),
-      { parse_mode: 'HTML', reply_markup: keyboard },
+    await this.show(
+      ctx,
+      tgJoin(tgHeader('🆕', 'Latest orders', `Page ${page + 1} · newest first`), tgCard([rows.join('\n\n')])),
+      keyboard,
     )
     await this.logCommand(ctx.chatId, '/orders', ctx.userId)
   }
 
-  private async executeCourierSnapshot(ctx: TelegramCtx): Promise<void> {
-    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-    const today = new Date(); today.setHours(0, 0, 0, 0)
-    const [awaitingBooking, liveBooked, deliveredToday] = await Promise.all([
-      this.prisma.order.count({
-        where: { storeId: ctx.storeId, status: { in: ['CONFIRMED', 'PROCESSING'] }, courier: { is: null } },
-      }),
-      this.prisma.order.count({
-        where: { storeId: ctx.storeId, courier: { is: { status: { in: ['BOOKED', 'IN_TRANSIT'] } } } },
-      }),
-      this.prisma.order.count({
-        where: { storeId: ctx.storeId, status: 'DELIVERED', deliveredAt: { gte: today } },
-      }),
-    ])
-    await this.sendHtmlWithPlainFallback(
-      ctx.chatId,
-      `${premiumHeader('Courier Snapshot')}\nAwaiting booking: <b>${awaitingBooking}</b>\nLive booked/in transit: <b>${liveBooked}</b>\nDelivered today: <b>${deliveredToday}</b>\n\n<i>Use /courier SPL-1001 to book by invoice.</i>`,
-      { reply_markup: inlineCourierMenu() },
-    )
-  }
-
-  private async executeInventorySnapshot(ctx: TelegramCtx): Promise<void> {
-    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-    const [totalActive, outOfStock, lowStock] = await Promise.all([
-      this.prisma.productVariant.count({
-        where: { product: { storeId: ctx.storeId, isPublished: true }, isActive: true },
-      }),
-      this.prisma.productVariant.count({
-        where: { product: { storeId: ctx.storeId, isPublished: true }, isActive: true, stock: { lte: 0 } },
-      }),
-      this.prisma.productVariant.count({
-        where: { product: { storeId: ctx.storeId, isPublished: true }, isActive: true, stock: { lte: 5 } },
-      }),
-    ])
-    await this.sendHtmlWithPlainFallback(
-      ctx.chatId,
-      `${premiumHeader('Inventory Snapshot')}\nActive variants: <b>${totalActive}</b>\nLow stock (≤ 5): <b>${lowStock}</b>\nOut of stock: <b>${outOfStock}</b>\n\n<i>Use /stock 895765 for Product Code or SKU lookup.</i>`,
-      { reply_markup: inlineInventoryMenu() },
-    )
-  }
-
-  private async executeInventoryLookupHelp(ctx: TelegramCtx): Promise<void> {
-    await this.sendHtmlWithPlainFallback(
-      ctx.chatId,
-      `${premiumHeader('Product Code Lookup')}\nUse <code>/stock 895765</code> or <code>/code 895765</code> to check product stock.\nUse <code>/check 01700000000</code> for buyer risk.\nUse <code>/order SPL-1001</code> for order drill-down.`,
-      { reply_markup: inlineInventoryMenu() },
-    )
-  }
-
+  /** Product Code, product SKU, barcode, then variant SKU/barcode — first hit wins. */
   private async handleProductOrStockLookup(ctx: TelegramCtx, raw: string): Promise<void> {
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
     const code = raw.trim()
     if (!code) return
 
-    // 1. Primary: Look up Product by 6-digit productCode, product-level SKU, or barcode
     const product = await this.prisma.product.findFirst({
       where: {
         storeId: ctx.storeId,
@@ -3156,62 +3553,14 @@ Customer was charged AFTER this order was ${input.orderStatus}.
           { barcode: { equals: code, mode: 'insensitive' } },
         ],
       },
-      include: {
-        category: { select: { name: true } },
-        variants: {
-          select: {
-            id: true,
-            sku: true,
-            size: true,
-            color: true,
-            colorName: true,
-            stock: true,
-            price: true,
-          },
-          orderBy: [{ size: 'asc' }, { color: 'asc' }],
-        },
-      },
+      select: { id: true },
     })
-
     if (product) {
-      const totalStock = product.variants.reduce((sum, v) => sum + (v.stock || 0), 0)
-      const catLine = product.category?.name ? `📁 ${escapeTelegramHtml(product.category.name)}\n` : ''
-      const codeLine = product.productCode ? `🔖 Product Code: <code>${escapeTelegramHtml(product.productCode)}</code>` : ''
-      const skuLine = product.sku ? ` · SKU: <code>${escapeTelegramHtml(product.sku)}</code>` : ''
-      const priceLine = `৳ <b>${formatBDT(Number(product.basePrice))}</b>`
-
-      let variantsSection = ''
-      if (product.variants.length > 0) {
-        const variantLines = product.variants.map((v) => {
-          const label = [v.size, v.colorName || v.color].filter(Boolean).join(' / ') || 'Default'
-          const vSku = v.sku ? ` (<code>${escapeTelegramHtml(v.sku)}</code>)` : ''
-          const stockBadge =
-            v.stock <= 0
-              ? '❌ 0'
-              : v.stock <= 5
-                ? `⚠️ <b>${v.stock}</b>`
-                : `✅ <b>${v.stock}</b>`
-          return `  • ${escapeTelegramHtml(label)}${vSku}: ${stockBadge}`
-        })
-        variantsSection = `\n\n<b>Variants (${product.variants.length}):</b>\n${variantLines.join('\n')}`
-      }
-
-      const totalStockBadge =
-        totalStock <= 0
-          ? '❌ <b>0 (Out of stock)</b>'
-          : totalStock <= 5
-            ? `⚠️ <b>${totalStock} left (Low stock)</b>`
-            : `✅ <b>${totalStock} in stock</b>`
-
-      await this.sendHtmlWithPlainFallback(
-        ctx.chatId,
-        `📦 <b>${escapeTelegramHtml(product.name)}</b>\n${catLine}${codeLine}${skuLine}\nPrice: ${priceLine}\nTotal Stock: ${totalStockBadge}${variantsSection}`,
-        { reply_markup: inlineInventoryMenu() },
-      )
+      await this.executeStockCard(ctx, product.id)
       return
     }
 
-    // 2. Secondary (Backward compatibility): Look up variant by SKU or variant barcode
+    // Backward compatibility: a variant SKU or barcode still finds its product.
     const variant = await this.prisma.productVariant.findFirst({
       where: {
         product: { storeId: ctx.storeId },
@@ -3220,92 +3569,102 @@ Customer was charged AFTER this order was ${input.orderStatus}.
           { barcode: { equals: code, mode: 'insensitive' } },
         ],
       },
-      include: {
-        product: {
-          select: {
-            name: true,
-            productCode: true,
-            basePrice: true,
-          },
-        },
-      },
+      select: { productId: true },
     })
-
     if (variant) {
-      const label = [variant.size, variant.colorName || variant.color].filter(Boolean).join(' / ') || 'Default'
-      const codeLine = variant.product.productCode ? `🔖 Product Code: <code>${escapeTelegramHtml(variant.product.productCode)}</code>\n` : ''
-      const skuLine = variant.sku ? `SKU: <code>${escapeTelegramHtml(variant.sku)}</code>\n` : ''
-      const stockBadge =
-        variant.stock <= 0
-          ? '❌ <b>0 (Out of stock)</b>'
-          : variant.stock <= 5
-            ? `⚠️ <b>${variant.stock} (Low stock)</b>`
-            : `✅ <b>${variant.stock}</b>`
-
-      await this.sendHtmlWithPlainFallback(
-        ctx.chatId,
-        `📦 <b>${escapeTelegramHtml(variant.product.name)}</b>\n${codeLine}${skuLine}Variant: ${escapeTelegramHtml(label)}\nStock: ${stockBadge}`,
-        { reply_markup: inlineInventoryMenu() },
-      )
+      await this.executeStockCard(ctx, variant.productId)
       return
     }
 
-    // 3. Not found
-    await this.sendHtmlWithPlainFallback(
-      ctx.chatId,
-      `❌ Product Code or SKU "<code>${escapeTelegramHtml(code)}</code>" not found.\n\n<i>Use <code>/stock 895765</code> or <code>/code 895765</code> to check by 6-digit Product Code.</i>`,
-      { reply_markup: inlineInventoryMenu() },
+    await this.show(
+      ctx,
+      tgJoin(
+        `🔍 <b>No product for <code>${escapeTelegramHtml(code)}</code></b>`,
+        '<i>Try the 6-digit Product Code, a SKU or a barcode.</i>',
+      ),
+      this.searchAgainKeyboard('stock'),
+    )
+  }
+
+  private async executeStockCard(ctx: TelegramCtx, productId: string): Promise<void> {
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
+    const product = await this.prisma.product.findFirst({
+      where: { id: productId, storeId: ctx.storeId },
+      select: {
+        id: true,
+        name: true,
+        productCode: true,
+        sku: true,
+        basePrice: true,
+        isPublished: true,
+        category: { select: { name: true } },
+        variants: {
+          where: { isActive: true },
+          select: { sku: true, size: true, color: true, colorName: true, stock: true },
+          orderBy: [{ size: 'asc' }, { color: 'asc' }],
+        },
+      },
+    })
+    if (!product) {
+      await this.show(ctx, failureBanner('That product is gone', 'It may have been deleted.'), stockCardKeyboard())
+      return
+    }
+    await this.show(
+      ctx,
+      stockCardMessage({
+        name: product.name,
+        productCode: product.productCode,
+        sku: product.sku,
+        category: product.category?.name ?? null,
+        basePrice: Number(product.basePrice),
+        isPublished: product.isPublished,
+        variants: product.variants.map((v) => ({
+          label: [v.size, v.colorName || v.color].filter(Boolean).join(' / ') || 'Default',
+          sku: v.sku,
+          stock: v.stock,
+        })),
+      }),
+      stockCardKeyboard(product.id),
     )
   }
 
   private async executeDeliveryDiagnostics(ctx: TelegramCtx): Promise<void> {
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
     const health = await this.getHealth(ctx.storeId)
-    await this.sendHtmlWithPlainFallback(
-      ctx.chatId,
-      `${premiumHeader('Delivery Diagnostics')}\nTransport: <b>${health.transportMode}</b>\nWebhook: <b>${health.webhookRegistered ? 'registered' : 'not registered'}</b>\nLast delivery: <b>${health.lastDeliveryStatus}</b>${health.lastDeliveryAt ? `\nAt: ${escapeTelegramHtml(health.lastDeliveryAt)}` : ''}${health.lastDeliveryError ? `\nError: ${escapeTelegramHtml(health.lastDeliveryError)}` : ''}`,
-      { reply_markup: deliveryDiagnosticsKeyboard() },
+    const delivered = health.lastDeliveryStatus === 'success'
+    await this.show(
+      ctx,
+      tgJoin(
+        tgHeader('📡', 'Login delivery', `Checked ${tgLiveStamp()}`),
+        tgCard([
+          `🔌 Transport — <b>${escapeTelegramHtml(String(health.transportMode))}</b>`,
+          `${health.webhookRegistered ? '🟢' : '⚪️'} Webhook — <b>${health.webhookRegistered ? 'registered' : 'not registered'}</b>`,
+          `${delivered ? '🟢' : health.lastDeliveryStatus === 'failed' ? '🔴' : '⚪️'} Last delivery — <b>${escapeTelegramHtml(String(health.lastDeliveryStatus))}</b>${health.lastDeliveryAt ? ` · ${escapeTelegramHtml(tgDhakaTime(health.lastDeliveryAt))}` : ''}`,
+          health.lastDeliveryError ? `⚠️ <i>${escapeTelegramHtml(health.lastDeliveryError)}</i>` : '',
+        ]),
+      ),
+      deliveryDiagnosticsKeyboard(),
     )
   }
 
   private async executeLinkedAdmins(ctx: TelegramCtx): Promise<void> {
-    const health = await this.getHealth(ctx.storeId)
-    const linked = health.linkedAdmins.length
-      ? health.linkedAdmins
-          .map((admin) => `• ${admin.username ? `@${escapeTelegramHtml(admin.username)}` : admin.telegramIdMasked} · ${escapeTelegramHtml(admin.role)}`)
-          .join('\n')
-      : '• No linked admins yet'
-    await this.sendHtmlWithPlainFallback(
-      ctx.chatId,
-      `${premiumHeader('Linked Admins')}\n${linked}\n\nOps chat linked: <b>${health.hasLinkedAdminChat ? 'yes' : 'no'}</b>`,
-      { reply_markup: linkedAdminsKeyboard() },
-    )
-  }
-
-  private async executeCancelOrder(ctx: TelegramCtx, invoiceNumber: string): Promise<void> {
     if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
-
-    const order = await this.prisma.order.findFirst({
-      where: { storeId: ctx.storeId, invoiceNumber },
-      select: { id: true, status: true },
-    })
-    if (!order) {
-      await this.bot?.sendMessage(ctx.chatId, '❌ Order not found')
-      return
-    }
-
-    try {
-      await this.orderStatus.applyStatusChange(
-        order.id,
-        'CANCELLED',
-        'Cancelled via Telegram bot',
-        ctx.storeId,
-      )
-      await this.bot?.sendMessage(ctx.chatId, `❌ Order <b>${invoiceNumber}</b> cancelled`, { parse_mode: 'HTML' })
-      await this.logCommand(ctx.chatId, `/cancel ${invoiceNumber}`, ctx.userId)
-    } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'Cancel failed'
-      await this.bot?.sendMessage(ctx.chatId, `❌ ${errMsg}`)
-    }
+    const health = await this.getHealth(ctx.storeId)
+    const rows = health.linkedAdmins.length
+      ? health.linkedAdmins.map(
+          (admin) =>
+            `👤 ${admin.username ? `@${escapeTelegramHtml(admin.username)}` : escapeTelegramHtml(admin.telegramIdMasked)} · ${escapeTelegramHtml(tgPrettyStatus(admin.role))}`,
+        )
+      : ['<i>No linked admins yet.</i>']
+    await this.show(
+      ctx,
+      tgJoin(
+        tgHeader('👤', 'Linked admins', `${health.linkedAdmins.length} linked`),
+        tgCard(rows),
+        `${health.hasLinkedAdminChat ? '🟢' : '⚪️'} Ops chat linked — <b>${health.hasLinkedAdminChat ? 'yes' : 'no'}</b>`,
+      ),
+      linkedAdminsKeyboard(),
+    )
   }
 
   private async executeInvoice(ctx: TelegramCtx, invoiceNumberRaw?: string): Promise<void> {
@@ -3313,11 +3672,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
 
     const invoiceNumber = invoiceNumberRaw?.trim().toUpperCase()
     if (!invoiceNumber) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        'ℹ️ Please specify invoice number.\nExample: <code>/invoice SPL-1001</code>',
-        { parse_mode: 'HTML' },
-      )
+      await this.sendPrompt(ctx, 'order')
       return
     }
 
@@ -3335,41 +3690,29 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     })
 
     if (!order) {
-      await this.bot?.sendMessage(ctx.chatId, `❌ Order <code>${invoiceNumber}</code> not found.`, {
-        parse_mode: 'HTML',
-      })
+      await this.showOrderCard(ctx, invoiceNumber)
       return
     }
 
     const siteUrl = resolveCustomerFacingSiteUrl()
     const token = buildInvoiceAccessToken(order.invoiceNumber)
     const webInvoiceUrl = `${siteUrl.replace(/\/+$/, '')}/order-confirmation/${order.id}?token=${encodeURIComponent(token)}`
+    const { adminOrderUrl } = this.buildOrderLinks(order.invoiceNumber)
 
-    const adminBase = resolveCustomerFacingAdminUrl(
-      this.config.get<string>('ADMIN_URL') ?? this.config.get<string>('NEXT_PUBLIC_ADMIN_URL'),
+    await this.show(
+      ctx,
+      tgJoin(
+        tgHeader('🧾', `Invoice · ${order.invoiceNumber}`, tgDhakaTime(order.createdAt)),
+        tgCard([
+          `👤 ${escapeTelegramHtml(order.shippingName)}`,
+          `📞 <code>${escapeTelegramHtml(order.shippingPhone)}</code>`,
+          `${tgStatusEmoji(order.status)} Status — <b>${escapeTelegramHtml(tgPrettyStatus(order.status))}</b>`,
+          `💵 Total — <b>${escapeTelegramHtml(formatBDT(Number(order.total)))}</b>`,
+        ]),
+        '<i>Open the customer invoice to view, print or share it.</i>',
+      ),
+      invoiceKeyboard(order.invoiceNumber, webInvoiceUrl, adminOrderUrl),
     )
-    const adminOrderUrl = `${adminBase.replace(/\/+$/, '').replace(/\/login$/i, '')}/dashboard/orders/${encodeURIComponent(order.invoiceNumber)}`
-
-    const msg = tgJoin(
-      tgHeader('📄', `Invoice · ${order.invoiceNumber}`, tgDhakaTime(order.createdAt)),
-      tgCard([
-        `👤 ${escapeTelegramHtml(order.shippingName)}`,
-        `📞 <code>${escapeTelegramHtml(order.shippingPhone)}</code>`,
-        `${tgStatusEmoji(order.status)} Status — <b>${escapeTelegramHtml(tgPrettyStatus(order.status))}</b>`,
-        `💵 Total — <b>${escapeTelegramHtml(formatBDT(Number(order.total)))}</b>`,
-      ]),
-      `🔗 <a href="${webInvoiceUrl}">View / print customer invoice</a>`,
-    )
-
-    await this.bot?.sendMessage(ctx.chatId, msg, {
-      parse_mode: 'HTML',
-      reply_markup: orderActionKeyboard(order.invoiceNumber, {
-        adminOrderUrl,
-        storefrontUrl: webInvoiceUrl,
-        phone: order.shippingPhone,
-        status: order.status,
-      }),
-    })
     await this.logCommand(ctx.chatId, `/invoice ${invoiceNumber}`, ctx.userId)
   }
 
@@ -3377,17 +3720,12 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
 
     const phone = phoneRaw?.replace(/\s+/g, '')
-    if (!phone || phone.length < 6) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        'ℹ️ Usage: <code>/check 01700000000</code>\nChecks customer past orders and Steadfast delivery rating.',
-        { parse_mode: 'HTML' },
-      )
+    if (!phone || phone.replace(/\D/g, '').length < 6) {
+      await this.sendPrompt(ctx, 'check')
       return
     }
 
-    const cleanPhone = phone.replace(/\D/g, '')
-    const digits10 = cleanPhone.slice(-10)
+    const digits10 = phone.replace(/\D/g, '').slice(-10)
 
     const [pastOrders, sfRes] = await Promise.all([
       this.prisma.order.findMany({
@@ -3432,24 +3770,28 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         )
       : ['No past orders in this store']
 
-    const msg = tgJoin(
-      tgHeader('🔍', 'Customer Report', phone),
-      `<b>Courier network</b>\n${tgCard(riskRows)}`,
-      `<b>Store history</b>\n${tgCard([
-        `Orders — <b>${totalOrders}</b>`,
-        `Delivered — <b>${delivered}</b> · Returned/cancelled — <b>${returnedOrCancelled}</b>`,
-      ])}`,
-      tgCard(orderRows),
-    )
-
-    await this.bot?.sendMessage(ctx.chatId, msg, {
-      parse_mode: 'HTML',
-      link_preview_options: { is_disabled: true },
-      reply_markup: customerCopyKeyboard({
-        phone,
-        ...(pastOrders[0] ? { invoice: pastOrders[0].invoiceNumber } : {}),
-      }),
+    const copy = customerCopyKeyboard({
+      phone,
+      ...(pastOrders[0] ? { invoice: pastOrders[0].invoiceNumber } : {}),
+      refreshPhone: digits10,
     })
+    await this.show(
+      ctx,
+      tgJoin(
+        tgHeader('🛡', 'COD risk check', phone),
+        `<b>Courier network</b>\n${tgCard(riskRows)}`,
+        `<b>Store history</b> · last ${totalOrders || 'none'}\n${tgCard([
+          `Delivered — <b>${delivered}</b> · Returned/cancelled — <b>${returnedOrCancelled}</b>`,
+          ...orderRows,
+        ])}`,
+      ),
+      {
+        inline_keyboard: [
+          [tgButton('🛡 Check another', promptCallback('check'), 'primary')],
+          ...(copy.inline_keyboard ?? []),
+        ],
+      },
+    )
     await this.logCommand(ctx.chatId, `/check ${phone}`, ctx.userId)
   }
 
@@ -3464,11 +3806,15 @@ Customer was charged AFTER this order was ${input.orderStatus}.
 
   private async executeLinkGroup(ctx: TelegramCtx): Promise<void> {
     if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER']))) return
+    const back = { label: 'Admin', data: TG_CALLBACK.MENU_ADMIN }
     if (!ctx.isGroup) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        'ℹ️ This command links a <b>group chat</b>. Add the bot to your SPLARO team group, then run /link_group there.',
-        { parse_mode: 'HTML' },
+      await this.show(
+        ctx,
+        tgJoin(
+          'ℹ️ <b>This links a group chat</b>',
+          'Add the bot to your SPLARO team group, then tap 🛡 Admin Desk → 🔗 Link this chat <b>there</b>.',
+        ),
+        deskResultKeyboard(back),
       )
       return
     }
@@ -3478,10 +3824,14 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       data: { chatId: ctx.chatId },
     })
 
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      `✅ <b>Group Linked!</b>\n\nChat ID: <code>${ctx.chatId}</code>\n\nAll order alerts, courier updates & commands now work in this group.`,
-      { parse_mode: 'HTML', reply_markup: inlineAdminMenu() },
+    await this.show(
+      ctx,
+      tgJoin(
+        '✅ <b>Group linked</b>',
+        tgCard([`💬 Chat ID — <code>${escapeTelegramHtml(ctx.chatId)}</code>`]),
+        '<i>Order alerts, courier updates and every button now work in this group.</i>',
+      ),
+      deskResultKeyboard(back),
     )
     await this.logCommand(ctx.chatId, '/link_group', ctx.userId)
   }
@@ -3489,130 +3839,109 @@ Customer was charged AFTER this order was ${input.orderStatus}.
   private async executeGroupInfo(ctx: TelegramCtx): Promise<void> {
     const config = await this.prisma.telegramConfig.findUnique({ where: { id: ctx.configId } })
     const linked = config?.chatId === ctx.chatId
-    await this.bot?.sendMessage(
-      ctx.chatId,
-      `ℹ️ <b>Chat Info</b>\n\nThis chat: <code>${ctx.chatId}</code>\nLinked store chat: <code>${config?.chatId ?? '—'}</code>\nStatus: ${linked ? '✅ Linked' : '⚠️ Not linked'}\n\n${ctx.isGroup ? 'Super admin: send /link_group here to connect.' : 'For groups: add bot → /link_group'}`,
-      { parse_mode: 'HTML', reply_markup: inlineAdminMenu() },
+    await this.show(
+      ctx,
+      tgJoin(
+        tgHeader('💬', 'Chat info'),
+        tgCard([
+          `This chat — <code>${escapeTelegramHtml(ctx.chatId)}</code>`,
+          `Store alert chat — <code>${escapeTelegramHtml(config?.chatId ?? '—')}</code>`,
+          linked ? '🟢 <b>Linked</b> — alerts arrive here' : '⚪️ <b>Not linked</b>',
+        ]),
+        ctx.isGroup && !linked ? '<i>An owner can tap 🔗 Link this chat to send alerts here.</i>' : '',
+      ),
+      {
+        inline_keyboard: [
+          ...(ctx.isGroup && !linked ? [[tgButton('🔗 Link this chat', TG_CALLBACK.LINK_GROUP, 'primary')]] : []),
+          navRow({ back: { label: 'Admin', data: TG_CALLBACK.MENU_ADMIN } }),
+        ],
+      },
     )
   }
 
-  private async executeConfirmOrder(ctx: TelegramCtx, invoiceNumber: string): Promise<void> {
-    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-    await this.confirmOrderAndSendInvoice(ctx.storeId, ctx.chatId, invoiceNumber, ctx.userId)
-  }
-
-  private async executeBookCourier(ctx: TelegramCtx, invoiceNumber: string): Promise<void> {
-    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN', 'MANAGER', 'ORDER_STAFF']))) return
-    const order = await this.prisma.order.findFirst({
-      where: { storeId: ctx.storeId, invoiceNumber },
-    })
-    if (!order) {
-      await this.bot?.sendMessage(ctx.chatId, '❌ Order not found')
-      return
-    }
-    await this.bot?.sendMessage(ctx.chatId, `🚚 Booking courier for <b>${invoiceNumber}</b>…`, { parse_mode: 'HTML' })
-    await this.logCommand(ctx.chatId, `/book_courier ${invoiceNumber}`, ctx.userId)
-    try {
-      const result = await this.courier.bookCourier(order.id)
-      if (result.success) {
-        const tracking = result.trackingCode ? `\n📦 Tracking: <code>${result.trackingCode}</code>` : ''
-        const booked = result.alreadyBooked
-          ? `ℹ️ Courier already booked for <b>${invoiceNumber}</b>${tracking}`
-          : `✅ Courier booked for <b>${invoiceNumber}</b>${tracking}`
-        await this.bot?.sendMessage(ctx.chatId, booked, { parse_mode: 'HTML' })
-      } else {
-        await this.bot?.sendMessage(ctx.chatId, `❌ Courier failed: ${result.error ?? 'Unknown error'}`, { parse_mode: 'HTML' })
-      }
-    } catch (err) {
-      await this.bot?.sendMessage(ctx.chatId, `❌ ${err instanceof Error ? err.message : 'Booking failed'}`)
-    }
-  }
-
+  /**
+   * Runs only from the confirm screen's Yes. The dump file arrives as its own
+   * message; the screen it was started from turns into the outcome.
+   */
   private async executeDatabaseBackup(ctx: TelegramCtx): Promise<void> {
-    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN']))) {
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        '⛔ <b>Permission Denied:</b> Only the Store Owner (SUPER_ADMIN) can trigger database backups.',
-        { parse_mode: 'HTML' },
-      )
+    if (!(await this.requireRoles(ctx, ['SUPER_ADMIN']))) return
+    const back = { label: 'Admin', data: TG_CALLBACK.MENU_ADMIN }
+
+    const error = await this.withLoading(ctx, 'Backing up the database', 'Read-only export — this can take a minute…', async () => {
+      try {
+        await this.runDatabaseBackup(ctx.chatId)
+        return null
+      } catch (err) {
+        return err instanceof Error ? err.message : String(err)
+      }
+    })
+
+    if (error) {
+      await this.show(ctx, failureBanner('Backup failed — no dump was sent', error), deskResultKeyboard(back))
+      return
+    }
+    await this.show(
+      ctx,
+      tgJoin('✅ <b>Backup sent</b>', `<i>The dump is the file below · ${escapeTelegramHtml(tgLiveStamp())}</i>`),
+      deskResultKeyboard(back),
+    )
+    await this.logCommand(ctx.chatId, '/backup', ctx.userId)
+  }
+
+  /** Script on the VPS when present, otherwise a direct pg_dump; never leaves a copy on disk. */
+  private async runDatabaseBackup(chatId: string): Promise<void> {
+    const scriptCandidates = [
+      path.resolve(process.cwd(), 'infrastructure/vps/backup-to-telegram.sh'),
+      path.resolve(process.cwd(), '../../infrastructure/vps/backup-to-telegram.sh'),
+      '/var/www/splaro/infrastructure/vps/backup-to-telegram.sh',
+      '/opt/splaro/app/infrastructure/vps/backup-to-telegram.sh',
+    ]
+    const scriptPath = scriptCandidates.find((p) => fs.existsSync(p))
+
+    if (scriptPath) {
+      await new Promise<void>((resolve, reject) => {
+        execFile('bash', [scriptPath, chatId], { timeout: 180000 }, (err, _stdout, stderr) => {
+          if (err) {
+            this.logger.error(`Backup to Telegram failed: ${stderr || err.message}`)
+            reject(new Error(stderr?.trim() || err.message))
+          } else {
+            resolve()
+          }
+        })
+      })
       return
     }
 
-    const initMsg = await this.bot?.sendMessage(
-      ctx.chatId,
-      '⏳ <b>Starting Database Backup:</b>\nRunning safe read-only export. Please wait a moment...',
-      { parse_mode: 'HTML' },
-    )
+    const dbUrl = process.env.DATABASE_URL || ''
+    const date = new Date().toISOString().split('T')[0]
+    const tmpFile = `/tmp/splaro_db_${date}_${Date.now()}.sql.gz`
 
-    try {
-      const scriptCandidates = [
-        path.resolve(process.cwd(), 'infrastructure/vps/backup-to-telegram.sh'),
-        path.resolve(process.cwd(), '../../infrastructure/vps/backup-to-telegram.sh'),
-        '/var/www/splaro/infrastructure/vps/backup-to-telegram.sh',
-        '/opt/splaro/app/infrastructure/vps/backup-to-telegram.sh',
-      ]
-      const scriptPath = scriptCandidates.find((p) => fs.existsSync(p))
+    await new Promise<void>((resolve, reject) => {
+      const dumpCmd = dbUrl
+        ? `pg_dump "${dbUrl}" --schema=public --no-owner --no-acl | gzip > "${tmpFile}"`
+        : `sudo -u postgres pg_dump splaro_db --schema=public --no-owner --no-acl | gzip > "${tmpFile}"`
 
-      if (scriptPath) {
-        await new Promise<void>((resolve, reject) => {
-          execFile('bash', [scriptPath, ctx.chatId], { timeout: 180000 }, (err, _stdout, stderr) => {
-            if (err) {
-              this.logger.error(`Backup to Telegram failed: ${stderr || err.message}`)
-              reject(new Error(stderr?.trim() || err.message))
-            } else {
-              resolve()
-            }
-          })
-        })
-      } else {
-        const dbUrl = process.env.DATABASE_URL || ''
-        const date = new Date().toISOString().split('T')[0]
-        const tmpFile = `/tmp/splaro_db_${date}_${Date.now()}.sql.gz`
-
-        await new Promise<void>((resolve, reject) => {
-          const dumpCmd = dbUrl
-            ? `pg_dump "${dbUrl}" --schema=public --no-owner --no-acl | gzip > "${tmpFile}"`
-            : `sudo -u postgres pg_dump splaro_db --schema=public --no-owner --no-acl | gzip > "${tmpFile}"`
-
-          exec(dumpCmd, { timeout: 180000 }, async (err) => {
-            if (err) return reject(err)
-            try {
-              if (fs.existsSync(tmpFile) && fs.statSync(tmpFile).size > 0) {
-                const stats = fs.statSync(tmpFile)
-                const sizeMb = (stats.size / (1024 * 1024)).toFixed(2)
-                await this.bot?.sendDocument(
-                  ctx.chatId,
-                  tmpFile,
-                  {
-                    caption: `📦 <b>SPLARO Database Backup</b>\n📅 Date: ${date}\n💾 Size: ${sizeMb} MB\n🔒 Integrity: Verified Read-Only\n<i>Zero VPS disk retention: local copy deleted automatically.</i>`,
-                    parse_mode: 'HTML',
-                  },
-                )
-                fs.unlinkSync(tmpFile)
-                resolve()
-              } else {
-                reject(new Error('Dump file is empty or missing'))
-              }
-            } catch (dispatchErr) {
-              if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile)
-              reject(dispatchErr)
-            }
-          })
-        })
-      }
-
-      if (initMsg) {
-        await this.bot?.deleteMessage(ctx.chatId, initMsg.message_id).catch(() => {})
-      }
-      await this.logCommand(ctx.chatId, '/backup', ctx.userId)
-    } catch (err) {
-      const errMsg = err instanceof Error ? err.message : String(err)
-      await this.bot?.sendMessage(
-        ctx.chatId,
-        `❌ <b>Backup Failed:</b> Could not complete database dump.\n<code>${escapeTelegramHtml(errMsg)}</code>`,
-        { parse_mode: 'HTML' },
-      )
-    }
+      exec(dumpCmd, { timeout: 180000 }, async (err) => {
+        if (err) return reject(err)
+        try {
+          if (fs.existsSync(tmpFile) && fs.statSync(tmpFile).size > 0) {
+            const stats = fs.statSync(tmpFile)
+            const sizeMb = (stats.size / (1024 * 1024)).toFixed(2)
+            await this.bot?.sendDocument(chatId, tmpFile, {
+              caption: `📦 <b>SPLARO Database Backup</b>\n📅 Date: ${date}\n💾 Size: ${sizeMb} MB\n🔒 Integrity: Verified Read-Only\n<i>Zero VPS disk retention: local copy deleted automatically.</i>`,
+              parse_mode: 'HTML',
+            })
+            fs.unlinkSync(tmpFile)
+            resolve()
+          } else {
+            reject(new Error('Dump file is empty or missing'))
+          }
+        } catch (dispatchErr) {
+          if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile)
+          reject(dispatchErr)
+        }
+      })
+    })
   }
 
   private async resolveContext(msg: Message): Promise<TelegramCtx | null> {
@@ -3632,7 +3961,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       where: { chatId, isActive: true },
     })
     if (byChat) {
-      return { chatId, userId, storeId: byChat.storeId, configId: byChat.id, isGroup }
+      return { chatId, userId, storeId: byChat.storeId, configId: byChat.id, isGroup, trusted: true }
     }
 
     const teleUser = await this.prisma.telegramUser.findFirst({
@@ -3646,6 +3975,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         storeId: teleUser.config.storeId,
         configId: teleUser.config.id,
         isGroup,
+        trusted: true,
       }
     }
 
@@ -3655,7 +3985,8 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       return null
     }
 
-    return { chatId, userId, storeId: fallback.storeId, configId: fallback.id, isGroup }
+    // Neither the store chat nor a linked user — a stranger who found the bot.
+    return { chatId, userId, storeId: fallback.storeId, configId: fallback.id, isGroup, trusted: false }
   }
 
   async handleWebhookUpdate(body: unknown): Promise<void> {
@@ -3663,9 +3994,21 @@ Customer was charged AFTER this order was ${input.orderStatus}.
     this.bot.processUpdate(body as Update)
   }
 
-  private async replyAgentChat(chatId: string, text: string, telegramUserId?: string): Promise<void> {
+  /**
+   * Ask the in-app agent. The answer replaces a loading frame on the same
+   * screen: the tapped AI button's message, or — for typed text — a new
+   * "thinking" message that turns into the answer.
+   */
+  private async replyAgentChat(
+    target: TgScreenTarget,
+    text: string,
+    telegramUserId?: string,
+    label?: string,
+  ): Promise<void> {
+    const chatId = target.chatId
+    const back = { label: 'AI', data: TG_CALLBACK.MENU_AI }
     if (!telegramUserId) {
-      await this.bot?.sendMessage(chatId, 'AI needs your Telegram user. Send /login first.')
+      await this.show(target, '🔒 AI needs your Telegram account linked — 🛡 Admin Desk → 🔐 Link my Telegram.', deskResultKeyboard(back))
       return
     }
     const teleUser = await this.prisma.telegramUser.findFirst({
@@ -3673,82 +4016,90 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       include: { config: true },
     })
     if (!teleUser || !['SUPER_ADMIN', 'MANAGER'].includes(teleUser.role)) {
-      await this.bot?.sendMessage(
-        chatId,
-        'AI locked. Send /login to link this chat (SUPER_ADMIN or MANAGER). Then /ai your question.',
+      await this.show(
+        target,
+        '🔒 <b>AI is for owners and managers.</b>\n<i>Link your Telegram (🛡 Admin Desk → 🔐 Link my Telegram) with an owner or manager account.</i>',
+        deskResultKeyboard(back),
       )
       return
     }
 
     const storeId = teleUser.config.storeId
+    const question = text.replace(/\s+/g, ' ').trim()
 
     try {
-      await this.bot?.sendChatAction(chatId, 'typing')
-      const agent = this.moduleRef.get(AgentService, { strict: false })
-      const { reply, confirmRequired } = await agent.handleTelegramMessage(
-        storeId,
-        chatId,
-        text,
-        telegramUserId,
+      const { reply, confirmRequired } = await this.withLoading(
+        target,
+        label ? `${label}` : 'SPLARO AI is thinking',
+        question.length > 80 ? `${question.slice(0, 79)}…` : question,
+        () => {
+          const agent = this.moduleRef.get(AgentService, { strict: false })
+          return agent.handleTelegramMessage(storeId, chatId, text, telegramUserId)
+        },
       )
       const safeReply = sanitizeTelegramAiError(reply)
       const formatted = formatTelegramAiReply(safeReply).slice(0, 3900)
-      if (confirmRequired) {
-        await this.bot?.sendMessage(chatId, formatted, {
-          parse_mode: 'HTML',
-          reply_markup: {
-            inline_keyboard: [
-              [
-                { text: '✅ Confirm', callback_data: 'agent:confirm' },
-                { text: '❌ Cancel', callback_data: 'agent:cancel' },
-              ],
-            ],
-          },
-        }).catch(async () => {
-          // Fallback to plain text if HTML tags fail to parse
-          await this.bot?.sendMessage(chatId, safeReply.slice(0, 3900), {
-            reply_markup: {
+      await this.show(
+        target,
+        formatted || escapeTelegramHtml(TELEGRAM_AI_UNAVAILABLE),
+        confirmRequired
+          ? {
               inline_keyboard: [
                 [
-                  { text: '✅ Confirm', callback_data: 'agent:confirm' },
-                  { text: '❌ Cancel', callback_data: 'agent:cancel' },
+                  tgButton('✅ Confirm', 'agent:confirm', 'success'),
+                  tgButton('❌ Cancel', 'agent:cancel', 'danger'),
                 ],
               ],
-            },
-          })
-        })
-      } else {
-        await this.bot?.sendMessage(chatId, formatted, { parse_mode: 'HTML' }).catch(async () => {
-          await this.bot?.sendMessage(chatId, safeReply.slice(0, 3900))
-        })
-      }
+            }
+          : aiAnswerKeyboard(),
+      )
       await this.logCommand(chatId, `AI: ${text.slice(0, 180)}`, telegramUserId)
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'AI agent failed'
       this.logger.error(`Telegram AI reply failed: ${msg}`)
-      await this.bot?.sendMessage(chatId, sanitizeTelegramAiError(msg) || TELEGRAM_AI_UNAVAILABLE)
+      await this.show(
+        target,
+        failureBanner('AI could not answer', sanitizeTelegramAiError(msg) || TELEGRAM_AI_UNAVAILABLE),
+        aiAnswerKeyboard(),
+      )
     }
   }
 
-  private async getProfitSummary(storeId: string, period: 'today' | 'month'): Promise<string> {
-    const now = new Date()
-    const start = period === 'today'
-      ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
-      : new Date(now.getFullYear(), now.getMonth(), 1)
-
+  /** Profit from ProfitCalculation rows, over the shop's day or month in Dhaka. */
+  private async executeProfit(ctx: TelegramCtx, period: 'today' | 'month'): Promise<void> {
+    const start = period === 'today' ? dhakaDayStart() : dhakaMonthStart()
     const calcs = await this.prisma.profitCalculation.findMany({
-      where: { storeId, calculatedAt: { gte: start } },
+      where: { storeId: ctx.storeId, calculatedAt: { gte: start } },
+      select: { netProfit: true, grossRevenue: true },
     })
+    const netProfit = calcs.reduce((sum, c) => sum + Number(c.netProfit), 0)
+    const revenue = calcs.reduce((sum, c) => sum + Number(c.grossRevenue), 0)
+    const margin = revenue > 0 ? Math.round((netProfit / revenue) * 100) : null
 
-    const netProfit = calcs.reduce((s, c) => s + Number(c.netProfit), 0)
-    const revenue = calcs.reduce((s, c) => s + Number(c.grossRevenue), 0)
-
-    return `
-📊 <b>Profit ${period === 'today' ? 'Today' : 'This Month'}</b>
-💰 Revenue: <b>${formatBDT(revenue)}</b>
-✅ Net Profit: <b>${formatBDT(netProfit)}</b>
-📦 Orders: ${calcs.length}
-`.trim()
+    await this.show(
+      ctx,
+      tgJoin(
+        tgHeader(period === 'today' ? '💹' : '📅', period === 'today' ? 'Profit today' : 'Profit this month', `${tgLiveStamp()} · live`),
+        tgStatTable([
+          ['Revenue', formatBDT(revenue)],
+          ['Net profit', formatBDT(netProfit)],
+          ...(margin != null ? [['Margin', `${margin}%`] as [string, string]] : []),
+          ['Orders counted', String(calcs.length)],
+        ]),
+        calcs.length === 0 ? '<i>No profit has been calculated for this period yet.</i>' : '',
+      ),
+      {
+        inline_keyboard: [
+          [
+            tgButton(period === 'today' ? '📅 This month' : '💹 Today', period === 'today' ? TG_CALLBACK.PROFIT_MONTH : TG_CALLBACK.PROFIT_TODAY),
+          ],
+          navRow({
+            refresh: period === 'today' ? TG_CALLBACK.PROFIT_TODAY : TG_CALLBACK.PROFIT_MONTH,
+            back: { label: 'Finance', data: TG_CALLBACK.MENU_FINANCE },
+          }),
+        ],
+      },
+    )
   }
 
   async notifyPartnerTransaction(
