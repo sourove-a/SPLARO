@@ -33,6 +33,9 @@ telegram_alert() {
 ensure_service() {
   local service=$1
   local label=$2
+  # Not installed on this box (e.g. Meilisearch on a fresh VPS) — nothing to heal,
+  # and restarting a missing unit would alert every 5 minutes.
+  systemctl cat "$service" >/dev/null 2>&1 || return 0
   if systemctl is-active --quiet "$service"; then return 0; fi
   log "$label down — restarting $service"
   systemctl restart "$service" >>"$LOG_FILE" 2>&1 || true
@@ -78,6 +81,10 @@ deploy_in_progress() {
 
 exec 9>"$LOCK_FILE"
 flock -n 9 || exit 0
+
+# Retired by move-vps.sh --cutover: apps here were stopped on purpose —
+# reviving them would run old workers against a stale database.
+[ -f /etc/splaro-retired ] && exit 0
 
 if [ -f "$APP_DIR/.env" ]; then
   # shellcheck disable=SC1091

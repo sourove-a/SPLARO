@@ -165,6 +165,9 @@ jobs:
         run: pnpm --filter @splaro/api test:unit
         env:
           NODE_ENV: test
+          # ts-jest type-checks every spec in one --runInBand process; the
+          # default ~2 GB heap ran out on 2026-12-09 and blocked auto-deploy.
+          NODE_OPTIONS: --max-old-space-size=4096
 
       - name: Web unit tests
         run: pnpm --filter @splaro/web test:unit
