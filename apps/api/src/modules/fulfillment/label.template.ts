@@ -1,4 +1,4 @@
-import { barcodeBlock, escapeLabelHtml } from './barcode.util'
+import { barcodeBlock, code128Svg, escapeLabelHtml } from './barcode.util'
 
 export interface ShippingLabelItem {
   productName: string
@@ -36,6 +36,46 @@ export interface ProductStickerModel {
   color: string
   quantity: number
   autoPrint: boolean
+}
+
+/**
+ * What the print tab looks like before it is printed.
+ *
+ * These pages used to open as bare white labels on a white tab, so nothing on
+ * screen showed where a label ended. The paper now sits on a grey desk under a
+ * bar that names what is about to print. All of it is screen-only: the printed
+ * page is the label and nothing else.
+ */
+const PREVIEW_CSS = `
+    @media screen {
+      html, body { width: auto; height: auto; min-height: 100vh; background: #efefef; }
+      .desk {
+        display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+        gap: 28px; padding: 36px 20px 56px;
+      }
+      .paper {
+        background: #fff; border-radius: 6px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 10px 30px rgba(0, 0, 0, .10);
+      }
+    }
+    .bar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 20px; background: #fff; border-bottom: 1px solid #e4e4e4;
+      font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
+    }
+    .bar b { font-size: 15px; font-weight: 800; color: #111; }
+    .bar span { font-size: 13px; font-weight: 500; color: #6b6b6b; }
+    .bar button {
+      margin-left: auto; height: 40px; padding: 0 20px; border: 0; border-radius: 10px;
+      background: #111; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .bar button:hover { background: #333; }
+    .bar button:focus-visible { outline: 3px solid #9a9a9a; outline-offset: 2px; }
+    @media print { .bar { display: none !important; } }`
+
+function printBar(title: string, meta: string, cta: string): string {
+  return `<div class="bar"><b>${escapeLabelHtml(title)}</b><span>${escapeLabelHtml(meta)}</span><button type="button" onclick="window.print()">${escapeLabelHtml(cta)}</button></div>`
 }
 
 function formatBdt(amount: number): string {
@@ -203,24 +243,15 @@ export function generateShippingLabelHtml(model: ShippingLabelModel): string {
       color: #555;
       margin-bottom: 2px;
     }
-    .toolbar {
-      position: fixed; top: 12px; right: 12px; z-index: 20;
-      display: flex; gap: 8px;
-    }
-    .toolbar button {
-      border: 1px solid #111; background: #111; color: #fff;
-      border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer;
-    }
+    ${PREVIEW_CSS}
     @media print {
-      .toolbar { display: none !important; }
       html, body, .label { width: 4in; height: 6in; }
     }
   </style>
 </head>
 <body>
-  <div class="toolbar">
-    <button type="button" onclick="window.print()">Print label</button>
-  </div>
+  ${printBar(`Order ${model.invoiceNumber}`, 'Shipping label · 4 × 6 in', 'Print label')}
+  <div class="desk"><div class="paper">
   <article class="label">
     <header class="brand">
       <span class="brand__name">${escapeLabelHtml(model.brandName)}</span>
@@ -247,86 +278,144 @@ export function generateShippingLabelHtml(model: ShippingLabelModel): string {
       ${itemsSummary(model.items)}
     </section>
   </article>
+  </div></div>
   ${model.autoPrint ? '<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),180));</script>' : ''}
 </body>
 </html>`
 }
 
+/** A size has to be readable at arm's length, so it is set as large as it fits. */
+function sizeClass(size: string): string {
+  if (size.length <= 3) return 'sticker__size'
+  if (size.length <= 5) return 'sticker__size sticker__size--md'
+  return 'sticker__size sticker__size--sm'
+}
+
 /**
- * Small product/order stickers — one page per line item for inner packaging.
+ * Product stickers — one 62 × 40 mm label per line item, for inner packaging.
+ *
+ * Read in the order a packer works: the size first, because it is the thing
+ * picked wrong, then what it is, then the barcode to confirm it.
+ *
+ * Everything is ink on paper. A filled black box would print as white text on
+ * nothing when the print dialog has background graphics turned off.
  */
 export function generateProductStickersHtml(stickers: ProductStickerModel[], autoPrint: boolean): string {
   const pages = stickers
     .map((s) => {
-      const meta = [s.size !== '—' ? s.size : '', s.color !== '—' ? s.color : '']
-        .filter(Boolean)
-        .join(' · ')
-      const scanCode = (s.scanCode || s.barcode || (s.sku !== '—' ? s.sku : s.invoiceNumber)).trim()
-      return `<article class="sticker">
-        <div class="sticker__brand">SPLARO</div>
-        <div class="sticker__order">${escapeLabelHtml(s.invoiceNumber)}</div>
-        ${barcodeBlock(scanCode, 'barcode', 8)}
-        <div class="sticker__name">${escapeLabelHtml(s.productName)}</div>
-        <div class="sticker__meta">
-          <span>SKU: ${escapeLabelHtml(s.sku)}</span>
-          ${s.barcode ? `<span>BC: ${escapeLabelHtml(s.barcode)}</span>` : ''}
-          ${meta ? `<span>${escapeLabelHtml(meta)}</span>` : ''}
-          <span>Qty: ${s.quantity}</span>
+      const hasSku = s.sku !== '—' && s.sku.trim() !== ''
+      const size = s.size !== '—' ? s.size.trim() : ''
+      const color = s.color !== '—' ? s.color.trim() : ''
+      const scanCode = (s.scanCode || s.barcode || (hasSku ? s.sku : s.invoiceNumber)).trim()
+      // Drawn without its own caption: the bars stretch to the label, and a
+      // caption inside the SVG would stretch with them.
+      const bars = code128Svg(scanCode, { includetext: false }).replace(
+        '<svg ',
+        '<svg preserveAspectRatio="none" ',
+      )
+      return `<article class="sticker paper">
+        <header class="sticker__top">
+          <span class="sticker__brand">SPLARO</span>
+          <span class="sticker__order">${escapeLabelHtml(s.invoiceNumber)}</span>
+        </header>
+        <div class="sticker__body">
+          <div class="sticker__what">
+            <div class="sticker__name">${escapeLabelHtml(s.productName)}</div>
+            ${color ? `<div class="sticker__color">${escapeLabelHtml(color)}</div>` : ''}
+          </div>
+          ${size ? `<div class="${sizeClass(size)}">${escapeLabelHtml(size)}</div>` : ''}
         </div>
+        ${bars ? `<div class="sticker__bars">${bars}</div>` : ''}
+        <footer class="sticker__foot">
+          <span class="sticker__code">${escapeLabelHtml(scanCode)}</span>
+          ${hasSku && s.sku !== scanCode ? `<span class="sticker__sku">${escapeLabelHtml(s.sku)}</span>` : ''}
+          <span class="sticker__qty">Qty ${s.quantity}</span>
+        </footer>
       </article>`
     })
     .join('\n')
+
+  const invoice = stickers[0]?.invoiceNumber ?? 'SPLARO'
+  const count = `${stickers.length} sticker${stickers.length === 1 ? '' : 's'}`
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Product stickers · ${escapeLabelHtml(stickers[0]?.invoiceNumber ?? 'SPLARO')}</title>
+  <title>Product stickers · ${escapeLabelHtml(invoice)}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     @page { size: 62mm 40mm; margin: 0; }
     body {
-      font-family: Inter, system-ui, sans-serif;
-      color: #0a0a0a;
+      font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
+      color: #000;
       background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
     .sticker {
       width: 62mm;
       height: 40mm;
-      padding: 3mm 3.5mm;
-      page-break-after: always;
-      break-after: page;
+      padding: 2.6mm 3.5mm 2.4mm;
       display: flex;
       flex-direction: column;
-      gap: 1.5mm;
       overflow: hidden;
+      break-inside: avoid;
     }
-    .sticker:last-child { page-break-after: auto; }
-    .sticker__brand { font-size: 9px; font-weight: 900; letter-spacing: 0.14em; }
-    .sticker__order { font-size: 12px; font-weight: 900; }
-    .barcode { width: 100%; line-height: 0; }
-    .barcode svg { width: 100%; height: auto; max-height: 12mm; }
+    .sticker__top {
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding-bottom: 1mm;
+      border-bottom: 0.35mm solid #000;
+    }
+    .sticker__brand { font-size: 8.5pt; line-height: 1; font-weight: 800; letter-spacing: .2em; }
+    .sticker__order { font-size: 8pt; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .sticker__body {
+      flex: 1; min-height: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 2.5mm;
+      padding: 1.2mm 0;
+    }
+    .sticker__what { min-width: 0; }
     .sticker__name {
-      font-size: 10px; font-weight: 800; line-height: 1.25;
+      font-size: 8.5pt; font-weight: 700; line-height: 1.18;
       overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow-wrap: anywhere;
     }
-    .sticker__meta {
-      display: flex; flex-wrap: wrap; gap: 2mm 4mm;
-      font-size: 8px; font-weight: 700; color: #333;
+    .sticker__color {
+      margin-top: .6mm; font-size: 7.5pt; line-height: 1.15; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .toolbar {
-      position: fixed; top: 12px; right: 12px; z-index: 20;
+    .sticker__size {
+      flex: none;
+      min-width: 11mm; max-width: 19mm; height: 10mm; padding: 0 1.6mm;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      border: 0.5mm solid #000; border-radius: 1.6mm;
+      font-size: 16pt; line-height: 1; font-weight: 800;
     }
-    .toolbar button {
-      border: 1px solid #111; background: #111; color: #fff;
-      border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer;
+    .sticker__size--md { font-size: 11pt; }
+    .sticker__size--sm { font-size: 7.5pt; line-height: 1.1; }
+    /* The bars need clear paper either side or a scanner cannot find the start. */
+    .sticker__bars { height: 10mm; padding: 0 1.5mm; line-height: 0; }
+    .sticker__bars svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .sticker__foot {
+      display: flex; align-items: baseline; gap: 2mm;
+      padding-top: 1mm;
+      font-size: 6.5pt; line-height: 1.1; font-weight: 600; white-space: nowrap;
     }
-    @media print { .toolbar { display: none !important; } }
+    .sticker__code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; }
+    .sticker__code, .sticker__sku { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .sticker__sku { font-weight: 500; }
+    .sticker__qty { margin-left: auto; flex: none; font-size: 8pt; font-weight: 800; }
+    ${PREVIEW_CSS}
+    @media screen { .sticker { zoom: 1.6; border-radius: 2mm; } }
+    @media print {
+      .sticker { break-after: page; page-break-after: always; }
+      .sticker:last-child { break-after: auto; page-break-after: auto; }
+    }
   </style>
 </head>
 <body>
-  <div class="toolbar"><button type="button" onclick="window.print()">Print stickers</button></div>
-  ${pages || '<p style="padding:24px">No line items on this order.</p>'}
+  ${printBar(`Order ${invoice}`, `${count} · 62 × 40 mm`, 'Print stickers')}
+  <div class="desk">${pages || '<p style="padding:24px">No line items on this order.</p>'}</div>
   ${autoPrint ? '<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),180));</script>' : ''}
 </body>
 </html>`
@@ -338,7 +427,7 @@ export function generateBulkShippingLabelsHtml(models: ShippingLabelModel[], aut
     .map((m) => {
       const html = generateShippingLabelHtml({ ...m, autoPrint: false })
       const match = html.match(/<article class="label">[\s\S]*?<\/article>/)
-      return match ? `<div class="sheet">${match[0]}</div>` : null
+      return match ? `<div class="sheet paper">${match[0]}</div>` : null
     })
   const sheets = extracted.filter(Boolean).join('\n')
   const dropped = models.length - extracted.filter(Boolean).length
@@ -392,15 +481,14 @@ export function generateBulkShippingLabelsHtml(models: ShippingLabelModel[], aut
     .track__hint { font-size: 8px; color: #777; margin-top: 2px; }
     .items { flex: 1; font-size: 9.5px; font-weight: 600; line-height: 1.4; border-top: 1px solid #ccc; padding-top: 0.06in; overflow: hidden; }
     .items__k { font-size: 8px; font-weight: 800; letter-spacing: 0.1em; color: #555; margin-bottom: 2px; }
-    .toolbar { position: fixed; top: 12px; right: 12px; z-index: 20; }
-    .toolbar button { border: 1px solid #111; background: #111; color: #fff; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
-    @media print { .toolbar, .bulk-notice { display: none !important; } }
+    ${PREVIEW_CSS}
+    @media print { .bulk-notice { display: none !important; } }
   </style>
 </head>
 <body>
+  ${printBar('Shipping labels', `${models.length - dropped} label${models.length - dropped === 1 ? '' : 's'} · 4 × 6 in`, 'Print all labels')}
   ${notice}
-  <div class="toolbar"><button type="button" onclick="window.print()">Print all labels</button></div>
-  ${sheets || '<p style="padding:24px">No orders selected.</p>'}
+  <div class="desk">${sheets || '<p style="padding:24px">No orders selected.</p>'}</div>
   ${autoPrint ? '<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),220));</script>' : ''}
 </body>
 </html>`
