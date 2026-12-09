@@ -96,11 +96,15 @@ if [ "$MODE" = check ]; then
   for h in "${HOSTS[@]}"; do [ "$(dns_a "$h")" = "$OLD" ] && ok "DNS $h → $OLD" || bad "DNS $h → $(dns_a "$h") (expected $OLD)"; done
 
   step "Off-site database copy (Neon) — checked from the VPS"
-  st="$(on "$OLD" 'cat /var/lib/splaro/backup-status.json 2>/dev/null; echo; date +%s; stat -c %Y /var/lib/splaro/backup-status.json 2>/dev/null || echo 0')"
-  json="$(sed -n 1p <<<"$st")"; now="$(sed -n 2p <<<"$st")"; mt="$(sed -n 3p <<<"$st")"
+  json="$(on "$OLD" 'cat /var/lib/splaro/backup-status.json 2>/dev/null' | head -1 || true)"
+  # Age computed on the VPS itself; -1 when unknown. A negative or missing age
+  # must never pass as "recent".
+  age_s="$(on "$OLD" 'f=/var/lib/splaro/backup-status.json; [ -f "$f" ] && echo $(( $(date +%s) - $(stat -c %Y "$f") )) || echo -1' || echo -1)"
+  [[ "$age_s" =~ ^-?[0-9]+$ ]] || age_s=-1
   if [ -z "$json" ]; then bad "no backup has run yet (/var/lib/splaro/backup-status.json)"; else
-    age_min=$(( (now - mt) / 60 ))
-    [ "$age_min" -le 75 ] && ok "last backup ${age_min} min ago" || bad "last backup ${age_min} min ago (should be hourly)"
+    age_min=$(( age_s / 60 ))
+    if [ "$age_s" -ge 0 ] && [ "$age_min" -le 75 ]; then ok "last backup ${age_min} min ago"
+    else bad "last backup age unknown or ${age_min} min ago (should be hourly)"; fi
     python3 - "$json" <<'PY' || FAILS=$((FAILS + 1))
 import json, sys
 OK, BAD = "  \033[32m✔\033[0m", "  \033[31m✘\033[0m"
@@ -157,8 +161,11 @@ PY
   [ -n "$dr" ] && { grep -q '"ok":true' <<<"$dr" && ok "last weekly drill passed ($dr)" || bad "last weekly drill failed ($dr)"; } || info "weekly drill has not run yet (Sundays 04:30)"
 
   step "Auto-deploy"
-  last="$(gh run list --repo "$REPO" --workflow deploy-vps.yml -L 1 --json conclusion,headSha,createdAt -q '.[0] | "\(.conclusion) \(.headSha[0:8]) \(.createdAt)"' 2>/dev/null || true)"
-  [[ "$last" == success* ]] && ok "last Deploy VPS run: $last" || bad "last Deploy VPS run: ${last:-none}"
+  # Judge the newest *finished* run; a deploy running right now is not a failure.
+  running="$(gh run list --repo "$REPO" --workflow deploy-vps.yml -L 1 --json status,headSha -q '.[0] | select(.status != "completed") | .headSha[0:8]' 2>/dev/null || true)"
+  [ -n "$running" ] && info "Deploy VPS running now for $running"
+  last="$(gh run list --repo "$REPO" --workflow deploy-vps.yml -L 10 --json status,conclusion,headSha,createdAt -q '[.[] | select(.status == "completed")][0] | "\(.conclusion) \(.headSha[0:8]) \(.createdAt)"' 2>/dev/null || true)"
+  [[ "$last" == success* ]] && ok "last finished Deploy VPS run: $last" || bad "last finished Deploy VPS run: ${last:-none}"
   ping="$(on "$OLD" 'ssh -i /root/.ssh/github_actions -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new root@127.0.0.1 SPLARO_GATE_PING 2>&1' || true)"
   [[ "$ping" == "gate ok"* ]] && ok "GitHub Actions key works and is limited to deploys" || bad "deploy gate: $ping"
 
