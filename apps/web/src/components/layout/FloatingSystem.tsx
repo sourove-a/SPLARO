@@ -6,6 +6,7 @@ import { useScrollPastViewport, useScrollToTop } from '@/hooks/useScrollY'
 import { motion, AnimatePresence } from '@/lib/motion/react'
 import { ChevronUp } from 'lucide-react'
 import { MICRO } from '@/lib/motion/config'
+import { isBrowserOnFunnelHost } from '@/lib/funnel/funnel-host'
 import { cn } from '@/lib/utils/cn'
 import { useUiStore } from '@/store/uiStore'
 import { useStorefrontSettings } from '@/components/providers/StorefrontSettingsProvider'
@@ -127,14 +128,7 @@ export function FloatingSystem() {
   const chatVisible = hasWhatsApp && showChat
 
   const isFunnelRoute = pathname === '/funnel' || pathname.startsWith('/funnel/')
-  const isFunnelHost = typeof window !== 'undefined' && Boolean(
-    window.location.host &&
-    window.location.host !== 'splaro.co' &&
-    window.location.host !== 'www.splaro.co' &&
-    window.location.host !== 'localhost' &&
-    window.location.host !== '127.0.0.1' &&
-    !window.location.host.startsWith('192.168.')
-  )
+  const isFunnelHost = isBrowserOnFunnelHost()
 
   /* Checkout sticky bar and D2C Funnel Universe own the page — hide floating chrome.
      The filter sheet is not in this list on purpose: unmounting popped the bubble

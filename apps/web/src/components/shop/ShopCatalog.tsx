@@ -1,9 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { flushSync } from 'react-dom'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
-import { AnimatePresence, motion } from '@/lib/motion/react'
+import { AnimatePresence, motion, useReducedMotion } from '@/lib/motion/react'
 import { X } from 'lucide-react'
 import { ShopFilterBar, type ShopGridDensity } from '@/components/shop/ShopFilterBar'
 import { SplaroProductCard } from '@/components/product/ProductCard/SplaroProductCard'
@@ -170,7 +171,86 @@ export function ShopCatalog({
   const [isNavPending, setIsNavPending] = useState(false)
   const [quickViewProduct, setQuickViewProduct] = useState<ShopProduct | null>(null)
   const [gridDensity, setGridDensity] = useState<ShopGridDensity>(2)
+  const productGridRef = useRef<HTMLDivElement>(null)
+  // Animations of the density switch in flight, so a second tap can stop them.
+  const densityMotionRef = useRef<Animation[]>([])
+  const reduceMotion = useReducedMotion()
   const loadMoreSkeletonCount = gridDensity === 1 ? 2 : 4
+
+  /*
+   * Switching one-up ↔ two-up used to swap the grid in a single frame. Now the
+   * grid dips out for ~0.1s, the new layout is applied while it is invisible,
+   * and the cards on screen settle in with a short stagger.
+   *
+   * A shared-element morph (View Transitions) was tried first and dropped:
+   * cells change aspect ratio between the two layouts, so the snapshots
+   * stretch and the product name ghosts at double size mid-flight. Opacity
+   * and translate never distort type, and both stay on the compositor.
+   */
+  const changeGridDensity = useCallback(
+    (next: ShopGridDensity) => {
+      // A newer tap wins. Cancelling a pending dip also drops its switch.
+      densityMotionRef.current.forEach((animation) => animation.cancel())
+      densityMotionRef.current = []
+      if (next === gridDensity) return
+
+      const grid = productGridRef.current
+      // Keep the card the shopper was looking at in the same place on screen;
+      // otherwise the reflow scrolls a different product under their eyes.
+      const cells = Array.from(grid?.children ?? []) as HTMLElement[]
+      const anchor = cells.find((cell) => cell.getBoundingClientRect().bottom > 80) ?? null
+      const anchorTop = anchor?.getBoundingClientRect().top ?? 0
+
+      const apply = () => {
+        flushSync(() => setGridDensity(next))
+        if (!anchor) return
+        const drift = anchor.getBoundingClientRect().top - anchorTop
+        if (Math.abs(drift) > 1) window.scrollBy({ top: drift, behavior: 'instant' })
+      }
+
+      if (!grid || reduceMotion || typeof grid.animate !== 'function') {
+        apply()
+        return
+      }
+
+      const dip = grid.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 110,
+        easing: 'cubic-bezier(0.4, 0, 1, 1)',
+        fill: 'forwards',
+      })
+      densityMotionRef.current = [dip]
+
+      dip.finished
+        .then(() => {
+          apply()
+          const viewHeight = window.innerHeight
+          const onScreen = (Array.from(grid.children) as HTMLElement[]).filter((cell) => {
+            const rect = cell.getBoundingClientRect()
+            return rect.bottom > 0 && rect.top < viewHeight
+          })
+          const settle = onScreen.map((cell, index) =>
+            cell.animate(
+              [
+                { opacity: 0, transform: 'translate3d(0, 14px, 0)' },
+                { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+              ],
+              {
+                duration: 420,
+                delay: Math.min(index, 5) * 40,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                fill: 'backwards',
+              },
+            ),
+          )
+          // Same frame as the settle start, so the grid never flashes back.
+          dip.cancel()
+          densityMotionRef.current = settle
+        })
+        // Rejected only when a newer tap cancelled this dip.
+        .catch(() => undefined)
+    },
+    [gridDensity, reduceMotion],
+  )
   const showProductSkeleton =
     isNavPending || (isCatalogLoading && catalogProducts.length === 0)
   const catalogProductsRef = useRef(catalogProducts)
@@ -690,7 +770,7 @@ export function ShopCatalog({
             onSortChange={(value) => applyFilterChange(() => setSortBy(value))}
             onClearFilters={clearFilters}
             gridDensity={gridDensity}
-            onGridDensityChange={setGridDensity}
+            onGridDensityChange={changeGridDensity}
           />
         ) : null}
 
@@ -789,6 +869,7 @@ export function ShopCatalog({
         ) : (
           <div
             key={gridFilterKey}
+            ref={productGridRef}
             className={cn(
               'shop-product-grid',
               isHomepage && 'shop-product-grid--homepage',

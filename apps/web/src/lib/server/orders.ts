@@ -1,5 +1,5 @@
 import { SPLARO_INVOICE_BRAND, buildInvoiceBrandHeader, displaySizeLabel } from '@splaro/config'
-import { fetchOrderByIdViaApi, fetchOrdersViaApi } from '@/lib/server/api-orders'
+import { fetchOrderByIdViaApi } from '@/lib/server/api-orders'
 import {
   readOrders,
   writeOrders,
@@ -55,14 +55,6 @@ export async function resolveOrderById(
     )
   }
   return null
-}
-
-/** API-only phone lookup — never merges stale file-cache rows into results. */
-export async function getOrdersByPhone(phone: string): Promise<StoredOrder[]> {
-  const remote = await fetchOrdersViaApi(phone)
-  return [...remote].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  )
 }
 
 function escapeInvoiceHtml(value: string): string {

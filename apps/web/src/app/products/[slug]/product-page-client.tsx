@@ -1741,29 +1741,38 @@ export default function ProductPageClient({
                       )
                     })}
                   </motion.div>
-                  {selectedSize && sizeStockStatus ? (
-                    <AnimatePresence mode="wait">
-                      <motion.p
-                        key={`${selectedSize}-${sizeStockStatus.kind}-${sizeStockStatus.units}`}
-                        className={cn(
-                          'pp-size-stock',
-                          sizeStockStatus.kind === 'in_stock' && 'pp-size-stock--ok',
-                          sizeStockStatus.kind === 'only_left' && 'pp-size-stock--urgent',
-                          sizeStockStatus.kind === 'sold_out' && 'pp-size-stock--out',
-                          sizeStockStatus.kind === 'preorder' && 'pp-size-stock--ok',
-                        )}
-                        initial={showMotion ? { opacity: 0, y: 6, scale: 0.96 } : false}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        {...(showMotion
-                          ? { exit: { opacity: 0, y: -4, scale: 0.98 } }
-                          : {})}
-                        transition={SIZE_LIQUID_SPRING}
-                        aria-live="polite"
-                      >
-                        {selectedSize} · {sizeStockStatus.label}
-                      </motion.p>
+                  {/* The stock line's room is held before a size is picked: an
+                      invisible copy sets the height and the real line is
+                      stacked over it. Picking a size used to insert ~46px and
+                      push Quantity and Add to bag down under the finger. */}
+                  <div className="pp-size-stock-slot">
+                    <p className="pp-size-stock pp-size-stock--ghost" aria-hidden>
+                      &nbsp;
+                    </p>
+                    <AnimatePresence initial={false}>
+                      {selectedSize && sizeStockStatus ? (
+                        <motion.p
+                          key={`${selectedSize}-${sizeStockStatus.kind}-${sizeStockStatus.units}`}
+                          className={cn(
+                            'pp-size-stock',
+                            sizeStockStatus.kind === 'in_stock' && 'pp-size-stock--ok',
+                            sizeStockStatus.kind === 'only_left' && 'pp-size-stock--urgent',
+                            sizeStockStatus.kind === 'sold_out' && 'pp-size-stock--out',
+                            sizeStockStatus.kind === 'preorder' && 'pp-size-stock--ok',
+                          )}
+                          initial={showMotion ? { opacity: 0, y: 6, scale: 0.96 } : false}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          {...(showMotion
+                            ? { exit: { opacity: 0, y: -4, scale: 0.98 } }
+                            : {})}
+                          transition={SIZE_LIQUID_SPRING}
+                          aria-live="polite"
+                        >
+                          {selectedSize} · {sizeStockStatus.label}
+                        </motion.p>
+                      ) : null}
                     </AnimatePresence>
-                  ) : null}
+                  </div>
                 </div>
               ) : null}
             </div>

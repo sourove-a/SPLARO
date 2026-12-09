@@ -192,7 +192,26 @@ Login/signup Google button works and must stay. Do not edit without explicit own
     the fallback away breaks Google login on any host configured through server env only.
 - Env: `apps/web/.env.local` holds `NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID`; Nest API verifies credentials with `GOOGLE_OAUTH_CLIENT_ID` from root `.env`.
 
-**Google button UI (owner verified — 2026-07-19):** Use visible, responsive, official `GoogleLogin type="standard"` inside `.auth-google-glass__native`. Customer click must land on Google GIS iframe itself. Never restore off-screen GIS + programmatic `iframe.click()`—cross-origin iframe clicks are not trusted user gestures and silently do nothing in Chromium. Never overlay a transparent GIS button or add a second Google mark; both create deceptive/double-G UI.
+**Google button UI (owner request — 2026-12-09, supersedes the 2026-07-19 GIS iframe rule):**
+SPLARO's own `Continue with Google` button (`.auth-secondary.auth-google-button`, four-colour G
+mark) — **no Google iframe**, so it follows the page's type, size and English copy. It is a plain
+link to `GET /api/auth/google/start`, which runs the OAuth authorization-code flow with PKCE
+(`lib/server/google-oauth-code.ts`, state + verifier in the httpOnly Lax cookie
+`splaro_google_flow`) and returns via `GET /api/auth/google/callback`; Nest
+`POST /storefront/auth/google/code` trades the code using `GOOGLE_OAUTH_CLIENT_SECRET` (API env —
+**required in production**, else Google shows “not available right now”). Callback is pinned to
+`https://splaro.co/api/auth/google/callback` (start hops `www` → apex first); local uses
+`http://127.0.0.1:3000/api/auth/google/callback`. All three are registered redirect URIs (checked
+2026-12-09). Do not bring back `GoogleLogin` / GIS iframe for this button, and never overlay a
+transparent GIS button or show a second Google mark. The legacy GIS `POST` callback and One Tap
+(`GoogleOneTap.tsx`, `AuthGoogleProvider.tsx`) are unchanged.
+
+**Sign-in flow (owner request — 2026-12-09):** login and signup open on one question (email or
+phone) → BFF `POST /api/auth/lookup` → Nest `auth/lookup` decides the screen: `password` →
+password, `google` → Continue with Google, `no-password` → email a set-password link,
+`phone-only` → contact store, `new` → name → (email, if they began with a number) → password.
+Signing up by email creates the login without a phone (`registerWithoutPhone`) and the existing
+phone step (`user.needsPhone` → `complete-phone`) asks for the number last.
 
 ### Key web routes
 

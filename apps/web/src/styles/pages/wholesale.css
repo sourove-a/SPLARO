@@ -59,13 +59,23 @@
 .wholesale-hero__copy {
   position: relative;
   z-index: 1;
-  padding: clamp(5.5rem, 12vw, 8.5rem) 0 clamp(2.4rem, 5vw, 3.6rem);
+  /* Block padding only: the `padding` shorthand zeroed .container-luxury's side
+     padding, so on phones the hero copy ran into both screen edges. */
+  padding-block: clamp(5.5rem, 12vw, 8.5rem) clamp(2.4rem, 5vw, 3.6rem);
   max-width: 40rem;
+}
+
+/* Once the 40rem column has room around it, keep the original edge-to-edge
+   measure — the fix above is for screens narrower than the column. */
+@media (min-width: 720px) {
+  .wholesale-hero__copy {
+    padding-inline: 0;
+  }
 }
 
 .wholesale-hero__brand {
   margin: 0 0 0.85rem;
-  font-family: var(--font-display, Georgia, 'Times New Roman', serif);
+  font-family: var(--font-heading, Georgia, 'Times New Roman', serif);
   font-size: clamp(1.65rem, 3.4vw, 2.15rem);
   font-weight: 500;
   letter-spacing: 0.28em;
@@ -75,7 +85,7 @@
 
 .wholesale-hero__title {
   margin: 0 0 1.35rem;
-  font-family: var(--font-display, Georgia, 'Times New Roman', serif);
+  font-family: var(--font-heading, Georgia, 'Times New Roman', serif);
   font-size: clamp(2.1rem, 5.4vw, 3.55rem);
   font-weight: 500;
   line-height: 1.05;
@@ -212,7 +222,7 @@
 }
 
 .wholesale-form-section__title {
-  font-family: var(--font-display, Georgia, serif);
+  font-family: var(--font-heading, Georgia, serif);
   font-size: clamp(1.35rem, 2.4vw, 1.75rem);
   font-weight: 500;
   color: var(--wholesale-ink);
@@ -466,7 +476,7 @@
 }
 
 .wholesale-form__done-title {
-  font-family: var(--font-display, Georgia, serif);
+  font-family: var(--font-heading, Georgia, serif);
   font-size: 1.45rem;
   color: var(--wholesale-ink);
   margin: 0 0 0.5rem;

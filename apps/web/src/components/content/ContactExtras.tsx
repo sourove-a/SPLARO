@@ -8,7 +8,7 @@ import { AccountGlass } from '@/components/account/AccountGlass'
 import { useStorefrontSettings } from '@/components/providers/StorefrontSettingsProvider'
 import { MotionAnchor, MotionPressable } from '@/components/ui/MotionPressable'
 import { submitContactForm } from '@/lib/api/contact'
-import { resolveWhatsAppNumber, resolveSupportPhone, whatsAppHref } from '@/lib/storefront/contact'
+import { resolveWhatsAppNumber, resolveSupportPhone, telHref, whatsAppHref } from '@/lib/storefront/contact'
 import { DEFAULT_STORE_ADDRESS, DEFAULT_SUPPORT_EMAIL, formatStoreAddressLines, beautifyStoreAddress } from '@/lib/storefront/defaults'
 import { cn } from '@/lib/utils/cn'
 
@@ -42,7 +42,7 @@ export function ContactExtras() {
         hasPhone
           ? {
               key: 'phone',
-              href: `tel:${digitsOnly(phone)}`,
+              href: telHref(phone),
               external: false,
               icon: Phone,
               kicker: 'Phone',

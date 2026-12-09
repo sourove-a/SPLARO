@@ -30,7 +30,9 @@ import {
   StorefrontCartAddItemDto,
   StorefrontCartReplaceDto,
   StorefrontForgotPasswordDto,
+  StorefrontAccountLookupDto,
   StorefrontGoogleAuthDto,
+  StorefrontGoogleCodeDto,
   StorefrontCompletePhoneDto,
   StorefrontLoginDto,
   StorefrontOtpSendDto,
@@ -61,7 +63,12 @@ import { resolveStoreId } from '../../common/store.util'
 import { ensureJhingephoolCollection } from '../collections/jhingephool.util'
 import { storefrontVisibleProductWhere } from '../../common/storefront-product.util'
 import { serializePublicOrder } from '../../common/public-order.util'
-import { toPublicStorefrontOrders } from '../../common/storefront-order-view.util'
+import { normalizeBdPhone } from '../../common/bd-phone.util'
+import {
+  toPublicStorefrontOrders,
+  toTrackingOrders,
+  type TrackingViewer,
+} from '../../common/storefront-order-view.util'
 import { mergeStorefrontConfig } from '../settings/storefront-config'
 import { NavBuilderService } from '../settings/nav-builder.service'
 import { StorefrontOrdersService } from './storefront-orders.service'
@@ -69,6 +76,7 @@ import { OrderNotificationsService } from '../notifications/order-notifications.
 import { AdminTelegramHubService } from '../notifications/admin-telegram-hub.service'
 import { EmailService } from '../email/email.service'
 import { CustomersService } from '../customers/customers.service'
+import { GoogleIdTokenService } from './google-id-token.service'
 import { StorefrontAuthService } from './storefront-auth.service'
 import { StorefrontWishlistService } from './storefront-wishlist.service'
 import { StorefrontReturnsService } from './storefront-returns.service'
@@ -146,6 +154,7 @@ export class StorefrontController {
     private readonly email: EmailService,
     private readonly customers: CustomersService,
     private readonly storefrontAuth: StorefrontAuthService,
+    private readonly googleIdToken: GoogleIdTokenService,
     private readonly storefrontWishlist: StorefrontWishlistService,
     private readonly storefrontReturns: StorefrontReturnsService,
     private readonly stockAlerts: StockAlertService,
@@ -576,18 +585,39 @@ export class StorefrontController {
     const result = await this.storefrontAuth.signup(sid, {
       name: body.name,
       email: body.email,
-      phone: body.phone,
+      ...(body.phone ? { phone: body.phone } : {}),
       password: body.password,
     })
 
-    void this.telegramHub.notifyCustomerRegistered(sid, {
-      name: result.user.name,
-      email: result.user.email,
-      phone: result.user.phone,
-      source: 'Website signup',
-    })
+    // Without a number there is no Customer yet — complete-phone announces that one.
+    if (!result.user.needsPhone) {
+      void this.telegramHub.notifyCustomerRegistered(sid, {
+        name: result.user.name,
+        email: result.user.email,
+        phone: result.user.phone,
+        source: 'Website signup',
+      })
+    }
 
     return result
+  }
+
+  @Post('auth/lookup')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async authLookup(@Body() body: StorefrontAccountLookupDto) {
+    return this.storefrontAuth.lookupAccount(body.identifier)
+  }
+
+  @Post('auth/google/code')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async authGoogleCode(@Body() body: StorefrontGoogleCodeDto) {
+    return {
+      credential: await this.googleIdToken.exchangeCode(
+        body.code,
+        body.redirectUri,
+        body.codeVerifier,
+      ),
+    }
   }
 
   @Post('auth/login')
@@ -648,7 +678,7 @@ export class StorefrontController {
         name: result.user.name,
         email: result.user.email,
         phone: result.user.phone,
-        source: 'Google signup',
+        source: result.source ?? 'Website signup',
       })
     }
 
@@ -1103,6 +1133,20 @@ export class StorefrontController {
     }
     const sid = await resolveStoreId(this.prisma, storeId)
 
+    // Anyone can ask by phone or order number; only an owner sees who the order
+    // is for and where it goes (see toTrackingOrders).
+    const sessionToken = sessionFromHeaders(authorization, sessionHeader)
+    const sessionUser = sessionToken
+      ? await this.storefrontAuth.validateSession(sessionToken)
+      : null
+    const sessionPhone = sessionUser?.phone ? normalizeBdPhone(sessionUser.phone) : null
+    const viewer: TrackingViewer = {
+      customerId: sessionUser?.customerId ?? null,
+      phone: sessionPhone,
+      email: sessionUser?.email || null,
+      provenPhone: null,
+    }
+
     if (invoiceRef) {
       const found = await this.storefrontOrders.findByInvoiceForTracking(
         storeId,
@@ -1110,19 +1154,24 @@ export class StorefrontController {
         phoneRaw || undefined,
       )
       if (!found) throw new NotFoundException('Order not found')
-      return { orders: toPublicStorefrontOrders([found]) }
+      if (phoneRaw && isStorefrontPhoneOtpEnabled() && phoneAccess?.trim()) {
+        try {
+          await this.storefrontOtp.assertPhoneAccess(sid, phoneRaw, phoneAccess, sessionPhone)
+          viewer.provenPhone = phoneRaw
+        } catch {
+          // Not proven — the order still tracks, with personal details hidden.
+        }
+      }
+      return { orders: toTrackingOrders([found], viewer) }
     }
 
-    const sessionToken = sessionFromHeaders(authorization, sessionHeader)
-    const sessionPhone = sessionToken
-      ? await this.storefrontAuth.sessionPhone(sessionToken)
-      : null
     if (isStorefrontPhoneOtpEnabled()) {
       await this.storefrontOtp.assertPhoneAccess(sid, phoneRaw, phoneAccess, sessionPhone)
+      viewer.provenPhone = phoneRaw
     }
 
     const orders = await this.storefrontOrders.listForUser(storeId, phoneRaw)
-    return { orders: toPublicStorefrontOrders(orders) }
+    return { orders: toTrackingOrders(orders, viewer) }
   }
 
   @Get('orders/:id/invoice')

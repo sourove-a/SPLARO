@@ -325,3 +325,75 @@
     pointer-events: auto;
   }
 }
+
+/* ── Fourth pass: hit-tested 2026-12-09 ──────────────────────────────
+   Same probe as the second pass (the four points 22px from the centre must
+   resolve back to the control), run on /shop, a filtered listing, the PDP,
+   /about and /search at 390px. Same contract: the drawn control never
+   changes, only the area a thumb can land on. */
+
+@media (pointer: coarse), (max-width: 768px) {
+  /*
+   * Gallery zoom / prev / next have had a 44px `::before` pad since the
+   * second pass, but `.pp-pressable` sets `overflow: hidden` on them so the
+   * sheen can sweep inside the circle — and that clipped the pad back to
+   * the 34px circle. Every probe point landed on the gallery stage behind.
+   * On touch the sheen is dropped on these two (the press cushion already
+   * answers the tap) so the pad can live outside the circle.
+   * `.pp-pressable` in the selector outranks pdp.css, which loads later.
+   */
+  .pp-view .pp-gallery__zoom.pp-pressable,
+  .pp-view .pp-gallery__nav.pp-pressable {
+    overflow: visible;
+  }
+
+  .pp-view .pp-gallery__zoom.pp-pressable::after,
+  .pp-view .pp-gallery__nav.pp-pressable::after {
+    display: none;
+  }
+
+  /*
+   * "Back to home" on /about already has a pad, but the particle canvas
+   * after it in the hero paints on top and took the lower half. Lifting
+   * the link one layer keeps the pad reachable; the canvas only reads
+   * pointer moves on its wrapper for the effect, so nothing is lost.
+   */
+  .content-page__back {
+    z-index: 1;
+  }
+
+  /* Active filter chip (31px tall), "Clear" (31×19), the search page's
+     Search button (37px tall) and the quick bag / save buttons on the
+     search-result cards (33px, 30px). Nothing else claims `::after` on
+     any of them. The two card buttons sit in opposite corners, so their
+     pads cannot meet. */
+  .shop-active-chip,
+  .shop-clear-link,
+  .search-page__submit {
+    position: relative;
+  }
+
+  .shop-active-chip::after,
+  .shop-clear-link::after,
+  .search-page__submit::after,
+  .pc-cart-btn::after,
+  .pc-wish-btn::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 44px;
+    min-height: 44px;
+    width: 100%;
+    height: 100%;
+    transform: translate(-50%, -50%);
+    background: transparent;
+    pointer-events: auto;
+  }
+
+  /* Chips sit in a wrapping row with a small gap: grow them vertically
+     only, so a pad never reaches the chip beside it. */
+  .shop-active-chip::after {
+    min-width: 100%;
+  }
+}

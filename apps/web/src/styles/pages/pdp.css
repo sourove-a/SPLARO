@@ -1652,6 +1652,21 @@ del.pdp-compare {
   color: #9f1239;
 }
 
+/* Holds the stock line's height from first paint (see product-page-client):
+   the ghost copy sizes the cell, the live line stacks on top of it, and an
+   outgoing line crossfades with the incoming one in place. */
+.pp-size-stock-slot {
+  display: grid;
+}
+
+.pp-size-stock-slot > .pp-size-stock {
+  grid-area: 1 / 1;
+}
+
+.pp-size-stock--ghost {
+  visibility: hidden;
+}
+
 /* CTA buttons */
 .pp-info__ctas {
   display: flex;
@@ -4631,10 +4646,10 @@ html[data-scrolling='1'] .pp-care-story__breeze {
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  overflow-x: auto;
-  overflow-y: visible;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+  /* The row wraps, so it never needs to scroll. `overflow-x: auto` turned
+     overflow-y into auto too and cut the selected pill's drop shadow into a
+     hard-edged dark box. */
+  overflow: visible;
 }
 
 .pp-view .pp-info__option--size .pp-size-row {
@@ -6238,14 +6253,15 @@ html[data-scrolling='1'] .pp-care-story__breeze {
 
 .size-premium__unit {
   appearance: none;
-  min-width: 2.5rem;
-  height: 1.9rem;
-  padding: 0 0.65rem;
+  min-width: 2.75rem;
+  /* Was 30px tall — under a thumb's reach on a phone. */
+  height: 2.5rem;
+  padding: 0 0.75rem;
   border: 1px solid rgba(15, 22, 18, 0.16);
   border-radius: 4px;
   background: #fff;
   color: var(--sg-text);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   cursor: pointer;
@@ -6259,6 +6275,7 @@ html[data-scrolling='1'] .pp-care-story__breeze {
 
 .size-premium__tab {
   appearance: none;
+  min-height: 2.75rem;
   border: 0;
   cursor: pointer;
   border-radius: 999px;
@@ -6485,9 +6502,10 @@ html[data-scrolling='1'] .pp-care-story__breeze {
     margin-bottom: 0.75rem;
   }
 
+  /* Phone tabs were 10.5px on 33px rows — readable and tappable now. */
   .size-premium__tab {
     padding: 0.48rem 0.35rem;
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
   }
 

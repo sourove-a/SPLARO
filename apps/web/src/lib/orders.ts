@@ -16,6 +16,9 @@ export interface StoredOrder {
   id: string
   invoiceNumber?: string
   invoiceAccessKey?: string
+  /** Track Order view for someone not yet shown to own it: name, phone and
+   *  email are masked, address and invoice key left out. */
+  detailsHidden?: boolean
   createdAt: string
   updatedAt?: string
   status?: string
@@ -166,6 +169,7 @@ function mapTrackOrderPayload(raw: Record<string, unknown>): StoredOrder {
     id: String(raw.id),
     ...(raw.invoiceNumber ? { invoiceNumber: String(raw.invoiceNumber) } : {}),
     ...(raw.invoiceAccessKey ? { invoiceAccessKey: String(raw.invoiceAccessKey) } : {}),
+    ...(raw.detailsHidden === true ? { detailsHidden: true } : {}),
     createdAt: String(raw.createdAt),
     ...(raw.updatedAt ? { updatedAt: String(raw.updatedAt) } : {}),
     ...(raw.status ? { status: String(raw.status) } : {}),

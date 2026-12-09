@@ -178,34 +178,17 @@ html[data-perf='lite'] .account-glass {
 
 
 /*
- * Baseline press — `:where()` keeps this at zero specificity on purpose, so any
- * component that defines its own transition still wins. It animates the `scale`
- * property rather than `transform`: scale composes with an element's existing
- * transform (centring translates, hover lifts) instead of wiping it out.
+ * Baseline press lives in `GlobalPressFeedback` (Web Animations on `scale`),
+ * not here. A blanket CSS rule used to set `transition: scale, opacity` on every
+ * button and link; its `:where()` was meant to keep it at zero specificity, but
+ * the `html:not(...)` and `:not(...)` around it gave it (0,4,1), so it replaced
+ * each component's own transition — colour, background and border changes
+ * snapped instead of fading, and the press itself eased in over 320ms.
  */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-os='windows'])
-    :where(button, a, summary, [role='button'], [role='option'], [role='radio'], [role='tab']):not(
-      :disabled
-    ):not([aria-disabled='true']):not([data-no-press]) {
-    transition:
-      scale var(--press-release-duration, 320ms) var(--press-release-ease, cubic-bezier(0.25, 1, 0.5, 1)),
-      opacity var(--press-release-duration, 320ms) var(--press-release-ease, cubic-bezier(0.25, 1, 0.5, 1));
-  }
-
-  /* The press itself sets only `scale` + `opacity` — never the transition
-     shorthand of the component — so nothing a component animates is lost. */
-  html:not([data-os='windows'])
-    :where(button, a, summary, [role='button'], [role='option'], [role='radio'], [role='tab']):not(
-      :disabled
-    ):not([aria-disabled='true']):not([data-no-press]):active {
-    scale: var(--press-scale, 0.985);
-    opacity: var(--press-opacity, 0.92);
-  }
-
   /*
    * Storefront controls that carry their own transition shorthand: name the
-   * scale/opacity legs explicitly so the cushion survives the override. Kept to
+   * opacity leg explicitly so the pressed dim fades instead of snapping. Kept to
    * the surfaces a shopper actually taps all day.
    */
   html:not([data-os='windows']) :is(
@@ -244,7 +227,6 @@ html[data-perf='lite'] .account-glass {
     .mobile-filter-drawer__size,
     .mobile-filter-drawer__color-chip
   ):active {
-    scale: var(--press-scale, 0.985);
     opacity: var(--press-opacity, 0.92);
     transition-duration: var(--press-down-duration, 130ms);
     transition-timing-function: var(--press-down-ease, cubic-bezier(0.32, 0.72, 0, 1));

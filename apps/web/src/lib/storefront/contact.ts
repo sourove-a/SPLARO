@@ -19,6 +19,18 @@ export function resolveSupportPhone(settings: Pick<StorefrontSettings, 'store'>)
   return settings.store.phone?.trim() || ENV_PHONE || DEFAULT_SUPPORT_PHONE_E164
 }
 
+/**
+ * `tel:` link that dials from any phone. An 880… number needs its "+", or the
+ * handset treats it as a local number and the call fails; a local 01… number
+ * dials as is.
+ */
+export function telHref(number: string): string {
+  const raw = number.replace(/[^0-9]/g, '')
+  const digits = raw.startsWith('00') ? raw.slice(2) : raw
+  if (!digits) return '#'
+  return digits.startsWith('0') ? `tel:${digits}` : `tel:+${digits}`
+}
+
 export function whatsAppHref(number: string, message = "Hi SPLARO! I'm interested in ordering, can you help me?"): string {
   const rawDigits = number.replace(/[^0-9]/g, '')
   const digits = rawDigits.startsWith('00')

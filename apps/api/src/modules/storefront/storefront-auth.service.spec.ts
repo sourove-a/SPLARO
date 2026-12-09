@@ -77,7 +77,11 @@ function buildService(opts: {
     ),
   }
 
-  const customers = { completeGoogleSignup: jest.fn() }
+  const customers = {
+    completeGoogleSignup: jest.fn(),
+    registerFromSignup: jest.fn(),
+    registerWithoutPhone: jest.fn(),
+  }
   const googleIdToken = {
     isConfigured: jest.fn().mockReturnValue(true),
     verify: jest.fn().mockResolvedValue({
@@ -397,5 +401,140 @@ describe('StorefrontAuthService resetPassword', () => {
     await expect(service.resetPassword('a'.repeat(64), 'NewPass12')).rejects.toThrow(
       /invalid or was replaced/i,
     )
+  })
+})
+
+describe('StorefrontAuthService lookupAccount', () => {
+  const account = (fields: Partial<{
+    email: string | null
+    passwordHash: string | null
+    googleId: string | null
+    authProvider: string | null
+    isActive: boolean
+  }>) => ({
+    email: 'shopper@example.com',
+    passwordHash: null,
+    googleId: null,
+    authProvider: null,
+    isActive: true,
+    ...fields,
+  })
+
+  it('says new when nobody has the email', async () => {
+    const { service, prisma } = buildService({})
+    await expect(service.lookupAccount('  New.Shopper@Example.com ')).resolves.toEqual({
+      account: 'new',
+    })
+    expect(prisma.user.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { email: 'new.shopper@example.com' } }),
+    )
+  })
+
+  it('looks a phone number up in every stored format', async () => {
+    const { service, prisma } = buildService({})
+    await service.lookupAccount('01712345678')
+    const where = prisma.user.findFirst.mock.calls[0][0].where
+    expect(where.phone.in).toEqual(expect.arrayContaining(['01712345678']))
+    expect(where.phone.in.length).toBeGreaterThan(1)
+  })
+
+  it('sends a password account to the password screen', async () => {
+    const { service, prisma } = buildService({})
+    prisma.user.findFirst.mockResolvedValue(account({ passwordHash: 'hash' }))
+    await expect(service.lookupAccount('shopper@example.com')).resolves.toEqual({ account: 'password' })
+  })
+
+  it('treats an account with both a password and Google as a password account', async () => {
+    const { service, prisma } = buildService({})
+    prisma.user.findFirst.mockResolvedValue(
+      account({ passwordHash: 'hash', googleId: 'g-1', authProvider: 'google' }),
+    )
+    await expect(service.lookupAccount('shopper@example.com')).resolves.toEqual({ account: 'password' })
+  })
+
+  it('gives a disabled account the ordinary password screen, which turns it away', async () => {
+    const { service, prisma } = buildService({})
+    prisma.user.findFirst.mockResolvedValue(account({ googleId: 'g-1', isActive: false }))
+    await expect(service.lookupAccount('shopper@example.com')).resolves.toEqual({ account: 'password' })
+  })
+
+  it('sends a Google-only account to Google', async () => {
+    const { service, prisma } = buildService({})
+    prisma.user.findFirst.mockResolvedValue(account({ authProvider: 'google' }))
+    await expect(service.lookupAccount('shopper@example.com')).resolves.toEqual({ account: 'google' })
+  })
+
+  it('offers a set-password link when the account has an email but no way in', async () => {
+    const { service, prisma } = buildService({})
+    prisma.user.findFirst.mockResolvedValue(account({}))
+    await expect(service.lookupAccount('01712345678')).resolves.toEqual({ account: 'no-password' })
+  })
+
+  it('says phone-only when there is no email to send a link to', async () => {
+    const { service, prisma } = buildService({})
+    prisma.user.findFirst.mockResolvedValue(account({ email: '  ' }))
+    await expect(service.lookupAccount('01712345678')).resolves.toEqual({ account: 'phone-only' })
+  })
+
+  it('rejects something that is neither an email nor a BD mobile, without a query', async () => {
+    const { service, prisma } = buildService({})
+    await expect(service.lookupAccount('12345')).rejects.toBeInstanceOf(BadRequestException)
+    await expect(service.lookupAccount('')).rejects.toBeInstanceOf(BadRequestException)
+    expect(prisma.user.findFirst).not.toHaveBeenCalled()
+  })
+})
+
+describe('StorefrontAuthService signup', () => {
+  const created = {
+    id: 'user-new',
+    email: 'shopper@example.com',
+    phone: null,
+    firstName: 'Shopper',
+    lastName: 'Example',
+    avatar: null,
+    phoneVerified: false,
+    emailVerified: false,
+  }
+
+  it('signs up by email alone and owes the phone step', async () => {
+    const { service, customers } = buildService({})
+    customers.registerWithoutPhone.mockResolvedValue(created)
+
+    const result = await service.signup('store-1', {
+      name: 'Shopper Example',
+      email: ' Shopper@Example.com ',
+      password: 'secret123',
+    })
+
+    expect(customers.registerWithoutPhone).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Shopper Example', email: 'shopper@example.com' }),
+    )
+    // Stored hashed, never as typed.
+    expect(customers.registerWithoutPhone.mock.calls[0][0].passwordHash).not.toBe('secret123')
+    expect(customers.registerFromSignup).not.toHaveBeenCalled()
+    expect(result.sessionToken).toBe('session-token')
+    expect(result.user.needsPhone).toBe(true)
+  })
+
+  it('still rejects a malformed phone when one is given', async () => {
+    const { service, customers } = buildService({})
+    await expect(
+      service.signup('store-1', {
+        name: 'Shopper Example',
+        email: 'shopper@example.com',
+        phone: '12345',
+        password: 'secret123',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException)
+    expect(customers.registerWithoutPhone).not.toHaveBeenCalled()
+    expect(customers.registerFromSignup).not.toHaveBeenCalled()
+  })
+
+  it('rejects a weak password before creating anything', async () => {
+    const { service, customers } = buildService({})
+    await expect(
+      service.signup('store-1', { name: 'Shopper', email: 'shopper@example.com', password: 'short' }),
+    ).rejects.toBeInstanceOf(BadRequestException)
+    expect(customers.registerWithoutPhone).not.toHaveBeenCalled()
   })
 })

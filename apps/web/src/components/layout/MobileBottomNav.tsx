@@ -1,18 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Home, ShoppingBag, Store, User } from 'lucide-react'
 import { PremiumIcon } from '@/components/ui/PremiumIcon'
-import {
-  AnimatePresence,
-  LayoutGroup,
-  motion,
-  useReducedMotion,
-} from '@/lib/motion/react'
-import { DURATION, EASE_EXPO_OUT, EXIT, GENTLE } from '@/lib/motion/config'
+import { AnimatePresence, motion } from '@/lib/motion/react'
+import { DURATION, EASE_EXPO_OUT, EXIT } from '@/lib/motion/config'
+import { isBrowserOnFunnelHost } from '@/lib/funnel/funnel-host'
 import { cn } from '@/lib/utils/cn'
 import { useAuthStore } from '@/store/authStore'
 import { useCartStore } from '@/store/cartStore'
@@ -32,7 +28,8 @@ const SHOP_PREFIXES = [
   '/footwear',
 ]
 
-const springQuiet = GENTLE
+/** Drop an optimistic tab if its navigation never lands (aborted, errored). */
+const PENDING_TAB_TIMEOUT_MS = 4000
 
 const dockMotion = {
   hidden: { y: 6, opacity: 0 },
@@ -77,7 +74,6 @@ const LOGIN_HREF = '/login?next=%2Faccount'
 export function MobileBottomNav() {
   const pathname = usePathname()
   const router = useRouter()
-  const reduceMotion = useReducedMotion()
   const cartHydrated = useCartStore((state) => state._hydrated)
   const cartCount = useCartStore((state) => state.itemCount)
   const user = useAuthStore((state) => state.user)
@@ -89,10 +85,21 @@ export function MobileBottomNav() {
       state.scrollLockCount > 0,
   )
   const [mounted, setMounted] = useState(false)
+  // The tab the shopper just tapped. usePathname only changes once the next
+  // route has rendered, which on a phone can be a few hundred ms — and the
+  // capsule used to wait for it, then lurch across. It now moves on the tap.
+  // Only valid while the path is still the one it was tapped from.
+  const [pendingTab, setPendingTab] = useState<{ id: string; from: string } | null>(null)
   const signedIn = Boolean(user)
   const accountHref = signedIn ? '/account' : LOGIN_HREF
 
   useEffect(() => setMounted(true), [])
+
+  useEffect(() => {
+    if (!pendingTab) return
+    const timer = window.setTimeout(() => setPendingTab(null), PENDING_TAB_TIMEOUT_MS)
+    return () => window.clearTimeout(timer)
+  }, [pendingTab])
 
   // Warming these routes on mount pulled four RSC payloads and their chunks
   // into the first load, competing with what the shopper is actually reading.
@@ -123,14 +130,7 @@ export function MobileBottomNav() {
     }
   }, [router, signedIn])
 
-  const isFunnelHost = typeof window !== 'undefined' && Boolean(
-    window.location.host &&
-    window.location.host !== 'splaro.co' &&
-    window.location.host !== 'www.splaro.co' &&
-    window.location.host !== 'localhost' &&
-    window.location.host !== '127.0.0.1' &&
-    !window.location.host.startsWith('192.168.')
-  )
+  const isFunnelHost = isBrowserOnFunnelHost()
 
   const hiddenRoute = isFunnelHost || HIDDEN_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -150,6 +150,16 @@ export function MobileBottomNav() {
     },
   ]
 
+  const pendingId = pendingTab && pendingTab.from === pathname ? pendingTab.id : null
+  const activeId = pendingId ?? items.find((item) => item.match(pathname))?.id ?? null
+  const activeIndex = items.findIndex((item) => item.id === activeId)
+
+  const onTabClick = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (event.defaultPrevented || event.button !== 0) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    setPendingTab({ id, from: pathname })
+  }
+
   return createPortal(
     <AnimatePresence>
       {visible ? (
@@ -163,79 +173,63 @@ export function MobileBottomNav() {
           exit="exit"
           variants={dockMotion}
         >
-          <LayoutGroup id="mobile-bottom-nav">
-            <div className="mobile-bottom-nav__inner">
-              {items.map((item) => {
-                const { Icon } = item
-                const active = item.match(pathname)
-                const showCartBadge = item.id === 'bag' && cartHydrated && cartCount > 0
+          <div className="mobile-bottom-nav__inner">
+            {/* One capsule that slides between tabs on a CSS transform, so the
+                compositor runs it — it no longer stutters while the next page
+                renders on the main thread. It mounts fresh (no slide) when a
+                tab becomes active from none. */}
+            <span className="mobile-bottom-nav__track" aria-hidden>
+              {activeIndex >= 0 ? (
+                <span
+                  className="mobile-bottom-nav__slot"
+                  style={{ '--nav-index': activeIndex } as CSSProperties}
+                >
+                  <span className="mobile-bottom-nav__capsule" />
+                </span>
+              ) : null}
+            </span>
 
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    prefetch={item.id === 'account' ? true : null}
-                    className={cn(
-                      'mobile-bottom-nav__item',
-                      active && 'mobile-bottom-nav__item--active',
-                    )}
-                    aria-current={active ? 'page' : undefined}
-                    aria-label={
-                      showCartBadge ? `${item.label}, ${cartCount} in bag` : item.label
-                    }
-                  >
-                    {active ? (
-                      <motion.span
-                        layoutId="mobile-nav-active-capsule"
-                        className="mobile-bottom-nav__capsule"
-                        transition={reduceMotion ? { duration: 0 } : springQuiet}
-                        aria-hidden
-                      />
+            {items.map((item) => {
+              const { Icon } = item
+              const active = item.id === activeId
+              const current = item.match(pathname)
+              const showCartBadge = item.id === 'bag' && cartHydrated && cartCount > 0
+
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  prefetch={item.id === 'account' ? true : null}
+                  onClick={(event) => onTabClick(event, item.id)}
+                  className={cn(
+                    'mobile-bottom-nav__item',
+                    active && 'mobile-bottom-nav__item--active',
+                  )}
+                  aria-current={current ? 'page' : undefined}
+                  aria-label={
+                    showCartBadge ? `${item.label}, ${cartCount} in bag` : item.label
+                  }
+                >
+                  <span className="mobile-bottom-nav__icon-wrap">
+                    <PremiumIcon
+                      icon={Icon}
+                      size="sm"
+                      active={active}
+                      strokeWidth={active ? 2.25 : 2.1}
+                      className="mobile-bottom-nav__premium-icon"
+                    />
+                    {showCartBadge ? (
+                      <span className="mobile-bottom-nav__badge" aria-hidden>
+                        {cartCount > 99 ? '99+' : cartCount}
+                      </span>
                     ) : null}
+                  </span>
 
-                    <motion.span
-                      className="mobile-bottom-nav__icon-wrap"
-                      animate={
-                        reduceMotion
-                          ? { y: 0, scale: 1, opacity: 1 }
-                          : {
-                              y: active ? -2 : 0,
-                              scale: active ? 1.03 : 1,
-                              opacity: 1,
-                            }
-                      }
-                      transition={reduceMotion ? { duration: 0 } : springQuiet}
-                    >
-                      <PremiumIcon
-                        icon={Icon}
-                        size="sm"
-                        active={active}
-                        strokeWidth={active ? 2.25 : 2.1}
-                        className="mobile-bottom-nav__premium-icon"
-                      />
-                      {showCartBadge ? (
-                        <span className="mobile-bottom-nav__badge" aria-hidden>
-                          {cartCount > 99 ? '99+' : cartCount}
-                        </span>
-                      ) : null}
-                    </motion.span>
-
-                    <motion.span
-                      className="mobile-bottom-nav__label"
-                      animate={{ opacity: active ? 1 : 0.72 }}
-                      transition={
-                        reduceMotion
-                          ? { duration: 0 }
-                          : { duration: DURATION.fast, ease: EASE_EXPO_OUT }
-                      }
-                    >
-                      {item.label}
-                    </motion.span>
-                  </Link>
-                )
-              })}
-            </div>
-          </LayoutGroup>
+                  <span className="mobile-bottom-nav__label">{item.label}</span>
+                </Link>
+              )
+            })}
+          </div>
         </motion.nav>
       ) : null}
     </AnimatePresence>,

@@ -3685,6 +3685,37 @@ html[data-perf='lite'] .track-history-row {
   margin-top: 1.35rem;
 }
 
+/* Shown when Track Order hid an order's personal details from a guest. */
+.track-privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 1.1rem 0 0;
+  padding: 0.8rem 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(16, 17, 20, 0.06);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgba(16, 17, 20, 0.62);
+}
+
+.track-privacy-note__icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.12rem;
+  color: rgba(16, 17, 20, 0.42);
+}
+
+.track-privacy-note a {
+  font-weight: 650;
+  color: #101114;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .track-btn--glass {
   color: #101114;
   border: 1px solid rgba(255, 255, 255, 0.78);
@@ -3718,9 +3749,9 @@ html[data-perf='lite'] .track-history-row {
   gap: 0.55rem;
 }
 
-.track-form--lookup .track-input--order,
 .track-form--lookup .track-input--otp,
-.track-form--lookup .track-btn--otp {
+.track-form--lookup .track-btn--otp,
+.track-form--lookup .track-form__hint {
   grid-column: 1 / -1;
   justify-self: stretch;
 }
@@ -3761,8 +3792,17 @@ html[data-perf='lite'] .track-history-row {
     background 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.track-input--phone {
+.track-input--query {
   padding-inline: 1.15rem 1.25rem;
+}
+
+/* One box takes either number, so show both shapes under it. */
+.track-form__hint {
+  margin: -0.1rem 0 0;
+  padding-inline: 1.15rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(16, 17, 20, 0.46);
 }
 
 .track-input:focus-within {

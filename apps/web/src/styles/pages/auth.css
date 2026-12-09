@@ -458,7 +458,7 @@ body.auth-page [data-admin-trigger] {
   }
 }
 
-/* ── Google sign-in (owner-locked: behaviour-critical GIS rules) ── */
+/* ── Google sign-in: SPLARO button, no Google iframe ── */
 .auth-google-glass-footer {
   display: flex;
   flex-direction: column;
@@ -476,15 +476,6 @@ body.auth-page [data-admin-trigger] {
 
 .auth-google-glass-footer .auth-google__divider {
   width: 100%;
-}
-
-.auth-google-glass__spinner {
-  position: relative;
-  z-index: 2;
-  width: 1.15rem;
-  height: 1.15rem;
-  color: var(--auth-ink);
-  animation: auth-spin 680ms linear infinite;
 }
 
 .auth-google-glass__error {
@@ -531,58 +522,19 @@ body.auth-page [data-admin-trigger] {
   word-break: break-all;
 }
 
-.auth-google-glass__native {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  width: 100%;
-  /* GIS paints its own 1px pill border. Clipping to this wrapper sliced that
-     border off at the top, bottom and corners — the button looked half-drawn,
-     worst on phones where the pill is widest. Do not clip it. */
-  min-height: 42px;
-  padding: 1px;
-  border-radius: 999px;
-  overflow: visible;
-  background: #ffffff;
+.auth-google-button {
+  gap: 0.75rem;
 }
 
-.auth-google-glass__native--measuring {
-  min-height: 40px;
-  border: 1px solid #dadce0;
-  background: #ffffff;
+.auth-google-button__mark {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
-/* Lenis sets iframe { pointer-events: none } — GIS needs real clicks on the iframe. */
-body.auth-page .auth-google-glass__native,
-body.auth-page .auth-google-glass__native iframe {
-  pointer-events: auto !important;
-}
-
-.auth-google-glass__native > div {
-  width: 100% !important;
-  max-width: none !important;
-}
-
-/* GIS ships its button iframe with margin-left:-10px, so forcing it to the
-   container width pushed the pill 10px past the left edge and left it 10px
-   short on the right — the outline looked unfinished. Let the iframe keep its
-   own width and sit flush instead. */
-.auth-google-glass__native iframe {
-  margin-left: 0 !important;
-  max-width: 100% !important;
-}
-
-/* Force GIS outline pill to the same edge as Sign in — ignores stale intrinsic width. */
-.auth-google-glass__native .nsm7Bb-HzV7m-LgbsSe {
-  width: 100% !important;
-  max-width: none !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-}
-
-.auth-google-glass__native--loading {
-  pointer-events: none;
+.auth-google-button[data-leaving] {
+  opacity: 0.7;
+  cursor: wait;
 }
 
 .auth-google-inapp {
@@ -662,21 +614,6 @@ body.auth-page .auth-google-glass__native iframe {
   color: #1a1814;
 }
 
-.auth-google-glass__loading-cover {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  border-radius: inherit;
-  background: rgba(255, 255, 255, 0.94);
-  color: var(--auth-ink);
-  font-size: 0.86rem;
-  font-weight: 800;
-}
-
 .auth-google__divider {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -710,17 +647,6 @@ body.auth-page .auth-google-glass__native iframe {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--auth-danger);
-}
-
-/*
- * Out of sight and out of the tab order, but laid out at full width: the Google
- * button re-measures itself, and `display: none` would make it reload.
- */
-.auth-entry[data-parked] {
-  height: 0;
-  margin: 0;
-  overflow: hidden;
-  visibility: hidden;
 }
 
 /* ── Status screens ── */

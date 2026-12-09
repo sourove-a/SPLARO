@@ -331,17 +331,6 @@ export async function fetchCustomerOrdersViaApi(sessionToken: string): Promise<S
   return (payload.orders ?? []).map(mapApiOrderToStored)
 }
 
-export async function fetchOrdersViaApi(phone: string): Promise<StoredOrder[]> {
-  const base = getServerApiBaseUrl()
-  const res = await fetchWithTimeout(
-    `${base}/storefront/orders/track?storeId=${encodeURIComponent(STORE_ID)}&phone=${encodeURIComponent(phone)}`,
-    { cache: 'no-store' },
-  )
-  if (!res || !res.ok) return []
-  const payload = (await res.json()) as { orders: Parameters<typeof mapApiOrderToStored>[0][] }
-  return (payload.orders ?? []).map(mapApiOrderToStored)
-}
-
 export async function fetchOrderByIdViaApi(
   orderId: string,
   options?: {

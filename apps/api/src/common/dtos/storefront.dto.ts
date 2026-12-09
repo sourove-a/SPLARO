@@ -226,10 +226,12 @@ export class StorefrontSignupDto {
   @MaxLength(160)
   email!: string
 
+  /** Left out when the shopper signs up by email — the number is asked for right after. */
+  @IsOptional()
   @IsString()
   @MinLength(6)
   @MaxLength(20)
-  phone!: string
+  phone?: string
 
   @IsString()
   @MinLength(8)
@@ -238,6 +240,33 @@ export class StorefrontSignupDto {
     message: 'Password must include at least one letter and one number',
   })
   password!: string
+}
+
+export class StorefrontAccountLookupDto {
+  /** Email or BD phone number. */
+  @IsString()
+  @MinLength(3)
+  @MaxLength(160)
+  identifier!: string
+}
+
+export class StorefrontGoogleCodeDto {
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2048)
+  code!: string
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(300)
+  redirectUri!: string
+
+  /** PKCE verifier (RFC 7636: 43–128 chars) from the browser that started sign-in. */
+  @IsOptional()
+  @IsString()
+  @MinLength(43)
+  @MaxLength(128)
+  codeVerifier?: string
 }
 
 export class StorefrontLoginDto {

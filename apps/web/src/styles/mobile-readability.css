@@ -130,3 +130,28 @@
     font-size: 12px !important;
   }
 }
+
+/* ── Focus-zoom floor ────────────────────────────────────────────────
+   iOS Safari zooms the whole page into any text field drawn under 16px the
+   moment it is focused, and does not zoom back out on blur — the layout
+   lurches sideways under the shopper's thumb. The viewport allows zoom
+   (maximum-scale=5, on purpose, for accessibility), so the only fix is the
+   field's own size.
+
+   Measured at 390px: checkout address 15.2px, contact form 14.08px, header
+   search 15.68px. Every other field on the storefront already sits at 16px
+   or above, and this sets one property on these named classes only, so a
+   field drawn larger keeps its size.
+
+   `pointer: coarse` is used here, unlike the text floor above: iPads zoom
+   too and are wider than 768px. On a touch laptop the change is under 2px
+   on three fields. `!important` for the same cascade reason given at the
+   top of this file. */
+
+@media (pointer: coarse), (max-width: 768px) {
+  .checkout-input--area,
+  .content-page__input,
+  .site-header-search__input {
+    font-size: 16px !important;
+  }
+}

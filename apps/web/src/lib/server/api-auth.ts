@@ -59,7 +59,8 @@ export async function apiAuthSignup(
   input: {
     name: string
     email: string
-    phone: string
+    /** Left out when signing up by email — the phone step asks for it next. */
+    phone?: string
     password: string
   },
   clientIp?: string | null,
@@ -90,6 +91,62 @@ export async function apiAuthSignup(
     return { error: 'Signup failed — invalid server response', status: 502 }
   }
   return { sessionToken: payload.sessionToken, user: payload.user }
+}
+
+export type ApiAccountKind = 'new' | 'password' | 'google' | 'no-password' | 'phone-only'
+
+/** Which sign-in screen an email or phone number leads to. */
+export async function apiAuthLookup(
+  identifier: string,
+  clientIp?: string | null,
+): Promise<{ account: ApiAccountKind } | { error: string; status: number }> {
+  const res = await fetchWithTimeout(apiUrl('/storefront/auth/lookup'), {
+    method: 'POST',
+    headers: sessionHeaders(undefined, clientIp),
+    body: JSON.stringify({ identifier }),
+    cache: 'no-store',
+    timeoutMs: upstreamFetchTimeoutMs(),
+  })
+  if (!res) return { error: 'Sign-in service timed out — try again.', status: 503 }
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { message?: string | string[] }
+    const message = Array.isArray(body.message) ? body.message[0] : body.message
+    return {
+      error:
+        res.status === 429
+          ? 'Too many attempts. Wait a minute and try again.'
+          : (message ?? 'Could not check that account. Try again.'),
+      status: res.status,
+    }
+  }
+  const payload = (await res.json().catch(() => ({}))) as { account?: ApiAccountKind }
+  const kinds: ApiAccountKind[] = ['new', 'password', 'google', 'no-password', 'phone-only']
+  if (!payload.account || !kinds.includes(payload.account)) {
+    return { error: 'Could not check that account. Try again.', status: 502 }
+  }
+  return { account: payload.account }
+}
+
+/** Nest holds the client secret: it trades Google's one-time code for an ID token. */
+export async function apiExchangeGoogleCode(
+  input: { code: string; redirectUri: string; codeVerifier: string },
+  clientIp?: string | null,
+): Promise<{ credential: string } | { error: string; status: number }> {
+  const res = await fetchWithTimeout(apiUrl('/storefront/auth/google/code'), {
+    method: 'POST',
+    headers: sessionHeaders(undefined, clientIp),
+    body: JSON.stringify(input),
+    cache: 'no-store',
+    timeoutMs: upstreamFetchTimeoutMs(),
+  })
+  if (!res) return { error: 'Google sign-in timed out — try again.', status: 503 }
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { message?: string }
+    return { error: body.message ?? 'Google sign-in failed', status: res.status }
+  }
+  const payload = (await res.json().catch(() => ({}))) as { credential?: string }
+  if (!payload.credential) return { error: 'Google sign-in failed', status: 502 }
+  return { credential: payload.credential }
 }
 
 export async function apiAuthGoogle(

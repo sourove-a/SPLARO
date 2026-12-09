@@ -10,6 +10,7 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { LeaveHomeChromeSnap } from '@/components/layout/LeaveHomeChromeSnap'
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav'
+import { isBrowserOnFunnelHost } from '@/lib/funnel/funnel-host'
 import { hardNavigate } from '@/lib/navigation/safe-client-navigate'
 
 const FloatingSystem = dynamic(
@@ -21,22 +22,8 @@ const AUTH_PATH_PREFIXES = ['/login', '/signup', '/forgot-password', '/reset-pas
 const HEADER_ONLY_PATHS = ['/design/header']
 const CHROMELESS_PATHS = ['/maintenance']
 
-function isFunnelDomain(): boolean {
-  if (typeof window === 'undefined') return false
-  const host = (window.location.host.split(':')[0] || '').toLowerCase()
-  if (host.endsWith('.localhost')) return true
-  return Boolean(
-    host &&
-    host !== 'splaro.co' &&
-    host !== 'www.splaro.co' &&
-    host !== 'localhost' &&
-    host !== '127.0.0.1' &&
-    !host.startsWith('192.168.')
-  )
-}
-
 function isChromelessPath(pathname: string): boolean {
-  if (isFunnelDomain()) return true
+  if (isBrowserOnFunnelHost()) return true
   return (
     CHROMELESS_PATHS.includes(pathname) ||
     pathname === '/funnel' ||

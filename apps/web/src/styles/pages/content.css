@@ -93,6 +93,18 @@
   color: #101114;
 }
 
+/* The link is 21px tall; an invisible halo makes it a 44px target without
+   moving anything on the page. */
+.content-page__back {
+  position: relative;
+}
+
+.content-page__back::after {
+  content: '';
+  position: absolute;
+  inset: -0.75rem -0.5rem;
+}
+
 .content-page__eyebrow,
 .search-page__eyebrow,
 .product-page__eyebrow {
