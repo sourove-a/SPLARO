@@ -89,6 +89,7 @@ import { PurgeDemoCatalogService } from '../catalog/purge-demo-catalog.service'
 import { PaymentIntegrationService } from '../integrations/payment-integration.service'
 import { PresenceService, presenceCustomerMember } from '../../common/presence.service'
 import { internalSecretMatches } from '../../common/auth/internal-secret.util'
+import { toPublicCart, toPublicProduct } from './public-product'
 
 function bearerToken(authorization?: string): string | undefined {
   return authorization?.replace(/^Bearer\s+/i, '').trim() || undefined
@@ -134,6 +135,26 @@ function deviceIdFromRequest(req: Request): string | undefined {
 }
 
 /** Loopback /health/routes probes send `x-splaro-internal` — never page Telegram/email. */
+/**
+ * Search page size from the query string: a whole number clamped to 1–50
+ * (the web BFF already asks within that range). Missing or junk input falls
+ * back to 20 instead of reaching Prisma as `NaN`, which used to answer 500.
+ */
+export function storefrontSearchLimit(raw: unknown): number {
+  const parsed = Number.parseInt(String(raw ?? ''), 10)
+  if (!Number.isFinite(parsed)) return 20
+  return Math.min(Math.max(parsed, 1), 50)
+}
+
+/**
+ * Cart sessions are unique by `sessionId` across every store, so a session
+ * made on one store must not be read or written through another. Rows from
+ * before carts carried a store (null) still pass.
+ */
+export function assertCartStore(cart: { storeId: string | null } | null, storeId: string): void {
+  if (cart?.storeId && cart.storeId !== storeId) throw new NotFoundException('Cart not found')
+}
+
 function isInternalHealthProbe(req: Request): boolean {
   return internalSecretMatches(
     req.headers['x-splaro-internal'],
@@ -346,7 +367,7 @@ export class StorefrontController {
     if (ids?.length) {
       const sortedIds = [...ids].sort().join(',')
       const cacheKey = this.cache.storeKey(sid, 'products', `ids:${sortedIds}`)
-      return this.cache.getOrSet(cacheKey, CATALOG_CACHE_TTL.productIds, async () => {
+      const byIds = await this.cache.getOrSet(cacheKey, CATALOG_CACHE_TTL.productIds, async () => {
         const products = await this.prisma.product.findMany({
           where: storefrontVisibleProductWhere({ storeId: sid, id: { in: ids } }),
           include: {
@@ -366,6 +387,9 @@ export class StorefrontController {
         products.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
         return { products, total: products.length }
       })
+      // Filtered on the way out, not before caching, so entries cached before
+      // this filter existed are cleaned too.
+      return { ...byIds, products: byIds.products.map(toPublicProduct) }
     }
 
     const category = categorySlug?.trim() || undefined
@@ -449,18 +473,17 @@ export class StorefrontController {
       }
     }
 
-    if (!filtered) {
-      return this.cache.getOrSet(this.cache.storeKey(sid, 'products'), CATALOG_CACHE_TTL.products, load)
-    }
-
-    const cacheKey = `${this.cache.storeKey(sid, 'products')}:treev2:cat:${category ?? ''}:parent:${parentCategory ?? ''}:col:${collection ?? ''}:p${page}:l${limit}`
-    return this.cache.getOrSet(cacheKey, CATALOG_CACHE_TTL.products, load)
+    const cacheKey = filtered
+      ? `${this.cache.storeKey(sid, 'products')}:treev2:cat:${category ?? ''}:parent:${parentCategory ?? ''}:col:${collection ?? ''}:p${page}:l${limit}`
+      : this.cache.storeKey(sid, 'products')
+    const result = await this.cache.getOrSet(cacheKey, CATALOG_CACHE_TTL.products, load)
+    return { ...result, products: result.products.map(toPublicProduct) }
   }
 
   @Get('products/:slug')
   async getProduct(@Query('storeId') storeId: string, @Param('slug') slug: string) {
     const sid = await resolveStoreId(this.prisma, storeId)
-    return this.cache.getOrSet(
+    const result = await this.cache.getOrSet(
       this.cache.storeKey(sid, 'product', slug),
       CATALOG_CACHE_TTL.productDetail,
       async () => {
@@ -507,6 +530,7 @@ export class StorefrontController {
         return { product: { ...rest, brand: brand?.isActive ? brand : null } }
       },
     )
+    return { product: toPublicProduct(result.product) }
   }
 
   @Post('products/:id/view')
@@ -1530,6 +1554,7 @@ export class StorefrontController {
         },
       },
     })
+    assertCartStore(cart, sid)
 
     if (!cart) {
       cart = await this.prisma.cartSession.create({
@@ -1542,7 +1567,7 @@ export class StorefrontController {
       })
     }
 
-    return { cart }
+    return { cart: toPublicCart(cart) }
   }
 
   @Post('cart/:sessionId/items')
@@ -1574,6 +1599,7 @@ export class StorefrontController {
       create: { sessionId, storeId: sid, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) },
       update: { updatedAt: new Date() },
     })
+    assertCartStore(cart, sid)
 
     const existing = await this.prisma.cartItem.findFirst({
       where: {
@@ -1643,6 +1669,8 @@ export class StorefrontController {
         create: { sessionId, storeId: sid, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) },
         update: { updatedAt: new Date() },
       })
+      // Throwing here rolls the transaction back before any line is deleted.
+      assertCartStore(cart, sid)
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } })
       if (lines.length) {
         await tx.cartItem.createMany({
@@ -1656,15 +1684,19 @@ export class StorefrontController {
 
   @Delete('cart/:sessionId/items/:itemId')
   async removeFromCart(@Param('sessionId') sessionId: string, @Param('itemId') itemId: string, @Query('storeId') storeId: string) {
+    const sid = await resolveStoreId(this.prisma, storeId)
     const cart = await this.prisma.cartSession.findUnique({ where: { sessionId } })
     if (!cart) throw new NotFoundException('Cart not found')
+    assertCartStore(cart, sid)
     await this.prisma.cartItem.deleteMany({ where: { id: itemId, cartId: cart.id } })
     return this.getCart(storeId, sessionId)
   }
 
   @Post('cart/:sessionId/clear')
-  async clearCart(@Param('sessionId') sessionId: string) {
+  async clearCart(@Param('sessionId') sessionId: string, @Query('storeId') storeId?: string) {
+    const sid = await resolveStoreId(this.prisma, storeId)
     const cart = await this.prisma.cartSession.findUnique({ where: { sessionId } })
+    assertCartStore(cart, sid)
     if (cart) await this.prisma.cartItem.deleteMany({ where: { cartId: cart.id } })
     return { cleared: true }
   }
@@ -1841,9 +1873,10 @@ export class StorefrontController {
   async search(
     @Query('storeId') storeId: string,
     @Query('q') q: string,
-    @Query('limit') limit = 20,
+    @Query('limit') limitParam?: string,
   ) {
     if (!q?.trim()) return { products: [], total: 0 }
+    const limit = storefrontSearchLimit(limitParam)
     const sid = await resolveStoreId(this.prisma, storeId)
     const term = q.trim()
 
@@ -1858,11 +1891,11 @@ export class StorefrontController {
         ],
       }),
       include: { images: { take: 1 }, variants: { take: 1, where: { isActive: true } } },
-      take: Number(limit),
+      take: limit,
       orderBy: { soldCount: 'desc' },
     })
 
-    return { products, total: products.length, query: term }
+    return { products: products.map(toPublicProduct), total: products.length, query: term }
   }
 
   @Post('events/customer-signup')
