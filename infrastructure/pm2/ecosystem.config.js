@@ -1,8 +1,14 @@
+const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
 
 const APP_ROOT = process.env.SPLARO_APP_DIR || '/var/www/splaro'
-const LOG_DIR = process.env.SPLARO_LOG_DIR || path.join(APP_ROOT, 'logs')
+// Logs must live outside the release folder: blue/green deploys swap the whole
+// APP_ROOT, and a fresh release has no logs/ folder, so PM2 failed to open its
+// log files (ENOENT) and the apps never started (2026-12-09 outage).
+const LOG_DIR =
+  process.env.SPLARO_LOG_DIR ||
+  (fs.existsSync('/var/log/splaro') ? '/var/log/splaro' : path.join(APP_ROOT, 'logs'))
 const ENV_FILE = `${APP_ROOT}/.env`
 
 module.exports = {

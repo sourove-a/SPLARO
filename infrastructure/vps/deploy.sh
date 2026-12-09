@@ -419,6 +419,10 @@ else
 
   PM2_CONFIG="$APP_DIR/infrastructure/pm2/ecosystem.config.js"
   [ -f "$PM2_CONFIG" ] || PM2_CONFIG="$APP_DIR/infrastructure/pm2/ecosystem.hostinger.config.js"
+  # PM2 keeps each app's log paths from when it was first started. Apps started
+  # without SPLARO_LOG_DIR log to $APP_DIR/logs, which a fresh release lacks:
+  # PM2 then fails to open the files and the apps never come up (2026-12-09).
+  install -d -m 0755 "$APP_DIR/logs" "$SPLARO_LOG_DIR"
   log "PM2 rolling reload…"
   pm2 startOrReload "$PM2_CONFIG" --update-env
   pm2 save
