@@ -1,7 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+  forwardRef,
+} from '@nestjs/common'
 import { resolveCustomerFacingAssetUrl } from '@splaro/config'
 import { PrismaService } from '../../common/prisma.service'
 import { FinanceAuditService } from '../../common/finance-audit.service'
+import { dhakaCalendarDate, dhakaDayEnd, dhakaDayStart } from '../../common/dhaka-day.util'
 import { ProfitLossService } from './profit-loss.service'
 import { PartnersService } from './partners.service'
 import { resolveStoreId } from '../../common/store.util'
@@ -9,14 +18,20 @@ import {
   resolveSheetsDisplayHealth,
   SHEETS_HEALTH_WINDOW_MS,
 } from '../google-workspace/google-sheets-auth.util'
+import { TelegramService } from '../telegram/telegram.service'
 import type { GoogleSheetType, SyncStatus } from '@prisma/client'
 
 @Injectable()
 export class DailyClosingService {
+  private readonly logger = new Logger(DailyClosingService.name)
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: FinanceAuditService,
     private readonly profitLoss: ProfitLossService,
+    @Inject(forwardRef(() => TelegramService))
+    @Optional()
+    private readonly telegram: TelegramService | null = null,
   ) {}
 
   async list(storeId: string, page = 1, limit = 20) {
@@ -34,17 +49,19 @@ export class DailyClosingService {
   }
 
   async runClosing(storeId: string, date = new Date(), closedBy?: string) {
-    const closingDate = new Date(date)
-    closingDate.setHours(0, 0, 0, 0)
+    if (Number.isNaN(date.getTime())) throw new BadRequestException('Invalid closing date')
+    // The Dhaka calendar day, midnight to midnight — never the server clock,
+    // which on a UTC host made each closing 06:00 → 05:59 and left orders
+    // placed after midnight out of every closing (dhaka-day.util).
+    const closingDate = dhakaCalendarDate(date)
 
     const existing = await this.prisma.dailyClosing.findUnique({
       where: { storeId_closingDate: { storeId, closingDate } },
     })
     if (existing) return existing
 
-    const start = new Date(closingDate)
-    const end = new Date(closingDate)
-    end.setHours(23, 59, 59, 999)
+    const start = dhakaDayStart(date)
+    const end = dhakaDayEnd(date)
 
     const [orderAgg, expenseAgg, profitSummary, partners] = await Promise.all([
       this.prisma.order.aggregate({
@@ -88,6 +105,17 @@ export class DailyClosingService {
       after: closing,
       userId: closedBy,
     })
+
+    // Only a newly locked day posts the summary — a repeat Lock returns the
+    // existing record above and stays quiet. Not awaited: a slow or broken
+    // Telegram must never fail or delay the lock itself.
+    if (this.telegram) {
+      void this.telegram.sendDailyClosingSummary(storeId, closing).catch((err: unknown) => {
+        this.logger.warn(
+          `Daily closing summary not sent: ${err instanceof Error ? err.message : String(err)}`,
+        )
+      })
+    }
 
     return closing
   }

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common'
 import { PrismaService } from '../../common/prisma.service'
 import { resolveStoreId } from '../../common/store.util'
+import { dhakaDayEnd, dhakaDayStart, dhakaMonthStart, dhakaYearStart } from '../../common/dhaka-day.util'
 import { PartnerTransactionsService } from './partners.service'
 import { allocateAdsRevenueWeighted, computeOrderProfit } from './order-profit.util'
 
@@ -210,11 +211,7 @@ export class ProfitLossService {
 
   async getDailyProfit(storeIdOrSlug: string, date = new Date()) {
     const storeId = await this.sid(storeIdOrSlug)
-    const start = new Date(date)
-    start.setHours(0, 0, 0, 0)
-    const end = new Date(date)
-    end.setHours(23, 59, 59, 999)
-    return this.getSummary(storeId, start, end)
+    return this.getSummary(storeId, dhakaDayStart(date), dhakaDayEnd(date))
   }
 
   async getWeeklyProfit(storeIdOrSlug: string) {
@@ -228,14 +225,12 @@ export class ProfitLossService {
   async getMonthlyProfit(storeIdOrSlug: string) {
     const storeId = await this.sid(storeIdOrSlug)
     const now = new Date()
-    const start = new Date(now.getFullYear(), now.getMonth(), 1)
-    return this.getSummary(storeId, start, now)
+    return this.getSummary(storeId, dhakaMonthStart(now), now)
   }
 
   async getYearlyProfit(storeIdOrSlug: string) {
     const storeId = await this.sid(storeIdOrSlug)
     const now = new Date()
-    const start = new Date(now.getFullYear(), 0, 1)
-    return this.getSummary(storeId, start, now)
+    return this.getSummary(storeId, dhakaYearStart(now), now)
   }
 }

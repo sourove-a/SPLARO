@@ -39,8 +39,13 @@ const STATUS_TONE: Record<string, DcTone> = {
   PENDING: 'warn',
 }
 
+/**
+ * The Dhaka calendar date (UTC+6, no DST) — the day the API files a closing
+ * under. A plain toISOString() is the UTC date, which between 00:00 and 06:00
+ * in Dhaka is still yesterday and made a good lock read "not verified".
+ */
 function isoDay(d: Date) {
-  return d.toISOString().slice(0, 10)
+  return new Date(d.getTime() + 6 * 60 * 60 * 1000).toISOString().slice(0, 10)
 }
 
 export function DcDailyClosing() {
@@ -90,7 +95,7 @@ function DcDailyClosingBody() {
       const res = await fetchDailyClosings(1, 30)
       const fresh = (res.items ?? []) as DailyClosingRow[]
       await qc.setQueryData(['daily-closings'], res)
-      const day = now ? isoDay(now) : new Date().toISOString().slice(0, 10)
+      const day = isoDay(now ?? new Date())
       const lockedToday = fresh.find(
         (row) =>
           String(row.closingDate).slice(0, 10) === day &&

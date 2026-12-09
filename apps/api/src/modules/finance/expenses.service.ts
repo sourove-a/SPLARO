@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { ExpensePaymentMethod, FinanceTransactionStatus } from '@prisma/client'
 import { PrismaService } from '../../common/prisma.service'
 import { FinanceAuditService } from '../../common/finance-audit.service'
+import { dhakaDayEndOf, dhakaDayOf } from '../../common/dhaka-day.util'
 import { PartnerTransactionsService } from './partners.service'
 import { expenseCategoryToPartnerType, EXPENSE_CATEGORIES, parseExpenseCategory } from './expense-category.util'
 
@@ -41,10 +42,11 @@ export class ExpensesService {
     const status = query.status
       ? (String(query.status).toUpperCase() as FinanceTransactionStatus)
       : undefined
-    const from = query.from ? new Date(query.from) : undefined
-    const to = query.to ? new Date(query.to) : undefined
-    if (from) from.setHours(0, 0, 0, 0)
-    if (to) to.setHours(23, 59, 59, 999)
+    // Dhaka calendar days, whatever the server clock says (dhaka-day.util).
+    const from = query.from ? dhakaDayOf(query.from) : undefined
+    const to = query.to ? dhakaDayEndOf(query.to) : undefined
+    if (from === null) throw new BadRequestException(`Invalid from date: ${query.from}`)
+    if (to === null) throw new BadRequestException(`Invalid to date: ${query.to}`)
 
     const where = {
       storeId,

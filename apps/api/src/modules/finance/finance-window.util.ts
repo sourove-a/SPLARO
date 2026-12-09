@@ -1,3 +1,12 @@
+import { BadRequestException } from '@nestjs/common'
+import {
+  dhakaDayEnd,
+  dhakaDayEndOf,
+  dhakaDayOf,
+  dhakaDayStart,
+  dhakaMonthStart,
+} from '../../common/dhaka-day.util'
+
 export type FinanceRangePreset =
   | 'today'
   | 'yesterday'
@@ -8,18 +17,23 @@ export type FinanceRangePreset =
 
 export type FinanceWindow = { from: Date; to: Date; previousFrom: Date; previousTo: Date }
 
-function startOfDay(d: Date): Date {
-  const next = new Date(d)
-  next.setHours(0, 0, 0, 0)
-  return next
+function dayStartOf(value: string, field: 'from' | 'to'): Date {
+  const start = dhakaDayOf(value)
+  if (!start) throw new BadRequestException(`Invalid ${field} date: ${value}`)
+  return start
 }
 
-function endOfDay(d: Date): Date {
-  const next = new Date(d)
-  next.setHours(23, 59, 59, 999)
-  return next
+function dayEndOf(value: string, field: 'from' | 'to'): Date {
+  const end = dhakaDayEndOf(value)
+  if (!end) throw new BadRequestException(`Invalid ${field} date: ${value}`)
+  return end
 }
 
+/**
+ * The finance reporting window, cut on Dhaka calendar days (dhaka-day.util)
+ * so "Today" means midnight to midnight in Bangladesh whatever the server's
+ * clock is set to. A bare `YYYY-MM-DD` from/to names a Dhaka date.
+ */
 export function resolveFinanceWindow(opts: {
   preset?: string | null
   from?: string | null
@@ -33,34 +47,28 @@ export function resolveFinanceWindow(opts: {
   let to: Date
 
   if (preset === 'custom' || opts.from || opts.to) {
-    from = opts.from ? startOfDay(new Date(opts.from)) : startOfDay(now)
-    to = opts.to ? endOfDay(new Date(opts.to)) : endOfDay(now)
+    from = opts.from ? dayStartOf(opts.from, 'from') : dhakaDayStart(now)
+    to = opts.to ? dayEndOf(opts.to, 'to') : dhakaDayEnd(now)
     if (from > to) {
       const swap = from
-      from = startOfDay(to)
-      to = endOfDay(swap)
+      from = dhakaDayStart(to)
+      to = dhakaDayEnd(swap)
     }
   } else if (preset === 'yesterday') {
-    const y = new Date(now)
-    y.setDate(y.getDate() - 1)
-    from = startOfDay(y)
-    to = endOfDay(y)
+    from = dhakaDayStart(now, -1)
+    to = dhakaDayEnd(now, -1)
   } else if (preset === '7d') {
-    const start = new Date(now)
-    start.setDate(start.getDate() - 6)
-    from = startOfDay(start)
-    to = endOfDay(now)
+    from = dhakaDayStart(now, -6)
+    to = dhakaDayEnd(now)
   } else if (preset === '30d') {
-    const start = new Date(now)
-    start.setDate(start.getDate() - 29)
-    from = startOfDay(start)
-    to = endOfDay(now)
+    from = dhakaDayStart(now, -29)
+    to = dhakaDayEnd(now)
   } else if (preset === 'this_month') {
-    from = startOfDay(new Date(now.getFullYear(), now.getMonth(), 1))
-    to = endOfDay(now)
+    from = dhakaMonthStart(now)
+    to = dhakaDayEnd(now)
   } else {
-    from = startOfDay(now)
-    to = endOfDay(now)
+    from = dhakaDayStart(now)
+    to = dhakaDayEnd(now)
   }
 
   const spanMs = to.getTime() - from.getTime()
