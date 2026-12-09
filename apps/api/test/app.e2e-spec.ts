@@ -75,6 +75,11 @@ describe('SPLARO API (e2e)', () => {
 
     expect(res.body.store?.name).toBe('SPLARO')
     expect(res.body.shipping).toBeDefined()
+    expect(res.body.config?.headerNav).toBeDefined()
+    // storefrontConfig also stores server-only data; none of it may be public.
+    for (const key of ['smtp', 'smtpAccounts', 'webhookEndpoints', 'adminRolePermissions']) {
+      expect(res.body.config).not.toHaveProperty(key)
+    }
   })
 
   it('POST /api/v1/admin/auth/login — rejects invalid email (ValidationPipe)', async () => {
