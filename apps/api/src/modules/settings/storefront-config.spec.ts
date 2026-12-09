@@ -3,6 +3,8 @@ import {
   mergeHeaderNav,
   mergeStorefrontConfig,
   PRIMARY_SMTP_ACCOUNT_ID,
+  PUBLIC_STOREFRONT_CONFIG_KEYS,
+  toPublicStorefrontConfig,
   shouldHideEmptyNavNode,
   isAlwaysOnMenuDepartment,
   smtpPoolNeedsPrimarySync,
@@ -170,5 +172,70 @@ describe('hideEmptyCategories', () => {
     expect(
       shouldHideEmptyNavNode({ hideEmptyCategories: true, forceVisible: false, productCount: 0 }),
     ).toBe(true)
+  })
+})
+
+describe('toPublicStorefrontConfig', () => {
+  // Shape of a production row: storefront copy next to secrets other modules
+  // keep in the same JSON column.
+  const stored = {
+    footerTagline: 'Quiet luxury.',
+    storeLabel: 'SPLARO',
+    newsletter: { enabled: true, title: 'Join' },
+    seo: { metaTitle: 'SPLARO', googleSiteVerification: 'gsc-token' },
+    smtp: {
+      enabled: true,
+      host: 'smtp.example.com',
+      port: 587,
+      secure: false,
+      user: 'noreply@example.com',
+      password: 'smtp-secret',
+      fromName: 'SPLARO',
+      fromEmail: 'noreply@example.com',
+    },
+    smtpAccounts: [{ id: 'smtp-primary', password: 'pool-secret' }],
+    webhookEndpoints: [{ url: 'https://hooks.example.com/x', secret: 'whsec-secret' }],
+    adminRolePermissions: { STAFF: [{ module: 'orders', view: true }] },
+    menuOverrides: { autoSync: true, departments: [] },
+    shippingZones: { dhakaSameDay: true, outsideDhaka: true },
+    catalog: { autoGenerateSku: true },
+    footwear: { heroTitle: 'Walk' },
+    dailyRevenueGoal: 50000,
+    activeProductId: 'prod_123',
+  }
+
+  it('drops SMTP credentials, webhooks, role matrix and every other server-only key', () => {
+    const result = toPublicStorefrontConfig(mergeStorefrontConfig(stored))
+
+    for (const key of [
+      'smtp',
+      'smtpAccounts',
+      'webhookEndpoints',
+      'adminRolePermissions',
+      'menuOverrides',
+      'shippingZones',
+      'catalog',
+      'footwear',
+      'dailyRevenueGoal',
+      'activeProductId',
+    ]) {
+      expect(result).not.toHaveProperty(key)
+    }
+    const serialized = JSON.stringify(result)
+    expect(serialized).not.toMatch(/secret/)
+    expect(serialized).not.toMatch(/smtp/i)
+  })
+
+  it('returns only allow-listed keys and keeps their merged values', () => {
+    const merged = mergeStorefrontConfig(stored)
+    const result = toPublicStorefrontConfig(merged)
+
+    expect(Object.keys(result).sort()).toEqual(
+      PUBLIC_STOREFRONT_CONFIG_KEYS.filter((key) => merged[key] !== undefined).sort(),
+    )
+    expect(result.footerTagline).toBe('Quiet luxury.')
+    expect(result.newsletter).toEqual(merged.newsletter)
+    expect(result.headerNav).toEqual(merged.headerNav)
+    expect(result.seo?.googleSiteVerification).toBe('gsc-token')
   })
 })
