@@ -1200,7 +1200,7 @@ body.admin-dashboard-active {
 }
 
 .admin-btn:active:not(:disabled) {
-  transform: scale(var(--admin-press-scale, 0.97)) translateY(var(--admin-press-translate-y, 1px)) !important;
+  transform: scale(var(--admin-press-scale, 0.97)) !important;
   filter: brightness(0.95);
   transition:
     transform var(--admin-press-down-duration, 80ms) var(--admin-press-down-ease, cubic-bezier(0.16, 1, 0.3, 1)),

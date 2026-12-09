@@ -13,7 +13,6 @@ import { FONT, MONO, formatCount, toneStyle } from '@/components/dc/tokens'
 import {
   BULK_CSV_WORKSPACE_LABEL,
   formatCatalogBulkIntro,
-  formatCatalogBulkTemplateSubtitle,
 } from '@/lib/admin/catalog-import-export-meta'
 import {
   dryRunBulkFromObjects,
@@ -637,17 +636,17 @@ function DcBulkCsvBody() {
           }}
         >
           <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
-            {active.label} bulk — what it overwrites
+            {active.label}: what this changes
           </span>
           <span
             style={{ font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
           >
-            {active.what} Every file is dry-run against the live catalogue first, so you see the
-            rejects before anything is written.
+            {active.what} You see every change before anything is saved.
           </span>
-          <span style={{ font: `400 12px/1.5 ${MONO}`, color: 'var(--ink-3)' }}>
-            Columns: {active.columns.replace(/_/g, ' ')}
-          </span>
+          <details className="dc-columns">
+            <summary>Columns in the file</summary>
+            <span>{active.columns.replace(/_/g, ' ')}</span>
+          </details>
         </span>
       </div>
 
@@ -669,7 +668,7 @@ function DcBulkCsvBody() {
             Bulk operations
           </span>
           <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-            all write through a dry run first
+            you always see a preview first
           </span>
         </div>
         <div
@@ -1265,7 +1264,7 @@ function DcBulkCsvBody() {
               {
                 icon: 'icon-download',
                 title: `${active.label} template`,
-                sub: formatCatalogBulkTemplateSubtitle(active.columns),
+                sub: 'Empty file with the right columns, one row per size and colour',
                 state: 'READY' as const,
                 run: () => downloadTemplate('csv'),
               },

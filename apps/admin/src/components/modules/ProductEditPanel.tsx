@@ -1470,9 +1470,10 @@ export function ProductEditPanel({
               flexWrap: 'wrap',
               alignItems: 'center',
               padding: '12px 14px',
-              border: '1px solid var(--line-2)',
-              borderRadius: 14,
-              background: 'color-mix(in srgb, var(--surface) 92%, transparent)',
+              border: 0,
+              borderRadius: 999,
+              background: 'color-mix(in srgb, var(--surface) 95%, transparent)',
+              boxShadow: '0 2px 6px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.08)',
               backdropFilter: 'blur(16px)',
             }}
           >

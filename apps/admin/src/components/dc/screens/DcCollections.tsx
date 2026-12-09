@@ -273,40 +273,12 @@ function DcCollectionsBody() {
             ))}
           </div>
 
-          {/* The design also shows a schedule window and 30-day revenue per
-              collection. Neither is stored or reported by the API, so the cards
-              carry what it does return rather than an invented figure. */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 11,
-              padding: '11px 14px',
-              borderRadius: 11,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
-            }}
-          >
-            <DcIcon name="icon-info" size={14} color="var(--ink-3)" />
-            <span
-              style={{
-                flex: 1,
-                font: `400 12.5px/1.5 ${FONT}`,
-                color: 'var(--ink-3)',
-                textWrap: 'pretty',
-              }}
-            >
-              Scheduling windows and per-collection revenue are not stored by{' '}
-              <span style={{ fontFamily: 'var(--mono)' }}>/admin/collections</span> yet, so those
-              rows are left out instead of estimated.
-            </span>
-          </div>
         </>
       )}
       <DcModal
         open={createOpen}
         title="New collection"
-        subtitle="Saved to the catalog after the server confirms the name. Hide it from the card if it should stay off the storefront."
+        subtitle="Add the name now. Publish it from its card when it is ready."
         confirmLabel="Create collection"
         busy={busy === 'create'}
         onClose={() => setCreateOpen(false)}
@@ -399,7 +371,7 @@ function CollectionCard({
             {collection.name}
           </span>
           <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-            {collection.description?.trim() || `/collections/${collection.slug}`}
+            {collection.description?.trim() || 'No description yet'}
           </span>
         </span>
         <span
@@ -416,7 +388,7 @@ function CollectionCard({
             whiteSpace: 'nowrap',
           }}
         >
-          {collection.isActive ? 'LIVE' : 'DRAFT'}
+          {collection.isActive ? 'Live' : 'Draft'}
         </span>
       </div>
 
@@ -430,8 +402,7 @@ function CollectionCard({
             width: '100%',
             height: 112,
             objectFit: 'cover',
-            borderRadius: 9,
-            border: '1px solid var(--line)',
+            borderRadius: 12,
           }}
         />
       ) : (
@@ -441,10 +412,8 @@ function CollectionCard({
             placeItems: 'center',
             width: '100%',
             height: 112,
-            borderRadius: 9,
-            border: '1px dashed var(--line-2)',
-            background:
-              'repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 6px, var(--surface-3) 6px, var(--surface-3) 12px)',
+            borderRadius: 12,
+            background: 'var(--surface-3)',
             color: 'var(--ink-3)',
             font: `500 11.5px/1 ${FONT}`,
           }}

@@ -484,7 +484,8 @@ function ReviewCard({
             key={n}
             name="icon-star"
             size={12}
-            color={n <= review.rating ? 'var(--warn)' : 'var(--surface-3)'}
+            color={n <= review.rating ? 'var(--ink)' : 'var(--line-2)'}
+            style={{ fill: n <= review.rating ? 'var(--ink)' : 'var(--line-2)' }}
           />
         ))}
         <span

@@ -530,7 +530,7 @@ function DcInventoryBody() {
                           padding: '10px 15px',
                           textAlign: 'right',
                           font: `600 13px/1 ${MONO}`,
-                          color: tone.fg,
+                          color: 'var(--ink)',
                         }}
                       >
                         {onHand}
@@ -736,7 +736,7 @@ function DcInventoryBody() {
                           cursor: 'pointer',
                         }}
                       >
-                        {st === 'ALL' ? 'ALL' : st === 'OK' ? 'IN STOCK' : st === 'LOW' ? 'LOW STOCK' : 'OUT OF STOCK'}
+                        {st === 'ALL' ? 'All' : st === 'OK' ? 'In stock' : st === 'LOW' ? 'Low stock' : 'Out of stock'}
                       </button>
                     )
                   })}
@@ -826,7 +826,7 @@ function DcInventoryBody() {
                                 padding: '10px 15px',
                                 textAlign: 'right',
                                 font: `600 13px/1 ${MONO}`,
-                                color: tone.fg,
+                                color: 'var(--ink)',
                               }}
                             >
                               {onHand}

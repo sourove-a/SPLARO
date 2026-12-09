@@ -20,13 +20,13 @@ export function DcProductNew({ moduleHref }: { moduleHref: string }) {
   const connChip = dcConnectionChip(api.pulse)
 
   const previewDraft = useCallback(() => {
-    toastInfo('Draft card preview only — product is not live until verified create succeeds.')
+    toastInfo('This is a preview. The product goes live only after you publish.')
     document.getElementById('np-publish')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
   const triggerSave = useCallback(() => {
     if (api.pulse === 'offline') {
-      toastFail('API offline — cannot create product until :4000 is up.')
+      toastFail('You are offline, so the product cannot be saved yet.')
       return
     }
     const btn = document.querySelector(
@@ -44,9 +44,9 @@ export function DcProductNew({ moduleHref }: { moduleHref: string }) {
       <DcPageHead
         crumbGroup="Catalog · Products"
         title="Add product"
-        statusLabel={connChip?.label ?? 'DRAFT'}
+        statusLabel={connChip?.label ?? 'Draft'}
         statusTone={connChip?.tone ?? 'mute'}
-        syncLabel="Not saved until verified create"
+        syncLabel="Not saved yet"
         onBack={() => router.push(moduleHref)}
         actions={[
           { label: 'Preview', icon: 'icon-eye', onClick: previewDraft },

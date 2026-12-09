@@ -1428,3 +1428,51 @@ export const brandsList = {
   brands: [{ id: 'br1', name: 'SPLARO', slug: 'splaro' }],
   total: 1,
 }
+
+/** Product reviews — one waiting, one published, one turned down. */
+export const reviewsList = {
+  reviews: [
+    {
+      id: 'rv1',
+      productId: 'pr1',
+      status: 'PENDING' as const,
+      rating: 5,
+      title: 'Beautiful fabric',
+      body: 'The silk is soft and the colour is exactly like the photos. Arrived in two days.',
+      verifiedPurchase: true,
+      helpfulCount: 3,
+      createdAt: iso(1),
+      product: { id: 'pr1', name: 'Meherjaan Silk Kaftan', slug: 'meherjaan-silk-kaftan' },
+      customer: { firstName: 'Nusrat', lastName: 'Jahan', phone: '01711204556' },
+    },
+    {
+      id: 'rv2',
+      productId: 'pr2',
+      status: 'APPROVED' as const,
+      rating: 4,
+      title: 'Good fit',
+      body: 'Fits well. Sleeves a little long for me.',
+      verifiedPurchase: true,
+      helpfulCount: 1,
+      createdAt: iso(4),
+      product: { id: 'pr2', name: 'Noor Embroidered Abaya', slug: 'noor-embroidered-abaya' },
+      customer: { firstName: 'Farhana', lastName: 'Yasmin', phone: '01311447790' },
+    },
+    {
+      id: 'rv3',
+      productId: 'pr3',
+      status: 'REJECTED' as const,
+      rating: 2,
+      title: null,
+      body: null,
+      verifiedPurchase: false,
+      helpfulCount: 0,
+      createdAt: iso(9),
+      product: { id: 'pr3', name: 'Rangeen Cotton Kurti', slug: 'rangeen-cotton-kurti' },
+      customer: null,
+    },
+  ],
+  total: 3,
+  page: 1,
+  totalPages: 1,
+}

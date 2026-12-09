@@ -46,6 +46,8 @@ import { DcHomePage } from '@/components/dc/screens/DcHomePage'
 import { DcWholesaleLeads } from '@/components/dc/screens/DcWholesaleLeads'
 import { DcAllIntegrations } from '@/components/dc/screens/DcAllIntegrations'
 import { DcSettings } from '@/components/settings/DcSettings'
+import { DcProductNew } from '@/components/dc/screens/DcProductNew'
+import { DcCollections } from '@/components/dc/screens/DcCollections'
 import * as fx from './fixtures'
 
 /** Every screen the harness can mount, keyed by the `?screen=` value. */
@@ -132,6 +134,8 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   'ai-agent': { label: 'AI Command Brain', render: () => <DcAiCommandBrain /> },
   pos: { label: 'POS Counter', render: () => <DcPosCounter /> },
   payments: { label: 'Settings · Payments', render: () => <PaymentsHarness /> },
+  collections: { label: 'Collections', render: () => <DcCollections /> },
+  productNew: { label: 'Add product', render: () => <DcProductNew moduleHref="/dashboard/products" /> },
   inventory: { label: 'Inventory', render: () => <DcInventory /> },
   reviews: { label: 'Reviews', render: () => <DcProductReviews /> },
   packing: { label: 'Packing Station', render: () => <DcPackingStation /> },
@@ -336,6 +340,9 @@ function buildClient(state: string): QueryClient {
   seed(['orders', { limit: 50 }], fx.ordersList, { ...fx.ordersList, orders: [], total: 0 })
   seed(['orders', { limit: 100 }], fx.ordersList, { ...fx.ordersList, orders: [], total: 0 })
   seed(['products', { limit: 200 }], fx.productsList, { ...fx.productsList, products: [], total: 0 })
+  // Inventory reads the same catalog at its own page size; reviews have their own list.
+  seed(['products', { limit: 100 }], fx.productsList, { ...fx.productsList, products: [], total: 0 })
+  seed(['reviews', 'all'], fx.reviewsList, { reviews: [], total: 0, page: 1, totalPages: 1 })
   // Catalog screen: its own page params, plus the tallies above the table.
   seed(
     ['products', { sort: 'newest', page: 1, limit: 25 }],

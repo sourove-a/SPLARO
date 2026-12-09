@@ -1074,10 +1074,10 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
   const hasMainPhoto = Boolean(form.imageUrls[0])
   const publishModeLabel = form.isPublished ? 'Publish now' : form.publishAt ? 'Scheduled draft' : 'Draft only'
   const publishModeHint = form.isPublished
-    ? 'Primary create button will publish immediately after verified create.'
+    ? 'Publishing makes it live straight away.'
     : form.publishAt
-      ? 'Creates hidden first and passes publishAt to the API.'
-      : 'Stays admin-only until you publish later.'
+      ? 'Saved hidden, then goes live at the time you set.'
+      : 'Only you can see it until you publish.'
   const nextBlocker = readyChecks.blockers[0]?.label ?? null
 
   const publishLive = () => {
@@ -1276,7 +1276,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
             num="—"
             title="Quick start"
             hint="Uses your product name, description, and brief. Nothing saves until you publish."
-            badge={<DcPill>AI · review before save</DcPill>}
+            badge={<DcPill>Check before saving</DcPill>}
           >
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -1361,8 +1361,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                 <span className="dc-clone__empty">No match in the catalog.</span>
               ) : null}
               <span className="dc-clone__hint">
-                Copies photos, price, sizes, colours and copy. SKU, barcode and handle stay blank so
-                the API mints new ones — the copy is created as a draft.
+                Copies photos, price, sizes, colours and copy. Codes are left blank so new ones are made, and the copy starts as a draft.
               </span>
             </div>
           </DcSectionCard>

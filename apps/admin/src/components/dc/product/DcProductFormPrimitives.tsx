@@ -373,9 +373,14 @@ export function DcJumpRail({
             <span className="dc-pform-rail__preview-label">Preview</span>
           </button>
         ) : null}
-        <span className="dc-pform-rail__ready" title={`${doneCount} of ${items.length} sections filled`}>
-          <DcReadyRing pct={readyPct} size={26} fg={readyFg} />
-          <span style={{ font: `700 12px/1 ${MONO}`, color: readyFg }}>{Math.round(readyPct)}%</span>
+        {/* Just the number: a ring here crowded the section names off the end
+            of the rail, and the bar at the bottom already draws one. */}
+        <span
+          className="dc-pform-rail__ready"
+          title={`${doneCount} of ${items.length} sections filled`}
+          style={{ font: `700 13px/1 ${FONT}`, color: readyFg }}
+        >
+          {Math.round(readyPct)}%
         </span>
       </div>
     </nav>
@@ -421,11 +426,12 @@ export function DcStickyPublishBar({
         gap: 10,
         flexWrap: 'wrap',
         alignItems: 'center',
-        padding: '12px 14px',
-        border: '1px solid var(--line-2)',
-        borderRadius: 14,
-        background: 'color-mix(in srgb, var(--surface) 92%, transparent)',
+        padding: '10px 12px 10px 16px',
+        border: 0,
+        borderRadius: 999,
+        background: 'color-mix(in srgb, var(--surface) 95%, transparent)',
         backdropFilter: 'blur(16px)',
+        boxShadow: '0 2px 6px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.08)',
       }}
     >
       <span
@@ -434,18 +440,17 @@ export function DcStickyPublishBar({
           display: 'flex',
           alignItems: 'center',
           gap: 10,
-          paddingRight: 14,
-          borderRight: '1px solid var(--line)',
+          paddingRight: 6,
         }}
       >
         <DcReadyRing pct={readyPct} size={34} showNum fg={fg} />
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ font: `600 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>
+          <span style={{ font: `700 14px/1.2 ${FONT}`, color: 'var(--ink)' }}>
             {ready
               ? 'Ready to go live'
-              : `${blockers} blocker${blockers === 1 ? '' : 's'} before this can go live`}
+              : `${blockers} thing${blockers === 1 ? '' : 's'} to add before it goes live`}
           </span>
-          <span style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
             {ready
               ? `${readyDone}/${readyTotal} · ${saveNote}`
               : blockerHint
@@ -465,17 +470,15 @@ export function DcStickyPublishBar({
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          height: 38,
-          padding: '0 16px',
+          height: 42,
+          padding: '0 20px',
           borderRadius: 999,
-          border: saveDisabled && !saving ? '1px solid var(--line-2)' : 0,
-          background: saveDisabled && !saving ? 'var(--surface-2)' : 'var(--violet-solid)',
+          border: 0,
+          background: saveDisabled && !saving ? 'var(--dc-btn-fill)' : 'var(--violet-solid)',
           color: saveDisabled && !saving ? 'var(--ink-3)' : 'var(--on-violet)',
           cursor: saving ? 'not-allowed' : 'pointer',
           opacity: saving ? 0.7 : 1,
-          font: `600 13px/1 ${FONT}`,
-          boxShadow: ready && !saving ? '0 2px 8px -2px rgba(124, 58, 237, 0.4)' : 'none',
-          transition: 'all 0.15s ease',
+          font: `700 14px/1 ${FONT}`,
         }}
       >
         <DcIcon name={saveDisabled && !saving ? 'icon-lock' : 'icon-check'} size={14} />
@@ -483,8 +486,8 @@ export function DcStickyPublishBar({
           {saving
             ? 'Publishing…'
             : ready
-              ? saveLabel || 'Publish Product'
-              : `Publish Product · ${blockers} missing`}
+              ? saveLabel || 'Publish'
+              : 'Publish'}
         </span>
       </button>
       <button
@@ -496,20 +499,18 @@ export function DcStickyPublishBar({
           display: 'flex',
           alignItems: 'center',
           gap: 7,
-          height: 38,
-          padding: '0 16px',
+          height: 42,
+          padding: '0 18px',
           borderRadius: 999,
           border: '1px solid transparent',
           background: 'var(--dc-btn-fill)',
           color: 'var(--ink)',
           cursor: 'pointer',
-          font: `700 13px/1 ${FONT}`,
-          boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-          transition: 'all 0.15s ease',
+          font: `700 14px/1 ${FONT}`,
         }}
       >
         <DcIcon name="icon-file-pen" size={13} />
-        <span>Save as Draft</span>
+        <span>Save as draft</span>
       </button>
       <button
         type="button"
@@ -517,14 +518,14 @@ export function DcStickyPublishBar({
         className="dc-hover-ink"
         style={{
           marginLeft: 'auto',
-          height: 38,
-          padding: '0 12px',
+          height: 42,
+          padding: '0 16px',
           borderRadius: 999,
           border: 0,
           background: 'transparent',
-          color: 'var(--ink-3)',
+          color: 'var(--ink-2)',
           cursor: 'pointer',
-          font: `600 13px/1 ${FONT}`,
+          font: `700 14px/1 ${FONT}`,
         }}
       >
         Discard
@@ -673,9 +674,8 @@ export function DcStorefrontPreview({
         }}
       >
         <span style={{ flex: 1, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
-          Storefront preview
+          How it looks in the shop
         </span>
-        <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>card</span>
       </div>
       <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 11 }}>
         {/* 4/5 mirrors `.shop-product-card__media` — the crop the shop really renders. */}
@@ -821,12 +821,13 @@ export function DcPill({ children }: { children: ReactNode }) {
         display: 'inline-flex',
         alignItems: 'center',
         gap: 6,
-        padding: '5px 10px',
-        borderRadius: 7,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
-        font: `600 12px/1 ${FONT}`,
+        height: 28,
+        padding: '0 12px',
+        borderRadius: 999,
+        background: 'var(--dc-btn-fill)',
+        font: `600 12.5px/1 ${FONT}`,
         color: 'var(--ink-2)',
+        whiteSpace: 'nowrap',
       }}
     >
       {children}

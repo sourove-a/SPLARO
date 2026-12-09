@@ -1695,12 +1695,11 @@ body[data-dc-drawer] .dc-ask-splaro {
   display: flex;
   align-items: center;
   gap: 11px;
-  min-height: 60px;
-  padding: 12px 13px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  background-image: var(--card-sheen);
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--dc-btn-fill);
   color: var(--ink);
   cursor: pointer;
   text-align: left;
@@ -1709,21 +1708,13 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 .dc-menu-tile:hover {
-  border-color: var(--line-2);
-  background: var(--surface-2);
+  background: var(--dc-btn-fill-hover);
 }
 
-.dc-menu-tile:active {
-  transform: translateY(1px);
-}
-
-.dc-menu-tile--on {
-  border-color: var(--violet-bd);
-  background: var(--violet-soft);
-}
-
+.dc-menu-tile--on,
 .dc-menu-tile--on:hover {
-  background: var(--violet-soft);
+  background: var(--violet-solid);
+  color: var(--on-violet);
 }
 
 .dc-menu-tile__icon {
@@ -1732,17 +1723,20 @@ body[data-dc-drawer] .dc-ask-splaro {
   width: 34px;
   height: 34px;
   flex: none;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  color: var(--ink-2);
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  border-radius: 99px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .dc-menu-tile--on .dc-menu-tile__icon {
-  border-color: var(--violet-bd);
-  background: var(--surface);
-  color: var(--violet);
+  background: color-mix(in srgb, var(--on-violet) 16%, transparent);
+  color: var(--on-violet);
+}
+
+.dc-menu-tile--on .dc-menu-tile__label {
+  color: var(--on-violet);
 }
 
 .dc-menu-tile__text {
@@ -1761,8 +1755,8 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 .dc-menu-tile__hint {
-  font: 500 11.5px/1.3 var(--dc-font);
-  color: var(--violet);
+  font: 500 12px/1.3 var(--dc-font);
+  color: color-mix(in srgb, var(--on-violet) 72%, transparent);
 }
 
 /* Selected corner tick — reads at a glance without shouting over the label. */
@@ -1775,8 +1769,8 @@ body[data-dc-drawer] .dc-ask-splaro {
   width: 17px;
   height: 17px;
   border-radius: 99px;
-  background: var(--violet-solid);
-  color: var(--on-violet);
+  background: var(--on-violet);
+  color: var(--violet-solid);
 }
 
 /* Media slots — one uniform track so tile bottoms line up across rows. */
@@ -3599,20 +3593,23 @@ body[data-dc-drawer] .dc-ask-splaro {
 .dc-root button,
 .dc-root a[role='button'],
 .dc-root [role='switch'] {
+  -webkit-tap-highlight-color: transparent;
+  /* Release is slower than press: it settles instead of snapping back. */
   transition:
-    transform var(--dc-motion-fast),
+    transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1),
     box-shadow var(--dc-motion),
     background-color var(--dc-motion),
     border-color var(--dc-motion),
-    color var(--dc-motion);
+    color var(--dc-motion),
+    opacity var(--dc-motion);
 }
 
-.dc-root button:not(:disabled):not([aria-disabled='true']):hover {
-  transform: translateY(-1px);
-}
-
-.dc-root button:not(:disabled):not([aria-disabled='true']):active {
-  transform: translateY(0) scale(0.985);
+/* Hover changes the fill only. Lifting a button under the cursor and
+   dropping it on press made every click a small jump. */
+.dc-root button:not(:disabled):not([aria-disabled='true']):active,
+.dc-root a[role='button']:active {
+  transform: scale(0.97);
+  transition-duration: 90ms;
 }
 
 /* A control pinned inside a field (the show/hide key eye, clear
@@ -3636,9 +3633,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 .dc-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgb(16 17 20 / 0.08);
-  border-color: var(--line-2);
+  box-shadow: 0 6px 20px rgb(16 17 20 / 0.06);
 }
 
 .dc-kpi-strip > * {
@@ -3648,8 +3643,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 }
 
 .dc-kpi-strip > *:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgb(16 17 20 / 0.07);
+  box-shadow: 0 6px 20px rgb(16 17 20 / 0.06);
 }
 
 /* ── Tables ───────────────────────────────────────────────────
