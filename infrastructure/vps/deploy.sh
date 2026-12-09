@@ -273,6 +273,13 @@ else
   log "WARNING: logrotate unavailable — app logs are not size-bounded"
 fi
 
+# Server ops (hourly backups + off-site mirror, server kit, uploads → R2,
+# weekly drill, watchdog, deploy gate) always match git — and a brand-new VPS
+# gets all of it on its first deploy.
+if [ -f infrastructure/vps/install-ops.sh ]; then
+  bash infrastructure/vps/install-ops.sh || log "WARNING: install-ops failed — backups/watchdog may be stale"
+fi
+
 # API-only releases never rebuild, move, stop, or reload storefront/admin.
 # Documentation and this deploy script itself are neutral for scope detection,
 # allowing uptime hardening to ship beside an API change without forcing Next.
