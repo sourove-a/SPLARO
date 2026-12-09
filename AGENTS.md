@@ -84,6 +84,16 @@ curl http://127.0.0.1:4000/api/v1/health
 
 ---
 
+## Admin design — Shopify only (owner rule 2026-12-09)
+
+Admin visuals follow **Shopify admin and nothing else** — full spec in
+`docs/ADMIN-DESIGN-SHOPIFY.md`. It supersedes the DC handoff look, Uber pills, violet,
+gold and glossy monochrome. Keep the existing UX exactly (flows, fields, toasts);
+backend may add, never remove. The "Preserve existing design" rule above means
+"preserve the Shopify design" for `apps/admin/`.
+
+---
+
 ## Admin UI honesty (mandatory)
 
 Use `apps/admin/src/lib/admin/feedback.ts` — **not** raw `react-hot-toast` for new admin code.
