@@ -69,7 +69,7 @@ import {
   toTrackingOrders,
   type TrackingViewer,
 } from '../../common/storefront-order-view.util'
-import { mergeStorefrontConfig } from '../settings/storefront-config'
+import { mergeStorefrontConfig, toPublicStorefrontConfig } from '../settings/storefront-config'
 import { NavBuilderService } from '../settings/nav-builder.service'
 import { StorefrontOrdersService } from './storefront-orders.service'
 import { OrderNotificationsService } from '../notifications/order-notifications.service'
@@ -212,7 +212,11 @@ export class StorefrontController {
       })
       if (!store) throw new NotFoundException('Store not found')
 
-      const config = mergeStorefrontConfig(store.settings?.storefrontConfig)
+      // Public route: storefrontConfig also holds SMTP credentials, webhooks and
+      // the admin role matrix. Only the allow-listed storefront keys go out.
+      const config = toPublicStorefrontConfig(
+        mergeStorefrontConfig(store.settings?.storefrontConfig),
+      )
       const settings = store.settings
       const [bkashConfigured, nagadConfigured, sslcommerzConfigured] = await Promise.all([
         this.paymentIntegration.isConfigured(sid, 'bkash').catch(() => false),

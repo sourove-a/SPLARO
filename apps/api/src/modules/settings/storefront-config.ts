@@ -598,3 +598,46 @@ export function mergeStorefrontConfig(raw: unknown): StorefrontConfig {
     },
   }
 }
+
+/**
+ * The only `storefrontConfig` keys an anonymous visitor may see.
+ *
+ * `storefrontConfig` is a shared JSON column: besides storefront copy it holds
+ * SMTP credentials (`smtp`, `smtpAccounts`), webhook endpoints, the admin role
+ * matrix, funnel and ops settings — and `mergeStorefrontConfig` passes every
+ * stored key through. This is an allow-list on purpose: a key added for admin
+ * use later stays private until someone lists it here. Keep it in step with
+ * `StorefrontSettings['config']` in `apps/web/src/lib/storefront/settings.ts`.
+ */
+export const PUBLIC_STOREFRONT_CONFIG_KEYS = [
+  'footerTagline',
+  'footerCopyright',
+  'storeImage',
+  'storeLabel',
+  'headerNav',
+  'footerGroups',
+  'marquee',
+  'specialOffer',
+  'newsletter',
+  'ourStory',
+  'homepage',
+  'homepageCatalog',
+  'catalogChannels',
+  'shopFilters',
+  'seo',
+] as const satisfies readonly (keyof StorefrontConfig)[]
+
+export type PublicStorefrontConfig = Pick<
+  StorefrontConfig,
+  (typeof PUBLIC_STOREFRONT_CONFIG_KEYS)[number]
+>
+
+/** Copy only the storefront-safe keys, for the public `GET /storefront/settings`. */
+export function toPublicStorefrontConfig(config: StorefrontConfig): PublicStorefrontConfig {
+  const source = config as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+  for (const key of PUBLIC_STOREFRONT_CONFIG_KEYS) {
+    if (source[key] !== undefined) out[key] = source[key]
+  }
+  return out as PublicStorefrontConfig
+}
