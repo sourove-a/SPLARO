@@ -310,6 +310,28 @@ function buildClient(state: string): QueryClient {
     { orders: [], total: 0, page: 1, limit: 25 },
   )
   seed(['order-stats', ''], fx.orderStats, { total: 0, byStatus: {} })
+  // Order drawer: each row's detail with a line item, so the Shopify-style
+  // two-column order view has something to lay out.
+  if (!empty) {
+    for (const o of fx.orders.orders) {
+      client.setQueryData(['order', o.id], {
+        ...o,
+        updatedAt: o.createdAt,
+        items: [
+          {
+            id: `${o.id}-1`,
+            productName: 'Noor Embroidered Abaya',
+            productCode: 'SPL-ABY-221',
+            sku: 'ABY-221-M-BLK',
+            quantity: 1,
+            price: o.subtotal,
+            subtotal: o.subtotal,
+            variant: { size: 'M', color: 'Black' },
+          },
+        ],
+      })
+    }
+  }
   // Courier Hub: first page of shipments, the tallies and the provider strip.
   seed(
     ['courier-shipments', { page: 1, limit: 40 }],
@@ -324,6 +346,14 @@ function buildClient(state: string): QueryClient {
   client.setQueryData(['collections'], fx.collectionsList)
   client.setQueryData(['brands'], fx.brandsList)
   client.setQueryData(['admin-session'], fx.adminSession)
+  // Settings: a filled-in store so every section renders with real-looking values.
+  client.setQueryData(['admin-settings'], {
+    ...EMPTY_SETTINGS,
+    store: { ...EMPTY_SETTINGS.store, name: 'SPLARO', email: 'hello@splaro.co', phone: '01700000000', domain: 'splaro.co' },
+    contact: { email: 'hello@splaro.co', phone: '01700000000', whatsapp: '01700000000', address: 'Dhaka' },
+    payments: { cod: true, bkash: true, sslcommerz: false, nagad: false },
+    marquee: { enabled: true, items: [] },
+  })
 
   seed(['procurement-overview'], fx.procurementOverview, { suppliers: [], orders: [], grns: [] })
   seed(['returns', undefined], fx.returns, [])

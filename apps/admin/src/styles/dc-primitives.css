@@ -644,10 +644,10 @@ th[data-sort='descending'] .dc-sort__caret {
   height: 30px;
   padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: var(--r-pill, 99px);
-  background: var(--dc-btn-fill);
+  border-radius: 9px;
+  background: transparent;
   color: var(--ink-2);
-  font: 700 12.5px/1 var(--dc-font, inherit);
+  font: 600 13px/1 var(--dc-font, inherit);
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -658,14 +658,16 @@ th[data-sort='descending'] .dc-sort__caret {
 
 .dc-provider-chip:hover {
   border-color: transparent;
+  background: var(--surface-2);
   color: var(--ink);
 }
 
+/* Shopify filter tab: the chosen one is a soft grey fill, not a black pill. */
 .dc-provider-chip[data-on='true'] {
   border-color: transparent;
-  background: var(--violet-solid);
-  color: var(--on-violet);
-  font-weight: 600;
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+  font-weight: 650;
 }
 
 .dc-provider-chip__flag {
@@ -678,8 +680,8 @@ th[data-sort='descending'] .dc-sort__caret {
 }
 
 .dc-provider-chip[data-on='true'] .dc-provider-chip__flag {
-  background: rgba(var(--admin-tint), 0.18);
-  color: var(--on-violet);
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
 /* ──────────────────────────────────────────────── customer 360 layout ---
@@ -1500,7 +1502,9 @@ th[data-sort='descending'] .dc-sort__caret {
  * AdminSwitchRow share it). Off is a grey well; on is glossy black with a soft
  * ring; the knob stretches a little while pressed, like iOS.
  */
-.dc-root :is(.dc-switch, .settings-toggle__switch) {
+/* Modals render through a portal outside .dc-root, so the switch is scoped to
+   both — before this a switch inside a DcModal had no size and vanished. */
+:is(.dc-root, .dc-modal-panel) :is(.dc-switch, .settings-toggle__switch) {
   position: relative;
   flex: none;
   display: block;
@@ -1517,13 +1521,13 @@ th[data-sort='descending'] .dc-sort__caret {
     box-shadow 220ms ease;
 }
 
-:root[data-t='dark'] .dc-root :is(.dc-switch, .settings-toggle__switch) {
+:root[data-t='dark'] :is(.dc-root, .dc-modal-panel) :is(.dc-switch, .settings-toggle__switch) {
   background: rgba(255, 255, 255, 0.18);
 }
 
-.dc-root .dc-switch[data-on='true'],
-.dc-root .settings-toggle__switch--on,
-:root[data-t='dark'] .dc-root :is(.dc-switch[data-on='true'], .settings-toggle__switch--on) {
+:is(.dc-root, .dc-modal-panel) .dc-switch[data-on='true'],
+:is(.dc-root, .dc-modal-panel) .settings-toggle__switch--on,
+:root[data-t='dark'] :is(.dc-root, .dc-modal-panel) :is(.dc-switch[data-on='true'], .settings-toggle__switch--on) {
   background: var(--violet-solid);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 62%);
   box-shadow:
@@ -1531,21 +1535,21 @@ th[data-sort='descending'] .dc-sort__caret {
     0 0 0 3px color-mix(in srgb, var(--violet-solid) 12%, transparent);
 }
 
-.dc-root :is(.dc-switch, .settings-toggle__switch):active {
+:is(.dc-root, .dc-modal-panel) :is(.dc-switch, .settings-toggle__switch):active {
   transform: none !important;
 }
 
-.dc-root :is(.dc-switch, .settings-toggle__switch):disabled {
+:is(.dc-root, .dc-modal-panel) :is(.dc-switch, .settings-toggle__switch):disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-.dc-root .dc-switch[aria-busy='true'] {
+:is(.dc-root, .dc-modal-panel) .dc-switch[aria-busy='true'] {
   cursor: wait;
   opacity: 0.7;
 }
 
-.dc-root :is(.dc-switch__knob, .settings-toggle__knob) {
+:is(.dc-root, .dc-modal-panel) :is(.dc-switch__knob, .settings-toggle__knob) {
   position: absolute;
   top: 2px;
   left: 2px;
@@ -1563,48 +1567,45 @@ th[data-sort='descending'] .dc-sort__caret {
     background-color 220ms ease;
 }
 
-.dc-root .dc-switch[data-on='true'] .dc-switch__knob,
-.dc-root .settings-toggle__switch--on .settings-toggle__knob,
-.dc-root .settings-toggle__knob--on {
+:is(.dc-root, .dc-modal-panel) .dc-switch[data-on='true'] .dc-switch__knob,
+:is(.dc-root, .dc-modal-panel) .settings-toggle__switch--on .settings-toggle__knob,
+:is(.dc-root, .dc-modal-panel) .settings-toggle__knob--on {
   left: 2px;
   background: var(--on-violet);
   transform: translateX(18px);
 }
 
-.dc-root :is(.dc-switch, .settings-toggle__switch):active:not(:disabled) :is(.dc-switch__knob, .settings-toggle__knob),
-.dc-root .admin-switch-row:active:not(:disabled) .settings-toggle__knob {
+:is(.dc-root, .dc-modal-panel) :is(.dc-switch, .settings-toggle__switch):active:not(:disabled) :is(.dc-switch__knob, .settings-toggle__knob),
+:is(.dc-root, .dc-modal-panel) .admin-switch-row:active:not(:disabled) .settings-toggle__knob {
   width: 24px;
 }
 
-.dc-root .dc-switch[data-on='true']:active:not(:disabled) .dc-switch__knob,
-.dc-root .settings-toggle__switch--on:active:not(:disabled) .settings-toggle__knob,
-.dc-root .admin-switch-row:active:not(:disabled) .settings-toggle__switch--on .settings-toggle__knob {
+:is(.dc-root, .dc-modal-panel) .dc-switch[data-on='true']:active:not(:disabled) .dc-switch__knob,
+:is(.dc-root, .dc-modal-panel) .settings-toggle__switch--on:active:not(:disabled) .settings-toggle__knob,
+:is(.dc-root, .dc-modal-panel) .admin-switch-row:active:not(:disabled) .settings-toggle__switch--on .settings-toggle__knob {
   transform: translateX(14px);
 }
 
 /* ============================================================ Shopify pass ---
- * Shopify's tactile finish on top of the pill shapes: the black button has a
- * soft light along the top and a darker lip underneath, the grey ones a faint
- * bevel. Pressing sinks the light into the button.
+ * Polaris' button finish (docs/ADMIN-DESIGN-SHOPIFY.md): the black button
+ * carries a faint light at the bottom edge and a dark inner lip, the quiet
+ * ones a faint bevel. Pressing drops the light. Choice rows (product status)
+ * and chips are left to the Shopify blocks below — ring + dot, not this.
  */
-.dc-root :is(.dc-btn--primary, .admin-btn--primary, .dc-step-foot__next, .dc-bulk-stock__apply, .dc-status-row[data-on='true'], .dc-pform-chip[aria-pressed='true']):not(:disabled),
+.dc-root :is(.dc-btn--primary, .admin-btn--primary, .admin-btn--dark, .settings-save-btn, .dc-step-foot__next, .dc-bulk-stock__apply):not(:disabled),
 .dc-root button:is(
     [style*='background:var(--violet-solid)'],
     [style*='background: var(--violet-solid)'],
     [style*='background:var(--ink)'],
     [style*='background: var(--ink)']
   ):not(:disabled) {
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0) 51%),
-    linear-gradient(0deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 35%) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 63%, rgba(255, 255, 255, 0.15) 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1.5px 0 rgba(0, 0, 0, 0.4),
-    0 1px 2px rgba(17, 17, 17, 0.16),
-    0 4px 10px -4px rgba(17, 17, 17, 0.28) !important;
+    inset 0 -1px 0 1px rgba(0, 0, 0, 0.8),
+    inset 0 0.5px 0 1.5px rgba(255, 255, 255, 0.25) !important;
 }
 
-.dc-root :is(.dc-btn--primary, .admin-btn--primary, .dc-step-foot__next, .dc-bulk-stock__apply):not(:disabled):active,
+.dc-root :is(.dc-btn--primary, .admin-btn--primary, .admin-btn--dark, .settings-save-btn, .dc-step-foot__next, .dc-bulk-stock__apply):not(:disabled):active,
 .dc-root button:is(
     [style*='background:var(--violet-solid)'],
     [style*='background: var(--violet-solid)'],
@@ -1617,21 +1618,1563 @@ th[data-sort='descending'] .dc-sort__caret {
     0 0 0 rgba(0, 0, 0, 0) !important;
 }
 
-.dc-root :is(.dc-btn:not(.dc-btn--primary), .dc-icon-btn, .dc-step-foot__back, .dc-pform-chip:not([aria-pressed='true'])),
+.dc-root :is(.dc-btn:not(.dc-btn--primary), .dc-icon-btn, .dc-step-foot__back, .dc-pform-chip:not([aria-pressed='true']), .admin-btn--ghost, .admin-btn--secondary, .settings-add-btn),
 .dc-root :is(button, a):is([style*='background:var(--dc-btn-fill)'], [style*='background: var(--dc-btn-fill)']) {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     inset 0 -1px 0 rgba(17, 17, 17, 0.07);
 }
 
-:root[data-t='dark'] .dc-root :is(.dc-btn:not(.dc-btn--primary), .dc-icon-btn, .dc-step-foot__back, .dc-pform-chip:not([aria-pressed='true'])),
+:root[data-t='dark'] .dc-root :is(.dc-btn:not(.dc-btn--primary), .dc-icon-btn, .dc-step-foot__back, .dc-pform-chip:not([aria-pressed='true']), .admin-btn--ghost, .admin-btn--secondary, .settings-add-btn),
 :root[data-t='dark'] .dc-root :is(button, a):is([style*='background:var(--dc-btn-fill)'], [style*='background: var(--dc-btn-fill)']) {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
 }
 
-.dc-root :is(.dc-btn:not(.dc-btn--primary), .dc-icon-btn, .dc-step-foot__back, .dc-pform-chip):active:not(:disabled),
+.dc-root :is(.dc-btn:not(.dc-btn--primary), .dc-icon-btn, .dc-step-foot__back, .dc-pform-chip, .admin-btn--ghost, .admin-btn--secondary, .settings-add-btn):active:not(:disabled),
 .dc-root :is(button, a):is([style*='background:var(--dc-btn-fill)'], [style*='background: var(--dc-btn-fill)']):active:not(:disabled) {
   box-shadow: inset 0 1.5px 3px rgba(17, 17, 17, 0.16);
+}
+
+/* Settings: the small grey pill for "add a line", "open the Telegram bot" and
+ * similar secondary steps — the same well as every other quiet button. */
+.dc-root .settings-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+  font: 650 13px/1 var(--dc-font);
+  text-decoration: none;
+  cursor: pointer;
+  align-self: flex-start;
+  justify-self: start;
+  width: fit-content;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.dc-root .settings-add-btn:hover {
+  background: var(--dc-btn-fill-hover, var(--dc-btn-fill));
+}
+
+/* Toggle rows: label only, so the row sits at one height. */
+.dc-settings-host .settings-toggle {
+  min-height: 52px;
+}
+
+/* Settings rail search — a grey well like every other field. */
+.dc-root .settings-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--dc-field-fill);
+  color: var(--ink-3);
+}
+
+.dc-root .settings-search:focus-within {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.dc-root .settings-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ink);
+  font: 500 13px/1 var(--dc-font);
+  outline: none;
+}
+
+.dc-root .settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.dc-root .settings-search__empty {
+  margin: 0;
+  padding: 0 10px;
+  font: 500 13px/1.3 var(--dc-font);
+  color: var(--ink-3);
+}
+
+/* ======================================================= Shopify menu ---
+ * Side menu after Shopify admin (Mobbin ref, 2026-12-09): grey canvas, compact
+ * rows, bolder icons, the current page lifts out as a white pill, sub-pages
+ * hang off a thin tree line, counts sit in a quiet grey chip. Press is a soft
+ * settle, never a ring or a coloured flash.
+ */
+.dc-root {
+  --dc-nav-canvas: var(--admin-c-ebebeb);
+  --dc-nav-hover: rgba(0, 0, 0, 0.05);
+  --dc-nav-press: rgba(0, 0, 0, 0.08);
+  --dc-nav-pill: var(--admin-c-ffffff);
+  --dc-nav-pill-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --dc-nav-tree: rgba(0, 0, 0, 0.14);
+}
+
+:root[data-t='dark'] .dc-root {
+  --dc-nav-canvas: var(--admin-c-161616);
+  --dc-nav-hover: rgba(255, 255, 255, 0.06);
+  --dc-nav-press: rgba(255, 255, 255, 0.1);
+  --dc-nav-pill: rgba(255, 255, 255, 0.1);
+  --dc-nav-pill-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --dc-nav-tree: rgba(255, 255, 255, 0.16);
+}
+
+.dc-root .dc-sidebar .dc-nav {
+  gap: 1px;
+  padding: 2px 8px 12px;
+}
+
+.dc-root .dc-sidebar .dc-nav__pinned {
+  gap: 1px;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom-color: var(--line);
+}
+
+.dc-root .dc-sidebar .dc-nav__group {
+  gap: 1px;
+}
+
+.dc-root .dc-sidebar .dc-nav__row {
+  position: relative;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--ink);
+  font: 600 13.5px/1.2 var(--dc-font, inherit);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  transition:
+    background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 180ms ease,
+    transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-root .dc-sidebar .dc-nav__row > svg {
+  stroke-width: 2;
+  color: var(--ink-2);
+  transition: color 180ms ease, transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-root .dc-sidebar .dc-nav__row:hover {
+  background: var(--dc-nav-hover);
+  color: var(--ink);
+}
+
+.dc-root .dc-sidebar .dc-nav__row:hover > svg {
+  color: var(--ink);
+}
+
+.dc-root .dc-sidebar .dc-nav__row:active {
+  background: var(--dc-nav-press);
+  transform: scale(0.985);
+  transition-duration: 90ms;
+}
+
+/* Current page: white pill, no side bar marker. */
+.dc-root .dc-sidebar .dc-nav__row.is-active {
+  background: var(--dc-nav-pill);
+  box-shadow: var(--dc-nav-pill-shadow);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.dc-root .dc-sidebar .dc-nav__row.is-active::before {
+  content: none;
+}
+
+.dc-root .dc-sidebar .dc-nav__row.is-active > svg {
+  color: var(--ink);
+  fill: currentColor;
+  fill-opacity: 0.12;
+}
+
+/* Open group: its header stays plain text, the open page carries the pill. */
+.dc-root .dc-sidebar .dc-nav__parent[aria-expanded='true'] {
+  font-weight: 700;
+}
+
+.dc-root .dc-sidebar .dc-nav__parent[aria-expanded='true'] > svg:first-child {
+  color: var(--ink);
+}
+
+.dc-root .dc-sidebar .dc-nav__chevron {
+  color: var(--ink-3);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Sub-pages: no icon, a thin tree line under the parent icon. */
+.dc-root .dc-sidebar .dc-nav__row--child {
+  min-height: 31px;
+  padding-left: 38px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dc-root .dc-sidebar .dc-nav__row--child::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: -1px;
+  bottom: -1px;
+  width: 1.5px;
+  border-radius: 1px;
+  background: var(--dc-nav-tree);
+}
+
+.dc-root .dc-sidebar .dc-nav__row--child:hover,
+.dc-root .dc-sidebar .dc-nav__row--child.is-active {
+  color: var(--ink);
+}
+
+.dc-root .dc-sidebar .dc-nav__row--child.is-active::after {
+  background: var(--ink);
+}
+
+/* Counts: quiet grey chip, like Shopify's order count. */
+.dc-root .dc-sidebar .dc-nav__badge {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+  font: 700 11.5px/1 var(--dc-font, inherit);
+}
+
+:root[data-t='dark'] .dc-root .dc-sidebar .dc-nav__badge {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Keyboard focus only — a mouse or finger click shows no ring. */
+.dc-root .dc-sidebar :is(a, button):focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.dc-root .dc-sidebar .dc-nav__row:focus-visible,
+.dc-root .dc-sidebar .dc-rail-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--dc-nav-canvas), 0 0 0 4px rgba(0, 0, 0, 0.32);
+}
+
+/* Collapsed rail: same pill language. */
+.dc-root .dc-sidebar .dc-rail-link {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease,
+    transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-root .dc-sidebar .dc-rail-link > svg {
+  stroke-width: 2;
+}
+
+.dc-root .dc-sidebar .dc-rail-link:hover {
+  background: var(--dc-nav-hover);
+}
+
+.dc-root .dc-sidebar .dc-rail-link:active {
+  transform: scale(0.94);
+  transition-duration: 90ms;
+}
+
+.dc-root .dc-sidebar .dc-rail-link.is-active {
+  background: var(--dc-nav-pill);
+  box-shadow: var(--dc-nav-pill-shadow);
+}
+
+.dc-root .dc-sidebar .dc-rail-link.is-active > svg {
+  fill: currentColor;
+  fill-opacity: 0.12;
+}
+
+/* Search well and footer sit on the grey canvas; the well is lighter. */
+.dc-root .dc-sidebar {
+  --dc-field-fill: rgba(255, 255, 255, 0.72);
+}
+
+:root[data-t='dark'] .dc-root .dc-sidebar {
+  --dc-field-fill: rgba(255, 255, 255, 0.07);
+}
+
+.dc-root .dc-sidebar .dc-nav-filter::placeholder {
+  color: var(--ink-3);
+}
+
+.dc-root .dc-sidebar .dc-sidebar-header,
+.dc-root .dc-sidebar .dc-sidebar-footer {
+  border-color: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-root .dc-sidebar :is(.dc-nav__row, .dc-rail-link, .dc-nav__row > svg) {
+    transition: none;
+  }
+
+  .dc-root .dc-sidebar :is(.dc-nav__row, .dc-rail-link):active {
+    transform: none;
+  }
+}
+
+/* ================================================= Shopify layout pass ---
+ * Orders, customers, products and every list after Shopify admin (Mobbin ref,
+ * 2026-12-09): a grey page with white cards that sit on a hairline shadow,
+ * 12px corners, a small page title, compact rounded-rect buttons, dense tables
+ * with a grey header row, white fields with a real border, and a Status picker
+ * that marks the choice with a ring instead of a slab of black.
+ */
+:root {
+  --bg: var(--admin-c-f1f1f1);
+}
+
+.dc-root {
+  --dc-radius: 12px;
+  --dc-radius-sm: 9px;
+  --dc-pad-x: 16px;
+  --dc-pad-y: 14px;
+  --dc-cell-y: 10px;
+  --dc-card-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 0 rgba(0, 0, 0, 0.05);
+  --dc-field-line: rgba(0, 0, 0, 0.2);
+  --dc-field-line-hover: rgba(0, 0, 0, 0.32);
+}
+
+:root[data-t='dark'] .dc-root {
+  --dc-card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --dc-field-line: rgba(255, 255, 255, 0.16);
+  --dc-field-line-hover: rgba(255, 255, 255, 0.28);
+}
+
+/* Cards: white on grey, hairline shadow instead of a drawn border. */
+.dc-root .dc-card {
+  border-color: transparent;
+  box-shadow: var(--dc-card-shadow);
+}
+
+.dc-root .dc-card__title {
+  font-size: 14px;
+}
+
+/* Buttons: compact rounded rectangles, not big pills. */
+.dc-root .dc-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.dc-root .dc-page-head .dc-icon-btn,
+.dc-root .dc-page-head__back {
+  border-radius: 10px;
+}
+
+/* Toolbar: search and filters on the same 34px line, 9px corners. */
+.dc-root .dc-toolbar__search,
+.dc-root .dc-toolbar__select,
+.dc-root .dc-toolbar__tool {
+  height: 34px;
+  border-radius: 9px;
+}
+
+.dc-root .dc-toolbar__tool,
+.dc-root .dc-toolbar__select {
+  padding-inline: 12px;
+  font-size: 13px;
+}
+
+/* Tables: grey header row, small labels, 13px rows. */
+.dc-root .dc-table th {
+  padding-block: 9px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font: 600 12px/1.2 var(--dc-font, inherit);
+}
+
+.dc-root .dc-table td {
+  font-size: 13px;
+}
+
+.dc-root .dc-table tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+/* Row tools stay hidden until the row is pointed at, like Shopify's lists. */
+.dc-root .dc-table .dc-row-tools {
+  opacity: 0;
+}
+
+@media (hover: none) {
+  .dc-root .dc-table .dc-row-tools {
+    opacity: 1;
+  }
+}
+
+/* Fields: white with a real border; focus is a dark ring, no colour. */
+.dc-root :is(.dc-pform-input, .dc-pform-textarea) {
+  border: 1px solid var(--dc-field-line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.dc-root :is(.dc-pform-input, .dc-pform-textarea):hover:not(:disabled) {
+  border-color: var(--dc-field-line-hover);
+}
+
+.dc-root :is(.dc-pform-input, .dc-pform-textarea):focus-visible {
+  border-color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.dc-root .dc-pform-field:has(:focus-visible) .dc-pform-label {
+  color: var(--ink);
+}
+
+/* Status picker: plain rows, the chosen one gets a dark ring and a filled dot. */
+.dc-root .dc-status-row {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dc-field-line);
+  color: var(--ink-2);
+}
+
+.dc-root .dc-status-row:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.dc-root .dc-status-row[data-on='true']:not(:disabled),
+.dc-root .dc-status-row[data-on='true']:not(:disabled):hover {
+  background: var(--surface) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 2px var(--ink) !important;
+  color: var(--ink);
+}
+
+.dc-root .dc-status-row[data-on='true'] .dc-status-row__sub {
+  opacity: 0.75;
+}
+
+/* Neutral chips (Draft, mute badges) were near-white — invisible on the grey
+   page. Shopify's neutral badge grey. Dark keeps its own value (higher
+   specificity on :root[data-t='dark']). */
+:root {
+  --surface-3: var(--admin-c-e3e3e3);
+}
+
+/* Page-head secondary actions and back: white on the grey page, like
+   Shopify's Export / More actions. */
+.dc-root .dc-page-head .dc-btn:not(.dc-btn--primary),
+.dc-root .dc-page-head .dc-icon-btn {
+  background: var(--surface);
+  box-shadow: var(--dc-card-shadow), inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+}
+
+.dc-root .dc-page-head .dc-btn:not(.dc-btn--primary):hover,
+.dc-root .dc-page-head .dc-icon-btn:hover {
+  background: var(--surface-2);
+}
+
+:root[data-t='dark'] .dc-root .dc-page-head .dc-btn:not(.dc-btn--primary),
+:root[data-t='dark'] .dc-root .dc-page-head .dc-icon-btn {
+  background: var(--dc-btn-fill);
+  box-shadow: none;
+}
+
+/* ================================================= Shopify global pass ---
+ * Most screens style themselves inline, so the shared classes alone cannot
+ * reach them. These rules match the inline patterns those screens use and
+ * give them the Shopify shapes (see docs/ADMIN-DESIGN-SHOPIFY.md). Nothing
+ * here changes behaviour — only radius, fill, border and type.
+ */
+
+/* Fields: white with a real border instead of a grey well — only things a
+   person types or picks in. Chips and tool buttons that borrow the same grey
+   fill keep it. Dark mode keeps its own field fill. */
+.dc-root :is(input, select, textarea, div, label)[style*='background: var(--dc-field-fill)'],
+.dc-root :is(.dc-header__search, .dc-toolbar__search, .dc-toolbar__select, .dc-mlib__search, .dc-mlib__select, .dc-bulk-stock__input, .settings-search, .settings-input, .settings-menu-input, .admin-input, .admin-select, .admin-textarea),
+.dc-root .settings-icon-input input {
+  background-color: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--dc-field-line);
+}
+
+:root[data-t='dark'] .dc-root :is(input, select, textarea, div, label)[style*='background: var(--dc-field-fill)'],
+:root[data-t='dark'] .dc-root :is(.dc-header__search, .dc-toolbar__search, .dc-toolbar__select, .dc-mlib__search, .dc-mlib__select, .dc-bulk-stock__input, .settings-search, .settings-input, .settings-menu-input, .admin-input, .admin-select, .admin-textarea),
+:root[data-t='dark'] .dc-root .settings-icon-input input {
+  background-color: var(--dc-field-fill) !important;
+}
+
+.dc-root :is(div, label)[style*='background: var(--dc-field-fill)']:focus-within,
+.dc-root :is(input, select, textarea)[style*='background: var(--dc-field-fill)']:focus,
+.dc-root :is(.dc-toolbar__search, .dc-mlib__search, .settings-search):focus-within,
+.dc-root :is(.settings-input, .settings-menu-input, .admin-input, .admin-select, .admin-textarea):focus,
+.dc-root .settings-icon-input input:focus {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+/* A bare input inside a bordered box must not draw a second edge. */
+.dc-root :is(div, label)[style*='background: var(--dc-field-fill)'] :is(input, select, textarea)[style*='background: transparent'],
+.dc-root :is(.dc-toolbar__search, .dc-mlib__search, .settings-search) input {
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
+
+/* Sidebar search sits on the grey menu canvas: white, no ring. */
+.dc-root .dc-sidebar [style*='background: var(--dc-field-fill)'] {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+/* Buttons: rounded rectangles, never pills (switches and the AI bubble keep
+   their own shape). */
+.dc-root :is(button, a):is([style*='border-radius: 999px'], [style*='border-radius: 99px'], [style*='border-radius:999px'], [style*='border-radius:99px']):not([role='switch'], .dc-switch, .settings-toggle__switch, .dc-ask-splaro) {
+  border-radius: 10px !important;
+}
+
+.dc-root :is(.admin-btn, .dc-icon-btn, .dc-step-foot__next, .dc-step-foot__back, .settings-save-btn, .settings-add-btn, .dc-bulk-stock__apply) {
+  border-radius: 10px !important;
+}
+
+/* Badges: Shopify's 8px badge, not a pill. Elements that set their own width
+   (avatars, status dots, counters) keep their round shape. */
+.dc-root .dc-chip,
+.dc-root span:is([style*='border-radius: 999px'], [style*='border-radius: 99px']):not([style*='width']) {
+  border-radius: 8px !important;
+}
+
+/* Cards drawn inline: 12px corners on a hairline shadow, no drawn border. */
+.dc-root div:is([style*='border-radius: 14px'], [style*='border-radius: 16px'], [style*='border-radius: 18px'])[style*='border: 1px solid var(--line)'] {
+  border-radius: 12px !important;
+  border-color: transparent !important;
+  box-shadow: var(--dc-card-shadow);
+}
+
+/* Every table: grey header row, small sentence-case labels. */
+.dc-root table thead tr {
+  background: var(--surface-2) !important;
+}
+
+.dc-root table thead th {
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
+  background: var(--surface-2) !important;
+  color: var(--ink-2) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+/* A chosen filter / tab is a soft grey fill, not a black slab. Only toggles
+   that say they are chosen (aria-pressed / aria-selected) — real primary
+   buttons stay black. */
+.dc-root button:is([aria-pressed='true'], [aria-selected='true']):is([style*='background: var(--violet-solid)'], [style*='background: var(--ink)']) {
+  background: var(--dc-btn-fill) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+
+.dc-root button:is([aria-pressed='true'], [aria-selected='true']):is([style*='background: var(--violet-solid)'], [style*='background: var(--ink)']) [style*='color: var(--on-violet)'] {
+  color: var(--ink) !important;
+}
+
+.dc-root button:is([aria-pressed='true'], [aria-selected='true']):is([style*='background: var(--violet-solid)'], [style*='background: var(--ink)']) [style*='background: var(--on-violet)'] {
+  background: var(--ink) !important;
+}
+
+.dc-root button:is([aria-pressed='true'], [aria-selected='true']):is([style*='background: var(--violet-solid)'], [style*='background: var(--ink)']) svg[stroke='var(--on-violet)'] {
+  stroke: var(--ink) !important;
+}
+
+/* Multi-line settings fields: text started flush against the top edge. */
+.dc-root textarea.settings-input {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* Toolbar filters (payment method, etc.): Shopify index-table tabs — plain
+   until hovered, the chosen one a soft grey fill with dark text. */
+.dc-root .dc-toolbar__tool {
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.dc-root .dc-toolbar__tool:hover:not([disabled]) {
+  background: var(--dc-nav-hover);
+  color: var(--ink);
+}
+
+.dc-root .dc-toolbar__tool.is-on,
+.dc-root .dc-toolbar__tool.is-on:hover {
+  background: var(--dc-btn-fill) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+
+/* ================================================ Shopify audit fixes ---
+ * Found by sweeping every dev-preview screen (2026-12-09).
+ */
+
+/* Older field kits forced `box-shadow: none !important` and a grey well, which
+   wiped the field edge. Fields are white with a border, whatever kit drew them. */
+.dc-root :is(.admin-input, .admin-select, .admin-textarea, .dc-clone__input),
+.dc-root :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']):is([style*='solid var(--line'], [style*='background: var(--surface-2)']),
+.dc-root :is(div, label)[style*='background: var(--surface-2)']:has(> input:not([type='checkbox'], [type='radio'])) {
+  background-color: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--dc-field-line) !important;
+}
+
+.dc-root :is(.admin-input, .admin-select, .admin-textarea, .dc-clone__input):focus,
+.dc-root :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']):is([style*='solid var(--line'], [style*='background: var(--surface-2)']):focus,
+.dc-root :is(div, label)[style*='background: var(--surface-2)']:has(> input:not([type='checkbox'], [type='radio'])):focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--ink) !important;
+}
+
+.dc-root :is(div, label)[style*='background: var(--surface-2)']:has(> input) > input {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-t='dark'] .dc-root :is(.admin-input, .admin-select, .admin-textarea, .dc-clone__input),
+:root[data-t='dark'] .dc-root :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']):is([style*='solid var(--line'], [style*='background: var(--surface-2)']),
+:root[data-t='dark'] .dc-root :is(div, label)[style*='background: var(--surface-2)']:has(> input:not([type='checkbox'], [type='radio'])) {
+  background-color: var(--dc-field-fill) !important;
+}
+
+/* Metric cards: same 12px card on a hairline shadow. */
+.dc-root .dc-stat {
+  padding: 16px 18px;
+  border-color: transparent;
+  border-radius: 12px;
+  box-shadow: var(--dc-card-shadow);
+}
+
+/* Chips and section tabs: rounded rectangles; chosen = soft grey fill. */
+.dc-root :is(.dc-provider-chip, .dc-section-pill, .dc-mstore__badge, .dc-mstore__tool, .dc-mlib__tool) {
+  border-radius: 9px;
+}
+
+.dc-root .dc-section-pills {
+  border-radius: 12px;
+}
+
+.dc-root .dc-section-pill[data-on='true'],
+.dc-root .dc-mlib__seg button.is-on {
+  background: var(--dc-btn-fill) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+
+.dc-root .dc-mlib__seg {
+  border-radius: 12px;
+}
+
+.dc-root .dc-mlib__seg button {
+  border-radius: 9px;
+}
+
+/* Floating save bar and settings page header: card corners, not a capsule. */
+.dc-root .dc-savebar {
+  border-radius: 14px !important;
+}
+
+.dc-root .settings-page-header {
+  border-radius: 12px !important;
+}
+
+/* Domains and handles read as words, not code. */
+.dc-root code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--ink);
+  font-family: inherit !important;
+  font-size: 0.95em;
+}
+
+.dc-root .dc-mfold__chip {
+  border-radius: 9px;
+}
+
+/* Sticky action bars drawn inline as capsules (product edit save bar). */
+.dc-root div[style*='position: sticky']:is([style*='border-radius: 999px'], [style*='border-radius: 99px']) {
+  border-radius: 14px !important;
+}
+
+/* ===================================================== Shopify settings ---
+ * Settings after Shopify admin: the section list sits flat on the grey page
+ * (no card around it), the content is one centred column of white cards
+ * straight on the page — no big white panel holding cards inside it — and the
+ * section title is plain text, not a card with an icon box.
+ */
+.dc-root .settings-shell--dc .settings-sidebar-panel {
+  align-self: start;
+  position: sticky;
+  top: 72px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.dc-root .settings-shell--dc .settings-sidebar-rail__label {
+  padding: 4px 10px 6px !important;
+  color: var(--ink-3) !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+}
+
+.dc-root .settings-shell--dc .settings-sidebar-rail__item:not(.settings-sidebar-rail__item--active):hover {
+  background: var(--dc-nav-hover) !important;
+}
+
+.dc-root .settings-shell--dc .settings-sidebar-rail__item--active {
+  border-color: transparent !important;
+  color: var(--ink) !important;
+}
+
+.dc-root .settings-shell--dc .settings-layout__main {
+  width: 100%;
+  max-width: 860px;
+}
+
+.dc-root .settings-shell--dc .dc-settings-panel,
+.dc-root .settings-shell--dc .settings-advanced-panel {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dc-root .settings-shell--dc .settings-page-header {
+  margin: 0 0 2px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.dc-root .settings-shell--dc .settings-page-header__icon {
+  display: none !important;
+}
+
+.dc-root .settings-shell--dc .settings-page-header__title {
+  color: var(--ink) !important;
+  font: 700 18px/1.25 var(--dc-display, var(--dc-font)) !important;
+  letter-spacing: -0.012em;
+}
+
+.dc-root .settings-shell--dc .settings-page-header__subtitle {
+  margin-top: 4px;
+  color: var(--ink-3) !important;
+  font: 400 13px/1.45 var(--dc-font) !important;
+}
+
+.dc-root .settings-shell--dc :is(.settings-section-card, .settings-card) {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  background-image: none !important;
+  box-shadow: var(--dc-card-shadow) !important;
+}
+
+.dc-root .settings-shell--dc .settings-section-card__body {
+  padding: 16px !important;
+}
+
+.dc-root .settings-shell--dc .settings-section-card__heading {
+  color: var(--ink) !important;
+  font: 700 14px/1.3 var(--dc-font) !important;
+}
+
+.dc-root .settings-shell--dc .settings-field__label {
+  color: var(--ink) !important;
+  font: 500 13px/1.3 var(--dc-font) !important;
+}
+
+/* Save sits bottom-right of its card as a compact Shopify primary button. */
+.dc-root .settings-shell--dc .settings-save-btn {
+  height: 34px !important;
+  padding: 0 14px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+}
+
+/* Toggle rows read as a list inside the card, separated by hairlines. */
+.dc-root .settings-shell--dc .settings-toggle + .settings-toggle {
+  border-top: 1px solid var(--line);
+}
+
+.dc-root .settings-shell--dc .settings-sidebar-rail__item.settings-sidebar-rail__item--active {
+  background: var(--surface) !important;
+  box-shadow: var(--dc-card-shadow) !important;
+}
+
+.dc-root .settings-shell--dc :is(.settings-section-card, .settings-card) {
+  padding: 0 !important;
+}
+
+.dc-root .settings-shell--dc .settings-search {
+  border-radius: 10px !important;
+}
+
+/* Settings fields: a real 1px border (another kit forces box-shadow: none
+   !important on input.settings-input, which hid the inset ring). */
+.dc-root .settings-shell--dc :is(input.settings-input, textarea.settings-input, select.settings-input, .settings-icon-input input, .settings-menu-input) {
+  border: 1px solid var(--dc-field-line) !important;
+  border-radius: 9px !important;
+  background-color: var(--surface) !important;
+  box-shadow: none !important;
+}
+
+.dc-root .settings-shell--dc :is(input.settings-input, textarea.settings-input, select.settings-input, .settings-icon-input input, .settings-menu-input):hover {
+  border-color: var(--dc-field-line-hover) !important;
+}
+
+.dc-root .settings-shell--dc :is(input.settings-input, textarea.settings-input, select.settings-input, .settings-icon-input input, .settings-menu-input):focus {
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 1px var(--ink) !important;
+  outline: none;
+}
+
+:root[data-t='dark'] .dc-root .settings-shell--dc :is(input.settings-input, textarea.settings-input, select.settings-input, .settings-icon-input input, .settings-menu-input) {
+  background-color: var(--dc-field-fill) !important;
+}
+
+/* ================================================= Shopify order detail ---
+ * The order drawer opens wide and lays out like Shopify's order page: work on
+ * the left (progress, items and totals, timeline), who and how on the right
+ * (customer, payment, delivery). Narrow screens fall back to one column.
+ */
+.dc-root .dc-od-body {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  align-items: start;
+  align-content: start;
+  gap: 16px !important;
+  padding: 20px !important;
+}
+
+.dc-root .dc-od-body > * {
+  grid-column: 1 / -1;
+}
+
+.dc-root .dc-od-body > .dc-od-meta {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.dc-root .dc-od-body > .dc-od-ladder {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dc-root .dc-od-body > .dc-od-items {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.dc-root .dc-od-body > .dc-od-timeline {
+  grid-column: 1;
+  grid-row: 4;
+}
+
+.dc-root .dc-od-body > .dc-od-side {
+  grid-column: 2;
+  grid-row: 2 / span 3;
+  grid-template-columns: 1fr !important;
+  align-content: start;
+}
+
+@media (max-width: 900px) {
+  .dc-root .dc-od-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px !important;
+  }
+
+  .dc-root .dc-od-body > :is(.dc-od-ladder, .dc-od-items, .dc-od-timeline, .dc-od-side) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* ============================================= Shopify integrations page ---
+ * The page head already sits on the page gutter; the catalog lined up 24px
+ * further in. It now shares the head's left edge, and each provider card is a
+ * plain white Shopify card with a neutral icon tile.
+ */
+.dc-root .integ-page--dc {
+  padding: 4px 0 88px !important;
+}
+
+.dc-root .integ-page--dc .integ-card {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background-image: none !important;
+  box-shadow: var(--dc-card-shadow) !important;
+  padding: 16px !important;
+}
+
+.dc-root .integ-page--dc .integ-card__icon {
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.dc-root .integ-page--dc .integ-card__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dc-root .integ-page--dc .integ-card__name {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+
+/* ======================================================= Shopify date picker ---
+ * DcDatePicker: a field that opens a month calendar, as in Shopify admin. The
+ * popover is portalled to <body>, so its rules are not scoped to .dc-root.
+ */
+.dc-date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--dc-field-line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink-3);
+  font: 500 13px/1 var(--dc-font);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.dc-date-field:hover:not(:disabled) {
+  border-color: var(--dc-field-line-hover);
+}
+
+.dc-date-field[data-open='true'],
+.dc-date-field:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+  outline: none;
+}
+
+.dc-date-field:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dc-date-field__value {
+  color: var(--ink);
+}
+
+.dc-date-field__value,
+.dc-date-field__placeholder {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:root[data-t='dark'] .dc-date-field {
+  background: var(--dc-field-fill);
+}
+
+.dc-datepop {
+  position: fixed;
+  z-index: 95;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 8px 20px -6px rgba(26, 26, 26, 0.28);
+  color: var(--ink);
+  font-family: var(--dc-font);
+  animation: dc-datepop-in 140ms ease-out;
+}
+
+:root[data-t='dark'] .dc-datepop {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 12px 28px -8px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes dc-datepop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-datepop {
+    animation: none;
+  }
+}
+
+.dc-datepop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.dc-datepop__title {
+  font: 650 13px/1 var(--dc-font);
+}
+
+.dc-datepop__nav {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.dc-datepop__nav:hover {
+  background: var(--surface-2);
+}
+
+.dc-datepop__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.dc-datepop__weekday {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  color: var(--ink-3);
+  font: 500 12px/1 var(--dc-font);
+}
+
+.dc-datepop__day {
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 13px/1 var(--dc-font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 90ms ease;
+}
+
+.dc-datepop__day[data-outside='true'] {
+  color: var(--ink-3);
+  opacity: 0.55;
+}
+
+.dc-datepop__day[data-today='true'] {
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.dc-datepop__day:hover:not(:disabled, [data-selected='true']) {
+  background: var(--surface-2);
+}
+
+.dc-datepop__day[data-selected='true'] {
+  background: var(--ink);
+  color: var(--surface);
+  opacity: 1;
+}
+
+.dc-datepop__day:disabled {
+  color: var(--ink-3);
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.dc-datepop__day:focus-visible,
+.dc-datepop__nav:focus-visible,
+.dc-datepop__link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.dc-datepop__foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.dc-datepop__link {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 13px/1 var(--dc-font);
+  cursor: pointer;
+}
+
+.dc-datepop__link:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.dc-datepop__link:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ================================================ search engine listing ---
+ * DcSeoAssist — Shopify's "Search engine listing" card for content pages:
+ * Google preview, counts, and "Write with AI" in Shopify Magic purple.
+ */
+.dc-seo-assist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--dc-card-shadow);
+  font-family: var(--dc-font);
+}
+
+.dc-seo-assist__head,
+.dc-seo-assist__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dc-seo-assist__title {
+  font: 650 13px/1.2 var(--dc-font);
+  color: var(--ink);
+}
+
+.dc-seo-assist__magic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--dc-magic-soft);
+  color: var(--dc-magic-ink);
+  box-shadow: inset 0 0 0 1px var(--dc-magic-line);
+  font: 650 12.5px/1 var(--dc-font);
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-seo-assist__magic svg {
+  color: var(--dc-magic);
+}
+
+.dc-seo-assist__magic:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.dc-seo-assist__magic:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.dc-seo-assist__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dc-seo-assist__site {
+  font: 600 13px/1.3 var(--dc-font);
+  color: var(--ink);
+}
+
+.dc-seo-assist__url {
+  font: 400 12.5px/1.3 var(--dc-font);
+  color: var(--ink-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dc-seo-assist__ptitle {
+  margin-top: 4px;
+  font: 400 17px/1.3 var(--dc-font);
+  color: var(--info);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dc-seo-assist__pdesc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font: 400 13px/1.5 var(--dc-font);
+  color: var(--ink-2);
+}
+
+.dc-seo-assist__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font: 400 12px/1.3 var(--dc-font);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-seo-assist__counts [data-over='true'] {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.dc-seo-assist__result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--dc-magic-soft);
+  box-shadow: inset 0 0 0 1px var(--dc-magic-line);
+}
+
+.dc-seo-assist__pair,
+.dc-seo-assist__block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dc-seo-assist__label {
+  font: 600 12px/1.2 var(--dc-font);
+  color: var(--ink-3);
+}
+
+.dc-seo-assist__text {
+  font: 500 13px/1.45 var(--dc-font);
+  color: var(--ink);
+}
+
+.dc-seo-assist__use {
+  flex: none;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--dc-field-line, var(--line));
+  font: 650 12.5px/1 var(--dc-font);
+  cursor: pointer;
+}
+
+.dc-seo-assist__use:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.dc-seo-assist__use:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dc-seo-assist__use--all {
+  align-self: flex-start;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+.dc-seo-assist__use--all:hover:not(:disabled) {
+  background: var(--ink-2);
+}
+
+.dc-seo-assist__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dc-seo-assist__chip {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: 500 12px/1.2 var(--dc-font);
+}
+
+.dc-seo-assist__answer {
+  margin: 0;
+  font: 400 13px/1.5 var(--dc-font);
+  color: var(--ink);
+}
+
+.dc-seo-assist__faq {
+  border-top: 1px solid var(--dc-magic-line);
+  padding-top: 6px;
+}
+
+.dc-seo-assist__faq summary {
+  font: 600 13px/1.4 var(--dc-font);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.dc-seo-assist__faq p {
+  margin: 4px 0 0;
+  font: 400 13px/1.5 var(--dc-font);
+  color: var(--ink-2);
+}
+
+/* =========================================================== footwear page ---
+ * Shopify cards: padded white card per section, quiet notice, no code text.
+ */
+.dc-root .footwear-panel__notice {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font: 400 13px/1.4 var(--dc-font);
+}
+
+.dc-root .footwear-panel__toolbar {
+  margin-bottom: 12px;
+}
+
+.dc-root .footwear-section {
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  background-image: none;
+  box-shadow: var(--dc-card-shadow);
+}
+
+.dc-root .footwear-section__head {
+  min-height: 32px;
+  padding: 0;
+}
+
+.dc-root .footwear-section__title {
+  font: 650 14px/1.3 var(--dc-font);
+  color: var(--ink);
+}
+
+.dc-root .footwear-section__badge {
+  border: 0;
+  border-radius: 8px;
+  background: var(--dc-btn-fill);
+  color: var(--ink-2);
+  font: 550 12px/1 var(--dc-font);
+  padding: 4px 8px;
+}
+
+.dc-root .footwear-section__body {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.dc-root .footwear-field__label {
+  margin-bottom: 6px;
+  color: var(--ink-2);
+  font: 500 13px/1.3 var(--dc-font);
+}
+
+.dc-root .footwear-field .admin-input,
+.dc-root .footwear-field .admin-input.font-mono {
+  font-family: var(--dc-font);
+}
+
+.dc-root .footwear-section__fields {
+  gap: 14px;
+}
+
+.dc-root .footwear-list-item,
+.dc-root .footwear-product-chip {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.dc-root .footwear-list-item__meta,
+.dc-root .footwear-product-chip__code {
+  font-family: var(--dc-font);
+  color: var(--ink-3);
+}
+
+.dc-root .footwear-panel__dirty {
+  border-radius: 10px;
+}
+
+.dc-root .footwear-list-item__meta,
+.dc-root .footwear-product-chip__code {
+  letter-spacing: 0;
+}
+
+/* Branding (Content tab) reuses Settings → Branding; the page title already
+   names it, so the section's own header row is dropped here. */
+.dc-root .dc-branding-host .settings-page-header {
+  display: none;
+}
+
+/* ============================================================ filter tabs ---
+ * Shopify index filters: quiet text tabs; the chosen one sits on a soft grey
+ * fill. Used by Inventory stock filters and Bulk & CSV modes.
+ */
+.dc-root .dc-filter-tab {
+  height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 550 13px/1 var(--dc-font);
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dc-root .dc-filter-tab:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.dc-root .dc-filter-tab[aria-pressed='true'] {
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.dc-root .dc-filter-tab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* ======================================================== Shopify Brand --- */
+.settings-brand-images {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-brand-image {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line, rgba(17, 17, 17, 0.08));
+}
+
+.settings-brand-image:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.settings-brand-image__thumb {
+  flex: none;
+  width: 96px;
+  height: 64px;
+  border-radius: 10px;
+  background: var(--surface-2, rgba(17, 17, 17, 0.04));
+  box-shadow: inset 0 0 0 1px var(--line, rgba(17, 17, 17, 0.08));
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.settings-brand-image__thumb.is-square {
+  width: 64px;
+  margin: 0 16px;
+}
+
+.settings-brand-image__thumb img {
+  max-width: 82%;
+  max-height: 70%;
+  object-fit: contain;
+}
+
+.settings-brand-image__thumb svg {
+  color: var(--ink-3, rgba(17, 17, 17, 0.45));
+}
+
+.settings-brand-image__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-brand-image__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-brand-image__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.settings-brand-count {
+  align-self: flex-end;
+  margin-top: 4px;
+  font: 500 12px/1 var(--dc-font, inherit);
+  color: var(--ink-3, rgba(17, 17, 17, 0.5));
+}
+
+@media (max-width: 560px) {
+  .settings-brand-image__thumb {
+    width: 64px;
+    height: 48px;
+  }
+  .settings-brand-image__thumb.is-square {
+    width: 48px;
+    margin: 0 8px;
+  }
 }

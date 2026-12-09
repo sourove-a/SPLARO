@@ -25,6 +25,7 @@ import {
   useWebhookStats,
 } from '@/lib/api/hooks'
 import type { WebhookEndpoint, WebhookEventType } from '@/lib/api/webhooks'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const card = {
   border: '1px solid var(--line)',
@@ -1258,12 +1259,7 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
                 Deliver events immediately upon trigger
               </div>
             </div>
-            <input
-              type="checkbox"
-              checked={formIsActive}
-              onChange={(e) => setFormIsActive(e.target.checked)}
-              style={{ width: 18, height: 18, cursor: 'pointer' }}
-            />
+            <DcSwitch checked={formIsActive} onChange={() => setFormIsActive((v) => !v)} label="Active" />
           </div>
 
           {/* Event selection */}

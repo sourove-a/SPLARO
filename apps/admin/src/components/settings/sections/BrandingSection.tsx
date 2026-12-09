@@ -1,20 +1,132 @@
-import { Palette } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ImageIcon, Palette } from 'lucide-react'
 import { AdminButton } from '@/components/ui/AdminButton'
+import { uploadAdminImage } from '@/lib/api/upload'
+import { toastFail } from '@/lib/admin/feedback'
+import type { AdminSettingsData } from '@/lib/api/settings'
 import { SectionCard, SectionPageHeader, FieldGrid, Field, SaveBar, type SectionProps } from './shared'
+import { SocialLinksCard } from './ContactSection'
 
 const DEFAULT_FOOTER = {
   storeLabel: 'Store',
   footerTagline: 'Crafted for those who dare to be different.',
-  footerCopyright: '© 2026 SPLARO. All rights reserved.',
+  footerCopyright: '© 2027 SPLARO. All rights reserved.',
 }
 
 const DEFAULT_LOGO = '/images/logo/splaro-logo-black-premium.webp'
+const SLOGAN_MAX = 80
 
-export function BrandingSection({ draft, setDraft, save, saving, apiOnline }: SectionProps) {
+type ImageKey = 'logo' | 'favicon' | 'storeImage'
+
+/** Logo and favicon live on both `branding` and `store`; the store image only on `branding`. */
+function withImage(d: AdminSettingsData, key: ImageKey, url: string) {
+  const branding = { ...d.branding, [key]: url }
+  const store = key === 'storeImage' ? d.store : { ...d.store, [key]: url }
+  return { branding, store }
+}
+
+/**
+ * Shopify Brand → image slot: thumbnail, Upload / Replace / Remove, and the
+ * path underneath for anyone who pastes a URL. Upload and Remove save straight
+ * away (the server confirms through `save`); a typed path waits for Save.
+ */
+function BrandImageField({
+  label,
+  hint,
+  imageKey,
+  square,
+  draft,
+  setDraft,
+  save,
+  saving,
+  apiOnline,
+}: SectionProps & { label: string; hint: string; imageKey: ImageKey; square?: boolean }) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
+  const value = draft.branding[imageKey] || (imageKey === 'storeImage' ? '' : draft.store[imageKey]) || ''
+  const busy = uploading || saving
+
+  const apply = (url: string) => {
+    const next = withImage(draft, imageKey, url)
+    setDraft((p) => ({ ...p, ...withImage(p, imageKey, url) }))
+    save(imageKey === 'storeImage' ? { branding: next.branding } : next, label)
+  }
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return
+    setUploading(true)
+    try {
+      const uploaded = await uploadAdminImage(file, 'brands', { pipeline: false })
+      apply(uploaded.url)
+    } catch (err) {
+      toastFail(err instanceof Error ? err.message : `${label} upload failed`)
+    } finally {
+      setUploading(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  return (
+    <div className="settings-brand-image">
+      <div className={`settings-brand-image__thumb${square ? ' is-square' : ''}`}>
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt={`${label} preview`} />
+        ) : (
+          <ImageIcon size={20} strokeWidth={1.6} aria-label="No image" />
+        )}
+      </div>
+      <div className="settings-brand-image__body">
+        <div className="settings-brand-image__head">
+          <span className="settings-field__label" title={hint}>
+            {label}
+          </span>
+          <div className="settings-brand-image__actions">
+            <AdminButton
+              size="sm"
+              variant="ghost"
+              disabled={!apiOnline || busy}
+              onClick={() => fileRef.current?.click()}
+            >
+              {uploading ? 'Uploading…' : value ? 'Replace' : 'Upload'}
+            </AdminButton>
+            {value ? (
+              <AdminButton size="sm" variant="ghost" disabled={!apiOnline || busy} onClick={() => apply('')}>
+                Remove
+              </AdminButton>
+            ) : null}
+          </div>
+        </div>
+        <input
+          className="settings-input"
+          aria-label={`${label} URL`}
+          placeholder={imageKey === 'storeImage' ? 'https://… or /images/…' : DEFAULT_LOGO}
+          value={value}
+          onChange={(e) => {
+            const url = e.target.value
+            setDraft((p) => ({ ...p, ...withImage(p, imageKey, url) }))
+          }}
+        />
+      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        hidden
+        onChange={(e) => void onFile(e.target.files?.[0])}
+      />
+    </div>
+  )
+}
+
+export function BrandingSection(props: SectionProps) {
+  const { draft, setDraft, save, saving, apiOnline } = props
   const footerSparse =
     !draft.branding.footerTagline?.trim() ||
     !draft.branding.footerCopyright?.trim() ||
     !draft.branding.storeLabel?.trim()
+  const noLogo = !draft.branding.logo && !draft.store.logo
+  const slogan = draft.branding.footerTagline ?? ''
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -24,130 +136,68 @@ export function BrandingSection({ draft, setDraft, save, saving, apiOnline }: Se
         subtitle="Logo, favicon, store image, and footer copy shown on every storefront page."
         badge="Visual"
       />
-      <SectionCard
-        title="Logo & favicon"
-        subtitle="Header/footer logo and the small icon in the browser tab next to the page title."
-      >
-        <FieldGrid cols={1}>
-          <Field
-            label="Logo URL (header & footer)"
-            hint="Prefer /images/logo/splaro-logo-*-premium.webp (~10KB). Avoid 500KB+ PNG wordmarks."
-          >
-            <input
-              className="settings-input"
-              placeholder={DEFAULT_LOGO}
-              value={draft.branding.logo}
-              onChange={(e) =>
-                setDraft((p) => ({
-                  ...p,
-                  branding: { ...p.branding, logo: e.target.value },
-                  store: { ...p.store, logo: e.target.value },
-                }))
-              }
-            />
-            {(draft.branding.logo || draft.store.logo) ? (
-              <div
-                style={{
-                  marginTop: '0.75rem',
-                  padding: '1rem 1.25rem',
-                  borderRadius: '0.75rem',
-                  border: '1px solid rgba(16, 17, 20, 0.25)',
-                  background: 'linear-gradient(180deg, rgba(255,255,255,0.95), rgba(250,248,245,0.9))',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minHeight: '4.5rem',
-                }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={draft.branding.logo || draft.store.logo}
-                  alt="Logo preview"
-                  style={{ maxHeight: '2.75rem', width: 'auto', objectFit: 'contain' }}
-                />
-              </div>
-            ) : (
-              <div style={{ marginTop: '0.55rem' }}>
-                <AdminButton
-                  size="sm"
-                  variant="ghost"
-                  disabled={!apiOnline || saving}
-                  onClick={() => {
-                    const branding = { ...draft.branding, logo: DEFAULT_LOGO }
-                    const store = { ...draft.store, logo: DEFAULT_LOGO }
-                    setDraft((p) => ({ ...p, branding, store }))
-                    save({ store, branding }, 'Logo')
-                  }}
-                >
-                  Use default SPLARO logo
-                </AdminButton>
-              </div>
-            )}
-          </Field>
-          <Field
-            label="Site icon / favicon (browser tab)"
-            hint="Square mark works best. Same path as logo is fine for a quick start."
-          >
-            <input
-              className="settings-input"
-              placeholder={DEFAULT_LOGO}
-              value={draft.branding.favicon}
-              onChange={(e) =>
-                setDraft((p) => ({
-                  ...p,
-                  branding: { ...p.branding, favicon: e.target.value },
-                  store: { ...p.store, favicon: e.target.value },
-                }))
-              }
-            />
-            {(draft.branding.favicon || draft.store.favicon) ? (
-              <div
-                style={{
-                  marginTop: '0.75rem',
-                  padding: '0.85rem 1rem',
-                  borderRadius: '0.75rem',
-                  border: '1px solid rgba(16, 17, 20, 0.25)',
-                  background: 'var(--admin-color-white)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={draft.branding.favicon || draft.store.favicon}
-                  alt="Favicon preview"
-                  style={{ width: '2rem', height: '2rem', objectFit: 'contain' }}
-                />
-                <span style={{ fontSize: '0.82rem', color: 'rgba(17,17,17,0.62)' }}>
-                  Browser tab icon preview
-                </span>
-              </div>
-            ) : null}
-          </Field>
-          <Field
-            label="Store image (footer card)"
-            hint="Optional photo for the footer store card. Leave empty to hide the image."
-          >
-            <input
-              className="settings-input"
-              placeholder="https://… or /images/…"
-              value={draft.branding.storeImage}
-              onChange={(e) => setDraft((p) => ({ ...p, branding: { ...p.branding, storeImage: e.target.value } }))}
-            />
-          </Field>
-        </FieldGrid>
+
+      <SectionCard title="Logo">
+        <div className="settings-brand-images">
+          <BrandImageField
+            {...props}
+            label="Default logo"
+            hint="Header and footer. A small WebP (~10KB) loads fastest."
+            imageKey="logo"
+          />
+          <BrandImageField
+            {...props}
+            label="Square logo"
+            hint="Browser tab icon. A square mark works best."
+            imageKey="favicon"
+            square
+          />
+          <BrandImageField
+            {...props}
+            label="Cover image"
+            hint="Photo on the footer store card. Leave empty to hide it."
+            imageKey="storeImage"
+          />
+        </div>
+        {noLogo ? (
+          <div style={{ marginTop: '0.75rem' }}>
+            <AdminButton
+              size="sm"
+              variant="ghost"
+              disabled={!apiOnline || saving}
+              onClick={() => {
+                const next = withImage(draft, 'logo', DEFAULT_LOGO)
+                setDraft((p) => ({ ...p, ...withImage(p, 'logo', DEFAULT_LOGO) }))
+                save(next, 'Logo')
+              }}
+            >
+              Use default SPLARO logo
+            </AdminButton>
+          </div>
+        ) : null}
         <SaveBar
-          label="Save branding"
+          label="Save logo"
           saving={saving}
           disabled={!apiOnline}
           onClick={() => save({ store: draft.store, branding: draft.branding }, 'Branding')}
         />
       </SectionCard>
 
-      <SectionCard title="Footer copy" subtitle="Text shown at the bottom of every storefront page.">
+      <SectionCard title="Slogan & footer">
         <FieldGrid cols={1}>
-          <Field label="Store card label" hint="Short label above the footer store block (e.g. Store).">
+          <Field label="Slogan" hint="One line under the logo in the footer.">
+            <input
+              className="settings-input"
+              placeholder={DEFAULT_FOOTER.footerTagline}
+              maxLength={SLOGAN_MAX}
+              value={slogan}
+              onChange={(e) => setDraft((p) => ({ ...p, branding: { ...p.branding, footerTagline: e.target.value } }))}
+            />
+            <span className="settings-brand-count">
+              {slogan.length}/{SLOGAN_MAX}
+            </span>
+          </Field>
+          <Field label="Store card label" hint="Short label above the footer store block.">
             <input
               className="settings-input"
               placeholder={DEFAULT_FOOTER.storeLabel}
@@ -155,15 +205,7 @@ export function BrandingSection({ draft, setDraft, save, saving, apiOnline }: Se
               onChange={(e) => setDraft((p) => ({ ...p, branding: { ...p.branding, storeLabel: e.target.value } }))}
             />
           </Field>
-          <Field label="Footer tagline" hint="One-line brand line under the logo in the footer.">
-            <input
-              className="settings-input"
-              placeholder={DEFAULT_FOOTER.footerTagline}
-              value={draft.branding.footerTagline}
-              onChange={(e) => setDraft((p) => ({ ...p, branding: { ...p.branding, footerTagline: e.target.value } }))}
-            />
-          </Field>
-          <Field label="Copyright line" hint="Legal line at the very bottom. Update the year each January.">
+          <Field label="Copyright line" hint="Legal line at the very bottom of every page.">
             <input
               className="settings-input"
               placeholder={DEFAULT_FOOTER.footerCopyright}
@@ -175,7 +217,7 @@ export function BrandingSection({ draft, setDraft, save, saving, apiOnline }: Se
           </Field>
         </FieldGrid>
         {footerSparse ? (
-          <div style={{ marginBottom: '0.75rem' }}>
+          <div style={{ margin: '0.75rem 0' }}>
             <AdminButton
               size="sm"
               variant="ghost"
@@ -197,6 +239,8 @@ export function BrandingSection({ draft, setDraft, save, saving, apiOnline }: Se
           onClick={() => save({ branding: draft.branding }, 'Footer copy')}
         />
       </SectionCard>
+
+      <SocialLinksCard {...props} />
     </div>
   )
 }

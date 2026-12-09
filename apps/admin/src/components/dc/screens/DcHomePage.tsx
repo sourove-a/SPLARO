@@ -12,7 +12,7 @@ import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import { useSettings, useUpdateSettings } from '@/lib/api/hooks'
 import type { HomepageCatalogConfig, HomepageSectionsConfig } from '@/lib/api/settings'
 import { DEFAULT_HOMEPAGE_CATALOG, mergeHomepageCatalog, resolveHomepageSectionOrder, type HomepageSectionId } from '@splaro/config'
@@ -332,7 +332,7 @@ function DcHomePageBody() {
                       borderRadius: 8,
                       border: '1px solid var(--line)',
                       background: 'var(--surface-2)',
-                      font: `600 12px/1 ${MONO}`,
+                      font: `600 12px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                     }}
                   >

@@ -29,6 +29,7 @@ import type { AdminNavSession } from '@/lib/navigation/admin-nav-permissions'
 import { canEditAdminProfile, formatAdminDisplayName, formatAdminRoleLabel } from '@/lib/auth/role-label'
 import { useAdminUiStore } from '@/store/uiStore'
 import { useAdminOrdersRealtime } from '@/lib/realtime/useAdminOrdersRealtime'
+import { isHiddenModuleHref } from '@/lib/navigation/hidden-modules'
 
 /** Quick actions in the right rail — the six the design pins there. */
 // Violet is reserved for active nav and primary buttons, so these icons use the
@@ -266,7 +267,7 @@ export function DcAdminShell({ banner, children }: DcAdminShellProps) {
 
   const quickActions: DcQuickAction[] = useMemo(
     () =>
-      QUICK_ACTIONS.map(({ href, ...q }) => ({
+      QUICK_ACTIONS.filter(({ href }) => !isHiddenModuleHref(href)).map(({ href, ...q }) => ({
         ...q,
         onClick: () => router.push(href),
       })),

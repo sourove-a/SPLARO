@@ -50,43 +50,50 @@ export function ContactSection({ draft, setDraft, save, saving, apiOnline }: Sec
         <SaveBar label="Save contact" saving={saving} disabled={!apiOnline} onClick={() => save({ contact: draft.contact, store: draft.store }, 'Contact details')} />
       </SectionCard>
 
-      <SectionCard title="Social links" subtitle="Shown in footer and contact pages. Use full URLs.">
-        <FieldGrid>
-          <Field label="Instagram">
-            <IconInput
-              icon={<Instagram size={14} />}
-              placeholder="https://instagram.com/splaro.bd"
-              value={draft.social.instagram}
-              onChange={(v) => setDraft((p) => ({ ...p, social: { ...p.social, instagram: v } }))}
-            />
-          </Field>
-          <Field label="Facebook">
-            <IconInput
-              icon={<Facebook size={14} />}
-              placeholder="https://facebook.com/splaro.bd"
-              value={draft.social.facebook}
-              onChange={(v) => setDraft((p) => ({ ...p, social: { ...p.social, facebook: v } }))}
-            />
-          </Field>
-          <Field label="TikTok">
-            <IconInput
-              icon={<Music2 size={14} />}
-              placeholder="https://tiktok.com/@splaro.bd"
-              value={draft.social.tiktok}
-              onChange={(v) => setDraft((p) => ({ ...p, social: { ...p.social, tiktok: v } }))}
-            />
-          </Field>
-          <Field label="YouTube">
-            <IconInput
-              icon={<Youtube size={14} />}
-              placeholder="https://youtube.com/@splaro"
-              value={draft.social.youtube}
-              onChange={(v) => setDraft((p) => ({ ...p, social: { ...p.social, youtube: v } }))}
-            />
-          </Field>
-        </FieldGrid>
-        <SaveBar label="Save social links" saving={saving} disabled={!apiOnline} onClick={() => save({ social: draft.social }, 'Social links')} />
-      </SectionCard>
+      <SocialLinksCard draft={draft} setDraft={setDraft} save={save} saving={saving} apiOnline={apiOnline} />
     </div>
+  )
+}
+
+/** Social links — shared by Contact & Social and Branding (Shopify keeps them on its Brand page). */
+export function SocialLinksCard({ draft, setDraft, save, saving, apiOnline }: SectionProps) {
+  return (
+    <SectionCard title="Social links" subtitle="Shown in footer and contact pages. Use full URLs.">
+      <FieldGrid>
+        <Field label="Instagram">
+          <IconInput
+            icon={<Instagram size={14} />}
+            placeholder="https://instagram.com/splaro.bd"
+            value={draft.social.instagram}
+            onChange={(v) => setDraft((p) => ({ ...p, social: { ...p.social, instagram: v } }))}
+          />
+        </Field>
+        <Field label="Facebook">
+          <IconInput
+            icon={<Facebook size={14} />}
+            placeholder="https://facebook.com/splaro.bd"
+            value={draft.social.facebook}
+            onChange={(v) => setDraft((p) => ({ ...p, social: { ...p.social, facebook: v } }))}
+          />
+        </Field>
+        <Field label="TikTok">
+          <IconInput
+            icon={<Music2 size={14} />}
+            placeholder="https://tiktok.com/@splaro.bd"
+            value={draft.social.tiktok}
+            onChange={(v) => setDraft((p) => ({ ...p, social: { ...p.social, tiktok: v } }))}
+          />
+        </Field>
+        <Field label="YouTube">
+          <IconInput
+            icon={<Youtube size={14} />}
+            placeholder="https://youtube.com/@splaro"
+            value={draft.social.youtube}
+            onChange={(v) => setDraft((p) => ({ ...p, social: { ...p.social, youtube: v } }))}
+          />
+        </Field>
+      </FieldGrid>
+      <SaveBar label="Save social links" saving={saving} disabled={!apiOnline} onClick={() => save({ social: draft.social }, 'Social links')} />
+    </SectionCard>
   )
 }

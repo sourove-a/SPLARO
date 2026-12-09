@@ -10,7 +10,7 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { useInventoryAlerts, useProducts } from '@/lib/api/hooks'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
@@ -291,7 +291,7 @@ function DcInventoryBody() {
               <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                 Showing inventory for {focusedProduct.name}
               </span>
-              <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 SKU {focusedProduct.sku ?? focusedProduct.id} · {stockOf(focusedProduct)} on hand
               </span>
               <div style={{ flex: 1 }} />
@@ -393,7 +393,7 @@ function DcInventoryBody() {
                         Out of stock · still live
                       </span>
                     </div>
-                    <span style={{ font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                       {p.sku ?? p.id} · {formatTaka(Number(p.basePrice || 0))}
                     </span>
                     <p style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-2)' }}>
@@ -519,7 +519,7 @@ function DcInventoryBody() {
                       <td
                         style={{
                           padding: '10px 15px',
-                          font: `500 12.5px/1 ${MONO}`,
+                          font: `500 12.5px/1 ${FONT}`,
                           color: 'var(--ink-2)',
                         }}
                       >
@@ -529,7 +529,7 @@ function DcInventoryBody() {
                         style={{
                           padding: '10px 15px',
                           textAlign: 'right',
-                          font: `600 13px/1 ${MONO}`,
+                          font: `600 13px/1 ${FONT}`,
                           color: 'var(--ink)',
                         }}
                       >
@@ -539,7 +539,7 @@ function DcInventoryBody() {
                         style={{
                           padding: '10px 15px',
                           textAlign: 'right',
-                          font: `600 13px/1 ${MONO}`,
+                          font: `600 13px/1 ${FONT}`,
                           color: 'var(--ink-2)',
                         }}
                       >
@@ -549,7 +549,7 @@ function DcInventoryBody() {
                         style={{
                           padding: '10px 15px',
                           textAlign: 'right',
-                          font: `600 13px/1 ${MONO}`,
+                          font: `600 13px/1 ${FONT}`,
                           color: 'var(--ink-2)',
                         }}
                       >
@@ -586,7 +586,7 @@ function DcInventoryBody() {
                           </span>
                           <span
                             style={{
-                              font: `600 12px/1 ${MONO}`,
+                              font: `600 12px/1 ${FONT}`,
                               color: tone.fg,
                               whiteSpace: 'nowrap',
                             }}
@@ -715,7 +715,7 @@ function DcInventoryBody() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 200, flexWrap: 'wrap' }}>
                   <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', marginRight: 6 }}>
                     All SKUs
-                    <span style={{ marginLeft: 6, font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                    <span style={{ marginLeft: 6, font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                       {tableRows.length}
                     </span>
                   </span>
@@ -723,18 +723,11 @@ function DcInventoryBody() {
                     const active = statusFilter === st
                     return (
                       <button
+                        aria-pressed={active}
                         key={st}
                         type="button"
                         onClick={() => setStatusFilter(st)}
-                        style={{
-                          padding: '9px 14px',
-                          borderRadius: 999,
-                          border: '1px solid transparent',
-                          background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
-                          color: active ? 'var(--on-violet)' : 'var(--ink)',
-                          font: `600 13px/1 ${FONT}`,
-                          cursor: 'pointer',
-                        }}
+                        className="dc-filter-tab"
                       >
                         {st === 'ALL' ? 'All' : st === 'OK' ? 'In stock' : st === 'LOW' ? 'Low stock' : 'Out of stock'}
                       </button>
@@ -818,14 +811,14 @@ function DcInventoryBody() {
                                 </span>
                               </span>
                             </td>
-                            <td style={{ padding: '10px 15px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+                            <td style={{ padding: '10px 15px', font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                               {p.sku ?? '—'}
                             </td>
                             <td
                               style={{
                                 padding: '10px 15px',
                                 textAlign: 'right',
-                                font: `600 13px/1 ${MONO}`,
+                                font: `600 13px/1 ${FONT}`,
                                 color: 'var(--ink)',
                               }}
                             >
@@ -835,7 +828,7 @@ function DcInventoryBody() {
                               style={{
                                 padding: '10px 15px',
                                 textAlign: 'right',
-                                font: `600 13px/1 ${MONO}`,
+                                font: `600 13px/1 ${FONT}`,
                                 color: 'var(--ink-2)',
                               }}
                             >
@@ -845,7 +838,7 @@ function DcInventoryBody() {
                               style={{
                                 padding: '10px 15px',
                                 textAlign: 'right',
-                                font: `600 13px/1 ${MONO}`,
+                                font: `600 13px/1 ${FONT}`,
                                 color: 'var(--ink-2)',
                               }}
                             >
@@ -934,7 +927,7 @@ function AlertRow({
         <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
         <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
       </span>
-      <span style={{ flex: 'none', font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
+      <span style={{ flex: 'none', font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
         {value}
       </span>
     </div>

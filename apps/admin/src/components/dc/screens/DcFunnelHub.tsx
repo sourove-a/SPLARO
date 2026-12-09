@@ -11,6 +11,7 @@ import { DcIcon } from '@/components/dc/DcIcon'
 import { DcModal } from '@/components/dc/DcModal'
 import { funnelStorefrontUrl } from '@/lib/admin/funnel-storefront-url'
 import { formatTaka } from '@/components/dc/tokens'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 interface FunnelUniverseSummary {
   id: string
@@ -1406,12 +1407,7 @@ export function DcFunnelHub() {
                   </div>
 
                   <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)' }}>
-                    <input
-                      type="checkbox"
-                      checked={showBundleCards}
-                      onChange={(e) => setShowBundleCards(e.target.checked)}
-                      style={{ cursor: 'pointer', accentColor: 'var(--violet)' }}
-                    />
+                    <DcSwitch checked={showBundleCards} onChange={() => setShowBundleCards((v) => !v)} label="Show bundle cards" />
                     <span>Show Bundle Cards</span>
                   </label>
                 </div>

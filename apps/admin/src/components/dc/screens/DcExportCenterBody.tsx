@@ -16,6 +16,7 @@ import { fetchExportHistory, logExport, type ExportFormat, type ExportKind } fro
 import { fetchOrders } from '@/lib/api/orders'
 import { fetchProductsExport } from '@/lib/api/products'
 import { useAdminNavigate } from '@/lib/navigation/client-nav'
+import { DcDatePicker } from '@/components/dc/primitives/DcDatePicker'
 
 const card = {
   border: '1px solid var(--line)',
@@ -248,21 +249,11 @@ export function DcExportCenterBody() {
       >
         <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           From
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className="admin-input"
-          />
+          <DcDatePicker value={from} onChange={setFrom} max={to || undefined} ariaLabel="From" />
         </label>
         <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           To
-          <input
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="admin-input"
-          />
+          <DcDatePicker value={to} onChange={setTo} min={from || undefined} ariaLabel="To" />
         </label>
         {from || to ? (
           <button

@@ -409,6 +409,13 @@
   --admin-c-fffdf8: #fffdf8;
   --admin-c-ffffff: #ffffff;
 
+  /* Shopify Magic — AI surfaces only (Polaris magic palette, 2026-12-09). */
+  --admin-c-5700d1: #5700d1;
+  --admin-c-8051ff: #8051ff;
+  --admin-c-b8a3ff: #b8a3ff;
+  --admin-c-e4deff: #e4deff;
+  --admin-c-f8f7ff: #f8f7ff;
+
   /* Monochrome 2026-12 — neutral canvas, solid black accent. */
   --admin-c-0e0e0e: #0e0e0e;
   --admin-c-121212: #121212;
@@ -422,6 +429,9 @@
   --admin-c-a8a8a8: #a8a8a8;
   --admin-c-d4d4d4: #d4d4d4;
   --admin-c-f0f0f0: #f0f0f0;
+  --admin-c-ebebeb: #ebebeb;
+  --admin-c-f1f1f1: #f1f1f1;
+  --admin-c-e3e3e3: #e3e3e3;
   --admin-c-f2f2f2: #f2f2f2;
 
   /* Redesign 2026-12 — ivory canvas, gold accent, black primary. */

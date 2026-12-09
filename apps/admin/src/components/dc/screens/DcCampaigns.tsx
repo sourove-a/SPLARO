@@ -613,6 +613,7 @@ function DcCampaignsBody() {
                   const active = channelFilter === ch
                   return (
                     <button
+                      aria-pressed={active}
                       key={ch}
                       type="button"
                       onClick={() => setChannelFilter(ch)}
@@ -637,6 +638,7 @@ function DcCampaignsBody() {
                   const active = stateFilter === st
                   return (
                     <button
+                      aria-pressed={active}
                       key={st}
                       type="button"
                       onClick={() => setStateFilter(st)}
@@ -1333,6 +1335,7 @@ function DcCampaignsBody() {
                     const active = queueFilter === filter
                     return (
                       <button
+                        aria-pressed={active}
                         key={filter}
                         type="button"
                         onClick={() => setQueueFilter(filter)}

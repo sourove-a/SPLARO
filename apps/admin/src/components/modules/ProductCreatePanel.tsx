@@ -1,25 +1,23 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { DcIcon } from '@/components/dc/DcIcon'
 import { AdminSwitchRow } from '@/components/ui/AdminSwitch'
 import {
   DcChip,
   DcField,
-  DcFormSteps,
   DcInput,
   DcPill,
   DcReadinessList,
   DcSectionCard,
-  DcStepFooter,
   DcStickyPublishBar,
   DcStorefrontPreview,
   DcTextarea,
 } from '@/components/dc/product/DcProductFormPrimitives'
 import { DcProductMediaSlots } from '@/components/dc/product/DcProductMediaSlots'
-import { FONT, MONO, formatTaka } from '@/components/dc/tokens'
-import { toastOk, toastFail, toastWarn } from '@/lib/admin/feedback'
+import { FONT, formatTaka } from '@/components/dc/tokens'
+import { toastOk, toastFail, toastInfo, toastWarn } from '@/lib/admin/feedback'
 import { locateAndFocusFormError } from '@/lib/admin/form-error-locator'
 import { confirmCategoryHomepageImage, confirmProductCreated } from '@/lib/admin/catalog-save'
 import { revalidateWebCache } from '@/lib/api/revalidate'
@@ -86,6 +84,16 @@ import {
   CreateVariantMatrix,
   type CreateVariantLine,
 } from '@/components/modules/product-form/CreateVariantMatrix'
+import {
+  AiAssistantBody,
+  MagicDescriptionField,
+  type AiCopySuggestion,
+  type AiTone,
+} from '@/components/modules/product-form/ProductAiAssist'
+import {
+  CategorySearch,
+  type CategorySearchItem,
+} from '@/components/modules/product-form/CategorySearch'
 
 interface ProductCreatePanelProps {
   moduleHref: string
@@ -108,23 +116,20 @@ function newColorId() {
   return `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
 }
 
-/** Which of the four form steps each section lives in. */
-const FORM_STEPS = ['Details & photos', 'Price & variants', 'Stock & shipping', 'SEO'] as const
-const SECTION_STEP: Record<string, number> = {
-  'np-basics': 0,
-  'np-media': 0,
-  'np-menu': 0,
-  'np-pricing': 1,
-  'np-colours': 1,
-  'np-matrix': 1,
-  'np-inventory': 2,
-  'np-identifiers': 2,
-  'np-seo': 3,
-}
+/** Fields an AI fill may change, and how the result line names them. */
+const AI_FIELD_LABELS = {
+  name: 'title',
+  nameBn: 'Bangla title',
+  descriptionEn: 'description',
+  descriptionBn: 'Bangla description',
+  tags: 'tags',
+  careInstructions: 'care',
+  metaTitle: 'SEO',
+  metaDescription: 'SEO',
+} as const
+type AiFieldKey = keyof typeof AI_FIELD_LABELS
 
-function stepOfSection(id: string): number | null {
-  return id in SECTION_STEP ? (SECTION_STEP[id] ?? null) : null
-}
+const AI_KEY_HINT = 'AI could not write this. Add an AI key in AI Command Brain.'
 
 export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
   const { navigate } = useAdminNavigate()
@@ -144,7 +149,18 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
   const brands = brandsData?.brands ?? []
   const [aiLoading, setAiLoading] = useState(false)
   const [activeJump, setActiveJump] = useState('np-menu')
-  const [step, setStep] = useState(0)
+  const [aiTone, setAiTone] = useState<AiTone>('Sophisticated')
+  /** What the last assistant fill changed, kept so it can be undone. */
+  const [aiFill, setAiFill] = useState<{
+    labels: string[]
+    previous: Partial<Record<AiFieldKey, string>>
+  } | null>(null)
+  const [descAiBusy, setDescAiBusy] = useState(false)
+  const [descSuggestion, setDescSuggestion] = useState<AiCopySuggestion | null>(null)
+  const [seoAiBusy, setSeoAiBusy] = useState(false)
+  const [descLang, setDescLang] = useState<'en' | 'bn'>('en')
+  /** Search engine listing shows the preview; fields open on Edit, as in Shopify. */
+  const [seoEditing, setSeoEditing] = useState(false)
   const [variantLines, setVariantLines] = useState<CreateVariantLine[]>([])
   const [altText, setAltText] = useState('')
   const [colorRows, setColorRows] = useState<ColorRow[]>([
@@ -207,6 +223,14 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
 
   const set = (key: keyof typeof form, value: string | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }))
+
+  // An AI request takes seconds and the operator keeps typing meanwhile; the
+  // reply is merged into the form as it is when the reply lands, not as it was
+  // when the button was pressed.
+  const formRef = useRef(form)
+  useEffect(() => {
+    formRef.current = form
+  }, [form])
 
   // Offer the last draft once the session (and therefore the per-admin key) is
   // known. Never applied on its own — a stale draft silently overwriting a
@@ -553,6 +577,35 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
     selectCategory(categoryId)
   }
 
+  /** Every category the menu tiles can reach, with its path, for the search box. */
+  const categorySearchItems = useMemo<CategorySearchItem[]>(() => {
+    const items: CategorySearchItem[] = []
+    for (const dept of categoryPicker.departments) {
+      for (const sub of categoryPicker.subcategoriesForDepartment(dept.id)) {
+        items.push({ id: sub.id, label: sub.name, path: dept.name })
+        for (const child of categoryPicker.childrenOf(sub.id)) {
+          items.push({ id: child.id, label: child.name, path: `${dept.name} › ${sub.name}` })
+        }
+      }
+    }
+    return items
+  }, [categoryPicker])
+
+  /** Same result as clicking the menu tile, then the category (and type). */
+  const pickCategoryFromSearch = (item: CategorySearchItem) => {
+    const deptId = categoryPicker.departmentForCategory(item.id)
+    if (!deptId) return
+    if (deptId !== departmentId) handleDepartmentChange(deptId)
+    const isSub = categoryPicker.subcategoriesForDepartment(deptId).some((c) => c.id === item.id)
+    if (isSub) {
+      handleSubcategoryChange(item.id)
+      return
+    }
+    const parent = categories.find((c) => c.id === item.id)?.parentId ?? ''
+    if (parent) setSubDepartmentId(parent)
+    handleSubTypeChange(item.id)
+  }
+
   const applyBanglaPolish = () => {
     if (!form.name.trim() && !form.descriptionBn.trim()) {
       toastFail('Product name বা কিছু বাংলা লিখুন — তারপর polish হবে।')
@@ -570,68 +623,165 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
     toastOk('বাংলা বিবরণ polished', 'bn-polish')
   }
 
-  const handleAIGenerate = async () => {
-    if (!form.name.trim() && !form.fabricContent.trim()) {
-      toastFail('Enter at least a product name or fabric for AI to work with.')
-      return
+  const aiBusy = aiLoading || descAiBusy || seoAiBusy
+
+  /**
+   * One call to the product copywriter, shared by the description sparkle, the
+   * assistant and the SEO card. Returns null after telling the operator why.
+   */
+  const requestAiCopy = async () => {
+    const f = formRef.current
+    const brief = f.descriptionNotes.trim()
+    if (!f.name.trim() && !f.fabricContent.trim() && !brief && !f.descriptionEn.trim() && !f.descriptionBn.trim()) {
+      toastFail('Write the product name or a line about it first, so AI has something to work from.')
+      return null
     }
-    setAiLoading(true)
     try {
       const job = (await generateAIProduct(
         {
-          productName: form.name.trim() || 'SPLARO Luxury Product',
+          // Empty when only a brief was given — the model names the product
+          // from the brief instead of from a placeholder.
+          productName: f.name.trim(),
           // Operator's own copy is the brief — everything else is derived from
           // it rather than invented from the product name.
-          ...(form.descriptionEn.trim()
-            ? { description: form.descriptionEn.trim() }
-            : form.descriptionBn.trim()
-              ? { description: form.descriptionBn.trim() }
-              : form.descriptionNotes.trim()
-                ? { description: form.descriptionNotes.trim() }
+          ...(f.descriptionEn.trim()
+            ? { description: f.descriptionEn.trim() }
+            : f.descriptionBn.trim()
+              ? { description: f.descriptionBn.trim() }
+              : brief
+                ? { description: brief }
                 : {}),
-          ...(form.descriptionBn.trim() ? { descriptionBn: form.descriptionBn.trim() } : {}),
-          ...(form.nameBn.trim() ? { nameBn: form.nameBn.trim() } : {}),
-          fabric: form.fabricContent,
+          // A note next to existing copy is guidance for the rewrite.
+          ...(brief && (f.descriptionEn.trim() || f.descriptionBn.trim()) ? { instructions: brief } : {}),
+          ...(f.descriptionBn.trim() ? { descriptionBn: f.descriptionBn.trim() } : {}),
+          ...(f.nameBn.trim() ? { nameBn: f.nameBn.trim() } : {}),
+          fabric: f.fabricContent,
           color: activeColors[0]?.name || undefined,
           category: categoryName || undefined,
-          price: form.basePrice ? Number(form.basePrice) : undefined,
-          occasion: form.occasion || undefined,
-          size: form.sizes,
-          imageUrl: form.imageUrls[0] || undefined,
+          price: f.basePrice ? Number(f.basePrice) : undefined,
+          occasion: f.occasion || undefined,
+          size: f.sizes,
+          imageUrl: f.imageUrls[0] || undefined,
+          tone: aiTone,
         },
         'admin',
       )) as { status?: string; errorMsg?: string | null; outputData?: Record<string, unknown> }
 
       if (isAiJobFailed(job)) {
-        toastFail(job.errorMsg ?? 'AI failed. Add API key in AI Command Brain (/dashboard/ai-agent).', 'ai-create-fail')
-        return
+        toastFail(job.errorMsg ?? AI_KEY_HINT, 'ai-create-fail')
+        return null
       }
+      return parseAiProductOutput(job.outputData ?? {})
+    } catch (err) {
+      toastFail(err instanceof Error ? err.message : AI_KEY_HINT, 'ai-create-fail')
+      return null
+    }
+  }
 
-      const out = parseAiProductOutput(job.outputData ?? {})
-      const title = out.title ?? out.seoTitle ?? form.name
-      const cleanName = title.split(' — ')[0]?.split(' | ')[0] ?? title
+  /** Assistant: fill the page from one line, keeping what can be undone. */
+  const handleAIGenerate = async () => {
+    setAiLoading(true)
+    try {
+      const out = await requestAiCopy()
+      if (!out) return
+      const prev = formRef.current
+      const title = out.title ?? out.seoTitle ?? ''
+      const cleanName = (title.split(' — ')[0]?.split(' | ')[0] ?? title).trim()
       const en = out.description ?? out.longDescription
       const bn = out.descriptionBn
 
-      setForm((prev) => ({
-        ...prev,
-        // A name the operator typed is theirs. Only fall back to the model's
-        // title when the field was left blank — renaming a product out from
-        // under someone is exactly the "AI changed my stuff" complaint.
-        name: prev.name.trim() || cleanName,
+      // A name the operator typed is theirs. Only fall back to the model's
+      // title when the field was left blank — renaming a product out from
+      // under someone is exactly the "AI changed my stuff" complaint.
+      const next: Record<AiFieldKey, string> = {
+        name: prev.name.trim() || cleanName || prev.name,
         nameBn: prev.nameBn.trim() || out.nameBn || prev.nameBn,
         descriptionEn: en || prev.descriptionEn,
         descriptionBn: bn || prev.descriptionBn,
         tags: prev.tags.trim() || out.tags?.join(', ') || prev.tags,
         careInstructions: prev.careInstructions.trim() || out.careInstructions || prev.careInstructions,
-        metaTitle: (out.seoTitle ?? out.metaTitle ?? prev.metaTitle) as string,
-        metaDescription: (out.seoMetaDescription ?? out.metaDescription ?? prev.metaDescription) as string,
-      }))
-      toastOk('AI wrote product copy — review fields below', 'ai-create-ok')
-    } catch (err) {
-      toastFail(err instanceof Error ? err.message : 'AI failed. Add key in /dashboard/ai-agent', 'ai-create-fail')
+        metaTitle: out.seoTitle ?? out.metaTitle ?? prev.metaTitle,
+        metaDescription: out.seoMetaDescription ?? out.metaDescription ?? prev.metaDescription,
+      }
+      const changed = (Object.keys(next) as AiFieldKey[]).filter((k) => next[k] !== prev[k])
+      if (changed.length === 0) {
+        toastWarn('AI had nothing new to add. Try a longer note.', 'ai-create-empty')
+        return
+      }
+      const previous: Partial<Record<AiFieldKey, string>> = {}
+      const patch: Partial<Record<AiFieldKey, string>> = {}
+      for (const k of changed) {
+        previous[k] = prev[k]
+        patch[k] = next[k]
+      }
+      setForm((cur) => ({ ...cur, ...patch }))
+      setDescSuggestion(null)
+      const labels = [...new Set(changed.map((k) => AI_FIELD_LABELS[k]))]
+      setAiFill({ labels, previous })
+      toastOk(`AI filled in ${labels.join(', ')}. Not saved until you publish.`, 'ai-create-ok')
     } finally {
       setAiLoading(false)
+    }
+  }
+
+  const undoAiFill = () => {
+    if (!aiFill) return
+    setForm((cur) => ({ ...cur, ...aiFill.previous }))
+    setAiFill(null)
+    toastInfo('AI changes undone.')
+  }
+
+  /** Description sparkle: a suggestion the operator keeps or discards. */
+  const generateDescriptionSuggestion = async () => {
+    setDescAiBusy(true)
+    setDescSuggestion(null)
+    try {
+      const out = await requestAiCopy()
+      if (!out) return
+      const en = out.description ?? out.longDescription
+      const bn = out.descriptionBn
+      if (!en && !bn) {
+        toastWarn('AI returned no description. Add a short note and try again.', 'ai-desc-empty')
+        return
+      }
+      setDescSuggestion({ ...(en ? { en } : {}), ...(bn ? { bn } : {}) })
+    } finally {
+      setDescAiBusy(false)
+    }
+  }
+
+  const keepDescriptionSuggestion = () => {
+    const s = descSuggestion
+    if (!s) return
+    setForm((cur) => ({
+      ...cur,
+      descriptionEn: s.en ?? cur.descriptionEn,
+      descriptionBn: s.bn ?? cur.descriptionBn,
+    }))
+    setDescSuggestion(null)
+    toastOk('Description added. Not saved until you publish.', 'ai-desc-keep')
+  }
+
+  /** SEO card: title and meta description written from the copy on the page. */
+  const generateSeo = async () => {
+    setSeoAiBusy(true)
+    try {
+      const out = await requestAiCopy()
+      if (!out) return
+      const title = out.seoTitle ?? out.metaTitle
+      const description = out.seoMetaDescription ?? out.metaDescription
+      if (!title && !description) {
+        toastWarn('AI returned no SEO copy. Try again.', 'ai-seo-empty')
+        return
+      }
+      setForm((cur) => ({
+        ...cur,
+        metaTitle: title ?? cur.metaTitle,
+        metaDescription: description ?? cur.metaDescription,
+      }))
+      toastOk('SEO title and description written. Not saved until you publish.', 'ai-seo-ok')
+    } finally {
+      setSeoAiBusy(false)
     }
   }
 
@@ -878,8 +1028,9 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
       {
         ok: hasDescriptionCopy,
         label: 'Description',
-        sub: 'Or use AI / Draft copy',
+        sub: 'Write it, or let AI draft it',
         jumpTo: 'np-basics',
+        fieldId: 'np-field-description',
       },
     ]
     const done = checks.filter((c) => c.ok).length
@@ -935,9 +1086,8 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
   useEffect(() => {
     const follow = () => {
       const id = window.location.hash.slice(1)
-      const owner = stepOfSection(id)
-      if (owner == null) return
-      setStep(owner)
+      if (!id.startsWith('np-')) return
+      // DcSectionCard opens itself on the same hash; scroll once it has.
       window.setTimeout(() => {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 60)
@@ -945,13 +1095,6 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
     follow()
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
-  }, [])
-
-  const goToStep = useCallback((next: number) => {
-    setStep(next)
-    window.requestAnimationFrame(() => {
-      document.querySelector('.dc-product-create')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
   }, [])
 
   const [cloneQuery, setCloneQuery] = useState('')
@@ -1079,19 +1222,10 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
    * hunt for the field inside it. Now the field is focused and flashed, so the
    * fix is where the cursor already is.
    */
-  const stepDone = FORM_STEPS.map((_, i) => {
-    const mine = readyChecks.checks.filter((c) => stepOfSection(c.jumpTo ?? '') === i)
-    return mine.length > 0 && mine.every((c) => c.ok)
-  })
-
   const focusBlockerField = useCallback((target: { jumpTo?: string | undefined; fieldId?: string | undefined }) => {
     const { fieldId } = target
     if (!fieldId) return
-    // The field may sit in a step that is hidden right now — open that step first.
-    const cardId =
-      document.getElementById(fieldId)?.closest('.dc-pform-card')?.id ?? target.jumpTo ?? ''
-    const owner = stepOfSection(cardId)
-    if (owner != null) setStep(owner)
+    if (fieldId === 'np-field-description') setDescLang('en')
     window.setTimeout(() => {
       const el = document.getElementById(fieldId)
       if (!(el instanceof HTMLElement)) return
@@ -1105,9 +1239,10 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
       void (host as HTMLElement).offsetWidth
       host.classList.add('dc-pform-flash')
       window.setTimeout(() => host.classList.remove('dc-pform-flash'), 1400)
-    }, 260)
+    }, 30)
   }, [])
 
+  const showSeoFields = seoEditing || form.metaDescription.length > 155 || form.metaTitle.length > 70
   const priced = resolveSellingPrices(form.basePrice, form.compareAtPrice)
   const priceNum = priced.sellingPrice || 0
   const compareNum = priced.compareAt || 0
@@ -1177,716 +1312,544 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
 
       <div className="dc-product-create__layout">
         <div className="dc-product-create__main">
-          <DcFormSteps
-            steps={FORM_STEPS.map((label, i) => ({ label, done: stepDone[i] ?? false }))}
-            current={step}
-            onSelect={goToStep}
-          />
-
-          <div className="dc-step-pane" hidden={step !== 0}>
-            <DcSectionCard
-              id="np-basics"
-              num="01"
-              title="Basics"
-              hint="Start with the title customers read first. The English title drives the handle; Bangla title shows on language switch."
+          <DcSectionCard
+            id="np-basics"
+            num="01"
+            title="Title & description"
+            headless
+            hint="Start with the title customers read first. The English title drives the handle; Bangla title shows on language switch."
+          >
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+                gap: 12,
+              }}
             >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-                  gap: 12,
-                }}
-              >
-                <DcField
-                  label={EN_COPY.titleLabel}
-                  hint={scriptWarning(form.name, 'en') ?? EN_COPY.titleHint}
-                  tone={scriptWarning(form.name, 'en') ? 'warn' : undefined}
-                >
-                  <DcInput
-                    id="np-field-name"
-                    value={form.name}
-                    placeholder={EN_COPY.titlePlaceholder}
-                    onChange={(e) => {
-                      const nextName = gateScript(form.name, e.target.value, 'en')
-                      set('name', nextName)
-                      if (!form.categoryId && (form.sizes === SIZE_PRESETS.default || form.sizes === SIZE_PRESETS.pants)) {
-                        const dept = sizeDeptFromSlugOrName(nextName)
-                        if (dept === 'pants') set('sizes', SIZE_PRESETS.pants)
-                        else if (form.sizes === SIZE_PRESETS.pants && dept === 'default') set('sizes', SIZE_PRESETS.default)
-                      }
-                    }}
-                    onBlur={() => {
-                      if (!form.descriptionEn.trim() && !form.descriptionBn.trim() && form.name.trim()) {
-                        applyDescriptionDraft(true)
-                      }
-                    }}
-                  />
-                </DcField>
-                <DcField
-                  label={BN_COPY.titleLabel}
-                  hint={scriptWarning(form.nameBn, 'bn') ?? BN_COPY.titleHint}
-                  tone={scriptWarning(form.nameBn, 'bn') ? 'warn' : undefined}
-                >
-                  <DcInput
-                    value={form.nameBn}
-                    placeholder={BN_COPY.titlePlaceholder}
-                    onChange={(e) => set('nameBn', gateScript(form.nameBn, e.target.value, 'bn'))}
-                  />
-                </DcField>
-              </div>
               <DcField
-                label="Handle"
-                hint="Changing it after publishing breaks old links."
-                tone="warn"
+                label={EN_COPY.titleLabel}
+                hint={scriptWarning(form.name, 'en') ?? EN_COPY.titleHint}
+                tone={scriptWarning(form.name, 'en') ? 'warn' : undefined}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    border: '1px solid var(--line)',
-                    borderRadius: 9,
-                    background: 'var(--surface-2)',
-                    overflow: 'hidden',
+                <DcInput
+                  id="np-field-name"
+                  value={form.name}
+                  placeholder={EN_COPY.titlePlaceholder}
+                  onChange={(e) => {
+                    const nextName = gateScript(form.name, e.target.value, 'en')
+                    set('name', nextName)
+                    if (!form.categoryId && (form.sizes === SIZE_PRESETS.default || form.sizes === SIZE_PRESETS.pants)) {
+                      const dept = sizeDeptFromSlugOrName(nextName)
+                      if (dept === 'pants') set('sizes', SIZE_PRESETS.pants)
+                      else if (form.sizes === SIZE_PRESETS.pants && dept === 'default') set('sizes', SIZE_PRESETS.default)
+                    }
                   }}
-                >
-                  <span
-                    style={{
-                      padding: '0 10px',
-                      font: `500 12px/38px ${MONO}`,
-                      color: 'var(--ink-3)',
-                      borderRight: '1px solid var(--line)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    /products/
-                  </span>
-                  <DcInput
-                    mono
-                    value={handleSlug}
-                    onChange={(e) => setHandleOverride(e.target.value)}
-                    style={{ border: 0, borderRadius: 0, background: 'transparent' }}
-                  />
+                  onBlur={() => {
+                    if (!form.descriptionEn.trim() && !form.descriptionBn.trim() && form.name.trim()) {
+                      applyDescriptionDraft(true)
+                    }
+                  }}
+                />
+              </DcField>
+              <DcField
+                label={BN_COPY.titleLabel}
+                hint={scriptWarning(form.nameBn, 'bn') ?? BN_COPY.titleHint}
+                tone={scriptWarning(form.nameBn, 'bn') ? 'warn' : undefined}
+              >
+                <DcInput
+                  value={form.nameBn}
+                  placeholder={BN_COPY.titlePlaceholder}
+                  onChange={(e) => set('nameBn', gateScript(form.nameBn, e.target.value, 'bn'))}
+                />
+              </DcField>
             </div>
-              </DcField>
-              <DcField
-                label={EN_COPY.descriptionLabel}
-                hint={scriptWarning(form.descriptionEn, 'en') ?? EN_COPY.descriptionHint}
-                tone={scriptWarning(form.descriptionEn, 'en') ? 'warn' : undefined}
-              >
-                <DcTextarea
-                  rows={5}
-                  value={form.descriptionEn}
-                  onChange={(e) => set('descriptionEn', gateScript(form.descriptionEn, e.target.value, 'en'))}
-                  placeholder={EN_COPY.descriptionPlaceholder}
-                />
-              </DcField>
-              <DcField
-                label={BN_COPY.descriptionLabel}
-                hint={scriptWarning(form.descriptionBn, 'bn') ?? BN_COPY.descriptionHint}
-                tone={scriptWarning(form.descriptionBn, 'bn') ? 'warn' : undefined}
-              >
-                <DcTextarea
-                  rows={4}
-                  value={form.descriptionBn}
-                  onChange={(e) => set('descriptionBn', gateScript(form.descriptionBn, e.target.value, 'bn'))}
-                  placeholder={BN_COPY.descriptionPlaceholder}
-                />
-                <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    onClick={applyBanglaPolish}
-                    style={{
-                      height: 34,
-                      padding: '0 14px',
-                      borderRadius: 999,
-                      border: '1px solid transparent',
-                      background: 'var(--dc-btn-fill)',
-                      color: 'var(--ink)',
-                      cursor: 'pointer',
-                      font: `700 13px/1 ${FONT}`,
-                    }}
-                  >
+            <MagicDescriptionField
+              label="Description"
+              textareaId={descLang === 'en' ? 'np-field-description' : 'np-field-description-bn'}
+              hasText={Boolean(form.descriptionEn.trim() || form.descriptionBn.trim())}
+              warning={
+                descLang === 'en'
+                  ? scriptWarning(form.descriptionEn, 'en')
+                  : scriptWarning(form.descriptionBn, 'bn')
+              }
+              brief={form.descriptionNotes}
+              onBriefChange={(next) => set('descriptionNotes', next)}
+              tone={aiTone}
+              onToneChange={setAiTone}
+              busy={descAiBusy}
+              blocked={aiBusy && !descAiBusy}
+              suggestion={descSuggestion}
+              onGenerate={() => void generateDescriptionSuggestion()}
+              onKeep={keepDescriptionSuggestion}
+              onDiscard={() => setDescSuggestion(null)}
+              langs={[
+                { id: 'en', label: 'English', filled: Boolean(form.descriptionEn.trim()) },
+                { id: 'bn', label: 'বাংলা', filled: Boolean(form.descriptionBn.trim()) },
+              ]}
+              lang={descLang}
+              onLang={(id) => setDescLang(id === 'bn' ? 'bn' : 'en')}
+              toolbarExtra={
+                descLang === 'bn' ? (
+                  <button type="button" className="dc-magic-btn dc-magic-btn--plain" onClick={applyBanglaPolish}>
                     {BN_COPY.polishButton}
                   </button>
-                </div>
-              </DcField>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-                  gap: 12,
-                }}
-              >
-                <DcField label="Fabric · কাপড়">
-                  <DcInput value={form.fabricContent} onChange={(e) => set('fabricContent', e.target.value)} />
-                </DcField>
-                <DcField label="Care · যত্ন">
-                  <DcInput
-                    value={form.careInstructions}
-                    onChange={(e) => set('careInstructions', e.target.value)}
-                  />
-                </DcField>
-                <DcField label="Occasion">
-                  <DcInput value={form.occasion} onChange={(e) => set('occasion', e.target.value)} />
-                </DcField>
-              </div>
-            </DcSectionCard>
-
-            <DcSectionCard
-              id="np-media"
-              num="02"
-              title="Media"
-              hint="Add the main card photo first, then fill Front / Back / Detail slots. Uploads stay under the selected menu folder."
-              badge={<DcPill>{`${filledMediaCount} of 6 filled`}</DcPill>}
+                ) : null
+              }
             >
-              <DcProductMediaSlots
-                imageUrls={form.imageUrls}
-                videoUrl={form.videoUrl}
-                altText={altText}
-                onImageUrlsChange={(urls) => setForm((prev) => ({ ...prev, imageUrls: urls }))}
-                onVideoUrlChange={(url) => setForm((prev) => ({ ...prev, videoUrl: url }))}
-                onAltChange={setAltText}
-                disabled={aiLoading}
-                uploadFolder={mediaUploadFolder}
-                excludeUrls={form.imageUrls}
-                {...(form.categoryId ? { categoryId: form.categoryId } : {})}
-                {...(selectedCategory?.name ? { categoryName: selectedCategory.name } : {})}
-                {...(selectedCategory?.image !== undefined
-                  ? { categoryImage: selectedCategory.image }
-                  : {})}
-                onSetHomepageImage={setHomepageTile}
-                homepageBusy={homepageBusy}
+              {/* Both stay mounted so a checklist jump or autosave never loses one. */}
+              <DcTextarea
+                id="np-field-description"
+                rows={6}
+                hidden={descLang !== 'en'}
+                value={form.descriptionEn}
+                onChange={(e) => set('descriptionEn', gateScript(form.descriptionEn, e.target.value, 'en'))}
+                placeholder={EN_COPY.descriptionPlaceholder}
               />
-            </DcSectionCard>
-
-            <DcSectionCard
-              id="np-menu"
-              num="00"
-              title="Menu & category"
-              hint="Pick the storefront menu first — categories and suggested sizes follow from it."
-              badge={<DcPill>{pathLabel}</DcPill>}
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-                <span
-                  style={{
-                    font: `600 11.5px/1 ${FONT}`,
-                    color: 'var(--ink-3)',
-                  }}
-                >
-                  Menu
-                </span>
-                {catsLoading ? (
-                  <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>Loading menus…</span>
-                ) : (
-                  <div className="dc-menu-grid">
-                    {categoryPicker.departments.map((d) => {
-                      const on = departmentId === d.id
-                      return (
-                        <button
-                          key={d.id}
-                          type="button"
-                          onClick={() => handleDepartmentChange(d.id)}
-                          className={`dc-menu-tile${on ? ' dc-menu-tile--on' : ''}`}
-                          aria-pressed={on}
-                        >
-                          <span className="dc-menu-tile__icon">
-                            <DcIcon name={menuIconFor(d.name)} size={16} />
-                          </span>
-                          <span className="dc-menu-tile__text">
-                            <span className="dc-menu-tile__label">{d.name}</span>
-                            {on ? <span className="dc-menu-tile__hint">Selected</span> : null}
-                          </span>
-                          {on ? (
-                            <span className="dc-menu-tile__tick" aria-hidden>
-                              <DcIcon name="icon-check" size={11} />
-                            </span>
-                          ) : null}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div
+              <DcTextarea
+                id="np-field-description-bn"
+                rows={6}
+                hidden={descLang !== 'bn'}
+                lang="bn"
+                value={form.descriptionBn}
+                onChange={(e) => set('descriptionBn', gateScript(form.descriptionBn, e.target.value, 'bn'))}
+                placeholder={BN_COPY.descriptionPlaceholder}
+              />
+            </MagicDescriptionField>
+          </DcSectionCard>
+          <DcSectionCard
+            id="np-media"
+            num="02"
+            title="Media"
+            hint="Add the main card photo first, then fill Front / Back / Detail slots. Uploads stay under the selected menu folder."
+            badge={<DcPill>{`${filledMediaCount} of 6 filled`}</DcPill>}
+          >
+            <DcProductMediaSlots
+              imageUrls={form.imageUrls}
+              videoUrl={form.videoUrl}
+              altText={altText}
+              onImageUrlsChange={(urls) => setForm((prev) => ({ ...prev, imageUrls: urls }))}
+              onVideoUrlChange={(url) => setForm((prev) => ({ ...prev, videoUrl: url }))}
+              onAltChange={setAltText}
+              disabled={aiLoading}
+              uploadFolder={mediaUploadFolder}
+              excludeUrls={form.imageUrls}
+              {...(form.categoryId ? { categoryId: form.categoryId } : {})}
+              {...(selectedCategory?.name ? { categoryName: selectedCategory.name } : {})}
+              {...(selectedCategory?.image !== undefined
+                ? { categoryImage: selectedCategory.image }
+                : {})}
+              onSetHomepageImage={setHomepageTile}
+              homepageBusy={homepageBusy}
+            />
+          </DcSectionCard>
+          <DcSectionCard
+            id="np-menu"
+            num="00"
+            title="Category"
+            hint="Pick the storefront menu first — categories and suggested sizes follow from it."
+            badge={<DcPill>{pathLabel}</DcPill>}
+          >
+            <CategorySearch
+              items={categorySearchItems}
+              selectedId={form.categoryId}
+              onPick={pickCategoryFromSearch}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              <span
                 style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 9,
-                  paddingTop: 14,
-                  borderTop: '1px solid var(--line)',
+                  font: `600 11.5px/1 ${FONT}`,
+                  color: 'var(--ink-3)',
                 }}
               >
-                <span
-                  style={{
-                    font: `600 11.5px/1 ${FONT}`,
-                    color: 'var(--ink-3)',
-                  }}
-                >
-                  Category{departmentId ? ` in ${categories.find((c) => c.id === departmentId)?.name ?? ''}` : ''}
+                Menu
+              </span>
+              {catsLoading ? (
+                <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>Loading menus…</span>
+              ) : (
+                <div className="dc-menu-grid">
+                  {categoryPicker.departments.map((d) => {
+                    const on = departmentId === d.id
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => handleDepartmentChange(d.id)}
+                        className={`dc-menu-tile${on ? ' dc-menu-tile--on' : ''}`}
+                        aria-pressed={on}
+                      >
+                        <span className="dc-menu-tile__icon">
+                          <DcIcon name={menuIconFor(d.name)} size={16} />
+                        </span>
+                        <span className="dc-menu-tile__text">
+                          <span className="dc-menu-tile__label">{d.name}</span>
+                          {on ? <span className="dc-menu-tile__hint">Selected</span> : null}
+                        </span>
+                        {on ? (
+                          <span className="dc-menu-tile__tick" aria-hidden>
+                            <DcIcon name="icon-check" size={11} />
+                          </span>
+                        ) : null}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 9,
+                paddingTop: 14,
+                borderTop: '1px solid var(--line)',
+              }}
+            >
+              <span
+                style={{
+                  font: `600 11.5px/1 ${FONT}`,
+                  color: 'var(--ink-3)',
+                }}
+              >
+                Category{departmentId ? ` in ${categories.find((c) => c.id === departmentId)?.name ?? ''}` : ''}
+              </span>
+              {!departmentId ? (
+                <span style={{ font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                  Choose a menu above to see categories here.
                 </span>
-                {!departmentId ? (
-                  <span style={{ font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-                    Choose a menu above to see categories here.
+              ) : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {subcategories.map((c) => (
+                    <DcChip
+                      key={c.id}
+                      on={form.categoryId === c.id || subDepartmentId === c.id}
+                      onClick={() => handleSubcategoryChange(c.id)}
+                    >
+                      {c.name}
+                    </DcChip>
+                  ))}
+                  {subcategories.length === 0 && !catsLoading ? (
+                    <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                      No categories under this menu yet.
+                    </span>
+                  ) : null}
+                </div>
+              )}
+              {subDepartments.length > 0 ? (
+                <>
+                  <span
+                    style={{
+                      font: `600 11.5px/1 ${FONT}`,
+                      color: 'var(--ink-3)',
+                      paddingTop: 4,
+                    }}
+                  >
+                    Step 3 · Type in {categories.find((c) => c.id === subDepartmentId)?.name ?? ''}
                   </span>
-                ) : (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    {subcategories.map((c) => (
+                    {subDepartments.map((c) => (
                       <DcChip
                         key={c.id}
-                        on={form.categoryId === c.id || subDepartmentId === c.id}
-                        onClick={() => handleSubcategoryChange(c.id)}
+                        on={form.categoryId === c.id}
+                        onClick={() => handleSubTypeChange(c.id)}
                       >
                         {c.name}
                       </DcChip>
                     ))}
-                    {subcategories.length === 0 && !catsLoading ? (
-                      <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                        No categories under this menu yet.
-                      </span>
-                    ) : null}
                   </div>
-                )}
-                {subDepartments.length > 0 ? (
-                  <>
-                    <span
-                      style={{
-                        font: `600 11.5px/1 ${FONT}`,
-                        color: 'var(--ink-3)',
-                        paddingTop: 4,
-                      }}
-                    >
-                      Step 3 · Type in {categories.find((c) => c.id === subDepartmentId)?.name ?? ''}
-                    </span>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                      {subDepartments.map((c) => (
-                        <DcChip
-                          key={c.id}
-                          on={form.categoryId === c.id}
-                          onClick={() => handleSubTypeChange(c.id)}
-                        >
-                          {c.name}
-                        </DcChip>
-                      ))}
-                    </div>
-                  </>
-                ) : null}
-                {departmentId && sizeList.length > 0 ? (
-                  <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-                    Suggested sizes: {sizeList.slice(0, 6).join(', ')}
-                    {sizeList.length > 6 ? '…' : ''} — edit under Variants.
-                  </span>
-                ) : null}
-              </div>
-            </DcSectionCard>
-            <DcStepFooter
-              nextLabel="Next: Price & variants"
-              onNext={() => goToStep(1)}
+                </>
+              ) : null}
+              {departmentId && sizeList.length > 0 ? (
+                <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                  Suggested sizes: {sizeList.slice(0, 6).join(', ')}
+                  {sizeList.length > 6 ? '…' : ''} — edit under Variants.
+                </span>
+              ) : null}
+            </div>
+          </DcSectionCard>
+          <DcSectionCard id="np-details" num="—" title="Product details">
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                gap: 12,
+              }}
+            >
+              <DcField label="Fabric · কাপড়">
+                <DcInput value={form.fabricContent} onChange={(e) => set('fabricContent', e.target.value)} />
+              </DcField>
+              <DcField label="Care · যত্ন">
+                <DcInput
+                  value={form.careInstructions}
+                  onChange={(e) => set('careInstructions', e.target.value)}
+                />
+              </DcField>
+              <DcField label="Occasion">
+                <DcInput value={form.occasion} onChange={(e) => set('occasion', e.target.value)} />
+              </DcField>
+            </div>
+          </DcSectionCard>
+          <DcSectionCard
+            id="np-pricing"
+            num="04"
+            title="Price"
+            hint="Main + sale auto-fills %. Type % to set sale. Customer pays the sale price."
+          >
+            <ProductPriceFields
+              mainPrice={form.basePrice}
+              salePrice={form.compareAtPrice}
+              onMainChange={(next) => set('basePrice', next)}
+              onSaleChange={(next) => set('compareAtPrice', next)}
             />
-          </div>
-
-          <div className="dc-step-pane" hidden={step !== 1}>
-            <DcSectionCard
-              id="np-pricing"
-              num="04"
-              title="Pricing"
-              hint="Main + sale auto-fills %. Type % to set sale. Customer pays the sale price."
-            >
-              <ProductPriceFields
-                mainPrice={form.basePrice}
-                salePrice={form.compareAtPrice}
-                onMainChange={(next) => set('basePrice', next)}
-                onSaleChange={(next) => set('compareAtPrice', next)}
-              />
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 260px))',
-                  justifyContent: 'start',
-                  gap: 12,
-                }}
+            <div className="dc-price-cost">
+              <DcField label="Cost per item · ৳" hint="Never shown to customers.">
+                <DcInput
+                  inputMode="decimal"
+                  value={form.costPrice}
+                  onChange={(e) => set('costPrice', e.target.value)}
+                  placeholder="0"
+                />
+              </DcField>
+              <DcField
+                label="Profit"
+                hint="Cost is above the selling price."
+                tone={priceNum > 0 && costNum > 0 && margin < 0 ? 'warn' : undefined}
               >
-                <DcField label="Cost per item · ৳" hint="Never shown to customers.">
-                  <DcInput mono value={form.costPrice} onChange={(e) => set('costPrice', e.target.value)} />
-                </DcField>
+                <DcInput
+                  readOnly
+                  tabIndex={-1}
+                  value={priceNum > 0 && costNum > 0 ? formatTaka(margin) : '—'}
+                />
+              </DcField>
+              <DcField label="Margin">
+                <DcInput
+                  readOnly
+                  tabIndex={-1}
+                  value={priceNum > 0 && costNum > 0 ? `${marginPct}%` : '—'}
+                />
+              </DcField>
+            </div>
+          </DcSectionCard>
+          <DcSectionCard
+            id="np-colours"
+            num="03"
+            title="Colours"
+            hint="Full colour wheel + pen (eyedropper) on the product photo — name fills automatically."
+            badge={<DcPill>{`${activeColors.length || colorRows.length} colour${(activeColors.length || colorRows.length) === 1 ? '' : 's'}`}</DcPill>}
+          >
+            <div className="dc-colour-list" role="list" aria-label="Colours">
+              <div className="dc-colour-list__head" aria-hidden>
+                <span />
+                <span>Colour name</span>
+                <span>Code</span>
+                <span />
               </div>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 11,
-                  flexWrap: 'wrap',
-                  padding: '12px 13px',
-                  borderRadius: 11,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
-                }}
-              >
-                {[
-                  { label: 'Margin', value: margin > 0 ? formatTaka(margin) : '—', fg: 'var(--ink)' },
-                  { label: 'Margin %', value: marginPct ? `${marginPct}%` : '—', fg: marginPct >= 40 ? 'var(--ok)' : 'var(--ink)' },
-                  {
-                    label: 'Off',
-                    value:
-                      compareNum > priceNum && priceNum > 0
-                        ? `${Math.round(((compareNum - priceNum) / compareNum) * 100)}%`
-                        : '—',
-                    fg: 'var(--bad)',
-                  },
-                ].map((m) => (
-                  <span
-                    key={m.label}
-                    style={{ flex: 1, minWidth: 104, display: 'flex', flexDirection: 'column', gap: 5 }}
-                  >
-                    <span
-                      style={{
-                        font: `600 11.5px/1 ${FONT}`,
-                        color: 'var(--ink-3)',
-                      }}
-                    >
-                      {m.label}
-                    </span>
-                    <span style={{ font: `700 17px/1 ${MONO}`, letterSpacing: '-.02em', color: m.fg }}>
-                      {m.value}
-                    </span>
-                  </span>
-                ))}
-              </div>
-            </DcSectionCard>
-
-            <DcSectionCard
-              id="np-colours"
-              num="03"
-              title="Colours"
-              hint="Full colour wheel + pen (eyedropper) on the product photo — name fills automatically."
-              badge={<DcPill>{`${activeColors.length || colorRows.length} colour${(activeColors.length || colorRows.length) === 1 ? '' : 's'}`}</DcPill>}
-            >
               {colorRows.map((row) => {
                 const on = activeColorId === row.id
+                const badHex = Boolean(row.hex) && !isValidHex(row.hex)
                 return (
-                  <div
-                    key={row.id}
-                    style={{
-                      border: `1px solid ${on ? 'var(--violet-bd)' : 'var(--line)'}`,
-                      borderRadius: 12,
-                      background: 'var(--surface-2)',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 11,
-                        padding: '11px 13px',
-                        borderBottom: '1px solid var(--line)',
-                        flexWrap: 'wrap',
-                      }}
+                  <div key={row.id} role="listitem" className="dc-colour-row" data-on={on ? 'true' : 'false'}>
+                    <label
+                      className="dc-colour-row__swatch"
+                      title="Pick colour"
+                      style={{ background: swatchCss(row.hex) }}
                     >
-                      <label
-                        title="Pick colour"
-                        style={{
-                          width: 34,
-                          height: 34,
-                          flex: 'none',
-                          borderRadius: 9,
-                          border: '1px solid transparent',
-                          background: swatchCss(row.hex),
-                          cursor: 'pointer',
-                          padding: 0,
-                          overflow: 'hidden',
-                          position: 'relative',
+                      <input
+                        type="color"
+                        value={colourInputValue(row.hex)}
+                        aria-label={`Pick colour for ${row.name.trim() || 'this colour'}`}
+                        onChange={(e) => {
+                          setActiveColorId(row.id)
+                          applyHexToColour(row.id, e.target.value, { fillName: true })
                         }}
-                      >
-                        <input
-                          type="color"
-                          value={colourInputValue(row.hex)}
-                          onChange={(e) => {
-                            setActiveColorId(row.id)
-                            applyHexToColour(row.id, e.target.value, { fillName: true })
-                          }}
-                          onFocus={() => setActiveColorId(row.id)}
-                          style={{
-                            position: 'absolute',
-                            inset: 0,
-                            opacity: 0,
-                            width: '100%',
-                            height: '100%',
-                            cursor: 'pointer',
-                            border: 0,
-                          }}
-                        />
-                      </label>
+                        onFocus={() => setActiveColorId(row.id)}
+                      />
+                    </label>
+                    <DcInput
+                      value={row.name}
+                      placeholder="e.g. Maroon"
+                      aria-label="Colour name"
+                      onChange={(e) => updateColorRow(row.id, { name: e.target.value })}
+                      onFocus={() => setActiveColorId(row.id)}
+                    />
+                    <DcInput
+                      value={row.hex}
+                      aria-label="Colour code"
+                      aria-invalid={badHex || undefined}
+                      onChange={(e) => {
+                        const typed = sanitizeHexTyping(e.target.value)
+                        const n = normalizeHex(typed)
+                        if (n) applyHexToColour(row.id, n, { fillName: true })
+                        else updateColorRow(row.id, { hex: typed })
+                      }}
+                      onBlur={(e) => commitHexField(row.id, e.target.value)}
+                      onFocus={() => setActiveColorId(row.id)}
+                      placeholder={DEFAULT_COLOUR_HEX}
+                      style={badHex ? { borderColor: 'var(--bad)', color: 'var(--bad)' } : undefined}
+                    />
+                    <span className="dc-colour-row__tools">
                       <button
                         type="button"
+                        className="dc-colour-row__btn"
+                        title="Pick a colour from the photo"
+                        aria-label="Pick a colour from the photo"
                         onClick={() => {
                           setActiveColorId(row.id)
                           void eyeDropColour(row.id)
                         }}
-                        title="Eyedropper — click product photo colour"
-                        style={{
-                          display: 'grid',
-                          placeItems: 'center',
-                          width: 34,
-                          height: 34,
-                          borderRadius: 999,
-                          border: '1px solid transparent',
-                          background: 'var(--dc-btn-fill)',
-                          color: 'var(--ink)',
-                          cursor: 'pointer',
-                        }}
                       >
                         <DcIcon name="icon-pipette" size={14} />
                       </button>
-                      <span style={{ flex: 1, minWidth: 130, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
-                        {row.name.trim() || 'Unnamed colour'}
-                      </span>
                       <button
                         type="button"
-                        onClick={() => removeColorRow(row.id)}
+                        className="dc-colour-row__btn"
                         title="Remove colour"
-                        style={{
-                          display: 'grid',
-                          placeItems: 'center',
-                          width: 32,
-                          height: 32,
-                          borderRadius: 999,
-                          border: '1px solid transparent',
-                          background: 'var(--dc-btn-fill)',
-                          color: 'var(--ink)',
-                          cursor: 'pointer',
-                        }}
+                        aria-label={`Remove ${row.name.trim() || 'colour'}`}
+                        disabled={colorRows.length <= 1}
+                        onClick={() => removeColorRow(row.id)}
                       >
-                        <DcIcon name="icon-trash-2" size={12} />
+                        <DcIcon name="icon-trash-2" size={14} />
                       </button>
-                    </div>
-                    <div
-                      style={{
-                        padding: 13,
-                        display: 'grid',
-                        // Capped, not 1fr: a name and a hex are short fields, and
-                        // stretching two of them across the card read as an empty row.
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 240px))',
-                        justifyContent: 'start',
-                        gap: 11,
-                      }}
-                    >
-                      <DcField label="Name · English">
-                        <DcInput
-                          value={row.name}
-                          onChange={(e) => updateColorRow(row.id, { name: e.target.value })}
-                          onFocus={() => setActiveColorId(row.id)}
-                        />
-                      </DcField>
-                      <DcField label="Colour code">
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                          <input
-                            type="color"
-                            value={colourInputValue(row.hex)}
-                            onChange={(e) => applyHexToColour(row.id, e.target.value, { fillName: true })}
-                            style={{
-                              width: 42,
-                              height: 36,
-                              borderRadius: 8,
-                              border: '1px solid transparent',
-                              background: 'var(--dc-field-fill)',
-                              padding: 2,
-                              cursor: 'pointer',
-                              flex: 'none',
-                            }}
-                          />
-                          <DcInput
-                            mono
-                            value={row.hex}
-                            onChange={(e) => {
-                              const typed = sanitizeHexTyping(e.target.value)
-                              const n = normalizeHex(typed)
-                              if (n) applyHexToColour(row.id, n, { fillName: true })
-                              else updateColorRow(row.id, { hex: typed })
-                            }}
-                            onBlur={(e) => commitHexField(row.id, e.target.value)}
-                            onFocus={() => setActiveColorId(row.id)}
-                            placeholder={DEFAULT_COLOUR_HEX}
-                            style={
-                              row.hex && !isValidHex(row.hex)
-                                ? { borderColor: 'var(--bad)', color: 'var(--bad)' }
-                                : undefined
-                            }
-                          />
-                        </div>
-                      </DcField>
-                    </div>
+                    </span>
                   </div>
                 )
               })}
+            </div>
+            <button
+              type="button"
+              onClick={addColorRow}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                height: 34,
+                padding: '0 13px',
+                borderRadius: 999,
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink-2)',
+                cursor: 'pointer',
+                font: `600 12.5px/1 ${FONT}`,
+                alignSelf: 'flex-start',
+              }}
+            >
+              <DcIcon name="icon-plus" size={13} />
+              Add colour
+            </button>
+          </DcSectionCard>
+          <DcSectionCard
+            id="np-matrix"
+            num="05"
+            title="Variants"
+            hint={
+              sizeless
+                ? 'Price is Main / Sale above. Name colours, set stock each, then check the preview. SKU and barcode generate on save.'
+                : 'Price is Main / Sale above. Pick sizes, set stock each, then review the table. Menu switches the size chips.'
+            }
+            badge={<DcPill>{variantLines.length || variantCount} variants</DcPill>}
+          >
+            <CreateVariantMatrix
+              productName={form.name}
+              sizeChips={sizeChips}
+              sizeDeptKey={sizeDeptKey}
+              colors={colorRows}
+              sizes={form.sizes}
+              onSizesChange={(next) => set('sizes', next)}
+              baseSku={form.sku}
+              onBaseSkuChange={(next) => set('sku', next)}
+              defaultStock={form.defaultStock}
+              onDefaultStockChange={(next) => set('defaultStock', next)}
+              basePrice={priced.sellingPrice ? String(priced.sellingPrice) : form.basePrice}
+              compareAtPrice={priced.compareAt ? String(priced.compareAt) : ''}
+              productBarcode={form.barcode}
+              onProductBarcodeChange={(next) => set('barcode', next)}
+              onVariantsChange={setVariantLines}
+              skuIdentity={skuIdentity}
+            />
+          </DcSectionCard>
+          <DcSectionCard
+            id="np-inventory"
+            num="07"
+            title="Inventory & shipping"
+            hint="Weight drives courier rate — Steadfast bills per 500g slab."
+          >
+            <span className="dc-pform-note">Stock, SKU and barcode are set per size in Variants above.</span>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gap: 12,
+              }}
+            >
+              <DcField label="Reorder point" hint="Low-stock alert fires here.">
+                <DcInput
+                  inputMode="numeric"
+                  value={form.lowStockThreshold}
+                  onChange={(e) => set('lowStockThreshold', e.target.value)}
+                />
+              </DcField>
+              <DcField label="Weight · g">
+                <DcInput
+                  inputMode="numeric"
+                  value={form.weight}
+                  onChange={(e) => set('weight', e.target.value)}
+                  placeholder="e.g. 450"
+                />
+              </DcField>
+              <DcField label="RM code">
+                <DcInput value={form.rmCode} onChange={(e) => set('rmCode', e.target.value)} />
+              </DcField>
+            </div>
+          </DcSectionCard>
+          <DcSectionCard
+            id="np-seo"
+            num="08"
+            title="Search engine listing"
+            hint="This is exactly how the listing renders in Google."
+            badge={
               <button
                 type="button"
-                onClick={addColorRow}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 7,
-                  height: 34,
-                  padding: '0 13px',
-                  borderRadius: 999,
-                  border: '1px solid transparent',
-                  background: 'var(--dc-btn-fill)',
-                  color: 'var(--ink-2)',
-                  cursor: 'pointer',
-                  font: `600 12.5px/1 ${FONT}`,
-                  alignSelf: 'flex-start',
-                }}
+                className="dc-seo-edit"
+                aria-expanded={showSeoFields}
+                aria-controls="np-seo-fields"
+                onClick={() => setSeoEditing((v) => !v)}
+                title={showSeoFields ? 'Hide fields' : 'Edit title, description and URL'}
               >
-                <DcIcon name="icon-plus" size={13} />
-                Add colour
+                <DcIcon name={showSeoFields ? 'icon-check' : 'icon-pencil'} size={14} />
+                {showSeoFields ? 'Done' : 'Edit'}
               </button>
-            </DcSectionCard>
-
-            <DcSectionCard
-              id="np-matrix"
-              num="05"
-              title="Variants"
-              hint={
-                sizeless
-                  ? 'Price is Main / Sale above. Name colours, set stock each, then check the preview. SKU and barcode generate on save.'
-                  : 'Price is Main / Sale above. Pick sizes, set stock each, then review the table. Menu switches the size chips.'
-              }
-              badge={<DcPill>{variantLines.length || variantCount} variants</DcPill>}
-            >
-              <CreateVariantMatrix
-                productName={form.name}
-                sizeChips={sizeChips}
-                sizeDeptKey={sizeDeptKey}
-                colors={colorRows}
-                sizes={form.sizes}
-                onSizesChange={(next) => set('sizes', next)}
-                baseSku={form.sku}
-                onBaseSkuChange={(next) => set('sku', next)}
-                defaultStock={form.defaultStock}
-                onDefaultStockChange={(next) => set('defaultStock', next)}
-                basePrice={priced.sellingPrice ? String(priced.sellingPrice) : form.basePrice}
-                compareAtPrice={priced.compareAt ? String(priced.compareAt) : ''}
-                productBarcode={form.barcode}
-                onProductBarcodeChange={(next) => set('barcode', next)}
-                onVariantsChange={setVariantLines}
-                skuIdentity={skuIdentity}
-              />
-            </DcSectionCard>
-            <DcStepFooter
-              backLabel="Details & photos"
-              onBack={() => goToStep(0)}
-              nextLabel="Next: Stock & shipping"
-              onNext={() => goToStep(2)}
-            />
-          </div>
-
-          <div className="dc-step-pane" hidden={step !== 2}>
-            <DcSectionCard
-              id="np-inventory"
-              num="07"
-              title="Inventory & shipping"
-              hint="Weight drives courier rate — Steadfast bills per 500g slab."
-            >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                  gap: 12,
-                }}
-              >
-                <DcField label="Base SKU">
-                  <DcInput mono value={form.sku} onChange={(e) => set('sku', e.target.value)} style={{ textTransform: 'uppercase' }} />
-                </DcField>
-                <DcField label="RM code">
-                  <DcInput mono value={form.rmCode} onChange={(e) => set('rmCode', e.target.value)} />
-                </DcField>
-                <DcField label="Reorder point" hint="Low-stock alert fires here.">
-                  <DcInput
-                    mono
-                    value={form.lowStockThreshold}
-                    onChange={(e) => set('lowStockThreshold', e.target.value)}
-                  />
-                </DcField>
-                <DcField label="Default stock">
-                  <DcInput mono value={form.defaultStock} onChange={(e) => set('defaultStock', e.target.value)} />
-                </DcField>
-                <DcField label="Weight · g">
-                  <DcInput mono value={form.weight} onChange={(e) => set('weight', e.target.value)} />
-                </DcField>
-              </div>
-            </DcSectionCard>
-
-            {/* Read-only: SPLARO issues these, an operator never types them. Shown
-                so the codes on a label can be matched back to the product. */}
-            <DcSectionCard
-              id="np-identifiers"
-            defaultOpen={false}
-              num="06"
-              title="System identifiers"
-              hint="Generated automatically on save — Product Code is permanent."
-            >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                  gap: 12,
-                }}
-              >
-                <DcField label="Product Code" hint="Customer-facing · assigned on save">
-                  <DcInput mono readOnly value="Assigned on save" />
-                </DcField>
-                <DcField label="Category Code" hint="Frozen into every variant SKU">
-                  <DcInput mono readOnly value={skuIdentity?.categoryCode ?? '—'} />
-                </DcField>
-                <DcField
-                  label="Style serial"
-                  hint={skuIdentity && !skuIdentity.exact ? 'Confirmed on save' : 'This product'}
-                >
-                  <DcInput
-                    mono
-                    readOnly
-                    value={skuIdentity ? String(skuIdentity.modelNumber).padStart(4, '0') : '—'}
-                  />
-                </DcField>
-              </div>
-            </DcSectionCard>
-            <DcStepFooter
-              backLabel="Price & variants"
-              onBack={() => goToStep(1)}
-              nextLabel="Next: SEO"
-              onNext={() => goToStep(3)}
-            />
-          </div>
-
-          <div className="dc-step-pane" hidden={step !== 3}>
-            <DcSectionCard
-              id="np-seo"
-              num="08"
-              title="SEO"
-              hint="This is exactly how the listing renders in Google."
-            >
-              <div
-                style={{
-                  padding: 14,
-                  borderRadius: 11,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
-                }}
-              >
-                <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
-                  splaro.co/products/{handleSlug || '…'}
-                </span>
-                <span style={{ font: `400 16px/1.3 ${FONT}`, color: 'var(--info, var(--violet))' }}>
-                  {form.metaTitle.trim() || form.name.trim() || 'Meta title'}
-                </span>
-                <span style={{ font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+            }
+          >
+            {form.metaTitle.trim() || form.name.trim() ? (
+              <div className="dc-seo-preview">
+                <span className="dc-seo-preview__site">SPLARO</span>
+                <span className="dc-seo-preview__url">splaro.co › products › {handleSlug || '…'}</span>
+                <span className="dc-seo-preview__title">{form.metaTitle.trim() || form.name.trim()}</span>
+                <span className="dc-seo-preview__desc">
                   {form.metaDescription.trim() ||
-                    form.descriptionEn.slice(0, 155) ||
-                    'Meta description preview'}
+                    form.descriptionEn.trim().slice(0, 155) ||
+                    'Add a meta description so shoppers know what they will find.'}
                 </span>
+                {priceNum > 0 ? <span className="dc-seo-preview__price">{formatTaka(priceNum)} BDT</span> : null}
               </div>
+            ) : (
+              <span className="dc-pform-note">
+                Add a title and description to see how this product might appear in a search engine listing.
+              </span>
+            )}
+            <div className="dc-seo-ai">
+              <button
+                type="button"
+                className="dc-magic-btn dc-magic-btn--secondary"
+                onClick={() => void generateSeo()}
+                disabled={aiBusy}
+              >
+                {seoAiBusy ? <span className="dc-magic-spinner" aria-hidden /> : <DcIcon name="icon-sparkles" size={14} />}
+                {seoAiBusy ? 'Writing…' : 'Write with AI'}
+              </button>
+            </div>
+            {showSeoFields ? (
+              <div id="np-seo-fields" className="dc-seo-fields">
               <DcField label="Meta title">
                 <DcInput value={form.metaTitle} onChange={(e) => set('metaTitle', e.target.value)} />
               </DcField>
@@ -1903,7 +1866,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                       position: 'absolute',
                       right: 12,
                       bottom: 10,
-                      font: `600 11.5px/1 ${MONO}`,
+                      font: `600 11.5px/1 ${FONT}`, fontVariantNumeric: 'tabular-nums',
                       color:
                         form.metaDescription.length > 155
                           ? 'var(--bad)'
@@ -1916,13 +1879,77 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                   </span>
                 </div>
               </DcField>
-            </DcSectionCard>
-            <DcStepFooter
-              backLabel="Stock & shipping"
-              onBack={() => goToStep(2)}
-            />
-          </div>
-
+              <DcField
+                label="URL handle"
+                hint="Changing it after publishing breaks old links."
+                tone="warn"
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    // Same white, bordered field as the inputs around it.
+                    border: '1px solid var(--dc-field-line, var(--line))',
+                    borderRadius: 9,
+                    background: 'var(--surface)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <span
+                    style={{
+                      padding: '0 10px',
+                      font: `500 13px/38px ${FONT}`,
+                      color: 'var(--ink-3)',
+                      borderRight: '1px solid var(--line)',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    /products/
+                  </span>
+                  <DcInput
+                    value={handleSlug}
+                    onChange={(e) => setHandleOverride(e.target.value)}
+                    style={{ border: 0, borderRadius: 0, background: 'transparent' }}
+                  />
+                </div>
+              </DcField>
+              </div>
+            ) : null}
+          </DcSectionCard>
+          {/* Read-only: SPLARO issues these, an operator never types them. Shown
+              so the codes on a label can be matched back to the product. */}
+          <DcSectionCard
+            id="np-identifiers"
+          defaultOpen={false}
+            num="06"
+            title="System identifiers"
+            hint="Generated automatically on save — Product Code is permanent."
+          >
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gap: 12,
+              }}
+            >
+              <DcField label="Product Code" hint="Customer-facing · assigned on save">
+                <DcInput mono readOnly value="Assigned on save" />
+              </DcField>
+              <DcField label="Category Code" hint="Frozen into every variant SKU">
+                <DcInput mono readOnly value={skuIdentity?.categoryCode ?? '—'} />
+              </DcField>
+              <DcField
+                label="Style serial"
+                hint={skuIdentity && !skuIdentity.exact ? 'Confirmed on save' : 'This product'}
+              >
+                <DcInput
+                  mono
+                  readOnly
+                  value={skuIdentity ? String(skuIdentity.modelNumber).padStart(4, '0') : '—'}
+                />
+              </DcField>
+            </div>
+          </DcSectionCard>
           <DcStickyPublishBar
             readyPct={readyChecks.pct}
             readyDone={readyChecks.checks.filter((c) => c.ok).length}
@@ -2069,108 +2096,63 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
           <DcSectionCard
             id="np-ai"
             num="—"
-            title="Quick start"
-            hint="Uses your product name, description, and brief. Nothing saves until you publish."
+            title="AI assistant"
+            hint="Fills empty fields from one line. Nothing saves until you publish."
           >
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 9 }}>
-                <DcTextarea
-                  rows={3}
-                  value={form.descriptionNotes}
-                  onChange={(e) => set('descriptionNotes', e.target.value)}
-                  placeholder="Short brief for AI — fabric, occasion, vibe…"
+            <AiAssistantBody
+              brief={form.descriptionNotes}
+              onBriefChange={(next) => set('descriptionNotes', next)}
+              tone={aiTone}
+              onToneChange={setAiTone}
+              busy={aiLoading}
+              blocked={aiBusy && !aiLoading}
+              filled={aiFill?.labels ?? null}
+              onFill={() => void handleAIGenerate()}
+              onUndo={undoAiFill}
+              onWriteWithoutAi={() => applyDescriptionDraft()}
+            >
+              <div className="dc-clone">
+                <span className="dc-clone__label">Or copy an existing product</span>
+                <input
+                  className="dc-clone__input"
+                  value={cloneQuery}
+                  onChange={(e) => setCloneQuery(e.target.value)}
+                  placeholder="Search catalog — e.g. cotton saree"
+                  disabled={cloneBusy}
+                  aria-label="Search a product to copy"
                 />
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <button
-                    type="button"
-                    onClick={() => void handleAIGenerate()}
-                    disabled={aiLoading}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 7,
-                      height: 34,
-                      padding: '0 14px',
-                      borderRadius: 999,
-                      border: 0,
-                      background: 'var(--violet-solid)',
-                      color: 'var(--on-violet)',
-                      cursor: aiLoading ? 'wait' : 'pointer',
-                      font: `700 13px/1 ${FONT}`,
-                      opacity: aiLoading ? 0.7 : 1,
-                    }}
-                  >
-                    <DcIcon name="icon-sparkles" size={14} />
-                    <span>{aiLoading ? 'Generating…' : 'Generate draft'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyDescriptionDraft()}
-                    style={{
-                      height: 34,
-                      padding: '0 14px',
-                      borderRadius: 999,
-                      border: '1px solid transparent',
-                      background: 'var(--dc-btn-fill)',
-                      color: 'var(--ink)',
-                      cursor: 'pointer',
-                      font: `700 13px/1 ${FONT}`,
-                    }}
-                  >
-                    Build from details
-                  </button>
-                </div>
+                {cloneResults.length > 0 ? (
+                  <div className="dc-clone__results">
+                    {cloneResults.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="dc-clone__result"
+                        disabled={cloneBusy}
+                        onClick={() => void cloneFromProduct(item.id)}
+                      >
+                        <span className="dc-clone__result-name">{item.name}</span>
+                        <span className="dc-clone__result-meta">
+                          {formatTaka(Number(item.basePrice) || 0)}
+                          {item.category?.name ? ` · ${item.category.name}` : ''}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : cloneQuery.trim().length >= 2 && !cloneBusy ? (
+                  <span className="dc-clone__empty">No match in the catalog.</span>
+                ) : null}
+                <span className="dc-clone__hint">
+                  Starts as a draft with new codes.
+                </span>
               </div>
-            </div>
-
-            <div className="dc-clone">
-              <span className="dc-clone__label">Or copy an existing product</span>
-              <input
-                className="dc-clone__input"
-                value={cloneQuery}
-                onChange={(e) => setCloneQuery(e.target.value)}
-                placeholder="Search catalog — e.g. cotton saree"
-                disabled={cloneBusy}
-                aria-label="Search a product to copy"
-              />
-              {cloneResults.length > 0 ? (
-                <div className="dc-clone__results">
-                  {cloneResults.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="dc-clone__result"
-                      disabled={cloneBusy}
-                      onClick={() => void cloneFromProduct(item.id)}
-                    >
-                      <span className="dc-clone__result-name">{item.name}</span>
-                      <span className="dc-clone__result-meta">
-                        {formatTaka(Number(item.basePrice) || 0)}
-                        {item.category?.name ? ` · ${item.category.name}` : ''}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              ) : cloneQuery.trim().length >= 2 && !cloneBusy ? (
-                <span className="dc-clone__empty">No match in the catalog.</span>
-              ) : null}
-              <span className="dc-clone__hint">
-                Starts as a draft with new codes.
-              </span>
-            </div>
+            </AiAssistantBody>
           </DcSectionCard>
-
-          <DcReadinessList
-            items={readyChecks.checks}
-            readyPct={readyChecks.pct}
-            onJump={focusBlockerField}
-          />
 
           <DcSectionCard
             id="np-org"
-            defaultOpen={false}
             num="07"
-            title="Organization"
+            title="Product organization"
             hint="Department and category decide where it appears in the mega menu."
           >
             <CollectionSelectChips
@@ -2194,6 +2176,12 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
               <DcInput value={form.tags} onChange={(e) => set('tags', e.target.value)} />
             </DcField>
           </DcSectionCard>
+
+          <DcReadinessList
+            items={readyChecks.checks}
+            readyPct={readyChecks.pct}
+            onJump={focusBlockerField}
+          />
 
           <div id="np-preview" className="dc-product-create__preview">
             <DcStorefrontPreview

@@ -23,6 +23,7 @@ import type { SmsGateway } from '@/lib/api/integrations'
 import { sendTestSms } from '@/lib/api/notifications'
 import { formatBdPhone, localBdNumber, operatorOf, telHref } from '@/lib/format/bd-phone'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const card = {
   border: '1px solid var(--line)',
@@ -404,11 +405,7 @@ function DcSmsCenterBody() {
         </div>
         <div style={{ padding: 15, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={enabled}
-              onChange={(e) => setEnabled(e.target.checked)}
-            />
+            <DcSwitch checked={enabled} onChange={() => setEnabled((v) => !v)} label="SMS sending" />
             <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
               SMS sending on
             </span>
@@ -422,6 +419,7 @@ function DcSmsCenterBody() {
               const on = gateway === g.id
               return (
                 <button
+                  aria-pressed={on}
                   key={g.id}
                   type="button"
                   onClick={() => pickGateway(g.id)}

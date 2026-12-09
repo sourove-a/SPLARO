@@ -69,6 +69,7 @@ import { DcPosCounter } from '@/components/dc/screens/DcPosCounter'
 import { DcFunnelHub, DcFunnelOrders } from '@/components/dc/screens'
 import { resolveAliasRedirect } from '@/lib/navigation/alias-redirects'
 import { resolveNavRoute, getRecordIdFromSubPath } from '@/lib/navigation/admin-nav'
+import { isHiddenModuleHref } from '@/lib/navigation/hidden-modules'
 
 /**
  * Screens the design specifies as bespoke layouts rather than block lists.
@@ -191,6 +192,11 @@ export default async function DashboardModulePage({ params }: DashboardModulePag
   }
 
   const { moduleHref, action } = resolved
+
+  // Switched-off screens (Partner Hub) open the dashboard instead.
+  if (isHiddenModuleHref(moduleHref)) {
+    redirect('/dashboard')
+  }
 
   if (action === 'create') {
     if (moduleHref === '/dashboard/products') {

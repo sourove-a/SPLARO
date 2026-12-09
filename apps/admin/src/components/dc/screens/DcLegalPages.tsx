@@ -9,9 +9,10 @@ import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcField } from '@/components/dc/DcModal'
+import { DcSeoAssist } from '@/components/dc/DcSeoAssist'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import { useLegalPages, useSaveLegalPage } from '@/lib/api/hooks'
 import type { LegalPageRecord } from '@/lib/api/legal-pages'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
@@ -351,6 +352,20 @@ function DcLegalPagesBody() {
                   onChange={(v) => patch({ metaDescription: v })}
                   area
                 />
+                <DcSeoAssist
+                  kind="legal"
+                  title={draft.title}
+                  content={[draft.description, ...draft.sections.map((sec) => `${sec.heading}\n${sec.body}`)].join('\n\n')}
+                  path={selected.path}
+                  metaTitle={draft.metaTitle}
+                  metaDescription={draft.metaDescription}
+                  onApply={(next) =>
+                    patch({
+                      ...(next.metaTitle !== undefined ? { metaTitle: next.metaTitle } : {}),
+                      ...(next.metaDescription !== undefined ? { metaDescription: next.metaDescription } : {}),
+                    })
+                  }
+                />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <span
                     style={{
@@ -372,7 +387,7 @@ function DcLegalPagesBody() {
                       background: 'var(--surface-2)',
                     }}
                   >
-                    <span style={{ flex: 1, font: `400 13px/1.55 ${MONO}`, color: 'var(--ink)' }}>
+                    <span style={{ flex: 1, font: `400 13px/1.55 ${FONT}`, color: 'var(--ink)' }}>
                       {selected.path}
                     </span>
                     <DcIcon name="icon-lock" size={12} color="var(--ink-3)" />
@@ -461,7 +476,7 @@ function DcLegalPagesBody() {
                             borderRadius: 8,
                             border: '1px solid var(--line)',
                             background: 'var(--surface-2)',
-                            font: `600 12px/1 ${MONO}`,
+                            font: `600 12px/1 ${FONT}`,
                             color: 'var(--ink-3)',
                           }}
                         >

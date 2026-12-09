@@ -443,6 +443,7 @@ export function CreateVariantMatrix({
               const isActive = sizes === p.preset
               return (
                 <button
+                  aria-pressed={isActive}
                   key={p.key}
                   type="button"
                   onClick={() => onSizesChange(p.preset)}

@@ -6,12 +6,13 @@ import { useMemo, useState, type CSSProperties } from 'react'
 
 import { DcContentNav } from '@/components/dc/DcContentNav'
 import { DcField, DcModal } from '@/components/dc/DcModal'
+import { DcSeoAssist } from '@/components/dc/DcSeoAssist'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import { verifyBannerDeleteSuccess, verifyStringEquals } from '@/lib/admin/mutation-verify'
 import {
   createBlogPost,
@@ -34,6 +35,8 @@ interface FormState {
   excerpt: string
   content: string
   featuredImage: string
+  metaTitle: string
+  metaDesc: string
   status: 'DRAFT' | 'PUBLISHED'
 }
 
@@ -42,6 +45,8 @@ const EMPTY: FormState = {
   excerpt: '',
   content: '',
   featuredImage: '',
+  metaTitle: '',
+  metaDesc: '',
   status: 'DRAFT',
 }
 
@@ -94,6 +99,8 @@ function DcBlogBody() {
       excerpt: row.excerpt ?? '',
       content: row.content ?? '',
       featuredImage: row.featuredImage ?? '',
+      metaTitle: row.metaTitle ?? '',
+      metaDesc: row.metaDesc ?? '',
       status: row.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
     })
     setFormOpen(true)
@@ -116,6 +123,8 @@ function DcBlogBody() {
         }
         const featured = form.featuredImage.trim()
         if (featured) patch.featuredImage = featured
+        patch.metaTitle = form.metaTitle.trim()
+        patch.metaDesc = form.metaDesc.trim()
         const saved = await updateBlogPost(editing.id, patch)
         if (!verifyStringEquals(saved.title, title, 'Post title')) return
         if (!verifyStringEquals(saved.status, form.status, 'Post status')) return
@@ -132,6 +141,8 @@ function DcBlogBody() {
         const featured = form.featuredImage.trim()
         if (excerpt) payload.excerpt = excerpt
         if (featured) payload.featuredImage = featured
+        if (form.metaTitle.trim()) payload.metaTitle = form.metaTitle.trim()
+        if (form.metaDesc.trim()) payload.metaDesc = form.metaDesc.trim()
         const created = await createBlogPost(payload)
         if (!verifyStringEquals(created.title, title, 'Post title')) return
         setFormOpen(false)
@@ -223,7 +234,7 @@ function DcBlogBody() {
                   <div style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     {k.label}
                   </div>
-                  <div style={{ marginTop: 8, font: `700 22px/1 ${MONO}`, color: 'var(--ink)' }}>{k.value}</div>
+                  <div style={{ marginTop: 8, font: `700 22px/1 ${FONT}`, color: 'var(--ink)' }}>{k.value}</div>
                 </div>
               ))}
             </div>
@@ -283,7 +294,7 @@ function DcBlogBody() {
                               {live ? 'Published' : 'Draft'}
                             </span>
                           </td>
-                          <td style={{ padding: '12px 14px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                          <td style={{ padding: '12px 14px', font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                             {new Date(row.updatedAt).toLocaleDateString()}
                           </td>
                           <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
@@ -336,6 +347,34 @@ function DcBlogBody() {
           value={form.content}
           onChange={(v) => setForm((f) => ({ ...f, content: v }))}
           area
+        />
+        <DcField
+          label="Meta title"
+          value={form.metaTitle}
+          onChange={(v) => setForm((f) => ({ ...f, metaTitle: v }))}
+        />
+        <DcField
+          label="Meta description"
+          value={form.metaDesc}
+          onChange={(v) => setForm((f) => ({ ...f, metaDesc: v }))}
+          area
+        />
+        <DcSeoAssist
+          kind="blog"
+          title={form.title}
+          content={form.content}
+          excerpt={form.excerpt}
+          slug={editing?.slug}
+          metaTitle={form.metaTitle}
+          metaDescription={form.metaDesc}
+          onApply={(next) =>
+            setForm((f) => ({
+              ...f,
+              ...(next.metaTitle !== undefined ? { metaTitle: next.metaTitle } : {}),
+              ...(next.metaDescription !== undefined ? { metaDesc: next.metaDescription } : {}),
+              ...(next.excerpt !== undefined ? { excerpt: next.excerpt } : {}),
+            }))
+          }
         />
         <DcField
           label="Featured image URL"

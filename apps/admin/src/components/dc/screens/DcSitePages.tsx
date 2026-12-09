@@ -7,12 +7,13 @@ import { LEGAL_PAGE_SLUGS } from '@splaro/types'
 
 import { DcContentNav } from '@/components/dc/DcContentNav'
 import { DcField, DcModal } from '@/components/dc/DcModal'
+import { DcSeoAssist } from '@/components/dc/DcSeoAssist'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import {
   verifyBannerDeleteSuccess,
   verifyBooleanEquals,
@@ -28,6 +29,7 @@ import {
 } from '@/lib/api/content-pages'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { getStorefrontOrigin } from '@/lib/storefront-origin'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const card = {
   border: '1px solid var(--line)',
@@ -274,7 +276,7 @@ function SitePagesBody({
                   <div style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     {k.label}
                   </div>
-                  <div style={{ marginTop: 8, font: `700 22px/1 ${MONO}`, color: 'var(--ink)' }}>{k.value}</div>
+                  <div style={{ marginTop: 8, font: `700 22px/1 ${FONT}`, color: 'var(--ink)' }}>{k.value}</div>
                 </div>
               ))}
             </div>
@@ -313,7 +315,7 @@ function SitePagesBody({
                         <td style={{ padding: '12px 14px', font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                           {row.title}
                         </td>
-                        <td style={{ padding: '12px 14px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+                        <td style={{ padding: '12px 14px', font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                           /{row.slug}
                         </td>
                         <td style={{ padding: '12px 14px' }}>
@@ -329,7 +331,7 @@ function SitePagesBody({
                             {row.isPublished ? 'Published' : 'Draft'}
                           </span>
                         </td>
-                        <td style={{ padding: '12px 14px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                        <td style={{ padding: '12px 14px', font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                           {new Date(row.updatedAt).toLocaleDateString()}
                         </td>
                         <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
@@ -408,12 +410,24 @@ function SitePagesBody({
           value={form.metaDesc}
           onChange={(v) => setForm((f) => ({ ...f, metaDesc: v }))}
         />
+        <DcSeoAssist
+          kind={mode === 'landing' ? 'landing' : 'page'}
+          title={form.title}
+          content={form.content}
+          slug={editing?.slug}
+          path={mode === 'landing' && editing?.slug ? `/lp/${editing.slug}` : undefined}
+          metaTitle={form.metaTitle}
+          metaDescription={form.metaDesc}
+          onApply={(next) =>
+            setForm((f) => ({
+              ...f,
+              ...(next.metaTitle !== undefined ? { metaTitle: next.metaTitle } : {}),
+              ...(next.metaDescription !== undefined ? { metaDesc: next.metaDescription } : {}),
+            }))
+          }
+        />
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)' }}>
-          <input
-            type="checkbox"
-            checked={form.isPublished}
-            onChange={(e) => setForm((f) => ({ ...f, isPublished: e.target.checked }))}
-          />
+          <DcSwitch checked={form.isPublished} onChange={() => setForm((f) => ({ ...f, isPublished: !f.isPublished }))} label="Published" />
           Published
         </label>
       </DcModal>

@@ -43,17 +43,20 @@ export function DcContentNav({ active }: { active: string }) {
           <Link
             key={t.id}
             href={t.href}
+            aria-current={on ? 'page' : undefined}
+            // Shopify-style tab: the current section is a soft grey fill, not a black pill.
+            className={on ? undefined : 'dc-hover-surface'}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 6,
               height: 31,
               padding: '0 12px',
-              borderRadius: 999,
+              borderRadius: 9,
               font: `600 12.5px/1 ${FONT}`,
-              border: `1px solid ${on ? 'var(--violet-solid)' : 'transparent'}`,
-              background: on ? 'var(--violet-solid)' : 'transparent',
-              color: on ? 'var(--on-violet)' : 'var(--ink-2)',
+              border: '1px solid transparent',
+              background: on ? 'var(--dc-btn-fill)' : 'transparent',
+              color: on ? 'var(--ink)' : 'var(--ink-2)',
             }}
           >
             <span>{t.label}</span>

@@ -27,6 +27,7 @@ import { telHref, whatsappHref } from '@/lib/format/bd-phone'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { resolveMediaUrl } from '@/lib/media-url'
+import { DcDatePicker } from '@/components/dc/primitives/DcDatePicker'
 
 /** 12,500 reads as 12.5k in a tile — the exact figure lives in the row. */
 function compactUnits(units: number): string {
@@ -524,21 +525,12 @@ function DcWholesaleLeadsBody() {
 
             <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span style={capsLabel}>Follow up on</span>
-              <input
-                type="date"
+              <DcDatePicker
                 value={followUp}
                 min={new Date().toISOString().slice(0, 10)}
-                onChange={(event) => setFollowUp(event.target.value)}
+                onChange={setFollowUp}
                 disabled={open.status === 'WON' || open.status === 'LOST'}
-                style={{
-                  height: 34,
-                  padding: '0 10px',
-                  borderRadius: 8,
-                  border: '1px solid transparent',
-                  background: 'var(--dc-field-fill)',
-                  color: 'var(--ink)',
-                  font: `500 13px/1 ${FONT}`,
-                }}
+                ariaLabel="Follow up on"
               />
               <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                 {open.status === 'WON' || open.status === 'LOST'

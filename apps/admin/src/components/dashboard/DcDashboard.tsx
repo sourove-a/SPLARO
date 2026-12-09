@@ -1388,6 +1388,7 @@ function RevenueChart({
             const on = r.id === range
             return (
               <button
+                aria-pressed={on}
                 key={r.id}
                 type="button"
                 onClick={() => onRange(r.id)}

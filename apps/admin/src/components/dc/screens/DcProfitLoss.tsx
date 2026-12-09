@@ -207,6 +207,7 @@ function DcProfitLossBody() {
           const active = p.id === period
           return (
             <button
+              aria-pressed={active}
               key={p.id}
               type="button"
               onClick={() => setPeriod(p.id)}

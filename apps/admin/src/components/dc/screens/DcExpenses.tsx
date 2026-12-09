@@ -29,6 +29,8 @@ import {
   financePeriodPill,
   financePrimaryBtn,
 } from '@/components/dc/screens/finance-ui'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
+import { DcDatePicker } from '@/components/dc/primitives/DcDatePicker'
 
 const card = {
   border: '1px solid var(--line)',
@@ -404,11 +406,11 @@ function DcExpensesBody() {
             />
           </Field>
           <Field label="Date">
-            <input
-              className="admin-input"
-              type="date"
+            <DcDatePicker
               value={draft.expenseDate}
-              onChange={(e) => setDraft((d) => ({ ...d, expenseDate: e.target.value }))}
+              onChange={(v) => setDraft((d) => ({ ...d, expenseDate: v }))}
+              clearable={false}
+              ariaLabel="Date"
             />
           </Field>
           <Field label="Vendor">
@@ -489,11 +491,7 @@ function DcExpensesBody() {
           />
         </Field>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, font: `500 13px/1 ${FONT}` }}>
-          <input
-            type="checkbox"
-            checked={draft.recurring}
-            onChange={(e) => setDraft((d) => ({ ...d, recurring: e.target.checked }))}
-          />
+          <DcSwitch checked={draft.recurring} onChange={() => setDraft((d) => ({ ...d, recurring: !d.recurring }))} label="Recurring" />
           Recurring
         </label>
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>

@@ -528,18 +528,21 @@ function DcCustomersBody() {
                       key={s}
                       type="button"
                       onClick={() => setSegment(s)}
+                      aria-pressed={on}
+                      // Shopify-style filter tab: chosen = soft grey fill, the rest plain text.
+                      className={on ? undefined : 'dc-hover-surface'}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: 6,
                         height: 30,
                         padding: '0 11px',
-                        borderRadius: 999,
+                        borderRadius: 9,
                         cursor: 'pointer',
                         font: `600 12.5px/1 ${FONT}`,
                         border: '1px solid transparent',
-                        background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
-                        color: on ? 'var(--on-violet)' : 'var(--ink)',
+                        background: on ? 'var(--dc-btn-fill)' : 'transparent',
+                        color: 'var(--ink)',
                       }}
                     >
                       <span>{s}</span>

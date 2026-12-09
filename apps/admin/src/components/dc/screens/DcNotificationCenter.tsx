@@ -448,6 +448,7 @@ function DcNotificationCenterBody() {
                   const active = channelFilter === ch
                   return (
                     <button
+                      aria-pressed={active}
                       key={ch}
                       type="button"
                       onClick={() => setChannelFilter(ch)}
@@ -473,6 +474,7 @@ function DcNotificationCenterBody() {
                   const active = statusFilter === st
                   return (
                     <button
+                      aria-pressed={active}
                       key={st}
                       type="button"
                       onClick={() => setStatusFilter(st)}

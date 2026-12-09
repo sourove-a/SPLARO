@@ -211,6 +211,7 @@ export function HubTabs({
         const on = tab.id === active
         return (
           <button
+            aria-pressed={on}
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}

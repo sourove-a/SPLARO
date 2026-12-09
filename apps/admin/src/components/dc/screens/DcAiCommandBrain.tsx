@@ -31,7 +31,7 @@ function DcAiCommandBrainBody() {
         title="AI Command Brain"
         statusLabel={connection?.label ?? 'BETA'}
         statusTone={connection?.tone ?? 'vio'}
-        syncLabel="model controls · confirmation gated"
+        syncLabel="Models, keys and chat"
         actions={[
           {
             label: 'Open Chat',

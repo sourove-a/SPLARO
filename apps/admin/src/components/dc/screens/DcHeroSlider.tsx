@@ -12,7 +12,7 @@ import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/bloc
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import {
   createBanner,
   deleteBanner,
@@ -406,7 +406,7 @@ function DcHeroSliderBody() {
                         {b.subtitle}
                       </span>
                     ) : null}
-                    <span style={{ font: `400 12px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                       {b.linkUrl?.trim() || 'no link'}
                     </span>
                   </span>

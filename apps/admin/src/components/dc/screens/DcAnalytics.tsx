@@ -243,6 +243,7 @@ function DcAnalyticsBody() {
           const on = p === period
           return (
             <button
+              aria-pressed={on}
               key={p}
               type="button"
               onClick={() => setPeriod(p)}

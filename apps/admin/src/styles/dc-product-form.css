@@ -1122,3 +1122,929 @@
     margin-left: 0 !important;
   }
 }
+
+/* ================================================== AI (Shopify Magic) ---
+ * Add product, 2026-12-09. One page, no steps, as Shopify's product page.
+ * AI wears Shopify Magic's purple (--dc-magic*) and nothing else does:
+ * - description editor: toolbar sparkle → instructions + tone → suggestion
+ *   with Keep / Try again / Discard (nothing applied until Keep);
+ * - side column "AI assistant": Sidekick's "what are you selling?";
+ * - search engine listing: one "Write with AI" button.
+ */
+
+/* Description editor frame: toolbar over the text, like Shopify's editor. */
+.dc-magic-editor {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--dc-field-line, var(--line));
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.dc-magic-editor:hover {
+  border-color: var(--dc-field-line-hover, var(--line-2));
+}
+
+.dc-magic-editor:has(.dc-magic-editor__body textarea:focus-visible) {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.dc-magic-editor[data-busy='true'] {
+  border-color: var(--dc-magic);
+  box-shadow: 0 0 0 1px var(--dc-magic-line);
+}
+
+.dc-magic-editor__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.dc-magic-editor__hint {
+  padding-right: 6px;
+  font: 500 12px/1 var(--dc-font);
+  color: var(--ink-3);
+}
+
+.dc-magic-label {
+  cursor: default;
+}
+
+.dc-magic-warning {
+  font: 500 12px/1.4 var(--dc-font);
+  color: var(--warn);
+}
+
+/* The text itself sits flush in the frame — the frame draws border and focus. */
+.dc-magic-editor .dc-magic-editor__body textarea.dc-pform-textarea,
+.dc-magic-editor .dc-magic-editor__body textarea.dc-pform-textarea:hover,
+.dc-magic-editor .dc-magic-editor__body textarea.dc-pform-textarea:focus,
+.dc-magic-editor .dc-magic-editor__body textarea.dc-pform-textarea:focus-visible,
+.dc-root .dc-magic-editor .dc-magic-editor__body textarea.dc-pform-textarea,
+.dc-root .dc-magic-editor .dc-magic-editor__body textarea.dc-pform-textarea:hover,
+.dc-root .dc-magic-editor .dc-magic-editor__body textarea.dc-pform-textarea:focus,
+.dc-root .dc-magic-editor .dc-magic-editor__body textarea.dc-pform-textarea:focus-visible {
+  display: block;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: 128px;
+}
+
+/* The sparkle button in the toolbar. */
+.dc-magic-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dc-magic-ink);
+  font: 700 13px/1 var(--dc-font);
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-magic-trigger svg {
+  color: var(--dc-magic);
+}
+
+.dc-magic-trigger:hover:not(:disabled),
+.dc-magic-trigger[aria-expanded='true'] {
+  background: var(--dc-magic-soft);
+}
+
+.dc-magic-trigger:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+
+.dc-magic-trigger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Instructions + tone, opened from the sparkle. */
+.dc-magic-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid var(--dc-magic-line);
+  background: var(--dc-magic-soft);
+  animation: dc-magic-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-magic-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dc-magic-panel__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 13px/1 var(--dc-font);
+  color: var(--ink);
+}
+
+.dc-magic-panel__title svg {
+  color: var(--dc-magic);
+}
+
+.dc-magic-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.dc-magic-icon-btn:hover {
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+}
+
+.dc-magic-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dc-magic-panel__field > span {
+  font: 600 12.5px/1.3 var(--dc-font);
+  color: var(--ink-2);
+}
+
+.dc-magic-panel__field textarea,
+.dc-ai-assist__composer textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--dc-field-line, var(--line));
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 13px/1.5 var(--dc-font);
+  resize: vertical;
+  outline: none;
+}
+
+.dc-magic-panel__field textarea:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.dc-magic-panel__field textarea::placeholder,
+.dc-ai-assist__composer textarea::placeholder {
+  color: var(--ink-3);
+  opacity: 0.7;
+}
+
+.dc-magic-panel__row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dc-magic-panel__field--inline {
+  flex: 0 1 200px;
+}
+
+.dc-magic-panel__actions {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.dc-magic-panel__foot {
+  font: 400 12px/1.4 var(--dc-font);
+  color: var(--ink-3);
+}
+
+/* Tone select: Shopify's select — white, 1px border, chevron. */
+.dc-magic-tone {
+  height: 34px;
+  min-width: 0;
+  padding: 0 30px 0 10px;
+  border: 1px solid var(--dc-field-line, var(--line));
+  border-radius: 9px;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-3) 50%),
+    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 50%,
+    calc(100% - 10px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font: 500 13px/1 var(--dc-font);
+  appearance: none;
+  cursor: pointer;
+}
+
+.dc-magic-tone:focus-visible {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.dc-magic-tone--compact {
+  height: 32px;
+  border-color: transparent;
+  background-color: var(--dc-btn-fill);
+}
+
+/* Buttons. Shopify sizes: 32–34px, 10px radius, bold label. */
+.dc-magic-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  font: 700 13px/1 var(--dc-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-magic-btn:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+
+.dc-magic-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dc-magic-btn--magic {
+  background: var(--dc-magic);
+  color: var(--on-dc-magic);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.22),
+    0 1px 2px rgba(17, 17, 17, 0.14);
+}
+
+.dc-magic-btn--magic:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.dc-magic-btn--primary {
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.4),
+    0 1px 2px rgba(17, 17, 17, 0.16);
+}
+
+.dc-magic-btn--secondary {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--dc-field-line, var(--line)),
+    0 1px 0 rgba(17, 17, 17, 0.05);
+}
+
+.dc-magic-btn--secondary:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.dc-magic-btn--secondary svg {
+  color: var(--dc-magic);
+}
+
+.dc-magic-btn--plain {
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.dc-magic-btn--plain:hover:not(:disabled) {
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+}
+
+/* "Generating…" — Shopify's purple line under the editor toolbar. */
+.dc-magic-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dc-magic-line);
+  background: var(--dc-magic-soft);
+  color: var(--dc-magic-ink);
+  font: 600 13px/1 var(--dc-font);
+  overflow: hidden;
+}
+
+.dc-magic-status::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--dc-magic), transparent);
+  animation: dc-magic-sweep 1.2s linear infinite;
+}
+
+.dc-magic-spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: dc-magic-spin 700ms linear infinite;
+}
+
+/* The suggestion: read it, then keep it or not. */
+.dc-magic-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--dc-magic-line);
+  background: var(--dc-magic-soft);
+  animation: dc-magic-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-magic-suggestion__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 700 12px/1 var(--dc-font);
+  color: var(--dc-magic-ink);
+}
+
+.dc-magic-suggestion__tag svg {
+  color: var(--dc-magic);
+}
+
+.dc-magic-suggestion__text {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dc-magic-line);
+  color: var(--ink);
+  font: 400 13px/1.6 var(--dc-font);
+  white-space: pre-wrap;
+}
+
+.dc-magic-suggestion__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Side column assistant — Sidekick's chat card. */
+.dc-ai-assist {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dc-ai-assist__msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.dc-ai-assist__msg p {
+  margin: 0;
+  font: 400 13px/1.5 var(--dc-font);
+  color: var(--ink-2);
+}
+
+.dc-ai-assist__avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--dc-magic);
+  color: var(--on-dc-magic);
+}
+
+.dc-ai-assist__composer {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--dc-field-line, var(--line));
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.dc-ai-assist__composer:has(textarea:focus-visible) {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.dc-ai-assist__composer[data-busy='true'] {
+  border-color: var(--dc-magic);
+  box-shadow: 0 0 0 1px var(--dc-magic-line);
+}
+
+.dc-ai-assist__composer textarea,
+.dc-ai-assist__composer textarea:focus-visible {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  resize: none;
+  min-height: 72px;
+}
+
+.dc-ai-assist__composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px;
+}
+
+.dc-ai-assist__done {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ok-soft);
+  color: var(--ink);
+  font: 500 12.5px/1.45 var(--dc-font);
+}
+
+.dc-ai-assist__done > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ok);
+}
+
+.dc-ai-assist__done > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.dc-ai-assist__undo,
+.dc-ai-assist__alt {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 700 12.5px/1 var(--dc-font);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.dc-ai-assist__alt {
+  align-self: flex-start;
+  color: var(--ink-2);
+}
+
+.dc-ai-assist__alt:hover,
+.dc-ai-assist__undo:hover {
+  color: var(--ink);
+}
+
+/* Search engine listing: one line and the AI button. */
+.dc-seo-ai {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dc-seo-ai > span {
+  flex: 1 1 220px;
+  font: 400 13px/1.45 var(--dc-font);
+  color: var(--ink-3);
+}
+
+@keyframes dc-magic-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dc-magic-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dc-magic-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-magic-panel,
+  .dc-magic-suggestion {
+    animation: none;
+  }
+
+  .dc-magic-status::after {
+    animation: none;
+  }
+}
+
+/* ======================================== Add product — Shopify UX pass ---
+ * 2026-12-09, second pass after the owner's full-page review:
+ * first card without a heading; one description editor with English / বাংলা
+ * tabs; each field shown once (SKU and stock live in Variants only); one row
+ * per colour; category search; profit and margin beside cost; search engine
+ * listing shows the preview and opens its fields on Edit.
+ */
+
+.dc-pform-card[data-headless='true'] > .dc-pform-card__body {
+  padding-top: 20px;
+}
+
+.dc-pform-note {
+  font: 400 13px/1.45 var(--dc-font);
+  color: var(--ink-3);
+}
+
+/* Description: language tabs in the toolbar, one text at a time. */
+.dc-magic-editor__tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dc-magic-editor__tools .dc-magic-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.dc-magic-langs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--dc-btn-fill);
+}
+
+.dc-magic-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 12.5px/1 var(--dc-font);
+  cursor: pointer;
+}
+
+.dc-magic-lang[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line), 0 1px 0 rgba(17, 17, 17, 0.06);
+}
+
+.dc-magic-lang__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-4, var(--line-2, var(--line)));
+}
+
+.dc-magic-lang__dot[data-filled='true'] {
+  background: var(--ok);
+}
+
+.dc-magic-editor .dc-magic-editor__body textarea[hidden],
+.dc-root .dc-magic-editor .dc-magic-editor__body textarea[hidden] {
+  display: none !important;
+}
+
+/* Price: cost, profit and margin on one row, as Shopify's. */
+.dc-price-cost {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .dc-price-cost {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .dc-price-cost > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.dc-price-cost input.dc-pform-input[readonly],
+.dc-root .dc-price-cost input.dc-pform-input[readonly],
+.dc-root .dc-price-cost input.dc-pform-input[readonly]:hover {
+  border-color: transparent !important;
+  background: var(--surface-2) !important;
+  color: var(--ink-2);
+  cursor: default;
+}
+
+/* Colours: one row each — swatch, name, code, eyedropper, remove. */
+.dc-colour-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dc-colour-list__head,
+.dc-colour-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) minmax(96px, 132px) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.dc-colour-list__head {
+  font: 600 12.5px/1.3 var(--dc-font);
+  color: var(--ink-2);
+}
+
+.dc-colour-row {
+  padding: 4px;
+  margin: -4px;
+  border-radius: 12px;
+  transition: background-color 140ms ease;
+}
+
+.dc-colour-row[data-on='true'] {
+  background: var(--surface-2);
+}
+
+.dc-colour-row__swatch {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.14);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.dc-colour-row__swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dc-colour-row__swatch:has(input:focus-visible) {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ink);
+}
+
+.dc-colour-row__tools {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dc-colour-row__btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-colour-row__btn:hover:not(:disabled) {
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+}
+
+.dc-colour-row__btn:active:not(:disabled) {
+  transform: scale(0.95);
+  transition-duration: 90ms;
+}
+
+.dc-colour-row__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Category search: Shopify's searchable category box. */
+.dc-cat-search {
+  position: relative;
+}
+
+.dc-cat-search__icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.dc-cat-search__input {
+  width: 100%;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0 12px 0 34px;
+  border: 1px solid var(--dc-field-line, var(--line));
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 13px/1 var(--dc-font);
+  outline: none;
+}
+
+.dc-cat-search__input:hover {
+  border-color: var(--dc-field-line-hover, var(--line-2));
+}
+
+.dc-cat-search__input:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.dc-cat-search__input::placeholder {
+  color: var(--ink-3);
+  opacity: 0.7;
+}
+
+.dc-cat-search__list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 24px -8px rgba(17, 17, 17, 0.22);
+  animation: dc-magic-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-cat-search__option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dc-cat-search__option[aria-selected='true'] {
+  background: var(--surface-2);
+}
+
+.dc-cat-search__option svg {
+  margin-left: auto;
+  color: var(--ink);
+}
+
+.dc-cat-search__name {
+  font: 600 13px/1.2 var(--dc-font);
+}
+
+.dc-cat-search__path {
+  font: 400 12.5px/1.2 var(--dc-font);
+  color: var(--ink-3);
+}
+
+.dc-cat-search__empty {
+  padding: 10px;
+  font: 400 13px/1.4 var(--dc-font);
+  color: var(--ink-3);
+}
+
+/* Search engine listing: Google-style preview; fields open on Edit. */
+.dc-seo-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 700 12.5px/1 var(--dc-font);
+  cursor: pointer;
+}
+
+.dc-seo-edit:hover {
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+}
+
+.dc-seo-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dc-seo-preview__site {
+  font: 600 13px/1.3 var(--dc-font);
+  color: var(--ink);
+}
+
+.dc-seo-preview__url {
+  font: 400 12.5px/1.3 var(--dc-font);
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dc-seo-preview__title {
+  margin-top: 4px;
+  font: 400 17px/1.3 var(--dc-font);
+  color: var(--info);
+}
+
+.dc-seo-preview__desc {
+  font: 400 13px/1.5 var(--dc-font);
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dc-seo-preview__price {
+  font: 400 13px/1.4 var(--dc-font);
+  color: var(--ink-3);
+}
+
+.dc-seo-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  animation: dc-magic-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-cat-search__list,
+  .dc-seo-fields {
+    animation: none;
+  }
+}

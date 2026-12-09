@@ -48,17 +48,17 @@ export interface DcPageHeadProps {
 }
 
 /**
- * Turns `GET /admin/settings · 2ms` into `Synced · 2ms`.
+ * Turns `GET /admin/settings · 2ms` into `Synced`.
  *
- * Forty-eight screens pass their freshness label in that shape. The endpoint
- * told an operator nothing — the screen is already the endpoint — while the
- * latency is the part that says whether the data is live. Screens that pass a
- * sentence of their own are left alone.
+ * Forty-eight screens pass their freshness label in that shape. Neither the
+ * endpoint nor the milliseconds mean anything to the person running the shop;
+ * "Synced" says the numbers are live. Screens that pass a sentence of their
+ * own are left alone.
  */
 function humaniseSyncLabel(label: string): string {
   const match = /^(?:GET|POST|PATCH|PUT|DELETE)\s+\S+(?:\s*·\s*(.+))?$/.exec(label.trim())
   if (!match) return label
-  return match[1] ? `Synced · ${match[1]}` : 'Synced'
+  return 'Synced'
 }
 
 /** `API OFFLINE` → `API offline`. The chips arrive in capitals; the screen does not shout. */
@@ -122,7 +122,7 @@ export function DcPageHead({
 
   // The screen being fine is the normal case and says nothing. Only a state the
   // operator should know about earns a chip.
-  const showStatus = statusTone !== 'ok' && statusLabel !== 'SYNCING'
+  const showStatus = Boolean(statusLabel) && statusTone !== 'ok' && statusLabel !== 'SYNCING'
   const primaries = actions.filter((a) => a.variant === 'primary')
   const secondaries = actions.filter((a) => a.variant !== 'primary')
   // Folding a single action away hides it without saving any room.
@@ -171,8 +171,9 @@ export function DcPageHead({
               className="dc-page-head__title"
               style={{
                 margin: 0,
-                font: `700 24px/1.2 ${DISPLAY}`,
-                letterSpacing: '-.022em',
+                // Shopify keeps the page title small; the content carries the page.
+                font: `700 21px/1.25 ${DISPLAY}`,
+                letterSpacing: '-.018em',
                 color: 'var(--ink)',
               }}
             >

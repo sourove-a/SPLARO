@@ -19,6 +19,7 @@ import {
 } from '@/lib/api/finance'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { financePeriodPill, financePrimaryBtn } from '@/components/dc/screens/finance-ui'
+import { DcDatePicker } from '@/components/dc/primitives/DcDatePicker'
 
 const card = {
   border: '1px solid var(--line)',
@@ -188,21 +189,11 @@ function DcFinanceOverviewBody() {
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
           <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             From
-            <input
-              type="date"
-              value={customFrom}
-              onChange={(e) => setCustomFrom(e.target.value)}
-              className="admin-input"
-            />
+            <DcDatePicker value={customFrom} onChange={setCustomFrom} max={customTo || undefined} ariaLabel="From" />
           </label>
           <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             To
-            <input
-              type="date"
-              value={customTo}
-              onChange={(e) => setCustomTo(e.target.value)}
-              className="admin-input"
-            />
+            <DcDatePicker value={customTo} onChange={setCustomTo} min={customFrom || undefined} ariaLabel="To" />
           </label>
         </div>
       ) : null}

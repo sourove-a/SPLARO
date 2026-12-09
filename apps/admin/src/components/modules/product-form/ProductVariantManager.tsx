@@ -130,6 +130,7 @@ function SizeChip({
 }) {
   return (
     <button
+      aria-pressed={on}
       type="button"
       disabled={disabled}
       title={taken ? 'Already exists for every selected colour' : undefined}
@@ -1302,6 +1303,7 @@ export function ProductVariantManager({
               const isActive = currentDept === p.key
               return (
                 <button
+                  aria-pressed={isActive}
                   key={p.key}
                   type="button"
                   onClick={() => setActivePreset(p.key)}

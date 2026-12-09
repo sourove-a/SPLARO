@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcModal } from '@/components/dc/DcModal'
 import { useDcScreen } from '@/components/dc/DcScreenContext'
-import { FONT, MONO, formatTaka, statusToneStyle } from '@/components/dc/tokens'
+import { FONT, formatTaka, statusToneStyle } from '@/components/dc/tokens'
 import { resolveMediaUrl } from '@/lib/media-url'
 import { downloadInvoice } from '@/lib/admin/admin-actions'
 import { formatBdPhone, operatorOf, telHref } from '@/lib/format/bd-phone'
@@ -127,7 +127,8 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
           right: 0,
           bottom: 0,
           zIndex: 61,
-          width: 'min(580px, 100vw)',
+          // Shopify order page: wide enough for a main column and a side column.
+          width: 'min(1080px, 100vw)',
           display: 'flex',
           flexDirection: 'column',
           background: 'var(--bg)',
@@ -149,7 +150,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
         >
           <span
             style={{
-              font: `700 15px/1 ${MONO}`,
+              font: `700 15px/1 ${FONT}`,
               letterSpacing: '-.01em',
               color: 'var(--ink)',
             }}
@@ -173,6 +174,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
         </header>
 
         <div
+          className="dc-od-body"
           style={{
             flex: 1,
             minHeight: 0,
@@ -198,20 +200,11 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               }}
             >
               <span style={{ ...sectionTitle }}>This order could not load</span>
-              <code
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 9,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface)',
-                  font: `500 12.5px/1.55 ${MONO}`,
-                  color: 'var(--ink)',
-                  overflowX: 'auto',
-                }}
-              >
-                GET /admin/orders/{orderId} →{' '}
-                {order.error instanceof Error ? order.error.message : '500 Internal Server Error'}
-              </code>
+              <p style={{ margin: 0, font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
+                {order.error instanceof Error && order.error.message
+                  ? order.error.message
+                  : 'The server did not answer. Try again in a moment.'}
+              </p>
               <button
                 type="button"
                 onClick={() => void order.refetch()}
@@ -235,6 +228,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
           ) : (
             <>
               <div
+                className="dc-od-meta"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -282,6 +276,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
 
               {/* ── fulfilment ladder ───────────────────────────── */}
               <div
+                className="dc-od-ladder"
                 style={{
                   ...card,
                   padding: '15px 16px',
@@ -363,7 +358,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           <span
                             style={{
                               textAlign: 'center',
-                              font: `400 11px/1 ${MONO}`,
+                              font: `400 11px/1 ${FONT}`,
                               color: 'var(--ink-3)',
                             }}
                           >
@@ -389,7 +384,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               </div>
 
               {/* ── items ───────────────────────────────────────── */}
-              <div style={{ ...card, padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="dc-od-items" style={{ ...card, padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <span style={sectionTitle}>Items</span>
                 {(d.items ?? []).map((it) => {
                   const name = it.productName ?? it.product?.name ?? 'Product'
@@ -451,7 +446,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                             the code that was on their invoice, not the one the
                             product carries after a later edit. */}
                         {(it.productCode ?? it.product?.productCode) || it.sku ? (
-                          <span style={{ font: `500 11.5px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>
+                          <span style={{ font: `500 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                             {(it.productCode ?? it.product?.productCode)
                               ? `Code ${it.productCode ?? it.product?.productCode}`
                               : ''}
@@ -469,10 +464,10 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           gap: 3,
                         }}
                       >
-                        <span style={{ font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
+                        <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
                           {money(it.subtotal ?? Number(it.price ?? 0) * it.quantity)}
                         </span>
-                        <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                           {it.quantity} × {money(it.price)}
                         </span>
                       </span>
@@ -497,6 +492,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
 
               {/* ── customer + payment ──────────────────────────── */}
               <div
+                className="dc-od-side"
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
@@ -531,7 +527,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                         <a
                           href={telHref(d.shippingPhone)}
                           style={{
-                            font: `500 12px/1.3 ${MONO}`,
+                            font: `500 12px/1.3 ${FONT}`,
                             color: 'var(--ink-2)',
                             borderBottom: '1px solid var(--line-2)',
                           }}
@@ -615,13 +611,12 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   <MetaRow
                     label="Consignment"
                     value={d.courier?.consignmentId ?? d.courier?.trackingCode ?? '—'}
-                    mono
                   />
                 </div>
               </div>
 
               {/* ── timeline ────────────────────────────────────── */}
-              <div style={{ ...card, padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: 11 }}>
+              <div className="dc-od-timeline" style={{ ...card, padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: 11 }}>
                 <span style={sectionTitle}>Timeline</span>
                 <TimelineRow
                   icon="icon-plus"
@@ -855,7 +850,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               background: 'var(--surface-2)',
               color: 'var(--ink)',
               outline: 'none',
-              font: `600 13px/1 ${MONO}`,
+              font: `600 13px/1 ${FONT}`,
             }}
           />
         </label>
@@ -919,7 +914,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               background: 'var(--surface-2)',
               color: 'var(--ink)',
               outline: 'none',
-              font: `600 13px/1 ${MONO}`,
+              font: `600 13px/1 ${FONT}`,
             }}
           />
         </label>
@@ -972,7 +967,7 @@ function TotalRow({ label, value, strong }: { label: string; value: string; stro
       </span>
       <span
         style={{
-          font: `${strong ? 700 : 600} ${strong ? 14 : 12.5}px/1 ${MONO}`,
+          font: `${strong ? 700 : 600} ${strong ? 14 : 12.5}px/1 ${FONT}`,
           color: 'var(--ink)',
         }}
       >
@@ -982,13 +977,13 @@ function TotalRow({ label, value, strong }: { label: string; value: string; stro
   )
 }
 
-function MetaRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function MetaRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <span style={{ flex: 1, font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{label}</span>
       <span
         style={{
-          font: `600 12.5px/1 ${mono ? MONO : FONT}`,
+          font: `600 12.5px/1 ${FONT}`,
           color: 'var(--ink)',
           textAlign: 'right',
         }}
@@ -1031,7 +1026,7 @@ function TimelineRow({ icon, text, time }: { icon: string; text: string; time: s
       <span
         style={{
           flex: 'none',
-          font: `400 12px/1.5 ${MONO}`,
+          font: `400 12px/1.5 ${FONT}`,
           color: 'var(--ink-3)',
           whiteSpace: 'nowrap',
         }}

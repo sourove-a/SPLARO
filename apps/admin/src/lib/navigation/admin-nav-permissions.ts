@@ -1,5 +1,6 @@
 import { hasPermission, type PermissionAction, type PermissionModule } from '@/lib/auth/permissions'
 import { normalizeAdminHref } from '@/lib/navigation/admin-nav'
+import { isHiddenModuleHref } from './hidden-modules'
 
 type RouteRule = { test: (path: string) => boolean; module: PermissionModule }
 type AdminRoleKey = 'SUPER_ADMIN' | 'ADMIN' | 'MANAGER' | 'STAFF'
@@ -142,6 +143,7 @@ export function canAccessNavRoute(
   action: PermissionAction = 'view',
 ): boolean {
   if (!session?.role) return false
+  if (isHiddenModuleHref(href)) return false
   if (!canRoleAccessAdminHref(href, session.role)) return false
   const permModule = resolveNavPermissionModule(href)
   if (normalizeAdminHref(href) === '/dashboard' && action === 'view') {

@@ -423,7 +423,7 @@ function DcProductsBody() {
               display: 'flex',
               gap: 6,
               padding: 4,
-              borderRadius: 999,
+              borderRadius: 12,
               border: 0,
               background: 'var(--dc-btn-fill)',
               alignSelf: 'flex-start',

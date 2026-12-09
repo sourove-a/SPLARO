@@ -27,6 +27,8 @@ import {
 import { formatBdPhone, telHref } from '@/lib/format/bd-phone'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { downloadCsv } from '@/lib/admin/admin-actions'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
+import { DcDatePicker } from '@/components/dc/primitives/DcDatePicker'
 
 const card = {
   border: '1px solid var(--line)',
@@ -1374,11 +1376,11 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
           >
             Expected delivery (ETA)
           </span>
-          <input
-            type="date"
+          <DcDatePicker
             value={poForm.expectedAt}
-            onChange={(e) => setPoForm((f) => ({ ...f, expectedAt: e.target.value }))}
-            style={{ ...inputStyle, height: 40, fontFamily: 'var(--mono)' }}
+            onChange={(v) => setPoForm((f) => ({ ...f, expectedAt: v }))}
+            ariaLabel="Expected on"
+            style={{ height: 40 }}
           />
           <span
             style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
@@ -1545,13 +1547,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
             cursor: selectedSupplierEmail ? 'pointer' : 'not-allowed',
           }}
         >
-          <input
-            type="checkbox"
-            checked={poForm.emailSupplier && Boolean(selectedSupplierEmail)}
-            disabled={!selectedSupplierEmail}
-            onChange={(e) => setPoForm((f) => ({ ...f, emailSupplier: e.target.checked }))}
-            style={{ width: 15, height: 15, marginTop: 2, accentColor: 'var(--violet-solid)' }}
-          />
+          <DcSwitch checked={poForm.emailSupplier && Boolean(selectedSupplierEmail)} disabled={!selectedSupplierEmail} onChange={() => setPoForm((f) => ({ ...f, emailSupplier: !f.emailSupplier }))} label="Email this order to the supplier" />
           <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
               Email this order to the supplier
@@ -1635,12 +1631,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
           >
             Expected delivery
           </span>
-          <input
-            type="date"
-            value={etaValue}
-            onChange={(e) => setEtaValue(e.target.value)}
-            style={{ ...inputStyle, height: 40, fontFamily: 'var(--mono)' }}
-          />
+          <DcDatePicker value={etaValue} onChange={setEtaValue} ariaLabel="Expected on" style={{ height: 40 }} />
           <span
             style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
           >

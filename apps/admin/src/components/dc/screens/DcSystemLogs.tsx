@@ -153,6 +153,7 @@ function DcSystemLogsBody() {
             const on = level === id
             return (
               <button
+                aria-pressed={on}
                 key={id}
                 type="button"
                 onClick={() => setLevel(id)}

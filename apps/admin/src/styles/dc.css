@@ -100,6 +100,12 @@ body[data-dc-drawer] .dc-ask-splaro {
   --info: var(--admin-c-33629c);
   --info-soft: rgba(51, 98, 156, 0.09);
   --info-bd: transparent;
+  /* AI only, as Shopify Magic: the sparkle, AI buttons and suggestions. */
+  --dc-magic: var(--admin-c-8051ff);
+  --dc-magic-ink: var(--admin-c-5700d1);
+  --dc-magic-soft: var(--admin-c-f8f7ff);
+  --dc-magic-line: var(--admin-c-e4deff);
+  --on-dc-magic: var(--admin-c-ffffff);
   /* A filled control has to show on the canvas AND on a white card. */
   --dc-btn-fill: rgba(17, 17, 17, 0.065);
   --dc-btn-fill-hover: rgba(17, 17, 17, 0.11);
@@ -180,6 +186,11 @@ body[data-dc-drawer] .dc-ask-splaro {
   --info: var(--admin-c-8cb2e6);
   --info-soft: rgba(140, 178, 230, 0.14);
   --info-bd: transparent;
+  --dc-magic: var(--admin-c-8051ff);
+  --dc-magic-ink: var(--admin-c-b8a3ff);
+  --dc-magic-soft: rgba(128, 81, 255, 0.12);
+  --dc-magic-line: rgba(128, 81, 255, 0.32);
+  --on-dc-magic: var(--admin-c-ffffff);
   --dc-btn-fill: rgba(255, 255, 255, 0.1);
   --dc-btn-fill-hover: rgba(255, 255, 255, 0.16);
   --dc-field-fill: rgba(255, 255, 255, 0.07);
@@ -3211,6 +3222,12 @@ body[data-dc-drawer] .dc-ask-splaro {
   background: var(--dc-field-fill);
   color: var(--ink);
   font: 500 13px/1 var(--dc-font);
+}
+
+/* The icon sits inside the field; the text starts after it. The extra classes
+   outrank `.dc-settings-host input:not([type=checkbox]):not([type=radio])`. */
+.dc-root .dc-settings-host .settings-icon-input input.settings-input {
+  padding-left: 36px;
 }
 
 .dc-settings-host .settings-toggle {

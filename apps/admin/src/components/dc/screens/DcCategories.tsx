@@ -13,7 +13,7 @@ import { DcField, DcModal } from '@/components/dc/DcModal'
 import { DcCard, DcCardHead } from '@/components/dc/primitives/DcCard'
 import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
 import {
   confirmCategoriesReordered,
   confirmCategoryDeleted,
@@ -365,6 +365,7 @@ function DcCategoriesBody() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 6,
+                                whiteSpace: 'nowrap',
                                 color: visible ? 'var(--ink)' : 'var(--ink-3)',
                               }}
                             >
@@ -392,9 +393,8 @@ function DcCategoriesBody() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="dc-store-link"
-                            title={`Open ${path} on the storefront`}
+                            title={`Open ${storefrontHost}${path}`}
                           >
-                            <span className="dc-store-link__host">{storefrontHost}</span>
                             <span>{path}</span>
                             <DcIcon name="icon-arrow-up-right" size={11} />
                           </a>
@@ -408,14 +408,21 @@ function DcCategoriesBody() {
                         </td>
                         <td>
                           <span
+                            title={
+                              !visible
+                                ? 'Turned off — not shown on the site'
+                                : empty
+                                  ? 'No products yet, so the site hides it'
+                                  : 'Shown on the site'
+                            }
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '4px 10px',
-                              borderRadius: 99,
+                              padding: '4px 8px',
+                              borderRadius: 8,
                               font: `600 12px/1 ${FONT}`,
-                              border: `1px solid ${tone.bd}`,
+                              border: 0,
                               background: tone.bg,
                               color: tone.fg,
                               whiteSpace: 'nowrap',
@@ -429,7 +436,7 @@ function DcCategoriesBody() {
                                 background: 'currentColor',
                               }}
                             />
-                            {!visible ? 'Hidden' : empty ? 'Empty — hidden on site' : 'Visible'}
+                            {!visible ? 'Hidden' : empty ? 'Empty' : 'Visible'}
                           </span>
                         </td>
                         <td>
@@ -501,34 +508,34 @@ function DcCategoriesBody() {
               <div
                 style={{ padding: '12px 0 10px', font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
               >
-                What this tree drives
+                Overview
               </div>
               <Fact
                 icon="icon-folder-tree"
                 tone="info"
                 title="Depth in use"
-                sub="how deep the storefront menu has to render"
+                sub="levels in the shop menu"
                 value={`${maxDepth} level${maxDepth === 1 ? '' : 's'}`}
               />
               <Fact
                 icon="icon-package"
                 tone="ok"
                 title="Products categorised"
-                sub="summed across every node"
+                sub="across all categories"
                 value={formatCount(totalProducts)}
               />
               <Fact
                 icon="icon-eye-off"
                 tone={hidden > 0 ? 'warn' : 'mute'}
                 title="Hidden from browse"
-                sub="still reachable by direct link — hidden is not unpublished"
+                sub="turned off, still open by link"
                 value={formatCount(hidden)}
               />
               <Fact
                 icon="icon-circle-alert"
                 tone={emptyCats > 0 ? 'warn' : 'mute'}
                 title="Empty categories"
-                sub="render as a dead end on the storefront"
+                sub="no products yet"
                 value={formatCount(emptyCats)}
               />
             </DcCard>
@@ -765,7 +772,7 @@ function SlugField({
           border: '1px solid transparent',
           background: 'var(--dc-field-fill)',
           color: 'var(--ink)',
-          font: `400 13px/1.5 ${MONO}`,
+          font: `400 13px/1.5 ${FONT}`,
           outline: 'none',
         }}
       />
@@ -782,7 +789,7 @@ function SlugField({
         <span>Storefront URL:</span>
         <code
           style={{
-            fontFamily: MONO,
+            fontFamily: FONT,
             fontSize: '12px',
             color: 'var(--ink)',
             background: 'var(--surface-2)',
@@ -887,7 +894,7 @@ function Fact({
       <span
         style={{
           flex: 'none',
-          font: `600 13px/1 ${MONO}`,
+          font: `600 13px/1 ${FONT}`,
           color: 'var(--ink)',
           whiteSpace: 'nowrap',
         }}

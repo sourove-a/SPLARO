@@ -15,7 +15,6 @@ export function SectionPageHeader({
   icon,
   title,
   subtitle,
-  badge,
 }: {
   icon: ReactNode
   title: string
@@ -29,10 +28,7 @@ export function SectionPageHeader({
         <div className="settings-page-header__copy">
           <div className="settings-page-header__title-row">
             <h2 className="settings-page-header__title">{title}</h2>
-            {/* “Live sync” is how every section works; saying so on each is noise. */}
-            {badge && !/^live/i.test(badge) ? (
-              <span className="settings-eyebrow-badge">{badge}</span>
-            ) : null}
+            {/* The section name says it; a chip beside it repeated it. */}
           </div>
           <p className="settings-page-header__subtitle">{subtitle}</p>
         </div>
@@ -76,7 +72,6 @@ export function IconInput({
 
 export function SectionCard({
   title,
-  subtitle,
   children,
   accent = true,
   id,
@@ -95,7 +90,6 @@ export function SectionCard({
       <div className="settings-section-card__body">
         <div className="settings-section-card__title">
           <h3 className="settings-section-card__heading">{title}</h3>
-          {subtitle ? <p className="settings-section-card__subtitle">{subtitle}</p> : null}
         </div>
         {children}
       </div>
@@ -129,10 +123,10 @@ export function Field({
   children: React.ReactNode
 }) {
   return (
-    <label className={cn('settings-field', span2 && 'settings-field--span2')}>
+    // The hint stays on hover; printed under every field it was most of the page.
+    <label className={cn('settings-field', span2 && 'settings-field--span2')} title={hint}>
       <span className="settings-field__label">{label}</span>
       {children}
-      {hint ? <span className="settings-field__hint">{hint}</span> : null}
     </label>
   )
 }
@@ -155,10 +149,10 @@ export function Toggle({
       className={cn('settings-toggle', disabled && 'opacity-60 pointer-events-none')}
       role="group"
       aria-label={label}
+      title={desc}
     >
       <div className="min-w-0">
         <p className="settings-toggle__label">{label}</p>
-        {desc ? <p className="settings-toggle__desc">{desc}</p> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <button
@@ -166,8 +160,9 @@ export function Toggle({
           disabled={disabled}
           onClick={onChange}
           className={cn('settings-toggle__switch', checked && 'settings-toggle__switch--on')}
-          aria-pressed={checked}
-          aria-label={`${label}: ${checked ? 'on' : 'off'}`}
+          role="switch"
+          aria-checked={checked}
+          aria-label={label}
         >
           <span className={cn('settings-toggle__knob', checked && 'settings-toggle__knob--on')} />
         </button>
@@ -195,7 +190,13 @@ export function SaveBar({
           {apiOfflineSaveMessage()}
         </p>
       ) : null}
-      <button type="button" disabled={isDisabled} onClick={onClick} className="settings-save-btn">
+      <button
+        type="button"
+        disabled={isDisabled}
+        onClick={onClick}
+        className="settings-save-btn"
+        aria-label={label}
+      >
         <span className="settings-save-btn__shine" aria-hidden />
         {saving ? (
           <>
@@ -217,7 +218,7 @@ export function SaveBar({
               <polyline points="17 21 17 13 7 13 7 21" />
               <polyline points="7 3 7 8 15 8" />
             </svg>
-            {label}
+            Save
           </>
         )}
       </button>

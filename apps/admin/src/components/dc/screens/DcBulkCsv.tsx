@@ -9,7 +9,7 @@ import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcModal } from '@/components/dc/DcModal'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, formatCount, toneStyle } from '@/components/dc/tokens'
+import { FONT, formatCount, toneStyle } from '@/components/dc/tokens'
 import {
   BULK_CSV_WORKSPACE_LABEL,
   formatCatalogBulkIntro,
@@ -473,16 +473,16 @@ function DcBulkCsvBody() {
       <DcPageHead
         crumbGroup="Catalog"
         title={BULK_CSV_WORKSPACE_LABEL}
-        statusLabel={hasRun ? (rejects.length > 0 ? 'needs attention' : 'ready to apply') : 'idle'}
+        statusLabel={hasRun ? (rejects.length > 0 ? 'needs attention' : 'ready to apply') : ''}
         statusTone={hasRun ? (rejects.length > 0 ? 'warn' : 'ok') : 'mute'}
         syncLabel={
           parsing
-            ? 'checking the file…'
+            ? 'Checking the file…'
             : exporting
-              ? 'exporting…'
+              ? 'Exporting…'
               : hasRun
                 ? `${okRows.length} would write · ${rejects.length} rejected`
-                : 'no file loaded'
+                : 'No file yet'
         }
         syncing={parsing || exporting}
         actions={[
@@ -578,22 +578,14 @@ function DcBulkCsvBody() {
           const on = m.id === mode
           return (
             <button
+              aria-pressed={on}
               key={m.id}
               type="button"
               onClick={() => {
                 setMode(m.id)
                 reset()
               }}
-              style={{
-                height: 34,
-                padding: '0 13px',
-                borderRadius: 99,
-                border: '1px solid transparent',
-                background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
-                color: on ? 'var(--on-violet)' : 'var(--ink)',
-                cursor: 'pointer',
-                font: `600 13px/1 ${FONT}`,
-              }}
+              className="dc-filter-tab"
             >
               {m.label}
             </button>
@@ -685,10 +677,12 @@ function DcBulkCsvBody() {
               <div
                 key={op.mode}
                 style={{
-                  border: '1px solid transparent',
-                  borderRadius: 14,
-                  background: on ? 'var(--violet-soft)' : 'var(--dc-btn-fill)',
-                  padding: 18,
+                  border: '1px solid var(--line)',
+                  borderRadius: 12,
+                  background: 'var(--surface)',
+                  boxShadow: on ? '0 0 0 1px var(--ink)' : 'none',
+                  borderColor: on ? 'var(--ink)' : 'var(--line)',
+                  padding: 16,
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 9,
@@ -754,7 +748,7 @@ function DcBulkCsvBody() {
                         style={{
                           flex: 1,
                           minWidth: 0,
-                          font: `400 12px/1.45 ${MONO}`,
+                          font: `400 12px/1.45 ${FONT}`,
                           color: 'var(--ink-2)',
                           wordBreak: 'break-word',
                         }}
@@ -766,6 +760,7 @@ function DcBulkCsvBody() {
                 </div>
 
                 <button
+                  aria-pressed={on}
                   type="button"
                   onClick={() => {
                     if (mode !== op.mode) {
@@ -906,7 +901,7 @@ function DcBulkCsvBody() {
               border: '1px solid var(--bad-bd)',
               background: 'var(--bad-soft)',
               color: 'var(--bad)',
-              font: `400 12px/1.5 ${MONO}`,
+              font: `400 12px/1.5 ${FONT}`,
               wordBreak: 'break-word',
             }}
           >
@@ -1093,13 +1088,13 @@ function DcBulkCsvBody() {
                         style={{
                           ...td,
                           textAlign: 'right',
-                          font: `500 12.5px/1 ${MONO}`,
+                          font: `500 12.5px/1 ${FONT}`,
                           color: 'var(--ink-3)',
                         }}
                       >
                         {r.line}
                       </td>
-                      <td style={{ ...td, font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
+                      <td style={{ ...td, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
                         {r.key}
                       </td>
                       <td style={{ ...td, color: r.label ? 'var(--ink-2)' : 'var(--ink-3)' }}>
@@ -1109,7 +1104,7 @@ function DcBulkCsvBody() {
                         style={{
                           ...td,
                           textAlign: 'right',
-                          font: `500 13px/1 ${MONO}`,
+                          font: `500 13px/1 ${FONT}`,
                           color: 'var(--ink-3)',
                         }}
                       >
@@ -1119,7 +1114,7 @@ function DcBulkCsvBody() {
                         style={{
                           ...td,
                           textAlign: 'right',
-                          font: `600 13px/1 ${MONO}`,
+                          font: `600 13px/1 ${FONT}`,
                           color: r.status === 'ok' ? 'var(--ink)' : 'var(--ink-3)',
                         }}
                       >
@@ -1129,7 +1124,7 @@ function DcBulkCsvBody() {
                         style={{
                           ...td,
                           textAlign: 'right',
-                          font: `500 13px/1 ${MONO}`,
+                          font: `500 13px/1 ${FONT}`,
                           color: delta.tone,
                         }}
                       >
@@ -1187,7 +1182,7 @@ function DcBulkCsvBody() {
             {lastApplyErrors.slice(0, 8).map((e) => (
               <span
                 key={`${e.key}-${e.error}`}
-                style={{ font: `400 12px/1.45 ${MONO}`, color: 'var(--bad)', wordBreak: 'break-word' }}
+                style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--bad)', wordBreak: 'break-word' }}
               >
                 {e.key}: {e.error}
               </span>
@@ -1302,7 +1297,7 @@ function DcBulkCsvBody() {
                   </span>
                   <span
                     style={{
-                      font: `400 12px/1.45 ${MONO}`,
+                      font: `400 12px/1.45 ${FONT}`,
                       color: 'var(--ink-3)',
                       wordBreak: 'break-word',
                     }}

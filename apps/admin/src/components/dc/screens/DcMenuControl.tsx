@@ -12,7 +12,7 @@ import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import { categoryTreeRoots } from '@/lib/admin/category-tree-roots'
 import type { CategoryTreeNode } from '@/lib/api/categories'
 import { useCategoryTree, useSeedDefaultCategories, useSettings, useUpdateSettings } from '@/lib/api/hooks'
@@ -942,7 +942,7 @@ function VisRow({
             </span>
           ) : null}
         </span>
-        <span style={{ font: `400 12px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>{sub}</span>
+        <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
       </span>
       {before}
       <span

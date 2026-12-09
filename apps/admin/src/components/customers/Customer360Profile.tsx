@@ -86,7 +86,7 @@ const TABS = ['Orders', 'Activity', 'Risk signals', 'Insights'] as const
 const SURFACE_CHIP = 'dc-c360-chip dc-chip bg-[var(--surface-3)] text-[var(--ink-2)]'
 const SURFACE_PANEL = 'dc-c360-panel rounded-[14px] bg-[var(--surface-2)] p-4'
 const INPUT_CLASS =
-  'w-full rounded-[10px] border border-transparent bg-[var(--surface-3)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:border-[var(--ink)] focus:outline-none'
+  'w-full rounded-[9px] border border-[color:var(--dc-field-line)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:border-[var(--ink)] focus:outline-none'
 const PRESET_CHIP =
   'dc-chip cursor-pointer bg-[var(--surface-3)] text-[var(--ink)] transition-colors hover:bg-[var(--line-2)]'
 
@@ -139,7 +139,7 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
                 {sentence(customer.loyaltyTier)}
               </span>
               {customer.vipScore >= 80 && (
-                <span className="dc-chip bg-[var(--violet-solid)] text-[var(--on-violet)]">VIP</span>
+                <span className="dc-chip bg-[var(--info-soft)] text-[var(--info)]">VIP</span>
               )}
               {customer.googleLinked ? (
                 <span className="dc-chip bg-[var(--surface-3)] text-[var(--ink-2)]">Signs in with Google</span>

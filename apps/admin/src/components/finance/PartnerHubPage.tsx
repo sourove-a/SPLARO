@@ -555,6 +555,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
           const active = tab === id
           return (
             <button
+              aria-pressed={active}
               key={id}
               type="button"
               onClick={() => setTab(id)}

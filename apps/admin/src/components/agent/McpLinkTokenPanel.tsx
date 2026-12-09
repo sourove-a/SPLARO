@@ -12,9 +12,10 @@ import {
   type McpTokenCreated,
   type McpTokenRow,
 } from '@/lib/api/mcp'
-import { FONT, MONO } from '@/components/dc/tokens'
+import { FONT } from '@/components/dc/tokens'
 import { DcModal } from '@/components/dc/DcModal'
 import { useAdminSession } from '@/lib/api/hooks'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 /**
  * Streamable HTTP (`/mcp`) is what ChatGPT and Claude connectors ask for. The
@@ -180,12 +181,11 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
   }
 
   const card: CSSProperties = {
-    padding: 20,
-    borderRadius: 16,
-    border: '1px solid var(--line-2)',
+    padding: 16,
+    borderRadius: 12,
+    border: '1px solid transparent',
     background: 'var(--surface)',
-    backgroundImage: 'var(--card-sheen)',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+    boxShadow: 'var(--dc-card-shadow)',
   }
   const btn: CSSProperties = {
     display: 'inline-flex',
@@ -294,12 +294,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
               cursor: 'pointer',
             }}
           >
-            <input
-              type="checkbox"
-              checked={allowWrite}
-              onChange={(e) => setAllowWrite(e.target.checked)}
-              disabled={busy}
-            />
+            <DcSwitch checked={allowWrite} onChange={() => setAllowWrite((v) => !v)} disabled={busy} label="Allow writes" />
             Allow writes (order status, stock)
           </label>
           <button
@@ -340,7 +335,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
         </li>
         <li>
           Set URL to the connect URL below and header{' '}
-          <code style={{ fontFamily: MONO, padding: '2px 5px', borderRadius: 4, background: 'var(--surface)', border: '1px solid var(--line-2)', color: 'var(--ink)' }}>Authorization: Bearer …</code>
+          <code style={{ fontFamily: FONT, padding: '2px 5px', borderRadius: 4, background: 'var(--surface)', border: '1px solid var(--line-2)', color: 'var(--ink)' }}>Authorization: Bearer …</code>
         </li>
         <li>Ask for orders, products, COD risk — writes need explicit confirm.</li>
       </ol>
@@ -354,13 +349,25 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
           marginBottom: 14,
         }}
       >
-        <p style={{ margin: 0, font: `700 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-          CONNECT URL · STREAMABLE HTTP
+        <p style={{ margin: 0, font: `600 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>
+          Connect URL <span style={{ fontWeight: 400, color: 'var(--ink-3)' }}>· Streamable HTTP</span>
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
-          <code style={{ flex: 1, minWidth: 0, font: `500 12.5px/1.4 ${MONO}`, color: 'var(--ink)', wordBreak: 'break-all' }}>
+          <span
+            style={{
+              flex: 1,
+              minWidth: 0,
+              padding: '8px 11px',
+              borderRadius: 9,
+              border: '1px solid var(--dc-field-line, var(--line-2))',
+              background: 'var(--surface)',
+              font: `500 13px/1.4 ${FONT}`,
+              color: 'var(--ink)',
+              wordBreak: 'break-all',
+            }}
+          >
             {connectUrl}
-          </code>
+          </span>
           <button type="button" style={btn} onClick={() => void onCopy(connectUrl, 'Connect URL')}>
             Copy URL
           </button>
@@ -374,7 +381,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
         >
           Only if a client cannot speak Streamable HTTP, the deprecated HTTP+SSE transport still
           answers at{' '}
-          <code style={{ fontFamily: MONO, wordBreak: 'break-all' }}>{legacyConnectUrl}</code>.
+          <code style={{ fontFamily: FONT, wordBreak: 'break-all' }}>{legacyConnectUrl}</code>.
         </p>
       </div>
 
@@ -395,7 +402,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
             style={{
               display: 'block',
               marginTop: 8,
-              font: `500 12px/1.45 ${MONO}`,
+              font: `500 12px/1.45 ${FONT}`,
               color: 'var(--ink)',
               wordBreak: 'break-all',
             }}
@@ -449,7 +456,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
             >
               <div style={{ minWidth: 0 }}>
                 <p style={{ margin: 0, font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{row.name}</p>
-                <p style={{ margin: '4px 0 0', font: `500 12px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
+                <p style={{ margin: '4px 0 0', font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                   {row.prefix}… · {row.status}
                   {row.lastUsed ? ` · last used ${new Date(row.lastUsed).toLocaleString()}` : ' · never used'}
                 </p>
@@ -457,7 +464,7 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
                 <p
                   style={{
                     margin: '4px 0 0',
-                    font: `600 12px/1.4 ${MONO}`,
+                    font: `600 12px/1.4 ${FONT}`,
                     color: row.scopes.includes('mcp:write') ? 'var(--bad)' : 'var(--ink-3)',
                   }}
                 >

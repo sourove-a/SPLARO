@@ -10,7 +10,7 @@ import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
-import { FONT, MONO, formatCount, toneStyle, type DcTone, formatDhakaTime } from '@/components/dc/tokens'
+import { FONT, formatCount, toneStyle, type DcTone, formatDhakaTime } from '@/components/dc/tokens'
 import { confirmSessionRevoked } from '@/lib/admin/security-save'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import { toastOk, toastWarn } from '@/lib/admin/feedback'
@@ -25,15 +25,15 @@ import type { SecurityData } from '@/lib/api/platform'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
-  border: '1px solid var(--line)',
-  borderRadius: 16,
+  border: '1px solid transparent',
+  borderRadius: 12,
   background: 'var(--surface)',
-  backgroundImage: 'var(--card-sheen)',
+  boxShadow: 'var(--dc-card-shadow)',
 } as const
 
 const capsLabel = {
-  font: `600 11.5px/1 ${FONT}`,
-  color: 'var(--ink-3)',
+  font: `500 13px/1.2 ${FONT}`,
+  color: 'var(--ink-2)',
 }
 
 const cellStyle = {
@@ -69,6 +69,19 @@ function severityTone(row: AuditRow): DcTone {
 
 function sessionDevice(row: SecuritySessionRow) {
   return row.deviceName || [row.browser, row.os].filter(Boolean).join(' · ') || 'Unknown device'
+}
+
+/** `UPDATE_ORDER_STATUS` → `Update order status`: the log reads as words, not an enum. */
+function humanAction(value: string) {
+  // Sentences the API already wrote stay as they are; only enum-like keys change.
+  if (/\s/.test(value)) return value
+  const words = value.replace(/[_.:-]+/g, ' ').trim().toLowerCase()
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : value
+}
+
+/** The API sends a readable time; an ISO string (older API) still reads as Dhaka time. */
+function whenLabel(value: string) {
+  return /^\d{4}-\d{2}-\d{2}T/.test(value) ? formatDhakaTime(value) : value
 }
 
 function stableTime(value: string) {
@@ -371,13 +384,12 @@ function Kpi({
           height: 34,
           display: 'grid',
           placeItems: 'center',
-          border: `1px solid ${colors.bd}`,
           borderRadius: 9,
-          background: colors.bg,
-          color: colors.fg,
+          background: 'var(--surface-2)',
+          color: 'var(--ink-2)',
         }}
       >
-        <DcIcon name={icon} size={15} />
+        <DcIcon name={icon} size={16} />
       </span>
       <span style={capsLabel}>{label}</span>
       <span
@@ -393,8 +405,9 @@ function Kpi({
         style={{
           gridColumn: '1 / -1',
           paddingTop: 2,
-          font: `400 12px/1.3 ${FONT}`,
-          color: colors.fg,
+          font: `400 12.5px/1.3 ${FONT}`,
+          // Only a warning keeps its colour; everything else stays quiet.
+          color: tone === 'bad' || tone === 'warn' ? colors.fg : 'var(--ink-3)',
         }}
       >
         {sub}
@@ -423,22 +436,10 @@ function SectionTitle({
         borderBottom: '1px solid var(--line)',
       }}
     >
-      <span
-        style={{
-          width: 29,
-          height: 29,
-          display: 'grid',
-          placeItems: 'center',
-          border: '1px solid var(--violet-bd)',
-          borderRadius: 8,
-          background: 'var(--violet-soft)',
-          color: 'var(--violet)',
-        }}
-      >
-        <DcIcon name={icon} size={14} />
-      </span>
-      <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
-      {meta ? <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{meta}</span> : null}
+      {/* Shopify card headings are words only; the icon stays as a quiet glyph. */}
+      <DcIcon name={icon} size={16} color="var(--ink-3)" />
+      <span style={{ flex: 1, font: `700 14px/1.25 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
+      {meta ? <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span> : null}
     </div>
   )
 }
@@ -481,19 +482,19 @@ function AuditLog({ rows }: { rows: AuditRow[] }) {
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td style={cellStyle}>
-                    <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{row.time}</span>
+                    <span style={{ font: `400 12.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{whenLabel(row.time)}</span>
                   </td>
                   <td style={cellStyle}>
                     <span style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>{row.actor}</span>
                   </td>
                   <td style={cellStyle}>
-                    <span style={{ font: `500 12px/1.25 ${FONT}`, color: 'var(--ink-2)' }}>{row.action}</span>
+                    <span style={{ font: `500 13px/1.25 ${FONT}`, color: 'var(--ink-2)' }}>{humanAction(row.action)}</span>
                   </td>
                   <td style={cellStyle}>
-                    <span style={{ font: `400 11.5px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>{row.target || '—'}</span>
+                    <span style={{ font: `400 11.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>{row.target || '—'}</span>
                   </td>
                   <td style={cellStyle}>
-                    <span style={{ font: `400 11.5px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>{row.resource || '—'}</span>
+                    <span style={{ font: `400 11.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>{row.resource || '—'}</span>
                   </td>
                   <td style={cellStyle}>
                     <MiniBadge
@@ -561,7 +562,7 @@ function PolicyRow({ row, last }: { row: PostureRow; last: boolean }) {
         style={{
           maxWidth: 120,
           textAlign: 'right',
-          font: `600 11.5px/1.3 ${MONO}`,
+          font: `600 11.5px/1.3 ${FONT}`,
           color: tone.fg,
         }}
       >
@@ -610,10 +611,10 @@ function ThreatCard({
               }}
             >
               <DcIcon name="icon-triangle-alert" size={14} color={tone.fg} />
-              <span style={{ flex: 1, font: `500 12px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
-                {row.action}
+              <span style={{ flex: 1, font: `500 13px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
+                {humanAction(row.action)}
               </span>
-              <span style={{ font: `500 11.5px/1.35 ${MONO}`, color: 'var(--ink-3)' }}>{row.time}</span>
+              <span style={{ font: `400 12.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{whenLabel(row.time)}</span>
             </div>
           ))}
         </div>
@@ -693,7 +694,7 @@ function SessionsCard({
                   {row.user.email ?? 'No email'} · {sessionDevice(row)}
                 </span>
               </span>
-              <span style={{ flex: '0 1 190px', font: `400 11.5px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
+              <span style={{ flex: '0 1 190px', font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                 {row.ipAddress ?? 'Unknown IP'}
                 <br />
                 Last active {stableTime(row.lastActive)}

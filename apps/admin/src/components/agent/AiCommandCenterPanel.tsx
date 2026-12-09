@@ -7,7 +7,7 @@ import { AgentChatLauncher } from '@/components/agent/AgentChatLauncher'
 import { DcKpiStrip } from '@/components/dc/DcKpiStrip'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { DcIcon } from '@/components/dc/DcIcon'
 import { AGENT_TOOL_CATALOG, AGENT_TOOL_TIERS } from '@/lib/agent/tool-catalog'
 import { AGENT_QUICK_COMMANDS } from '@/lib/agent/quick-commands'
@@ -40,8 +40,8 @@ const MODELS: { id: ConcreteModelId; label: string; keyLabel: string; placeholde
 ]
 
 const MODEL_OPTIONS: { id: AgentModelId; label: string; desc: string }[] = [
-  { id: 'auto', label: '🤖 Auto (Smart Fallback)', desc: 'স্বয়ংক্রিয়ভাবে যেকোনো অ্যাক্টিভ কি ব্যবহার করবে' },
-  { id: 'openrouter', label: '🌐 OpenRouter (Universal)', desc: 'OpenRouter.ai API (All Models)' },
+  { id: 'auto', label: 'Auto (Smart Fallback)', desc: 'স্বয়ংক্রিয়ভাবে যেকোনো অ্যাক্টিভ কি ব্যবহার করবে' },
+  { id: 'openrouter', label: 'OpenRouter (Universal)', desc: 'OpenRouter.ai API (All Models)' },
   { id: 'openai', label: 'OpenAI (GPT-4o)', desc: 'Direct OpenAI key' },
   { id: 'gemini', label: 'Gemini (Google)', desc: 'Direct Google Gemini key' },
   { id: 'claude', label: 'Claude (Anthropic)', desc: 'Direct Anthropic key / Proxy' },
@@ -117,10 +117,10 @@ function modelIsConfigured(
    DC token set so it matches the rest of the dashboard in both themes. */
 
 const dcCard = {
-  border: '1px solid var(--line)',
-  borderRadius: 14,
+  border: '1px solid transparent',
+  borderRadius: 12,
   background: 'var(--surface)',
-  backgroundImage: 'var(--card-sheen)',
+  boxShadow: 'var(--dc-card-shadow)',
 } as const
 
 const dcCaps = {
@@ -134,10 +134,10 @@ const dcInput = {
   marginTop: 6,
   padding: '9px 11px',
   borderRadius: 9,
-  border: '1px solid transparent',
-  background: 'var(--dc-field-fill)',
+  border: '1px solid var(--dc-field-line, var(--line-2))',
+  background: 'var(--surface)',
   color: 'var(--ink)',
-  font: `500 13px/1.4 ${MONO}`,
+  font: `500 13px/1.4 ${FONT}`,
 } as const
 
 const dcTh = {
@@ -191,11 +191,11 @@ function dcBtnSm(primary: boolean) {
   } as const
 }
 
-/** An empty provider reads as an invitation, not an error — soft warn tint. */
+/** An empty provider reads as an invitation: a plain secondary button, not a warning. */
 const keyAddTone = {
-  border: '1px solid var(--warn-bd)',
-  background: 'var(--warn-soft)',
-  color: 'var(--warn)',
+  border: '1px solid transparent',
+  background: 'var(--dc-btn-fill, var(--surface-2))',
+  color: 'var(--ink)',
 } as const
 
 function dcChip(tone: DcTone) {
@@ -203,8 +203,8 @@ function dcChip(tone: DcTone) {
     display: 'inline-flex',
     alignItems: 'center',
     padding: '2px 8px',
-    borderRadius: 99,
-    font: `700 11.5px/1.6 ${FONT}`,
+    borderRadius: 8,
+    font: `600 12px/1.6 ${FONT}`,
     ...toneStyle(tone),
   } as const
 }
@@ -249,13 +249,6 @@ function BrainSection({
       style={{
         ...dcCard,
         padding: '14px 15px',
-        ...(accent
-          ? {
-              border: '1px solid var(--violet-bd)',
-              background: 'var(--violet-soft)',
-              backgroundImage: 'none',
-            }
-          : {}),
       }}
     >
       {collapsible ? (
@@ -276,7 +269,7 @@ function BrainSection({
             color: 'inherit',
           }}
         >
-          <DcIcon name={icon} size={15} color={accent ? 'var(--violet)' : 'var(--ink-2)'} />
+          <DcIcon name={icon} size={15} color={accent ? 'var(--ink)' : 'var(--ink-2)'} />
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', font: `700 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
             {hint ? (
@@ -289,7 +282,7 @@ function BrainSection({
         </button>
       ) : (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-          <DcIcon name={icon} size={15} color={accent ? 'var(--violet)' : 'var(--ink-2)'} />
+          <DcIcon name={icon} size={15} color={accent ? 'var(--ink)' : 'var(--ink-2)'} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <p style={{ margin: 0, font: `700 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</p>
             {hint ? (
@@ -675,7 +668,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, paddingBottom: 96 }}>
       <p style={{ margin: 0, font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }} role="note">
-        Confirm-gated writes — nothing touches orders, stock, or payouts without one explicit apply click.
+        Orders, stock and payouts change only after you approve.
       </p>
 
       {decision ? (
@@ -730,13 +723,13 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
             {
               label: 'Telegram',
               value: telegramReady ? 'Online' : 'Setup',
-              sub: telegramReady ? 'bridge active' : tgData?.tokenConfigured ? 'chat ID লাগবে' : 'not linked',
+              sub: telegramReady ? 'bridge active' : tgData?.tokenConfigured ? 'needs chat ID' : 'not linked',
               tone: telegramReady ? 'success' : 'warning',
             },
             {
               label: 'MCP',
               value: mcpOk == null ? '…' : mcpOk ? 'Online' : 'Offline',
-              sub: mcpOk ? 'connector reachable' : 'probe /api/mcp/health',
+              sub: mcpOk ? 'connector reachable' : 'not reachable',
               tone: mcpOk ? 'success' : mcpOk === false ? 'warning' : 'default',
             },
           ]}
@@ -745,11 +738,10 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 11, marginTop: 12 }}>
           <AgentChatLauncher online={chatReady} size="inline" />
           <p style={{ margin: 0, flex: 1, minWidth: 220, font: `400 13px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
-            এখানে model + API key সেট করুন। Chat করবেন <strong style={{ color: 'var(--ink)' }}>CHAT</strong> বাটন
-            দিয়ে — সেখানেই live brain (orders, finance, courier, SEO)।
+            Chat uses these models for orders, finance, courier and SEO.
           </p>
           <button type="button" style={dcBtn(true)} disabled={!chatReady} onClick={() => openAgentChat()}>
-            Chat খুলুন
+            Open chat
           </button>
         </div>
 
@@ -765,7 +757,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
           >
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
               <span style={dcCaps}>Today&apos;s AI budget</span>
-              <span style={{ font: `700 12px/1 ${MONO}`, color: budgetWarn ? 'var(--warn)' : 'var(--ink)' }}>
+              <span style={{ font: `700 12px/1 ${FONT}`, color: budgetWarn ? 'var(--warn)' : 'var(--ink)' }}>
                 ${budget.spentUsd.toFixed(3)} / ${budget.limitUsd.toFixed(2)} · {budgetPct}%
               </span>
             </div>
@@ -788,8 +780,11 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
               />
             </div>
             {budgetWarn ? (
-              <p style={{ margin: '8px 0 0', font: `600 11.5px/1.5 ${FONT}`, color: 'var(--warn)' }}>
-                Soft warn — 80%+ used. Hard refuse at 100% (AGENT_DAILY_COST_LIMIT_USD).
+              <p
+                style={{ margin: '8px 0 0', font: `500 12.5px/1.5 ${FONT}`, color: 'var(--warn)' }}
+                title="Server setting: AGENT_DAILY_COST_LIMIT_USD"
+              >
+                Over 80% used. At 100% the assistant stops until midnight — the limit is set on the server.
               </p>
             ) : null}
           </div>
@@ -876,7 +871,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
         ) : null}
       </BrainSection>
 
-      <BrainSection id="ai-models" icon="icon-cpu" title="Active Models" hint="Click a card to switch. Provider keys are in API Keys below.">
+      <BrainSection id="ai-models" icon="icon-cpu" title="Active Models" hint="Click a card to switch.">
         <div
           style={{
             display: 'grid',
@@ -1048,7 +1043,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
         id="ai-keys"
         icon="icon-key"
         title="API Keys"
-        hint="One row per provider. Saved keys stay hidden — replace or remove them here."
+        hint="Saved keys stay hidden."
       >
         <div style={{ display: 'grid', gap: 2 }}>
           {MODELS.map((m) => {
@@ -1164,7 +1159,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                       </button>
                     </span>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                      <span style={{ font: `500 11.5px/1.4 ${MONO}`, color: 'var(--ink-3)', flex: 1 }}>
+                      <span style={{ font: `500 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)', flex: 1 }}>
                         Env: {m.envHint}
                       </span>
                       <button
@@ -1228,7 +1223,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
           onChange={(e) => setSystemPrompt(e.target.value)}
           placeholder="You are SPLARO Command..."
           rows={7}
-          style={{ ...dcInput, marginTop: 0, minHeight: 140, resize: 'vertical', fontFamily: MONO }}
+          style={{ ...dcInput, marginTop: 0, minHeight: 140, resize: 'vertical', fontFamily: FONT }}
         />
       </BrainSection>
 
@@ -1389,7 +1384,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                 <tbody>
                   {visibleActivity.map((run) => (
                     <tr key={run.id}>
-                      <td style={{ ...dcTd, whiteSpace: 'nowrap', fontFamily: MONO, fontSize: 11.5 }}>
+                      <td style={{ ...dcTd, whiteSpace: 'nowrap', fontFamily: FONT, fontSize: 11.5 }}>
                         {new Date(run.startedAt).toLocaleString('en-BD', {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -1400,7 +1395,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                       <td style={dcTd}>
                         <span style={dcChip(runTone[run.status] ?? 'mute')}>{run.status}</span>
                       </td>
-                      <td style={{ ...dcTd, fontFamily: MONO, fontSize: 11.5 }}>{run.model}</td>
+                      <td style={{ ...dcTd, fontFamily: FONT, fontSize: 11.5 }}>{run.model}</td>
                       <td style={dcTd}>
                         {run.toolCalls.length === 0 ? (
                           <span style={{ color: 'var(--ink-3)' }}>—</span>
@@ -1415,7 +1410,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                           </span>
                         )}
                       </td>
-                      <td style={{ ...dcTd, fontFamily: MONO, fontSize: 11.5 }}>
+                      <td style={{ ...dcTd, fontFamily: FONT, fontSize: 11.5 }}>
                         ${run.costEstUsd < 0.01 ? run.costEstUsd.toFixed(4) : run.costEstUsd.toFixed(3)}
                       </td>
                       <td

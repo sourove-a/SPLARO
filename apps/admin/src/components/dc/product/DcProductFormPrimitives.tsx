@@ -159,6 +159,7 @@ export function DcSectionCard({
   hint: _hint,
   badge,
   defaultOpen = true,
+  headless = false,
   children,
 }: {
   id?: string
@@ -168,6 +169,11 @@ export function DcSectionCard({
   badge?: ReactNode
   /** Sections people rarely need start closed; the choice is remembered. */
   defaultOpen?: boolean
+  /**
+   * No heading row and never collapsed — Shopify's first product card (title,
+   * description) has no title of its own. `title` still names it for readers.
+   */
+  headless?: boolean
   children: ReactNode
 }) {
   const [open, setOpen] = useState(defaultOpen)
@@ -192,6 +198,14 @@ export function DcSectionCard({
       if (id) writeSectionOpen(id, next)
       return next
     })
+  }
+
+  if (headless) {
+    return (
+      <section id={id} className="dc-pform-card" data-open="true" data-headless="true" aria-label={title}>
+        <div className="dc-pform-card__body">{children}</div>
+      </section>
+    )
   }
 
   return (
@@ -285,7 +299,8 @@ export function DcInput({
       className={`dc-pform-input${className ? ` ${className}` : ''}`}
       style={{
         ...inputBase,
-        font: mono ? `600 12.5px/1 ${MONO}` : `500 13px/1 ${FONT}`,
+        // Spec: numbers and codes use the body font, never monospace.
+        font: `500 13px/1 ${FONT}`,
         // Digits in SKU / price / code fields stop reflowing as they are typed.
         ...(mono ? { fontVariantNumeric: 'tabular-nums' } : {}),
         ...style,

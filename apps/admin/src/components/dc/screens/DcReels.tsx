@@ -11,7 +11,7 @@ import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import {
   verifyBannerDeleteSuccess,
   verifyBooleanEquals,
@@ -185,7 +185,7 @@ function DcReelsBody() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 0 32px' }}>
         <DcContentNav active="reels" />
         <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-          Reels are banners with position <span style={{ fontFamily: MONO }}>reels</span>. Upload media,
+          Reels are banners with position <span style={{ fontFamily: FONT }}>reels</span>. Upload media,
           then save.
         </p>
 

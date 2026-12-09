@@ -59,7 +59,7 @@ const inputStyle = {
 } as const
 
 const COURIER_PROVIDERS = [
-  { value: '', label: 'All Providers' },
+  { value: '', label: 'All couriers' },
   { value: 'STEADFAST', label: 'Steadfast Courier' },
   { value: 'PATHAO', label: 'Pathao Courier' },
   { value: 'REDX', label: 'REDX' },
@@ -69,11 +69,11 @@ const COURIER_PROVIDERS = [
 ] as const
 
 const STATUS_FILTERS = [
-  { key: 'ALL', label: 'All Shipments' },
-  { key: 'QUEUED', label: 'Queued / Pending' },
-  { key: 'IN_TRANSIT', label: 'In Transit' },
+  { key: 'ALL', label: 'All' },
+  { key: 'QUEUED', label: 'Queued' },
+  { key: 'IN_TRANSIT', label: 'In transit' },
   { key: 'DELIVERED', label: 'Delivered' },
-  { key: 'FAILED', label: 'Failed / Cancelled' },
+  { key: 'FAILED', label: 'Failed' },
 ] as const
 
 const STATE_TONE: Record<string, DcTone> = {
@@ -469,7 +469,7 @@ function DcCourierBody() {
                             setSearchQuery(e.target.value)
                             setPage(1)
                           }}
-                          placeholder="Search invoice, customer, consignment, tracking…"
+                          placeholder="Search orders, customers, consignments"
                           style={{ ...inputStyle, width: '100%', paddingLeft: 28 }}
                         />
                         <span style={{ position: 'absolute', left: 9, top: 10, color: 'var(--ink-3)', pointerEvents: 'none' }}>
@@ -582,7 +582,7 @@ function DcCourierBody() {
                             <th style={th}>Order</th>
                             <th style={th}>Recipient</th>
                             <th style={th}>Provider</th>
-                            <th style={th}>Consignment / Tracking</th>
+                            <th style={th}>Consignment</th>
                             <th style={th}>State</th>
                             <th style={{ ...th, textAlign: 'right' }}>Actions</th>
                           </tr>
@@ -623,10 +623,11 @@ function DcCourierBody() {
                                         border: 0,
                                         background: 'transparent',
                                         padding: 0,
-                                        font: `600 13px/1 ${MONO}`,
-                                        color: 'var(--violet)',
+                                        font: `600 13px/1 ${FONT}`,
+                                        color: 'var(--ink)',
                                         cursor: 'pointer',
                                         textAlign: 'left',
+                                        whiteSpace: 'nowrap',
                                       }}
                                     >
                                       {r.order?.invoiceNumber ?? r.orderId}
@@ -641,19 +642,20 @@ function DcCourierBody() {
                                     <strong style={{ font: `500 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>
                                       {r.order?.shippingName ?? '—'}
                                     </strong>
-                                    <span style={{ font: `400 12px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>
+                                    <span style={{ font: `400 12px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
                                       {r.order?.shippingPhone ? formatBdPhone(r.order.shippingPhone) : '—'}
                                     </span>
                                   </div>
                                 </td>
-                                <td style={{ padding: '11px 14px', font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+                                <td style={{ padding: '11px 14px', font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)', whiteSpace: 'nowrap' }}>
                                   {COURIER_PROVIDERS.find((p) => p.value === r.provider)?.label ?? label(r.provider)}
                                 </td>
                                 <td style={{ padding: '11px 14px' }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                     <span
                                       style={{
-                                        font: `500 12.5px/1 ${MONO}`,
+                                        font: `500 13px/1 ${FONT}`,
+                                        whiteSpace: 'nowrap',
                                         color: booked ? 'var(--ink)' : simulated ? 'var(--warn)' : 'var(--ink-3)',
                                       }}
                                     >
@@ -686,8 +688,8 @@ function DcCourierBody() {
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: 5,
-                                      padding: '4px 10px',
-                                      borderRadius: 99,
+                                      padding: '4px 8px',
+                                      borderRadius: 8,
                                       font: `600 12px/1 ${FONT}`,
                                       border: `1px solid ${tone.bd}`,
                                       background: tone.bg,
@@ -702,10 +704,14 @@ function DcCourierBody() {
                                       status alone cannot say that someone has to call. */}
                                   {r.failureReason && ['IN_TRANSIT', 'FAILED'].includes(r.status.toUpperCase()) ? (
                                     <span
+                                      title={r.failureReason}
                                       style={{
                                         display: 'block',
-                                        maxWidth: 230,
+                                        maxWidth: 220,
                                         marginTop: 5,
+                                        overflow: 'hidden',
+                                        whiteSpace: 'nowrap',
+                                        textOverflow: 'ellipsis',
                                         font: `500 12px/1.4 ${FONT}`,
                                         color: r.status.toUpperCase() === 'FAILED' ? 'var(--bad)' : 'var(--warn)',
                                       }}
@@ -883,7 +889,7 @@ function DcCourierBody() {
                       <DcIcon name="icon-truck" size={14} />
                     </span>
                     <span style={{ flex: 1, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
-                      Configured Couriers
+                      Couriers
                     </span>
                   </div>
                   {providersQuery.isLoading ? (
@@ -932,7 +938,7 @@ function DcCourierBody() {
                           color: 'var(--bad)',
                         }}
                       >
-                        Recent Failures · {recentFailed.length}
+                        Recent failures · {recentFailed.length}
                       </span>
                     </span>
                     {recentFailed.slice(0, 5).map((f) => (

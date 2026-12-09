@@ -23,6 +23,7 @@ import {
 import { formatBdPhone, telHref } from '@/lib/format/bd-phone'
 import { resolveMediaUrl } from '@/lib/media-url'
 import { matchStationItem } from '@/lib/scan/match-sku'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const MODES: Array<{ id: FulfillmentScanAction; label: string; sub: string }> = [
   { id: 'pack', label: 'Pack', sub: 'Confirmed / Processing → Packed · 1-scan pack' },
@@ -794,7 +795,7 @@ function DcPackingBody() {
                     {soundMuted ? 'Muted' : 'Audio On'}
                   </button>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={autoPrint} onChange={(e) => setAutoPrint(e.target.checked)} />
+                    <DcSwitch checked={autoPrint} onChange={() => setAutoPrint((v) => !v)} label="Auto-print label on pack" />
                     Auto-print label on pack
                   </label>
                 </div>

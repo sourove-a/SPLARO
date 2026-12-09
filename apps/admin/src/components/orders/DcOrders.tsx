@@ -1142,6 +1142,9 @@ function StageStrip({
             key={s}
             type="button"
             onClick={() => onSelect(s)}
+            aria-pressed={on}
+            // Shopify-style tab: the chosen stage is a soft grey fill, not a black slab.
+            className={on ? undefined : 'dc-hover-surface'}
             style={{
               flex: 1,
               minWidth: 104,
@@ -1153,7 +1156,7 @@ function StageStrip({
               cursor: 'pointer',
               textAlign: 'left',
               border: '1px solid transparent',
-              background: on ? 'var(--violet-solid)' : 'transparent',
+              background: on ? 'var(--dc-btn-fill)' : 'transparent',
             }}
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1162,14 +1165,13 @@ function StageStrip({
                   width: 6,
                   height: 6,
                   borderRadius: 99,
-                  background: on ? 'var(--on-violet)' : 'var(--ink-4)',
+                  background: on ? 'var(--ink)' : 'var(--ink-4)',
                 }}
               />
               <span
                 style={{
                   font: `600 12.5px/1 ${FONT}`,
-                  color: on ? 'var(--on-violet)' : 'var(--ink-3)',
-                  opacity: on ? 0.8 : 1,
+                  color: on ? 'var(--ink)' : 'var(--ink-3)',
                 }}
               >
                 {s}
@@ -1180,7 +1182,7 @@ function StageStrip({
                 font: `700 19px/1 ${FONT}`,
                 letterSpacing: '-.02em',
                 fontVariantNumeric: 'tabular-nums',
-                color: on ? 'var(--on-violet)' : 'var(--ink)',
+                color: 'var(--ink)',
               }}
             >
               {loading ? '·' : (counts[s] ?? 0).toLocaleString()}

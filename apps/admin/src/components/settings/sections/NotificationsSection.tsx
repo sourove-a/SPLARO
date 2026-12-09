@@ -172,18 +172,16 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
             <div>
               <p className="smtp-pool__title">SMTP delivery pool</p>
               <p className="smtp-pool__meta">
-                {draft.smtpAccounts.length} saved account{draft.smtpAccounts.length === 1 ? '' : 's'} · campaigns and
-                failover use this list
+                {draft.smtpAccounts.length} mailbox{draft.smtpAccounts.length === 1 ? '' : 'es'}
               </p>
             </div>
-            <button type="button" className="admin-btn admin-btn--dark smtp-pool__add" onClick={addSmtpAccount} disabled={saving || !apiOnline}>
-              <Plus size={14} strokeWidth={1.75} /> Add failover SMTP
+            <button type="button" className="settings-add-btn smtp-pool__add" onClick={addSmtpAccount} disabled={saving || !apiOnline}>
+              <Plus size={14} strokeWidth={1.75} /> Add mailbox
             </button>
           </div>
           {draft.smtpAccounts.length === 0 ? (
             <div className="smtp-pool__empty">
-              Primary mailbox is added to this pool when you click <strong>Save email settings</strong> below (password
-              must already be stored). Add failover SMTP only for a second mailbox.
+              No backup mailbox yet.
             </div>
           ) : (
             <div className="smtp-pool__list">
@@ -252,15 +250,14 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
-          <button type="button" className="settings-text-link" style={{ fontSize: '0.8125rem' }} onClick={applyHostingerPreset}>
-            Apply Hostinger preset
+          <button type="button" className="settings-add-btn" onClick={applyHostingerPreset}>
+            Use Hostinger mailbox
           </button>
           {EMAIL_ALIASES.map((alias) => (
             <button
               key={alias.email}
               type="button"
-              className="settings-text-link"
-              style={{ fontSize: '0.75rem', opacity: 0.85 }}
+              className="settings-add-btn"
               title={alias.role}
               onClick={() => applyAlias(alias.email, alias.label === 'support' ? 'reply' : 'from')}
             >
@@ -398,11 +395,8 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
         title="Telegram Bot"
         subtitle="Ops alerts, OTP login, and bot token live on the dedicated Telegram screen."
       >
-        <p style={{ margin: '0 0 12px', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--ink-2)' }}>
-          Token, chat ID, admin linking, and alert toggles are verified there — not duplicated in Settings.
-        </p>
-        <Link href="/dashboard/telegram-bot" className="settings-text-link">
-          Open Telegram Bot screen →
+        <Link href="/dashboard/telegram-bot" className="settings-add-btn">
+          Open Telegram bot →
         </Link>
       </SectionCard>
 

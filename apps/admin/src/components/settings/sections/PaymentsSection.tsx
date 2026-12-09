@@ -207,12 +207,9 @@ function PaymentProviderCard({
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-            <h3 style={{ margin: 0, font: `700 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>{title}</h3>
+            <h3 title={desc} style={{ margin: 0, font: `700 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>{title}</h3>
             <DcChip label={status.label} tone={status.tone} />
           </div>
-          <p style={{ margin: '6px 0 0', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
-            {desc}
-          </p>
         </div>
         <button
           type="button"
@@ -473,9 +470,6 @@ export function PaymentsSection({ draft, setDraft, save, saving, apiOnline }: Se
           <h3 style={{ margin: 0, font: `700 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>
             Cash on delivery
           </h3>
-          <p style={{ margin: '6px 0 0', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
-            The rider collects the money at the door.
-          </p>
         </div>
         <Toggle
           label="Show cash on delivery at checkout"

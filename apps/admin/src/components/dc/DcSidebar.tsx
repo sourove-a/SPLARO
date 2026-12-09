@@ -43,22 +43,41 @@ interface Row {
   badge?: string | number
 }
 
-/** A group's own icon — its children are text, so the group carries the picture. */
+/**
+ * A group's own icon — its children are text, so the group carries the picture.
+ * Picked after Shopify admin's menu: one plain, readable shape per area and no
+ * two rows sharing a picture.
+ */
 const GROUP_ICONS: Record<string, string> = {
   Overview: 'BarChart3',
   Commerce: 'ShoppingBag',
-  'D2C Funnels': 'Rocket',
-  Catalog: 'Tag',
-  Customers: 'Users',
-  Wholesale: 'Building2',
+  'D2C Funnels': 'TrendingUp',
+  Catalog: 'Layers',
+  Customers: 'UserRound',
+  Wholesale: 'Warehouse',
   Operations: 'Truck',
-  Finance: 'Wallet',
-  Marketing: 'Megaphone',
-  Content: 'Image',
-  Integrations: 'Plug',
+  Finance: 'Landmark',
+  Marketing: 'Target',
+  Content: 'FileText',
+  Integrations: 'Blocks',
   Intelligence: 'Sparkles',
   Security: 'ShieldCheck',
   System: 'Settings',
+}
+
+/**
+ * Menu-only pictures for the pinned rows (Shopify: Home, Orders, Products).
+ * Other surfaces keep the nav item's own icon.
+ */
+const SIDEBAR_ICONS: Record<string, string> = {
+  '/dashboard': 'House',
+  '/dashboard/orders': 'Inbox',
+  '/dashboard/products': 'Tag',
+  '/dashboard/packing-station': 'ScanBarcode',
+}
+
+function sidebarIcon(href: string, icon: string): string {
+  return SIDEBAR_ICONS[href] ?? icon
 }
 
 function NavBadge({ value }: { value: string | number | undefined }) {
@@ -75,7 +94,7 @@ function NavRow({ row, active, child }: { row: Row; active: boolean; child?: boo
         .filter(Boolean)
         .join(' ')}
     >
-      {child ? null : <DcIcon name={row.icon} size={17} />}
+      {child ? null : <DcIcon name={sidebarIcon(row.href, row.icon)} size={18} />}
       <span className="dc-nav__label">{row.label}</span>
       <NavBadge value={row.badge} />
     </Link>
@@ -163,7 +182,7 @@ export function DcSidebar({
         display: 'flex',
         flexDirection: 'column',
         borderRight: '1px solid var(--line)',
-        background: 'var(--sidebar)',
+        background: 'var(--dc-nav-canvas, var(--sidebar))',
         position: 'sticky',
         top: 0,
         height: '100dvh',
@@ -307,7 +326,7 @@ export function DcSidebar({
                     onClick={() => setOpenGroup(open ? '' : g.group)}
                     className={here && !open ? 'dc-nav__row dc-nav__parent is-active' : 'dc-nav__row dc-nav__parent'}
                   >
-                    <DcIcon name={GROUP_ICONS[g.group] ?? 'Folder'} size={17} />
+                    <DcIcon name={GROUP_ICONS[g.group] ?? 'Folder'} size={18} />
                     <span className="dc-nav__label">{g.group}</span>
                     <DcIcon
                       name={open ? 'icon-chevron-up' : 'icon-chevron-down'}
@@ -404,19 +423,19 @@ export function DcSidebar({
                     key={it.href}
                     href={it.href}
                     title={it.label}
-                    className={active ? undefined : 'dc-hover-surface'}
+                    aria-current={active ? 'page' : undefined}
+                    className={active ? 'dc-rail-link is-active' : 'dc-rail-link dc-hover-surface'}
                     style={{
                       position: 'relative',
                       display: 'grid',
                       placeItems: 'center',
-                      width: 36,
-                      height: 36,
-                      borderRadius: 999,
-                      background: active ? 'var(--dc-btn-fill)' : 'transparent',
-                      color: active ? 'var(--violet)' : 'var(--ink-2)',
+                      width: 38,
+                      height: 38,
+                      borderRadius: 10,
+                      color: active ? 'var(--ink)' : 'var(--ink-2)',
                     }}
                   >
-                    <DcIcon name={it.icon} size={15} />
+                    <DcIcon name={sidebarIcon(it.href, it.icon)} size={18} />
                     {it.badge !== undefined && it.badge !== '' ? (
                       <span
                         style={{
@@ -430,9 +449,9 @@ export function DcSidebar({
                           placeItems: 'center',
                           borderRadius: 99,
                           font: `700 11px/1 ${FONT}`,
-                          background: 'var(--violet-solid)',
-                          color: 'var(--on-violet)',
-                          border: '2px solid var(--sidebar)',
+                          background: 'var(--ink)',
+                          color: 'var(--surface)',
+                          border: '2px solid var(--dc-nav-canvas, var(--sidebar))',
                         }}
                       >
                         {it.badge}

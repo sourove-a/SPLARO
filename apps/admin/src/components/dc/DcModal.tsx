@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 
 import { DcIcon } from './DcIcon'
 import { FONT } from './tokens'
+import { DcDatePicker } from './primitives/DcDatePicker'
 
 export interface DcModalProps {
   open: boolean
@@ -258,7 +259,7 @@ export function DcField({
   min,
   placeholder,
   hint,
-  mono,
+  mono: _mono,
   area,
 }: DcFieldProps) {
   const shared = {
@@ -268,7 +269,9 @@ export function DcField({
     background: 'var(--dc-field-fill)',
     outline: 'none',
     color: 'var(--ink)',
-    font: `400 13px/1.5 ${mono ? 'var(--mono)' : FONT}`,
+    // No code-looking text in admin (Shopify rule): `mono` keeps its place in
+    // the API but no longer switches the field to a monospace font.
+    font: `400 13px/1.5 ${FONT}`,
     width: '100%',
   } as const
 
@@ -290,6 +293,8 @@ export function DcField({
           onChange={(e) => onChange(e.target.value)}
           style={{ ...shared, resize: 'vertical' }}
         />
+      ) : type === 'date' ? (
+        <DcDatePicker value={value} onChange={onChange} min={min} placeholder={placeholder} ariaLabel={label} />
       ) : (
         <input
           type={type}

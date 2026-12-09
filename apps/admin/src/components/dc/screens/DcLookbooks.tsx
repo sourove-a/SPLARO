@@ -11,7 +11,7 @@ import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import {
   confirmCollectionSaved,
   confirmCollectionToggled,
@@ -232,7 +232,7 @@ function DcLookbooksBody() {
                         {c.isActive ? 'Live' : 'Off'}
                       </span>
                     </div>
-                    <div style={{ font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                    <div style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                       {c._count?.products ?? 0} products · /{c.slug}
                     </div>
                     {c.description ? (

@@ -7,15 +7,16 @@ import type { AdminNavGroup, AdminNavItem } from './admin-nav'
 import { getNavItemByHref } from './admin-nav'
 import type { AdminNavSession } from './admin-nav-permissions'
 import { canAccessNavRoute } from './admin-nav-permissions'
+import { isHiddenModuleHref } from './hidden-modules'
 
 /** Pinned block (top of sidebar), in order. */
-export const HANDOFF_PINNED_HREFS = [
+export const HANDOFF_PINNED_HREFS: readonly string[] = [
   '/dashboard',
   '/dashboard/orders',
   '/dashboard/products',
   '/dashboard/packing-station',
   '/dashboard/finance/partner-accounts',
-] as const
+].filter((href) => !isHiddenModuleHref(href))
 
 /**
  * Group → hrefs. Labels/icons come from adminNavGroups via getNavItemByHref.
@@ -159,6 +160,7 @@ export function getHandoffSidebarNavGroups(session?: AdminNavSession | null): Ad
       .map((href) => resolveItem(href))
       .filter((item): item is AdminNavItem => {
         if (!item) return false
+        if (isHiddenModuleHref(item.href)) return false
         if (session && !canAccessNavRoute(item.href, session, 'view')) return false
         return true
       })
