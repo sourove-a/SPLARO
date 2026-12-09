@@ -1312,6 +1312,8 @@ export default function ProductPageClient({
           fit="cover"
           className="pp-gallery__img"
           priority={index === 0}
+          /* Slide 2 is one swipe away — fetch it now so the swipe never lands on a blank frame. */
+          {...(index === 1 ? { loading: 'eager' as const } : {})}
         />
       </div>
     )

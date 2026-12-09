@@ -144,6 +144,10 @@ export function mobileImageProfile(profile: ImageProfile): ImageProfile {
   if (profile === 'hero') return 'heroMobile'
   if (profile === 'card') return 'cardMobile'
   if (profile === 'gallery') return 'galleryMobile'
+  /* Phones show the gallery at the 828 variant; asking the lightbox for 1200
+     there started a second, slow download and the lightbox opened black. Reuse
+     the file the gallery already has so it opens instantly. */
+  if (profile === 'lightbox') return 'galleryMobile'
   return profile
 }
 
