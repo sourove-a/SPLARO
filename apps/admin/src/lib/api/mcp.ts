@@ -24,6 +24,9 @@ export type McpTokenCreated = {
   token: string
   connectUrl: string
   header: string
+  /** True once the token reached the creating admin's own Telegram chat. */
+  telegramDelivered?: boolean
+  telegramReason?: string | null
 }
 
 export function listMcpTokens(storeId = 'splaro') {
