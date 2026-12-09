@@ -64,8 +64,8 @@ function providerStatus(
 }
 
 function keySourceNote(source: string, adminManaged?: boolean): string {
-  if (source === 'database' || adminManaged) return 'Encrypted on the server — .env is ignored'
-  if (source === 'env') return 'Loaded from .env — save once to manage them here'
+  if (source === 'database' || adminManaged) return 'Saved and encrypted'
+  if (source === 'env') return 'Set on the server. Save once to manage them here.'
   return 'No keys stored yet'
 }
 
@@ -172,7 +172,7 @@ function PaymentProviderCard({
     }
     if (!isDraftComplete(draft, fieldDefs)) {
       setOpen(true)
-      toastFail(`Fill every ${title} API field, then Save keys.`, 'pay-keys-required')
+      toastFail(`Fill every ${title} field, then save.`, 'pay-keys-required')
       return
     }
     setEnabling(true)
@@ -192,7 +192,7 @@ function PaymentProviderCard({
   const handleTest = async () => {
     if (!configured && !isDraftComplete(draft, fieldDefs)) {
       setOpen(true)
-      toastFail('Fill every API field before testing.', 'pay-test-empty')
+      toastFail('Fill in every field first.', 'pay-test-empty')
       return
     }
     if (!configured || draftHasUnsavedKeys(draft, fields, fieldDefs)) {
@@ -222,13 +222,13 @@ function PaymentProviderCard({
             display: 'inline-flex',
             alignItems: 'center',
             gap: 6,
-            height: 30,
-            padding: '0 11px',
-            borderRadius: 8,
+            height: 34,
+            padding: '0 14px',
+            borderRadius: 10,
             border: '1px solid transparent',
             background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
-            font: `700 12px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
             cursor: 'pointer',
           }}
         >
@@ -286,7 +286,7 @@ function PaymentProviderCard({
               Save keys
             </AdminButton>
             <AdminButton variant="ghost" size="sm" loading={testing} onClick={() => void handleTest()}>
-              Test API
+              Test connection
             </AdminButton>
           </div>
         </div>
@@ -297,7 +297,7 @@ function PaymentProviderCard({
         desc={
           configured
             ? `Customers can pay with ${title}.`
-            : 'Save the API keys above before this can be turned on.'
+            : 'Save the keys above first.'
         }
         checked={enabled}
         onChange={() => void handleEnableToggle()}
@@ -333,7 +333,7 @@ export function PaymentsSection({ draft, setDraft, save, saving, apiOnline }: Se
   const toggle = (key: keyof typeof draft.payments, configured?: boolean, force?: boolean) => {
     const next = !draft.payments[key]
     if (next && !force && configured === false) {
-      toastFail('Save the API keys first, then turn on checkout.', `pay-enable-${key}`)
+      toastFail('Save the keys first, then turn it on.', `pay-enable-${key}`)
       return
     }
     setDraft((p) => ({ ...p, payments: { ...p.payments, [key]: next } }))
@@ -474,7 +474,7 @@ export function PaymentsSection({ draft, setDraft, save, saving, apiOnline }: Se
             Cash on delivery
           </h3>
           <p style={{ margin: '6px 0 0', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
-            No gateway, no API keys — the rider collects on handover.
+            The rider collects the money at the door.
           </p>
         </div>
         <Toggle

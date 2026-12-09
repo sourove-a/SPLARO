@@ -211,14 +211,14 @@ function DcProfitLossBody() {
               type="button"
               onClick={() => setPeriod(p.id)}
               style={{
-                height: 32,
+                height: 34,
                 padding: '0 13px',
                 borderRadius: 99,
-                border: `1px solid ${active ? 'var(--violet-solid)' : 'var(--line)'}`,
-                background: active ? 'var(--violet-solid)' : 'var(--surface)',
-                color: active ? 'var(--on-violet)' : 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                color: active ? 'var(--on-violet)' : 'var(--ink)',
                 cursor: 'pointer',
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
               }}
             >
               {p.label}
@@ -315,7 +315,7 @@ function DcProfitLossBody() {
               }}
             >
               <span
-                style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
               >
                 Profit &amp; loss
               </span>
@@ -380,7 +380,7 @@ function DcProfitLossBody() {
                     style={{
                       flex: 1,
                       minWidth: 140,
-                      font: `600 13.5px/1.3 ${FONT}`,
+                      font: `700 15px/1.25 ${FONT}`,
                       color: 'var(--ink)',
                     }}
                   >
@@ -516,7 +516,7 @@ function DcProfitLossBody() {
                   }}
                 >
                   <span
-                    style={{ flex: 1, minWidth: 110, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                    style={{ flex: 1, minWidth: 110, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
                   >
                     Partner share of net
                   </span>
@@ -640,7 +640,7 @@ function DcProfitLossBody() {
 
               <div style={{ ...card, padding: '6px 16px 10px' }}>
                 <div style={{ padding: '12px 0 9px' }}>
-                  <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     How this is computed
                   </span>
                 </div>

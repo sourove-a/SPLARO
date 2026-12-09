@@ -218,6 +218,12 @@
   border-color: var(--violet-bd);
 }
 
+.dc-toolbar__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
 .dc-toolbar__select,
 .dc-toolbar__tool {
   height: 38px;
@@ -446,13 +452,6 @@ th[data-sort='descending'] .dc-sort__caret {
 
 .dc-table tbody tr.is-cursor.is-selected td {
   background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface-2));
-}
-
-.dc-orders__keyhints {
-  margin-left: auto;
-  color: var(--ink-4);
-  font: 500 12px/1 var(--dc-font, inherit);
-  white-space: nowrap;
 }
 
 /* The one move a row is waiting for. Fills black on hover, like the design. */
@@ -709,7 +708,7 @@ th[data-sort='descending'] .dc-sort__caret {
 }
 
 .dc-c360-rail__card {
-  padding: 14px;
+  padding: 20px;
   border: 1px solid var(--line);
   border-radius: var(--r-card, 16px);
   background: var(--surface);
@@ -717,9 +716,9 @@ th[data-sort='descending'] .dc-sort__caret {
 }
 
 .dc-c360-rail__title {
-  margin: 0 0 10px;
-  font: 600 11.5px/1 var(--dc-font, inherit);
-  color: var(--ink-3);
+  margin: 0 0 14px;
+  font: 700 15px/1.25 var(--dc-font, inherit);
+  color: var(--ink);
 }
 
 /* ─────────────────────────────────────────────── upload indicator ---
@@ -1143,4 +1142,210 @@ th[data-sort='descending'] .dc-sort__caret {
   background: var(--violet-solid);
   color: var(--on-violet);
   font: 700 12px/1 var(--dc-font, inherit);
+}
+
+/* ------------------------------------------------------------ to-do row --- */
+
+.dc-todo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.dc-todo:hover {
+  background: var(--surface-3);
+}
+
+.dc-todo__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.dc-todo__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dc-todo__title {
+  font: 600 14px/1.35 var(--dc-font, inherit);
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.dc-todo__sub {
+  font: 400 13px/1.45 var(--dc-font, inherit);
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+
+/* ------------------------------------------------------------------ tabs --- */
+
+.dc-tabs {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.dc-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.dc-tab {
+  flex: none;
+  padding: 10px 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--ink-3);
+  font: 600 14px/1.2 var(--dc-font, inherit);
+  cursor: pointer;
+}
+
+.dc-tab:hover {
+  color: var(--ink);
+}
+
+.dc-tab[aria-selected='true'] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.dc-mini-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 12.5px/1 var(--dc-font, inherit);
+  color: var(--ink-3);
+}
+
+/* ---------------------------------------------------- older button kit --- *
+ * The pre-DC button still carries half the panel, and its own sheets pin these
+ * with !important. This has to as well, or a quiet button stays outlined.
+ */
+.dc-root .admin-btn--ghost,
+.dc-root .admin-btn--secondary,
+.dc-root .admin-btn--outline {
+  background: var(--dc-btn-fill) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+  font-weight: 700;
+}
+
+.dc-root .admin-btn--ghost:hover:not(:disabled),
+.dc-root .admin-btn--secondary:hover:not(:disabled),
+.dc-root .admin-btn--outline:hover:not(:disabled) {
+  background: var(--dc-btn-fill-hover) !important;
+}
+
+/* ------------------------------------------------------- phone layout --- */
+
+@media (max-width: 820px) {
+  /* Wraps instead of scrolling sideways: a scroller clipped the first button,
+     and would clip the “More” menu that opens out of it. */
+  .dc-page-head__actions {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+
+  .dc-menu {
+    position: fixed;
+    inset: auto 12px calc(82px + env(safe-area-inset-bottom));
+    min-width: 0;
+  }
+
+  .dc-menu__item {
+    min-height: 48px;
+    font-size: 15px;
+  }
+}
+
+/* ----------------------------------------------------------- error page --- */
+
+.dc-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.dc-error__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+
+.dc-error__title {
+  font: 700 18px/1.25 var(--dc-display);
+  color: var(--ink);
+}
+
+.dc-error__text,
+.dc-error__hint {
+  margin: 0;
+  max-width: 440px;
+  font: 400 14px/1.55 var(--dc-font, inherit);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.dc-error__hint {
+  color: var(--ink-3);
+}
+
+.dc-error .dc-btn {
+  margin-top: 10px;
+}
+
+.dc-error__more {
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: 500 13px/1.2 var(--dc-font, inherit);
+  cursor: pointer;
+}
+
+.dc-error__more:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.dc-error__code {
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font: 500 12.5px/1.5 var(--dc-font, inherit);
+  overflow-wrap: anywhere;
 }

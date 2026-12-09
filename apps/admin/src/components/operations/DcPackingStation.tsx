@@ -8,7 +8,7 @@ import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatTaka, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { printBulkOrderLabels, printInvoice, printOrderLabel, printOrderSticker } from '@/lib/admin/admin-actions'
 import { toastCourierResult, toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { useBookCourier, useFulfillmentTodayStats, useOrders } from '@/lib/api/hooks'
@@ -356,7 +356,7 @@ function DcPackingBody() {
         void todayStats.refetch()
         void orders.refetch()
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'POST /admin/fulfillment/scan failed'
+        const message = err instanceof Error ? err.message : 'That did not go through. Please try again.'
         pushHistory({ time, id: trimmed, ok: false, message, by: 'you' })
         setBlocked({ id: trimmed, message })
         playStationSound('error', soundMuted)
@@ -842,9 +842,9 @@ function DcPackingBody() {
                   disabled={busy || !code.trim()}
                   onClick={() => void loadPreview(code)}
                   style={{
-                    height: 36,
+                    height: 34,
                     padding: '0 14px',
-                    borderRadius: 8,
+                    borderRadius: 10,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -1043,8 +1043,8 @@ function DcPackingBody() {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 5,
-                                padding: '3px 8px',
-                                borderRadius: 6,
+                                padding: '4px 10px',
+                                borderRadius: 99,
                                 font: `600 12px/1 ${FONT}`,
                                 border: `1px solid ${t.bd}`,
                                 background: t.bg,
@@ -1194,8 +1194,8 @@ function DcPackingBody() {
                           {risk ? (
                             <span
                               style={{
-                                padding: '2px 5px',
-                                borderRadius: 4,
+                                padding: '4px 10px',
+                                borderRadius: 99,
                                 border: `1px solid ${flag.bd}`,
                                 background: flag.bg,
                                 font: `700 11px/1 ${FONT}`,
@@ -1261,8 +1261,8 @@ function DcPackingBody() {
                 style={{
                   display: 'grid',
                   placeItems: 'center',
-                  width: 26,
-                  height: 26,
+                  width: 32,
+                  height: 32,
                   borderRadius: 7,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
@@ -1274,7 +1274,7 @@ function DcPackingBody() {
               </button>
             </div>
             <StationRow tone="ok" label="Scanner Input" value="Focus Locked" />
-            <StationRow tone={busy ? 'warn' : 'ok'} label="Scan Endpoint" value="/admin/fulfillment/scan" />
+            <StationRow tone={busy ? 'warn' : 'ok'} label="Scanner" value={busy ? 'Working' : 'Ready'} />
             <StationRow
               tone={orders.error ? 'bad' : 'ok'}
               label="Queue Feed"
@@ -1434,13 +1434,13 @@ function ActiveOrderCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ font: `700 19px/1 ${MONO}`, color: 'var(--ink)' }}>{order.invoiceNumber}</span>
             <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--violet)', background: 'var(--violet-soft)', padding: '2px 7px', borderRadius: 5 }}>
-              {order.status}
+              {sentenceCase(order.status)}
             </span>
             {order.isCodRisk ? (
               <span
                 style={{
-                  padding: '2px 6px',
-                  borderRadius: 5,
+                  padding: '4px 10px',
+                  borderRadius: 99,
                   border: `1px solid ${risk.bd}`,
                   background: risk.bg,
                   font: `700 11px/1 ${FONT}`,

@@ -210,7 +210,7 @@ function DcFinanceOverviewBody() {
       {overview.error ? (
         <DcErrorState
           error={`GET /admin/finance/overview → ${overview.error instanceof Error ? overview.error.message : 'failed'}`}
-          hint="API offline or finance module failed — numbers are not invented."
+          hint="The numbers could not be loaded. Try again in a moment."
           onRetry={() => void overview.refetch()}
         />
       ) : overview.isLoading ? (
@@ -291,7 +291,7 @@ function DcFinanceOverviewBody() {
           </div>
 
           <div style={{ ...card, padding: '16px 18px', marginBottom: 16 }}>
-            <div style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>Cost assumptions</div>
+            <div style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>Cost assumptions</div>
             <p style={{ margin: '6px 0 12px', font: `500 13px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
               Packaging default is ৳0 until you set it — never a silent ৳15. Digital payment fee applies
               to non-COD only.
@@ -347,7 +347,7 @@ function DcFinanceOverviewBody() {
           </div>
 
           <div style={{ ...card, padding: '16px 18px' }}>
-            <div style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>Coming next</div>
+            <div style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>Coming next</div>
             <p style={{ margin: '6px 0 10px', font: `500 13px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
               Not fake numbers — these modules are not in V1.
             </p>

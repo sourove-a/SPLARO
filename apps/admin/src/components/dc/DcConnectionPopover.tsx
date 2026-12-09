@@ -142,14 +142,14 @@ export function DcConnectionPopover({
             disabled={retrying}
             className="dc-hover-ink"
             style={{
-              height: 26,
-              padding: '0 9px',
-              borderRadius: 7,
+              height: 34,
+              padding: '0 14px',
+              borderRadius: 10,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
               cursor: retrying ? 'not-allowed' : 'pointer',
-              font: `700 12px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
               opacity: retrying ? 0.6 : 1,
             }}
           >
@@ -163,8 +163,8 @@ export function DcConnectionPopover({
             style={{
               display: 'none',
               placeItems: 'center',
-              width: 28,
-              height: 28,
+              width: 32,
+              height: 32,
               borderRadius: 7,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',

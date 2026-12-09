@@ -186,7 +186,7 @@ function SitePagesBody({
         )
       }
     } catch (err) {
-      toast('bad', 'Save failed', err instanceof Error ? err.message : 'Check API connection')
+      toast('bad', 'Save failed', err instanceof Error ? err.message : 'Check your connection and try again.')
     } finally {
       setBusy(false)
     }
@@ -201,7 +201,7 @@ function SitePagesBody({
       invalidate()
       toast('ok', next ? `${row.title} published` : `${row.title} unpublished`, 'Server confirmed.')
     } catch (err) {
-      toast('bad', 'Publish failed', err instanceof Error ? err.message : 'Check API connection')
+      toast('bad', 'Publish failed', err instanceof Error ? err.message : 'Check your connection and try again.')
     } finally {
       setBusy(false)
     }
@@ -217,7 +217,7 @@ function SitePagesBody({
       invalidate()
       toast('ok', `${confirmDelete.title} deleted`, 'Removed from the content API.')
     } catch (err) {
-      toast('bad', 'Delete failed', err instanceof Error ? err.message : 'Check API connection')
+      toast('bad', 'Delete failed', err instanceof Error ? err.message : 'Check your connection and try again.')
     } finally {
       setBusy(false)
     }

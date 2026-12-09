@@ -110,7 +110,7 @@
 /* -------------------------------------------------------------- fields --- */
 
 .dc-pform-label {
-  color: var(--ink-3);
+  color: var(--ink-2);
   transition: color var(--pf-ease);
 }
 
@@ -593,7 +593,7 @@
   border-radius: 9px;
   background: var(--surface);
   color: var(--ink);
-  font: 500 13px/1 var(--dc-mono, ui-monospace, monospace);
+  font: 500 13px/1 var(--dc-font);
 }
 
 .dc-bulk-stock__apply {

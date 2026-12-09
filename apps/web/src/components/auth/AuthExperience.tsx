@@ -3,20 +3,18 @@
 import {
   type ChangeEvent,
   type FormEvent,
+  type ReactNode,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react'
+import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Check } from 'lucide-react'
+import { ArrowLeft, Check } from 'lucide-react'
 import { AuthField } from '@/components/auth/AuthField'
-import { AuthModeSwitch } from '@/components/auth/AuthModeSwitch'
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
-import { useAuthShowMotion } from '@/lib/auth/auth-motion'
-import { useSmoothHeight } from '@/lib/auth/use-smooth-height'
 import { authFetch } from '@/lib/auth/auth-fetch'
 import { invalidateAuthSessionReconcile } from '@/lib/api/session'
 import { navigateAfterAuth, safeClientNavigate } from '@/lib/navigation/safe-client-navigate'
@@ -26,7 +24,12 @@ import {
   isSignupPhoneQuery,
 } from '@/lib/auth/signup-phone-path'
 import { loadCheckoutCustomerDraft } from '@/lib/checkout/customer-draft'
-import { formatBdPhoneInput, getBdPhoneError, normalizeBdPhone } from '@/lib/checkout/phone'
+import {
+  formatBdPhoneInput,
+  getBdPhoneError,
+  isValidBdMobile,
+  normalizeBdPhone,
+} from '@/lib/checkout/phone'
 import { useAuthStore } from '@/store/authStore'
 import { useAuthGoogleBridge } from '@/components/auth/auth-google-bridge'
 import { AuthGoogleGlassFooter } from '@/components/auth/AuthGoogleGlassFooter'
@@ -40,34 +43,31 @@ function useAuthMode(): AuthMode {
   return pathname === '/signup' ? 'signup' : 'login'
 }
 
-/** Field an error belongs to — null when it is about the attempt as a whole. */
-type AuthErrorField = 'phone' | 'password' | 'otp' | null
+/** One question per screen. Login asks two things, signup three. */
+type LoginStep = 'identifier' | 'password'
+type SignupStep = 'name' | 'contact' | 'new-password'
 
-function isCheckoutPath(path: string): boolean {
-  return path === '/checkout' || path.startsWith('/checkout?')
+/** Field an error belongs to — null when it is about the attempt as a whole. */
+type AuthErrorField = 'identifier' | 'name' | 'email' | 'phone' | 'password' | 'otp' | null
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Loose on purpose: the server decides who exists, this only catches typos and blanks. */
+function looksLikeIdentifier(value: string): boolean {
+  const trimmed = value.trim()
+  return trimmed.includes('@') ? EMAIL_RE.test(trimmed) : trimmed.replace(/\D/g, '').length >= 10
 }
 
-function useAuthCopy(mode: AuthMode, nextPath: string) {
-  return useMemo(() => {
-    const toCheckout = isCheckoutPath(nextPath)
-    return mode === 'login'
-      ? {
-          title: 'Welcome back',
-          subtitle: toCheckout
-            ? 'Sign in to finish your order.'
-            : 'Sign in to track orders and check out faster.',
-        }
-      : {
-          title: 'Create your account',
-          subtitle: toCheckout
-            ? 'One quick step, then back to your order.'
-            : 'Faster checkout, and every order in one place.',
-        }
-  }, [mode, nextPath])
+/** Signup errors come back as prose; put each one on the screen that can fix it. */
+function signupErrorField(message: string): AuthErrorField {
+  if (/password/i.test(message)) return 'password'
+  if (/e-?mail/i.test(message)) return 'email'
+  if (/phone|mobile/i.test(message)) return 'phone'
+  return null
 }
 
 function checkoutNextPhone(nextPath: string): string {
-  if (!isCheckoutPath(nextPath)) return ''
+  if (nextPath !== '/checkout' && !nextPath.startsWith('/checkout?')) return ''
   return loadCheckoutCustomerDraft().phone
 }
 
@@ -77,10 +77,9 @@ export function AuthExperience() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const nextPath = searchParams.get('next') ?? '/account'
+  const nextQuery = `?next=${encodeURIComponent(nextPath)}`
   const phoneQuery = isSignupPhoneQuery(searchParams.get('phone'))
   const googleErrorQuery = searchParams.get('google_error')
-  const copy = useAuthCopy(mode, nextPath)
-  const showMotion = useAuthShowMotion()
 
   const signIn = useAuthStore((state) => state.signIn)
   const signUp = useAuthStore((state) => state.signUp)
@@ -119,21 +118,64 @@ export function AuthExperience() {
   const [otpDevHint, setOtpDevHint] = useState('')
   const [sendingOtp, setSendingOtp] = useState(false)
   const phoneInputRef = useRef<HTMLInputElement | null>(null)
-  const stageRef = useRef<HTMLDivElement | null>(null)
+  const stepInputRef = useRef<HTMLInputElement | null>(null)
+  const skipNextPop = useRef(false)
+  const [loginStep, setLoginStep] = useState<LoginStep>('identifier')
+  const [signupStep, setSignupStep] = useState<SignupStep>('name')
+  const [direction, setDirection] = useState<'forward' | 'back'>('forward')
 
   const setError = useCallback((message: string, field: AuthErrorField = null) => {
     setErrorMessage(message)
     setErrorField(field)
   }, [])
 
-  // Which screen the card is showing. A change swaps the view and eases the height.
-  const viewKey = redirecting ? 'success' : showPhoneStep ? 'google-phone' : mode
-  useSmoothHeight(stageRef, viewKey, showMotion && !showPhoneStep)
+  /**
+   * Swap the screen and focus its first field in the same tick. iOS only keeps
+   * the keyboard up when focus moves inside the tap that asked for it.
+   */
+  const goToStep = (apply: () => void, towards: 'forward' | 'back', target: LoginStep | SignupStep) => {
+    flushSync(() => {
+      setDirection(towards)
+      setError('')
+      apply()
+    })
+    stepInputRef.current?.focus({ preventScroll: true })
+    // Each question is a history entry, so a phone's back gesture returns to
+    // the previous question instead of throwing the shopper out of sign in.
+    if (towards === 'forward') window.history.pushState({ authStep: target }, '')
+    else if (window.history.state?.authStep) {
+      skipNextPop.current = true
+      window.history.back()
+    }
+  }
+
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      // Our own history.back(): the screen already moved, only the URL stack lagged.
+      if (skipNextPop.current) {
+        skipNextPop.current = false
+        return
+      }
+      const target: unknown = event.state?.authStep
+      setError('')
+      // Forward re-entry is never replayed: it would skip that question's checks.
+      setDirection('back')
+      setLoginStep((current) => (target === 'password' ? current : 'identifier'))
+      setSignupStep((current) =>
+        target === 'new-password' ? current : target === 'contact' && current !== 'name' ? 'contact' : 'name',
+      )
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [setError])
 
   // Login ↔ signup share AuthExperience. Never wipe an in-progress phone step.
   useEffect(() => {
     if (useAuthStore.getState().user?.needsPhone) return
     setError('')
+    setDirection('forward')
+    setLoginStep('identifier')
+    setSignupStep('name')
     setRedirecting(false)
     setSuccessCopy('')
     setGoogleStep('form')
@@ -219,8 +261,21 @@ export function AuthExperience() {
     if (draft.phone) setPhone(formatBdPhoneInput(draft.phone))
   }, [mode, nextPath, showPhoneStep])
 
+  const handleIdentifier = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!looksLikeIdentifier(identifier)) {
+      setError('Enter a phone number or email.', 'identifier')
+      return
+    }
+    goToStep(() => setLoginStep('password'), 'forward', 'password')
+  }
+
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!password) {
+      setError('Enter your password.', 'password')
+      return
+    }
     setError('')
     setLoading(true)
 
@@ -237,7 +292,7 @@ export function AuthExperience() {
       }
 
       if (!response.ok || !payload.user) {
-        setError(payload.error ?? 'Unable to sign in.')
+        setError(payload.error ?? 'Unable to sign in.', 'password')
         return
       }
 
@@ -437,14 +492,38 @@ export function AuthExperience() {
     }
   }
 
-  const handleSignup = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSignupName = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setError('')
+    if (name.trim().length < 2) {
+      setError('Enter your full name.', 'name')
+      return
+    }
+    goToStep(() => {
+      setSignupStep('contact')
+      // Arrived from sign in with something already typed — don't ask twice.
+      const typed = identifier.trim()
+      if (!email && EMAIL_RE.test(typed)) setEmail(typed)
+      if (!phone && isValidBdMobile(typed)) setPhone(formatBdPhoneInput(typed))
+    }, 'forward', 'contact')
+  }
+
+  const handleSignupContact = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     const phoneError = getBdPhoneError(phone)
     if (phoneError) {
       setError(phoneError, 'phone')
       return
     }
+    if (!EMAIL_RE.test(email.trim())) {
+      setError('Enter a valid email address.', 'email')
+      return
+    }
+    goToStep(() => setSignupStep('new-password'), 'forward', 'new-password')
+  }
+
+  const handleSignup = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setError('')
     if (signupPassword.length < 8 || !/[A-Za-z]/.test(signupPassword) || !/\d/.test(signupPassword)) {
       setError('Password must be at least 8 characters and include a letter and a number.', 'password')
       return
@@ -469,7 +548,12 @@ export function AuthExperience() {
       }
 
       if (!response.ok || !payload.user) {
-        setError(payload.error ?? 'Unable to create account.')
+        const message = payload.error ?? 'Unable to create account.'
+        const field = signupErrorField(message)
+        if (field === 'email' || field === 'phone') {
+          goToStep(() => setSignupStep('contact'), 'back', 'contact')
+        }
+        setError(message, field)
         return
       }
 
@@ -499,123 +583,16 @@ export function AuthExperience() {
     if (error) setError('')
   }
 
+  const fieldError = (field: AuthErrorField) =>
+    error && errorField === field ? { error } : {}
+
   // Google failures already sit beside the Google button; don't say them twice.
   const formError =
-    error && error !== googleError ? (
+    error && errorField === null && error !== googleError ? (
       <p className="auth-form__error" role="alert">
         {error}
       </p>
     ) : null
-
-  const loginFields = (
-    <>
-      <AuthField
-        required
-        type="text"
-        name="username"
-        label="Phone number or email"
-        value={identifier}
-        onChange={edit(setIdentifier)}
-        autoComplete="username"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        enterKeyHint="next"
-      />
-      <AuthField
-        required
-        type="password"
-        name="password"
-        label="Password"
-        value={password}
-        onChange={edit(setPassword)}
-        autoComplete="current-password"
-        enterKeyHint="go"
-      />
-
-      <div className="auth-form__row">
-        <Link
-          href="/forgot-password"
-          className="auth-link auth-link--quiet"
-          prefetch
-          onClick={(event) => {
-            event.preventDefault()
-            safeClientNavigate(router, '/forgot-password')
-          }}
-        >
-          Forgot password?
-        </Link>
-      </div>
-
-      {formError}
-
-      <AuthSubmitButton loading={loading} loadingLabel="Signing in…">
-        Sign in
-      </AuthSubmitButton>
-    </>
-  )
-
-  const signupFields = (
-    <>
-      <AuthField
-        required
-        confirmValid
-        type="text"
-        name="name"
-        label="Full name"
-        value={name}
-        onChange={edit(setName)}
-        autoComplete="name"
-        enterKeyHint="next"
-      />
-      <AuthField
-        required
-        confirmValid
-        type="email"
-        name="email"
-        label="Email address"
-        value={email}
-        onChange={edit(setEmail)}
-        autoComplete="email"
-        autoCapitalize="none"
-        enterKeyHint="next"
-      />
-      <AuthField
-        required
-        confirmValid
-        type="tel"
-        name="phone"
-        inputMode="numeric"
-        label="Mobile number"
-        placeholder="01XXXXXXXXX"
-        value={phone}
-        onChange={edit((value) => setPhone(formatBdPhoneInput(value)))}
-        invalid={errorField === 'phone'}
-        autoComplete="tel-national"
-        enterKeyHint="next"
-      />
-      <AuthField
-        required
-        confirmValid
-        type="password"
-        name="new-password"
-        label="Password"
-        hint="8 or more characters, with a letter and a number."
-        value={signupPassword}
-        onChange={edit(setSignupPassword)}
-        invalid={errorField === 'password'}
-        autoComplete="new-password"
-        minLength={8}
-        enterKeyHint="go"
-      />
-
-      {formError}
-
-      <AuthSubmitButton loading={loading} loadingLabel="Creating account…">
-        Create account
-      </AuthSubmitButton>
-    </>
-  )
 
   const leavePhoneStep = async (destination: string) => {
     setError('')
@@ -642,166 +619,392 @@ export function AuthExperience() {
         : '/login',
     )
 
-  const googlePhoneFields = (
-    <>
-      <AuthField
-        required
-        confirmValid
-        type="tel"
-        name="phone"
-        inputMode="numeric"
-        inputRef={phoneInputRef}
-        label="Mobile number"
-        placeholder="01XXXXXXXXX"
-        value={phone}
-        onChange={edit((value) => {
-          setPhone(formatBdPhoneInput(value))
-          // Typing a different number clears the "belongs to another account" branch.
-          if (phoneTaken) setPhoneTaken(null)
-        })}
-        invalid={errorField === 'phone' || phoneTaken !== null}
-        autoComplete="tel-national"
-      />
-      {phoneOtpEnabled ? (
-        <>
-          <button
-            type="button"
-            className="auth-link auth-link--quiet auth-otp-send"
-            onClick={() => void handleSendOtp()}
-            disabled={sendingOtp || loading}
-          >
-            {sendingOtp ? 'Sending code…' : otpSent ? 'Resend verification code' : 'Send verification code'}
-          </button>
-          {otpDevHint ? <p className="auth-form__dev-hint">Dev code: {otpDevHint}</p> : null}
-          <AuthField
-            required
-            type="text"
-            name="otp"
-            inputMode="numeric"
-            label="6-digit code"
-            value={otpCode}
-            onChange={edit((value) => setOtpCode(value.replace(/\D/g, '').slice(0, 6)))}
-            invalid={errorField === 'otp'}
-            autoComplete="one-time-code"
-            className="auth-field__input--code"
-          />
-        </>
-      ) : null}
-      {formError}
-      {phoneTaken === 'recoverable' ? (
-        <div className="auth-form__recovery">
-          <p className="auth-form__hint">
-            Already ordered with this number? Sign in to that account instead.
-          </p>
-          <div className="auth-form__recovery-actions">
-            <Link
-              href={`/login?next=${encodeURIComponent(nextPath)}`}
-              className="auth-link"
-              onClick={(event) => {
-                event.preventDefault()
-                void handleSignInInstead()
-              }}
-            >
-              Sign in to that account
-            </Link>
-            <Link
-              href={`/forgot-password?identifier=${encodeURIComponent(normalizeBdPhone(phone))}`}
-              className="auth-link auth-link--quiet"
-            >
-              Forgot password?
-            </Link>
-          </div>
-        </div>
-      ) : phoneTaken === 'contact-store' ? (
-        <div className="auth-form__recovery">
-          <p className="auth-form__hint">
-            We already have this number on a record from an earlier order. Message us and
-            we&apos;ll link it to this account — or finish with a different number for now.
-          </p>
-          <div className="auth-form__recovery-actions">
-            <Link href="/contact" className="auth-link">
-              Contact us
-            </Link>
-          </div>
-        </div>
-      ) : null}
-      <AuthSubmitButton loading={loading} loadingLabel="Continuing…">
-        Continue
-      </AuthSubmitButton>
-      <button
-        type="button"
-        className="auth-link auth-link--quiet auth-google-phone-cancel"
-        onClick={() => void handleCancelGooglePhone()}
-        disabled={loading}
-      >
-        Use a different account
-      </button>
-    </>
+  const backButton = (onBack: () => void) => (
+    <button
+      type="button"
+      className="auth-step__back"
+      onClick={onBack}
+      disabled={loading}
+      aria-label="Back"
+    >
+      <ArrowLeft className="h-5 w-5" strokeWidth={2} aria-hidden />
+    </button>
   )
 
-  const greetingName = googleName.split(' ')[0] || user?.name?.split(' ')[0] || 'there'
-  const heading = showPhoneStep
-    ? {
-        title: 'One last detail',
-        subtitle: `Hi ${greetingName} — add your mobile for delivery, then you’re in.`,
-      }
-    : copy
+  const identifierStep = {
+    title: 'What’s your phone number or email?',
+    onSubmit: handleIdentifier,
+    body: (
+      <>
+        <AuthField
+          hideLabel
+          type="text"
+          name="username"
+          label="Phone number or email"
+          placeholder="Enter phone number or email"
+          inputRef={stepInputRef}
+          value={identifier}
+          onChange={edit(setIdentifier)}
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="next"
+          {...fieldError('identifier')}
+        />
+        {formError}
+        <AuthSubmitButton loading={loading} loadingLabel="Continuing…">
+          Continue
+        </AuthSubmitButton>
+      </>
+    ),
+  }
 
-  const form = showPhoneStep
-    ? { fields: googlePhoneFields, onSubmit: handleCompleteGooglePhone }
-    : mode === 'login'
-      ? { fields: loginFields, onSubmit: handleLogin }
-      : { fields: signupFields, onSubmit: handleSignup }
+  const passwordStep = {
+    title: 'Welcome back',
+    subtitle: identifier.trim(),
+    onSubmit: handleLogin,
+    body: (
+      <>
+        {/* Password managers pair a login by finding the username beside the password. */}
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          value={identifier}
+          readOnly
+          tabIndex={-1}
+          aria-hidden
+          className="sr-only"
+        />
+        <AuthField
+          hideLabel
+          type="password"
+          name="password"
+          label="Password"
+          placeholder="Enter your password"
+          inputRef={stepInputRef}
+          value={password}
+          onChange={edit(setPassword)}
+          autoComplete="current-password"
+          enterKeyHint="go"
+          {...fieldError('password')}
+        />
+        {formError}
+        <div className="auth-chips">
+          <Link
+            href="/forgot-password"
+            className="auth-chip"
+            prefetch
+            onClick={(event) => {
+              event.preventDefault()
+              safeClientNavigate(router, '/forgot-password')
+            }}
+          >
+            I forgot my password
+          </Link>
+          <Link href={`/signup${nextQuery}`} className="auth-chip" scroll={false}>
+            Create account
+          </Link>
+        </div>
+        <div className="auth-step__nav">
+          {backButton(() => goToStep(() => setLoginStep('identifier'), 'back', 'identifier'))}
+          <AuthSubmitButton compact loading={loading} loadingLabel="Signing in…">
+            Sign in
+          </AuthSubmitButton>
+        </div>
+      </>
+    ),
+  }
+
+  const nameStep = {
+    title: 'What’s your name?',
+    subtitle: 'So we know who each order is for.',
+    onSubmit: handleSignupName,
+    body: (
+      <>
+        <AuthField
+          hideLabel
+          type="text"
+          name="name"
+          label="Full name"
+          placeholder="Full name"
+          inputRef={stepInputRef}
+          value={name}
+          onChange={edit(setName)}
+          autoComplete="name"
+          enterKeyHint="next"
+          {...fieldError('name')}
+        />
+        {formError}
+        <AuthSubmitButton loading={loading} loadingLabel="Continuing…">
+          Continue
+        </AuthSubmitButton>
+      </>
+    ),
+  }
+
+  const contactStep = {
+    title: 'How can we reach you?',
+    subtitle: 'For delivery calls and order updates.',
+    onSubmit: handleSignupContact,
+    body: (
+      <>
+        <AuthField
+          type="tel"
+          name="phone"
+          inputMode="numeric"
+          label="Mobile number"
+          lead="+88"
+          placeholder="01XXXXXXXXX"
+          inputRef={stepInputRef}
+          value={phone}
+          onChange={edit((value) => setPhone(formatBdPhoneInput(value)))}
+          autoComplete="tel-national"
+          enterKeyHint="next"
+          {...fieldError('phone')}
+        />
+        <AuthField
+          type="email"
+          name="email"
+          label="Email"
+          placeholder="name@example.com"
+          value={email}
+          onChange={edit(setEmail)}
+          autoComplete="email"
+          autoCapitalize="none"
+          enterKeyHint="next"
+          {...fieldError('email')}
+        />
+        {formError}
+        <div className="auth-step__nav">
+          {backButton(() => goToStep(() => setSignupStep('name'), 'back', 'name'))}
+          <AuthSubmitButton compact loading={loading} loadingLabel="Continuing…">
+            Next
+          </AuthSubmitButton>
+        </div>
+      </>
+    ),
+  }
+
+  const newPasswordStep = {
+    title: 'Create a password',
+    onSubmit: handleSignup,
+    body: (
+      <>
+        <input
+          type="email"
+          name="username"
+          autoComplete="username"
+          value={email}
+          readOnly
+          tabIndex={-1}
+          aria-hidden
+          className="sr-only"
+        />
+        <AuthField
+          hideLabel
+          type="password"
+          name="new-password"
+          label="Password"
+          placeholder="Password"
+          hint="8 or more characters, with a letter and a number."
+          inputRef={stepInputRef}
+          value={signupPassword}
+          onChange={edit(setSignupPassword)}
+          autoComplete="new-password"
+          enterKeyHint="go"
+          {...fieldError('password')}
+        />
+        {formError}
+        <p className="auth-card__legal">
+          By creating an account, you agree to our{' '}
+          <Link href="/terms" className="auth-link">
+            Terms
+          </Link>{' '}
+          and{' '}
+          <Link href="/privacy" className="auth-link">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+        <div className="auth-step__nav">
+          {backButton(() => goToStep(() => setSignupStep('contact'), 'back', 'contact'))}
+          <AuthSubmitButton compact loading={loading} loadingLabel="Creating…">
+            Create account
+          </AuthSubmitButton>
+        </div>
+      </>
+    ),
+  }
+
+  const greetingName = googleName.split(' ')[0] || user?.name?.split(' ')[0] || ''
+
+  const googlePhoneStep = {
+    title: 'What’s your mobile number?',
+    subtitle: `${greetingName ? `Hi ${greetingName} — we` : 'We'} need it for delivery, then you’re in.`,
+    onSubmit: handleCompleteGooglePhone,
+    body: (
+      <>
+        <AuthField
+          hideLabel
+          type="tel"
+          name="phone"
+          inputMode="numeric"
+          inputRef={phoneInputRef}
+          label="Mobile number"
+          lead="+88"
+          placeholder="01XXXXXXXXX"
+          value={phone}
+          onChange={edit((value) => {
+            setPhone(formatBdPhoneInput(value))
+            // Typing a different number clears the "belongs to another account" branch.
+            if (phoneTaken) setPhoneTaken(null)
+          })}
+          autoComplete="tel-national"
+          {...fieldError('phone')}
+        />
+        {phoneOtpEnabled ? (
+          <>
+            <div className="auth-chips">
+              <button
+                type="button"
+                className="auth-chip"
+                onClick={() => void handleSendOtp()}
+                disabled={sendingOtp || loading}
+              >
+                {sendingOtp ? 'Sending code…' : otpSent ? 'Resend code' : 'Send verification code'}
+              </button>
+            </div>
+            {otpDevHint ? <p className="auth-form__hint">Dev code: {otpDevHint}</p> : null}
+            <AuthField
+              type="text"
+              name="otp"
+              inputMode="numeric"
+              label="6-digit code"
+              value={otpCode}
+              onChange={edit((value) => setOtpCode(value.replace(/\D/g, '').slice(0, 6)))}
+              autoComplete="one-time-code"
+              className="auth-field__input--code"
+              {...fieldError('otp')}
+            />
+          </>
+        ) : null}
+        {formError}
+        {phoneTaken === 'recoverable' ? (
+          <div className="auth-form__recovery">
+            <p className="auth-form__hint">
+              Already ordered with this number? Sign in to that account instead.
+            </p>
+            <div className="auth-chips">
+              <Link
+                href={`/login?next=${encodeURIComponent(nextPath)}`}
+                className="auth-chip"
+                onClick={(event) => {
+                  event.preventDefault()
+                  void handleSignInInstead()
+                }}
+              >
+                Sign in to that account
+              </Link>
+              <Link
+                href={`/forgot-password?identifier=${encodeURIComponent(normalizeBdPhone(phone))}`}
+                className="auth-chip"
+              >
+                I forgot my password
+              </Link>
+            </div>
+          </div>
+        ) : phoneTaken === 'contact-store' ? (
+          <div className="auth-form__recovery">
+            <p className="auth-form__hint">
+              We already have this number on a record from an earlier order. Message us and
+              we&apos;ll link it to this account — or finish with a different number for now.
+            </p>
+            <div className="auth-chips">
+              <Link href="/contact" className="auth-chip">
+                Contact us
+              </Link>
+            </div>
+          </div>
+        ) : null}
+        <AuthSubmitButton loading={loading} loadingLabel="Continuing…">
+          Continue
+        </AuthSubmitButton>
+        <button
+          type="button"
+          className="auth-secondary"
+          onClick={() => void handleCancelGooglePhone()}
+          disabled={loading}
+        >
+          Use a different account
+        </button>
+      </>
+    ),
+  }
+
+  // Which question is on screen.
+  const viewKey = showPhoneStep ? 'google-phone' : mode === 'login' ? loginStep : signupStep
+  const view: {
+    title: string
+    subtitle?: string
+    onSubmit: (event: FormEvent<HTMLFormElement>) => void
+    body: ReactNode
+  } = {
+    identifier: identifierStep,
+    password: passwordStep,
+    name: nameStep,
+    contact: contactStep,
+    'new-password': newPasswordStep,
+    'google-phone': googlePhoneStep,
+  }[viewKey]
+
+  // Google and the sign in / sign up crossover belong to the opening question only.
+  const isEntry = viewKey === 'identifier' || viewKey === 'name'
+
+  if (redirecting) {
+    return (
+      <div className="auth-card">
+        <div className="auth-success" role="status">
+          <span className="auth-success__icon" aria-hidden="true">
+            <Check className="h-6 w-6" strokeWidth={2.4} />
+          </span>
+          <p className="auth-card__title">{successCopy}</p>
+          <p className="auth-card__subtitle">One moment…</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="auth-card" data-auth-step={step}>
-      {showPhoneStep || redirecting ? null : <AuthModeSwitch nextPath={nextPath} />}
-
-      <div ref={stageRef} className="auth-card__stage">
-        {/*
-          Keyed so each view plays its own CSS entrance. Deliberately not
-          AnimatePresence: its exit wait stalled the tab switch, and once left a
-          blank card behind when Google tore its iframe down mid-exit.
-        */}
-        <div key={viewKey} className="auth-card__view">
-          {redirecting ? (
-            <div className="auth-success" role="status">
-              <span className="auth-success__icon" aria-hidden="true">
-                <Check className="h-5 w-5" strokeWidth={2.4} />
-              </span>
-              <p className="auth-success__title">{successCopy}</p>
-              <p className="auth-success__hint">One moment…</p>
-            </div>
-          ) : (
-            <>
-              <div className="auth-card__heading">
-                <h1 className="auth-card__title">{heading.title}</h1>
-                <p className="auth-card__subtitle">{heading.subtitle}</p>
-              </div>
-              <form onSubmit={form.onSubmit} className="auth-form">
-                {form.fields}
-              </form>
-            </>
-          )}
-        </div>
-
-        {/* Outside the keyed view: Google's button survives the Sign in ↔ Create account switch. */}
-        {showPhoneStep || redirecting ? null : <AuthGoogleGlassFooter placement="in-card" />}
-
-        {viewKey === 'signup' ? (
-          <p className="auth-card__legal">
-            By creating an account, you agree to our{' '}
-            <Link href="/terms" className="auth-link auth-link--legal">
-              Terms
-            </Link>{' '}
-            and{' '}
-            <Link href="/privacy" className="auth-link auth-link--legal">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-        ) : null}
+      {/*
+        Keyed so each screen plays its own CSS entrance. Deliberately not
+        AnimatePresence: its exit wait stalled the switch, and once left a blank
+        card behind when Google tore its iframe down mid-exit.
+      */}
+      <div key={viewKey} className="auth-step" data-direction={direction}>
+        <h1 className="auth-card__title">{view.title}</h1>
+        {view.subtitle ? <p className="auth-card__subtitle">{view.subtitle}</p> : null}
+        <form onSubmit={view.onSubmit} className="auth-form" noValidate>
+          {view.body}
+        </form>
       </div>
+
+      {showPhoneStep ? null : (
+        /* Parked, not unmounted, past the first question — Google's button must never reload. */
+        <div className="auth-entry" data-parked={isEntry ? undefined : ''}>
+          <AuthGoogleGlassFooter placement="in-card" />
+          <Link
+            href={mode === 'login' ? `/signup${nextQuery}` : `/login${nextQuery}`}
+            replace
+            scroll={false}
+            className="auth-secondary"
+          >
+            {mode === 'login' ? 'Create account' : 'Sign in instead'}
+          </Link>
+        </div>
+      )}
     </div>
   )
 }

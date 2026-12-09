@@ -18,7 +18,7 @@ import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, formatTaka, statusToneStyle, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DISPLAY, FONT, MONO, formatCount, formatTaka, statusToneStyle, toneStyle, type DcTone } from '@/components/dc/tokens'
 
 import {
   useAdminSession,
@@ -337,18 +337,15 @@ function DcDashboardBody() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(352px, 100%), 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))',
               gap: 16,
               alignItems: 'stretch',
             }}
           >
             <TodayCard
-              greeting={greetingFor(sessionUser?.name ?? 'there', now)}
               now={now}
               stats={s}
-              awaitingAction={awaitingAction}
-              conversion={conversion}
-              carts={carts}
+              spark={chartPoints}
               goal={goal.data}
               onSetGoal={(value) => saveGoal.mutate(value)}
               savingGoal={saveGoal.isPending}
@@ -375,27 +372,13 @@ function DcDashboardBody() {
             }}
           >
             <KpiCard
-              label="Revenue today"
-              icon="icon-banknote"
-              value={<DcCountUp value={s?.revenue.value ?? 0} format={formatTaka} />}
-              deltaText={delta(s?.revenue.change ?? 0)}
-              deltaTone={deltaTone(s?.revenue.change ?? 0)}
-              sub="vs yesterday"
-              spark={chartPoints.map((p) => p.revenue)}
-              footer={
-                timeline.length > 0
-                  ? `${formatTaka(chartTotal)} over the last ${chartPoints.length} days`
-                  : 'No orders in this window yet'
-              }
-            />
-            <KpiCard
               label="Orders today"
               icon="icon-shopping-bag"
-              value={<DcCountUp value={s?.orders.value ?? 0} />}
+              value={<DcCountUp value={s?.orders.value ?? 0} format={formatCount} />}
               deltaText={delta(s?.orders.change ?? 0)}
               deltaTone={deltaTone(s?.orders.change ?? 0)}
               sub={`${awaitingAction} awaiting action`}
-              footer={`${allOrders.length} orders in the current window`}
+              footer={`${formatCount(allOrders.length)} in the list below`}
             />
             <KpiCard
               label="Avg order value"
@@ -404,20 +387,31 @@ function DcDashboardBody() {
               deltaText={delta(s?.avgOrderValue.change ?? 0)}
               deltaTone={deltaTone(s?.avgOrderValue.change ?? 0)}
               sub="per checkout"
-              footer={`${s?.customers.value ?? 0} customers in this window`}
+              footer={`${formatCount(s?.customers.value ?? 0)} customers`}
             />
             <KpiCard
-              label="COD exposure"
+              label="Cash on the road"
               icon="icon-truck"
               value={<DcCountUp value={codExposure} format={formatTaka} />}
-              deltaText={`${codParcels} parcels`}
+              deltaText={`${codParcels} parcel${codParcels === 1 ? '' : 's'}`}
               deltaTone={codParcels > 0 ? 'warn' : 'mute'}
               sub="in transit"
               footer={
                 codParcels > 0
-                  ? 'Cash the store carries until riders settle'
+                  ? 'Yours once the riders hand it over'
                   : 'No COD parcels on the road right now'
               }
+            />
+            {/* Orders over carts, from the funnel. Carts are checkout sessions,
+                so this is named for what it measures and not "conversion". */}
+            <KpiCard
+              label="Carts that became orders"
+              icon="icon-shopping-cart"
+              value={conversion == null ? '—' : `${conversion.toFixed(1)}%`}
+              deltaText={carts == null ? 'No carts yet' : `${formatCount(carts)} carts`}
+              deltaTone="mute"
+              sub="last 30 days"
+              footer={conversion == null ? 'Fills in with the first cart' : 'Of everyone who started a cart'}
             />
           </div>
 
@@ -435,8 +429,8 @@ function DcDashboardBody() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
-                Financial Pulse
+              <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
+                Today’s profit
               </span>
               <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--violet)' }}>
                 Profit & Cash Flow →
@@ -444,7 +438,7 @@ function DcDashboardBody() {
             </div>
             {financePulse.isError ? (
               <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--bad)' }}>
-                Today’s profit not loaded — API offline. No invented numbers.
+                Today’s profit could not be loaded. Try again in a moment.
               </span>
             ) : financePulse.isLoading ? (
               <span style={{ font: `500 13px/1 ${FONT}`, color: 'var(--ink-3)' }}>Loading today…</span>
@@ -552,7 +546,7 @@ function DcDashboardBody() {
                   borderBottom: '1px solid var(--line)',
                 }}
               >
-                <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Latest orders
                 </span>
                 <button
@@ -651,7 +645,7 @@ function DcDashboardBody() {
 
           {insights.data?.recentActivities?.length ? (
             <div style={{ ...card, padding: '6px 16px 10px' }}>
-              <div style={{ padding: '11px 0 9px', font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+              <div style={{ padding: '11px 0 9px', font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 Recent activity
               </div>
               {insights.data.recentActivities.slice(0, 8).map((a, i) => (
@@ -759,13 +753,13 @@ function MobileTodayList({
   const tiles = [
     {
       title: 'Orders',
-      value: String(orders),
+      value: formatCount(orders),
       sub: `${awaitingAction} need action`,
       href: '/dashboard/orders',
       warn: awaitingAction > 0,
     },
     {
-      title: 'AOV',
+      title: 'Average order',
       value: formatTaka(avgOrderValue),
       sub: 'per checkout',
       href: '/dashboard/analytics',
@@ -773,8 +767,8 @@ function MobileTodayList({
     },
     {
       title: 'Customers',
-      value: String(customers),
-      sub: 'this window',
+      value: formatCount(customers),
+      sub: 'recently',
       href: '/dashboard/customers',
       warn: false,
     },
@@ -882,29 +876,17 @@ function MobileTodayList({
 /* ── today card ──────────────────────────────────────────────────── */
 
 function TodayCard({
-  greeting,
   now,
   stats,
-  awaitingAction,
-  conversion,
-  carts,
+  spark,
   goal,
   onSetGoal,
   savingGoal,
 }: {
-  greeting: string
   now: Date | null
-  stats:
-    | {
-        revenue: { value: number; change: number }
-        orders: { value: number; change: number }
-        avgOrderValue: { value: number; change: number }
-      }
-    | undefined
-  awaitingAction: number
-  /** Orders per cart over 30 days, or null when no carts were recorded. */
-  conversion: number | null
-  carts: number | null
+  stats: { revenue: { value: number; change: number } } | undefined
+  /** Daily revenue, oldest first. The last bar is today. */
+  spark: TimelinePoint[]
   goal:
     | { goal: number | null; achieved: number; percent: number | null; remaining: number | null }
     | undefined
@@ -913,6 +895,7 @@ function TodayCard({
 }) {
   const change = stats?.revenue.change ?? 0
   const tone = toneStyle(deltaTone(change))
+  const peak = Math.max(...spark.map((p) => p.revenue), 1)
 
   return (
     <div
@@ -921,105 +904,60 @@ function TodayCard({
         minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
-        gap: 14,
-        padding: '18px 19px 17px',
+        gap: 18,
+        padding: 24,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink-3)' }}>{greeting}</span>
-          <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
-            {now
-              ? now.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long' })
-              : 'Today'}
-          </span>
-        </div>
-        <span
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '5px 9px',
-            borderRadius: 7,
-            border: `1px solid ${tone.bd}`,
-            background: tone.bg,
-            font: `600 12px/1 ${FONT}`,
-            color: tone.fg,
-          }}
-        >
-          <span style={{ width: 5, height: 5, borderRadius: 99, background: 'currentColor' }} />
-          {change > 0.5 ? 'UP ON YESTERDAY' : change < -0.5 ? 'DOWN ON YESTERDAY' : 'FLAT'}
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+        <span style={{ flex: 1, font: `500 14px/1.2 ${FONT}`, color: 'var(--ink-2)' }}>
+          Sales today
+        </span>
+        <span style={{ font: `400 13px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
+          {now
+            ? now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+            : ''}
         </span>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <span
           style={{
-            font: `700 46px/.9 ${FONT}`,
+            font: `700 50px/1 ${DISPLAY}`,
             letterSpacing: '-.038em',
             color: 'var(--ink)',
           }}
         >
           {formatTaka(stats?.revenue.value ?? 0)}
         </span>
-        <span
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 3,
-            padding: '3px 7px',
-            borderRadius: 6,
-            marginBottom: 5,
-            font: `600 12.5px/1 ${FONT}`,
-            background: tone.bg,
-            color: tone.fg,
-          }}
-        >
-          <DcIcon name={change < 0 ? 'icon-trending-down' : 'icon-trending-up'} size={12} />
-          {delta(change)}
+        <span className="dc-chip" style={{ background: tone.bg, color: tone.fg, gap: 4, height: 28 }}>
+          <DcIcon name={change < 0 ? 'icon-trending-down' : 'icon-trending-up'} size={14} />
+          {delta(change)} vs yesterday
         </span>
       </div>
 
-      <GoalBar goal={goal} onSetGoal={onSetGoal} saving={savingGoal} />
+      {spark.length > 1 ? (
+        <div
+          role="img"
+          aria-label={`Daily sales over the last ${spark.length} days`}
+          style={{ flex: 1, minHeight: 96, display: 'flex', alignItems: 'flex-end', gap: 5 }}
+        >
+          {spark.map((p, i) => (
+            <span
+              key={`${p.label}-${i}`}
+              title={formatTaka(p.revenue)}
+              style={{
+                flex: 1,
+                minHeight: 4,
+                height: `${Math.round((p.revenue / peak) * 100)}%`,
+                borderRadius: 6,
+                background: i === spark.length - 1 ? 'var(--violet-solid)' : 'var(--surface-3)',
+              }}
+            />
+          ))}
+        </div>
+      ) : null}
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: 1,
-          background: 'var(--line)',
-          border: '1px solid var(--line)',
-          borderRadius: 11,
-          overflow: 'hidden',
-          marginTop: 'auto',
-        }}
-      >
-        <SubStat
-          label="Orders"
-          value={String(stats?.orders.value ?? 0)}
-          sub={`${awaitingAction} awaiting action`}
-          subColor={awaitingAction > 0 ? 'var(--warn)' : 'var(--ink-3)'}
-        />
-        {/* The design's third and fourth figures are Conversion and Visitors.
-            Conversion is real — orders over carts, from /analytics/funnel.
-            Visitors is not: nothing records page views, so the cart count goes
-            here instead of a number we would have to invent. */}
-        {/* Named for exactly what it measures. Carts here are checkout sessions,
-            not browsing sessions, so calling this "conversion" would read as a
-            storefront rate it is not. */}
-        <SubStat
-          label="Cart → order"
-          value={conversion == null ? '—' : `${conversion.toFixed(1)}%`}
-          sub={conversion == null ? 'no cart data yet' : 'of carts checked out · 30d'}
-          subColor="var(--ink-3)"
-        />
-        <SubStat
-          label="Carts"
-          value={carts == null ? '—' : String(carts)}
-          sub="started · 30d"
-          subColor="var(--ink-3)"
-        />
-      </div>
+      <GoalBar goal={goal} onSetGoal={onSetGoal} saving={savingGoal} />
     </div>
   )
 }
@@ -1152,40 +1090,6 @@ function GoalBar({
   )
 }
 
-function SubStat({
-  label,
-  value,
-  sub,
-  subColor,
-}: {
-  label: string
-  value: string
-  sub: string
-  subColor: string
-}) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 5,
-        padding: '11px 12px',
-        background: 'var(--surface-2)',
-      }}
-    >
-      <span style={{ ...capsLabel, font: `600 11.5px/1 ${FONT}` }}>
-        {label}
-      </span>
-      <span
-        style={{ font: `700 19px/1 ${FONT}`, letterSpacing: '-.02em', color: 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `500 12px/1 ${FONT}`, color: subColor }}>{sub}</span>
-    </div>
-  )
-}
-
 /* ── copilot ─────────────────────────────────────────────────────── */
 
 interface Signal {
@@ -1197,11 +1101,7 @@ interface Signal {
   cta: string
   href: string
   weight: number
-  /** What is actually at stake, and in what unit — shown on the action card. */
-  impact: string
-  impactCaption: string
-  impactTone: DcTone
-  /** One line on why this outranks the rest, in the operator's terms. */
+  /** Why it matters. Shown under the first signal only. */
   why: string
 }
 
@@ -1232,10 +1132,6 @@ function CopilotCard({
   readAt: number | null
   onGo: (href: string) => void
 }) {
-  // Both reset on reload — a dismissal is "not this sitting", not a stored
-  // preference, and the panel must come back with the next set of numbers.
-  const [dismissed, setDismissed] = useState(false)
-  const [showWhy, setShowWhy] = useState(false)
   const signals: Signal[] = []
 
   if (publishedOut > 0) {
@@ -1247,9 +1143,6 @@ function CopilotCard({
       cta: 'Inventory',
       href: '/dashboard/inventory',
       weight: 100,
-      impact: String(publishedOut),
-      impactCaption: publishedOut === 1 ? 'dead listing' : 'dead listings',
-      impactTone: 'bad',
       why: 'These pages take traffic and ad spend and can never convert. Nothing else on this list wastes money as quietly.',
     })
   }
@@ -1262,9 +1155,6 @@ function CopilotCard({
       cta: 'Orders',
       href: '/dashboard/orders',
       weight: 90,
-      impact: String(failedPayments),
-      impactCaption: 'checkouts lost',
-      impactTone: 'bad',
       why: 'A customer reached checkout and the money did not land. Recoverable while the intent is fresh.',
     })
   }
@@ -1277,9 +1167,6 @@ function CopilotCard({
       cta: 'Packing',
       href: '/dashboard/packing-station',
       weight: 80,
-      impact: String(awaitingAction),
-      impactCaption: 'in the queue',
-      impactTone: 'warn',
       why: 'Every hour here is an hour added to delivery, and late COD parcels are the ones that get refused.',
     })
   }
@@ -1292,9 +1179,6 @@ function CopilotCard({
       cta: 'Courier',
       href: '/dashboard/courier-hub',
       weight: 70,
-      impact: formatTaka(codExposure),
-      impactCaption: `across ${codParcels} parcel${codParcels === 1 ? '' : 's'}`,
-      impactTone: 'warn',
       why: 'Cash the store has already spent stock on but does not hold yet. It settles only when riders remit.',
     })
   }
@@ -1307,9 +1191,6 @@ function CopilotCard({
       cta: 'Orders',
       href: '/dashboard/orders',
       weight: 60,
-      impact: String(codRisk),
-      impactCaption: codRisk === 1 ? 'flagged order' : 'flagged orders',
-      impactTone: 'warn',
       why: 'Flagged on the customer’s own history. Confirming by phone before dispatch is cheaper than a return.',
     })
   }
@@ -1322,240 +1203,61 @@ function CopilotCard({
       cta: 'Restock',
       href: '/dashboard/inventory',
       weight: 50,
-      impact: String(lowStock),
-      impactCaption: lowStock === 1 ? 'SKU short' : 'SKUs short',
-      impactTone: 'warn',
       why: 'Reordering now costs a purchase order. Reordering after they hit zero costs the sales in between.',
     })
   }
 
   signals.sort((a, b) => b.weight - a.weight)
-  const top = signals[0]
 
   return (
-    <div
-      style={{
-        minWidth: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        border: '1px solid var(--violet-bd)',
-        borderRadius: 14,
-        background: 'var(--surface)',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 9,
-          padding: '12px 15px',
-          borderBottom: '1px solid var(--line)',
-          background: 'var(--violet-soft)',
-        }}
-      >
-        <DcIcon name="icon-sparkles" size={14} color="var(--violet)" />
-        <span style={{ flex: 1, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
-          Business Copilot
+    <div style={{ ...card, minWidth: 0, display: 'flex', flexDirection: 'column', padding: '20px 12px 12px' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '0 12px 10px' }}>
+        <span style={{ flex: 1, font: `700 17px/1.2 ${DISPLAY}`, color: 'var(--ink)' }}>
+          {signals.length === 0 ? 'All clear' : 'Needs your attention'}
         </span>
-        <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
-          {readAt
-            ? `read ${new Date(readAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · `
-            : ''}
-          {signals.length} signal{signals.length === 1 ? '' : 's'}
-        </span>
+        {readAt ? (
+          <span style={{ font: `400 12.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
+            Updated{' '}
+            {new Date(readAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+          </span>
+        ) : null}
       </div>
 
-      <div style={{ flex: 1, padding: '5px 7px', display: 'flex', flexDirection: 'column' }}>
-        {signals.length === 0 ? (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 8,
-              padding: '34px 14px',
-              textAlign: 'center',
-            }}
-          >
-            <DcIcon name="icon-circle-check" size={20} color="var(--ok)" />
-            <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
-              Nothing needs a decision
-            </span>
-            <span
-              style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)', maxWidth: 280 }}
-            >
-              No blocked orders, no failed payments, nothing out of stock while published.
-            </span>
-          </div>
-        ) : (
-          signals.map((sig) => {
-            const t = toneStyle(sig.tone)
-            return (
-              <button
-                key={sig.text}
-                type="button"
-                onClick={() => onGo(sig.href)}
-                className="dc-hover-surface"
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 10,
-                  padding: '9px 8px',
-                  border: 0,
-                  borderRadius: 9,
-                  background: 'transparent',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
-              >
-                <span
-                  style={{
-                    width: 22,
-                    height: 22,
-                    flex: 'none',
-                    marginTop: 1,
-                    borderRadius: 6,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    background: t.bg,
-                    color: t.fg,
-                  }}
-                >
-                  <DcIcon name={sig.icon} size={12} />
-                </span>
-                <span
-                  style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}
-                >
-                  <span
-                    style={{
-                      font: `500 13px/1.45 ${FONT}`,
-                      color: 'var(--ink-2)',
-                      textWrap: 'pretty',
-                    }}
-                  >
-                    {sig.text}
-                  </span>
-                  <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
-                    {sig.source}
-                  </span>
-                </span>
-                <span
-                  style={{
-                    font: `600 12px/1 ${FONT}`,
-                    color: 'var(--violet)',
-                    flex: 'none',
-                    marginTop: 2,
-                  }}
-                >
-                  {sig.cta}
-                </span>
-              </button>
-            )
-          })
-        )}
-      </div>
-
-      {top && !dismissed ? (
+      {signals.length === 0 ? (
         <div
           style={{
-            margin: '0 11px 11px',
-            padding: '12px 13px',
-            border: '1px solid var(--line)',
-            borderRadius: 11,
-            background: 'var(--surface-2)',
+            flex: 1,
             display: 'flex',
             flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
             gap: 10,
+            padding: '34px 14px',
+            textAlign: 'center',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ ...capsLabel, font: `600 11.5px/1 ${FONT}` }}>Recommended action</span>
-              <span style={{ font: `600 13.5px/1.35 ${FONT}`, color: 'var(--ink)' }}>
-                {top.text}
-              </span>
-            </span>
-            <span
-              style={{
-                flex: 'none',
-                textAlign: 'right',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 3,
-              }}
-            >
-              <span
-                style={{
-                  font: `700 17px/1 ${FONT}`,
-                  color: toneStyle(top.impactTone).fg,
-                }}
-              >
-                {top.impact}
-              </span>
-              <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                {top.impactCaption}
-              </span>
-            </span>
-          </div>
-          <span
-            style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
-          >
-            {showWhy ? top.why : `Ranked highest of ${signals.length} · ${top.source}.`}
+          <DcIcon name="icon-circle-check" size={26} color="var(--ok)" />
+          <span style={{ maxWidth: 300, font: `400 13.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
+            No blocked orders, no failed payments, and nothing on sale is out of stock.
           </span>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => onGo(top.href)}
-              style={{
-                height: 31,
-                padding: '0 13px',
-                borderRadius: 8,
-                border: 0,
-                background: 'var(--violet-solid)',
-                color: 'var(--on-violet)',
-                cursor: 'pointer',
-                font: `600 12.5px/1 ${FONT}`,
-              }}
-            >
-              Open {top.cta}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowWhy((v) => !v)}
-              style={{
-                height: 31,
-                padding: '0 12px',
-                borderRadius: 8,
-                border: '1px solid transparent',
-                background: 'var(--dc-btn-fill)',
-                color: 'var(--ink)',
-                cursor: 'pointer',
-                font: `700 12.5px/1 ${FONT}`,
-              }}
-            >
-              {showWhy ? 'Hide reasoning' : 'Why this first'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDismissed(true)}
-              style={{
-                height: 31,
-                padding: '0 12px',
-                borderRadius: 8,
-                border: 0,
-                background: 'transparent',
-                color: 'var(--ink-3)',
-                cursor: 'pointer',
-                font: `600 12.5px/1 ${FONT}`,
-              }}
-            >
-              Not now
-            </button>
-          </div>
         </div>
-      ) : null}
+      ) : (
+        signals.map((sig, i) => {
+          const t = toneStyle(sig.tone)
+          return (
+            <button key={sig.text} type="button" onClick={() => onGo(sig.href)} className="dc-todo">
+              <span className="dc-todo__icon" style={{ background: t.bg, color: t.fg }}>
+                <DcIcon name={sig.icon} size={18} />
+              </span>
+              <span className="dc-todo__text">
+                <span className="dc-todo__title">{sig.text}</span>
+                <span className="dc-todo__sub">{i === 0 ? sig.why : sig.source}</span>
+              </span>
+              <DcIcon name="icon-chevron-right" size={18} color="var(--ink-4)" />
+            </button>
+          )
+        })
+      )}
     </div>
   )
 }
@@ -1666,7 +1368,7 @@ function RevenueChart({
           flexWrap: 'wrap',
         }}
       >
-        <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+        <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
           Revenue · last {range.replace('D', ' days')}
         </span>
         <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
@@ -1790,7 +1492,7 @@ function PipelineCard({
           borderBottom: '1px solid var(--line)',
         }}
       >
-        <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+        <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
           Fulfilment pipeline
         </span>
         <button
@@ -1916,7 +1618,7 @@ function BestSellersCard({
         }}
       >
         <DcIcon name="icon-trending-up" size={14} color="var(--ok)" />
-        <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+        <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
           Best sellers · last 30 days
         </span>
         <button
@@ -2030,8 +1732,8 @@ function BestSellersCard({
                       <span
                         style={{
                           display: 'inline-flex',
-                          padding: '3px 7px',
-                          borderRadius: 6,
+                          padding: '4px 10px',
+                          borderRadius: 99,
                           font: `600 12px/1 ${MONO}`,
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
@@ -2212,8 +1914,8 @@ function Chip({ tone, label }: { tone: { bg: string; fg: string; bd: string }; l
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        padding: '3px 8px',
-        borderRadius: 6,
+        padding: '4px 10px',
+        borderRadius: 99,
         font: `600 12px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,

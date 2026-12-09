@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcHubFrame, HubKpis, HubTable, HubTabs } from '@/components/dc/screens/DcHubKit'
-import { FONT, MONO } from '@/components/dc/tokens'
+import { FONT, MONO, sentenceCase } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail, toastOk } from '@/lib/admin/feedback'
 import { useCreateApiKey, useDeveloper, useObservability, useRevokeApiKey } from '@/lib/api/hooks'
 
@@ -109,7 +109,7 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
             color: k.status === 'active' ? 'var(--ok)' : 'var(--bad)',
           }}
         >
-          {k.status}
+          {sentenceCase(k.status)}
         </span>,
         k.scopes,
         k.lastUsed,
@@ -145,7 +145,7 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
           color: s.status === 'healthy' ? 'var(--ok)' : 'var(--warn)',
         }}
       >
-        {s.status}
+        {sentenceCase(s.status)}
       </span>,
       s.latency,
       s.updated,

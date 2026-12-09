@@ -102,7 +102,7 @@ export function DcMediaPickModal({
   let emptyBody = 'Upload from Media Library, or drop a file straight onto the product slot.'
   if (media.isError || productUsage.isError) {
     emptyTitle = 'Media library did not load'
-    emptyBody = 'The API did not answer, so nothing can be listed here. Try again in a moment.'
+    emptyBody = 'Photos could not be loaded. Try again in a moment.'
   } else if (query) {
     emptyTitle = 'No unused photo matches that search'
     emptyBody = 'Clear the search, or switch to another folder tab.'
@@ -145,13 +145,13 @@ export function DcMediaPickModal({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 7,
-                  height: 30,
+                  height: 34,
                   padding: '0 12px',
                   borderRadius: 999,
-                  border: `1px solid ${on ? 'var(--violet-bd)' : 'var(--line)'}`,
-                  background: on ? 'var(--violet-soft)' : 'var(--surface-2)',
-                  color: on ? 'var(--violet)' : 'var(--ink-2)',
-                  font: `600 12px/1 ${FONT}`,
+                  border: '1px solid transparent',
+                  background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                  color: on ? 'var(--on-violet)' : 'var(--ink)',
+                  font: `600 13px/1 ${FONT}`,
                   cursor: 'pointer',
                 }}
               >
@@ -168,13 +168,13 @@ export function DcMediaPickModal({
               display: 'flex',
               alignItems: 'center',
               gap: 7,
-              height: 30,
+              height: 34,
               padding: '0 12px',
               borderRadius: 999,
-              border: `1px solid ${showUsed ? 'var(--violet-bd)' : 'var(--line)'}`,
-              background: showUsed ? 'var(--violet-soft)' : 'var(--surface-2)',
-              color: showUsed ? 'var(--violet)' : 'var(--ink-2)',
-              font: `600 12px/1 ${FONT}`,
+              border: '1px solid transparent',
+              background: showUsed ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+              color: showUsed ? 'var(--on-violet)' : 'var(--ink)',
+              font: `600 13px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >
@@ -295,14 +295,14 @@ export function DcMediaPickModal({
                 onClick={() => void media.fetchNextPage()}
                 className="dc-hover-line"
                 style={{
-                  height: 32,
+                  height: 34,
                   padding: '0 14px',
-                  borderRadius: 9,
+                  borderRadius: 10,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
                   cursor: media.isFetchingNextPage ? 'wait' : 'pointer',
-                  font: `700 12.5px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                 }}
               >
                 {media.isFetchingNextPage ? 'Loading…' : 'Keep looking'}
@@ -382,14 +382,14 @@ export function DcMediaPickModal({
                 className="dc-hover-line"
                 style={{
                   alignSelf: 'center',
-                  height: 32,
+                  height: 34,
                   padding: '0 14px',
-                  borderRadius: 9,
+                  borderRadius: 10,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
                   cursor: media.isFetchingNextPage ? 'wait' : 'pointer',
-                  font: `700 12.5px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                 }}
               >
                 {media.isFetchingNextPage ? 'Loading…' : 'Load more media'}

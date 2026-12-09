@@ -12,7 +12,7 @@ export function MarketingSection({ draft, setDraft, save, saving, apiOnline }: S
 
   async function onTestMeta() {
     if (!apiOnline) {
-      toastFail('API offline — cannot test Meta Pixel / CAPI.', 'meta-test-offline')
+      toastFail('Offline, so the test could not run.', 'meta-test-offline')
       return
     }
     setTesting(true)

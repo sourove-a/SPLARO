@@ -11,7 +11,7 @@ import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, formatTaka, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
 import type { ProcurementOrder, ProcurementSupplier } from '@/lib/api/commerce-os'
 import type { SupplierMailResult } from '@/lib/api/admin-hub'
 import {
@@ -292,7 +292,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
             'Could not raise the PO',
             err instanceof Error
               ? err.message
-              : 'POST /admin/hub/procurement/purchase-orders failed',
+              : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -331,7 +331,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
             'Could not update the ETA',
             err instanceof Error
               ? err.message
-              : 'PATCH /admin/hub/procurement/purchase-orders/:id/eta failed',
+              : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -371,7 +371,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
             'Could not delete the PO',
             err instanceof Error
               ? err.message
-              : 'DELETE /admin/hub/procurement/purchase-orders/:id failed',
+              : 'That did not go through. Please try again.',
           )
         },
       },
@@ -396,7 +396,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
             'Could not email the supplier',
             err instanceof Error
               ? err.message
-              : 'POST /admin/hub/procurement/purchase-orders/:id/email failed',
+              : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -418,7 +418,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
           'Could not delete the supplier',
           err instanceof Error
             ? err.message
-            : 'DELETE /admin/hub/procurement/suppliers/:id failed',
+            : 'That did not go through. Please try again.',
         )
       },
     })
@@ -531,16 +531,6 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
         ]}
       />
 
-      <p
-        style={{
-          margin: '0 0 12px',
-          font: `400 13px/1.45 ${FONT}`,
-          color: 'var(--ink-3)',
-        }}
-      >
-        One procurement hub — purchase orders, suppliers, and goods received share this screen.
-      </p>
-
       {proc.isLoading ? (
         <DcLoadingState blocks={skeleton} />
       ) : proc.error ? (
@@ -601,7 +591,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   POs that need you
                 </span>
                 <span
@@ -612,7 +602,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                     color: 'var(--ink-3)',
                   }}
                 >
-                  an open PO is cash committed with nothing on the shelf yet
+                  Money spent, goods not here yet
                 </span>
               </div>
               <div
@@ -670,15 +660,15 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                       <span
                         style={{
                           alignSelf: 'flex-start',
-                          padding: '3px 8px',
-                          borderRadius: 6,
+                          padding: '4px 10px',
+                          borderRadius: 99,
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
                           font: `700 11px/1.3 ${FONT}`,
                         }}
                       >
-                        {o.status} · {o.items?.length ?? 0} line
+                        {sentenceCase(o.status)} · {o.items?.length ?? 0} line
                         {(o.items?.length ?? 0) === 1 ? '' : 's'}
                       </span>
                       <div
@@ -764,14 +754,14 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           disabled={receiveGrn.isPending}
                           onClick={() => setConfirmGrn(o)}
                           style={{
-                            height: 36,
+                            height: 34,
                             padding: '0 15px',
                             borderRadius: 10,
                             border: '1px solid var(--violet-solid)',
                             background: 'var(--violet-solid)',
                             color: 'var(--on-violet)',
                             cursor: receiveGrn.isPending ? 'not-allowed' : 'pointer',
-                            font: `600 12px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                           }}
                         >
                           File GRN
@@ -784,14 +774,14 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                             display: 'flex',
                             alignItems: 'center',
                             gap: 6,
-                            height: 30,
-                            padding: '0 11px',
-                            borderRadius: 8,
+                            height: 34,
+                            padding: '0 14px',
+                            borderRadius: 10,
                             border: '1px solid transparent',
                             background: 'var(--dc-btn-fill)',
                             color: 'var(--ink)',
                             cursor: 'pointer',
-                            font: `700 12px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -806,13 +796,13 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           style={{
                             display: 'grid',
                             placeItems: 'center',
-                            width: 30,
-                            height: 30,
+                            width: 34,
+                            height: 34,
                             flex: 'none',
                             borderRadius: 8,
                             border: '1px solid var(--bad-bd)',
-                            background: 'var(--bad-soft)',
-                            color: 'var(--bad)',
+                            background: 'transparent',
+                            color: 'var(--ink-3)',
                             cursor: 'pointer',
                           }}
                         >
@@ -925,7 +915,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                           <td style={{ padding: '10px 15px' }}>
                             <Chip
                               tone={toneStyle(PO_TONE[o.status.toUpperCase()] ?? 'mute')}
-                              label={o.status}
+                              label={sentenceCase(o.status)}
                             />
                           </td>
                           <td style={{ padding: '10px 15px' }}>
@@ -963,7 +953,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
               <div style={{ ...card, overflow: 'auto' }}>
                 <SectionHead
                   title="Suppliers"
-                  meta="lead time fills the ETA on every PO raised against that supplier"
+                  meta="Lead time sets the expected date"
                 />
                 {suppliers.length === 0 ? (
                   <Note text="No suppliers on file." />
@@ -1093,7 +1083,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                 <div
                   style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0 9px' }}
                 >
-                  <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     Goods received
                   </span>
                   <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
@@ -1178,7 +1168,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                   one states the write it actually performs. */}
               <div style={{ ...card, padding: '6px 16px 10px', marginTop: 16 }}>
                 <div style={{ padding: '11px 0 9px' }}>
-                  <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     Where this connects
                   </span>
                 </div>
@@ -1186,19 +1176,19 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                   {
                     icon: 'icon-archive',
                     title: 'Inventory',
-                    sub: 'low-stock decisions are what start a purchase order',
+                    sub: 'See what is running low',
                     href: '/dashboard/inventory',
                   },
                   {
                     icon: 'icon-warehouse',
                     title: 'Warehouse & Stock',
-                    sub: 'a filed GRN writes PURCHASE rows into the movement ledger',
+                    sub: 'Received goods are added to stock',
                     href: '/dashboard/wms/overview',
                   },
                   {
                     icon: 'icon-chart-no-axes-combined',
                     title: 'Profit & Loss',
-                    sub: 'received PO value lands in product cost, not when it was raised',
+                    sub: 'Cost counts once goods arrive',
                     href: '/dashboard/finance/profit-loss',
                   },
                 ].map((l) => (
@@ -1298,7 +1288,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                   'Could not add the supplier',
                   err instanceof Error
                     ? err.message
-                    : 'POST /admin/hub/procurement/suppliers failed',
+                    : 'That did not go through. Please try again.',
                 ),
             },
           )
@@ -1618,7 +1608,7 @@ function DcPurchaseOrdersBody({ title }: { title: string }) {
                   'Could not file the GRN',
                   err instanceof Error
                     ? err.message
-                    : 'POST /admin/hub/procurement/goods-received failed',
+                    : 'That did not go through. Please try again.',
                 )
               },
             },
@@ -1789,7 +1779,7 @@ function SectionHead({ title, meta }: { title: string; meta: string }) {
         borderBottom: '1px solid var(--line)',
       }}
     >
-      <span style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+      <span style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
         {title}
       </span>
       <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
@@ -1804,8 +1794,8 @@ function Chip({ tone, label }: { tone: { bg: string; fg: string; bd: string }; l
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        padding: '3px 8px',
-        borderRadius: 6,
+        padding: '4px 10px',
+        borderRadius: 99,
         font: `600 12px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,

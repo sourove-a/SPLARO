@@ -38,6 +38,14 @@ import { DcWarehouseStock } from '@/components/dc/screens/DcWarehouseStock'
 import { EMPTY_SETTINGS } from '@/components/settings/SettingsShell'
 import { PaymentsSection } from '@/components/settings/sections/PaymentsSection'
 import type { AdminSettingsData } from '@/lib/api/settings'
+import { DcInventory } from '@/components/dc/screens/DcInventory'
+import { DcProductReviews } from '@/components/dc/screens/DcProductReviews'
+import { DcPackingStation } from '@/components/operations/DcPackingStation'
+import { DcAdminUsers } from '@/components/dc/screens/DcAdminUsers'
+import { DcHomePage } from '@/components/dc/screens/DcHomePage'
+import { DcWholesaleLeads } from '@/components/dc/screens/DcWholesaleLeads'
+import { DcAllIntegrations } from '@/components/dc/screens/DcAllIntegrations'
+import { DcSettings } from '@/components/settings/DcSettings'
 import * as fx from './fixtures'
 
 /** Every screen the harness can mount, keyed by the `?screen=` value. */
@@ -124,6 +132,14 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   'ai-agent': { label: 'AI Command Brain', render: () => <DcAiCommandBrain /> },
   pos: { label: 'POS Counter', render: () => <DcPosCounter /> },
   payments: { label: 'Settings · Payments', render: () => <PaymentsHarness /> },
+  inventory: { label: 'Inventory', render: () => <DcInventory /> },
+  reviews: { label: 'Reviews', render: () => <DcProductReviews /> },
+  packing: { label: 'Packing Station', render: () => <DcPackingStation /> },
+  adminUsers: { label: 'Admin users', render: () => <DcAdminUsers /> },
+  homePage: { label: 'Home page', render: () => <DcHomePage /> },
+  wholesale: { label: 'Wholesale leads', render: () => <DcWholesaleLeads /> },
+  integrations: { label: 'Integrations', render: () => <DcAllIntegrations /> },
+  settings: { label: 'Settings', render: () => <DcSettings /> },
 }
 
 function UploadIndicatorHarness() {
@@ -333,7 +349,7 @@ function buildClient(state: string): QueryClient {
     outOfStock: 0,
     lowStock: 0,
   })
-  seed(['customers', { limit: 200 }], fx.customersList, { customers: [], total: 0 })
+  seed(['customers', { limit: 200, staff: 'hide' }], fx.customersList, { customers: [], total: 0 })
   seed(['inventory-alerts'], fx.inventoryAlerts, { lowStock: 0, outOfStock: 0 })
   for (const p of ['7d', '30d', '90d']) {
     seed(['revenue-series', p], fx.revenueSeries, { ...fx.revenueSeries, data: [] })

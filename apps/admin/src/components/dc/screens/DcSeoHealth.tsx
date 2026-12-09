@@ -148,7 +148,7 @@ function DcSeoHealthBody() {
       ) : seo.isOffline ? (
         <DcErrorState
           error="GET /admin/hub/seo/overview → API offline"
-          hint="Catalog SEO data was not changed. Restore API connection, then retry."
+          hint="Nothing was changed. Try again in a moment."
           onRetry={refresh}
         />
       ) : (
@@ -360,7 +360,7 @@ function IssueTable({
           borderBottom: '1px solid var(--line)',
         }}
       >
-        <span style={{ flex: 1, minWidth: 150, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+        <span style={{ flex: 1, minWidth: 150, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
           Page issues
           <span style={{ marginLeft: 8, font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{total}</span>
         </span>
@@ -512,7 +512,7 @@ function TechnicalChecks({ data }: { data: SeoOverview }) {
   return (
     <section style={{ ...card, minWidth: 0, overflow: 'hidden' }}>
       <div style={{ minHeight: 50, padding: '0 14px', display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--line)' }}>
-        <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>Technical checks</span>
+        <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>Technical checks</span>
       </div>
       <div style={{ padding: '4px 14px' }}>
         {checks.map((check, index) => {
@@ -574,7 +574,7 @@ function Badge({ label, tone }: { label: string; tone: DcTone }) {
         height: 22,
         padding: '0 8px',
         border: `1px solid ${colors.bd}`,
-        borderRadius: 6,
+        borderRadius: 99,
         background: colors.bg,
         color: colors.fg,
         font: `600 11.5px/1 ${MONO}`,

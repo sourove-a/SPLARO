@@ -139,7 +139,7 @@ function DcLegalPagesBody() {
             'Could not save the page',
             err instanceof Error
               ? err.message
-              : `PUT /admin/content/legal-pages/${selected.slug} failed`,
+              : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -240,9 +240,9 @@ function DcLegalPagesBody() {
                 onClick={() => setDraft(draftOf(selected))}
                 className="dc-hover-ink"
                 style={{
-                  height: 32,
-                  padding: '0 13px',
-                  borderRadius: 9,
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 10,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
@@ -260,14 +260,14 @@ function DcLegalPagesBody() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 7,
-                  height: 36,
+                  height: 34,
                   padding: '0 15px',
                   borderRadius: 10,
                   border: '1px solid var(--violet-solid)',
                   background: 'var(--violet-solid)',
                   color: 'var(--on-violet)',
                   cursor: save.isPending ? 'not-allowed' : 'pointer',
-                  font: `600 13px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                   opacity: save.isPending ? 0.7 : 1,
                 }}
               >
@@ -325,7 +325,7 @@ function DcLegalPagesBody() {
                   gap: 13,
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   {selected.label}
                 </span>
                 <DcField
@@ -397,7 +397,7 @@ function DcLegalPagesBody() {
                     style={{
                       flex: 1,
                       minWidth: 150,
-                      font: `600 13.5px/1.3 ${FONT}`,
+                      font: `700 15px/1.25 ${FONT}`,
                       color: 'var(--ink)',
                     }}
                   >
@@ -521,14 +521,14 @@ function DcLegalPagesBody() {
                           type="button"
                           onClick={() => removeSection(i)}
                           style={{
-                            height: 30,
-                            padding: '0 12px',
-                            borderRadius: 8,
+                            height: 34,
+                            padding: '0 14px',
+                            borderRadius: 10,
                             border: '1px solid transparent',
                             background: 'var(--dc-btn-fill)',
                             color: 'var(--ink)',
                             cursor: 'pointer',
-                            font: `700 12.5px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                           }}
                         >
                           Remove
@@ -596,7 +596,7 @@ function DcLegalPagesBody() {
                     padding: '10px 0 8px',
                   }}
                 >
-                  <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     Legal pages
                   </span>
                   <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
@@ -714,8 +714,8 @@ function IconBtn({
       style={{
         display: 'grid',
         placeItems: 'center',
-        width: 30,
-        height: 30,
+        width: 32,
+        height: 32,
         flex: 'none',
         borderRadius: 8,
         border: '1px solid transparent',

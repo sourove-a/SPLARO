@@ -564,11 +564,11 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                 gap: 6,
                 height: 34,
                 padding: '0 12px',
-                borderRadius: 9,
-                border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
-                background: active ? 'var(--violet-soft)' : 'var(--surface)',
-                color: active ? 'var(--violet)' : 'var(--ink-2)',
-                font: `600 12.5px/1 ${FONT}`,
+                borderRadius: 10,
+                border: '1px solid transparent',
+                background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                color: active ? 'var(--on-violet)' : 'var(--ink)',
+                font: `600 13px/1 ${FONT}`,
                 cursor: 'pointer',
               }}
             >
@@ -730,8 +730,8 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                           <span
                             style={{
                               display: 'inline-block',
-                              borderRadius: 8,
-                              padding: '3px 8px',
+                              borderRadius: 99,
+                              padding: '4px 10px',
                               font: `600 11.5px/1 ${FONT}`,
                               background: badge.bg,
                               color: badge.fg,
@@ -782,8 +782,8 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                         <span
                           style={{
                             display: 'inline-block',
-                            borderRadius: 8,
-                            padding: '3px 8px',
+                            borderRadius: 99,
+                            padding: '4px 10px',
                             font: `600 11.5px/1 ${FONT}`,
                             background: badge.bg,
                             color: badge.fg,

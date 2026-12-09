@@ -272,14 +272,14 @@ export function DcNotificationsPopover({
               onClick={markAllRead}
               className="dc-hover-ink"
               style={{
-                height: 26,
-                padding: '0 9px',
-                borderRadius: 7,
+                height: 34,
+                padding: '0 14px',
+                borderRadius: 10,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
                 cursor: 'pointer',
-                font: `700 12px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               Mark all read
@@ -293,8 +293,8 @@ export function DcNotificationsPopover({
             style={{
               display: 'none',
               placeItems: 'center',
-              width: 28,
-              height: 28,
+              width: 32,
+              height: 32,
               borderRadius: 7,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
@@ -329,20 +329,20 @@ export function DcNotificationsPopover({
               }}
             >
               <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--bad)', textAlign: 'center' }}>
-                Notifications API offline.
+                Notifications could not be loaded.
               </span>
               <button
                 type="button"
                 onClick={() => void refetch()}
                 style={{
-                  height: 28,
-                  padding: '0 12px',
-                  borderRadius: 8,
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 10,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `700 12px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                 }}
               >
                 Retry

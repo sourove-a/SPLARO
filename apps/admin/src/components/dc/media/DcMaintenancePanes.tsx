@@ -206,7 +206,7 @@ export function DcOrphanPane({ onChanged, toast }: DcOrphanPaneProps) {
       refresh()
       toast('ok', 'File indexed', 'It now shows in the library and counts against storage.')
     },
-    onError: (err) => toast('bad', 'Could not index file', err instanceof Error ? err.message : 'POST /admin/media failed'),
+    onError: (err) => toast('bad', 'Could not index file', err instanceof Error ? err.message : 'That did not go through. Please try again.'),
   })
 
   if (orphans.isLoading) return <DcLoadingState blocks={PANE_SKELETON} />

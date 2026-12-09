@@ -449,13 +449,13 @@ export function CreateVariantMatrix({
                   type="button"
                   onClick={() => onSizesChange(p.preset)}
                   style={{
-                    padding: '4px 8px',
-                    borderRadius: 6,
-                    border: `1px solid ${isActive ? 'var(--violet-bd)' : 'var(--line)'}`,
-                    background: isActive ? 'var(--violet-soft)' : 'var(--surface)',
-                    color: isActive ? 'var(--violet)' : 'var(--ink-2)',
+                    padding: '9px 14px',
+                    borderRadius: 10,
+                    border: '1px solid transparent',
+                    background: isActive ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                    color: isActive ? 'var(--on-violet)' : 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 12px/1 ${FONT}`,
+                    font: `600 13px/1 ${FONT}`,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
@@ -501,13 +501,13 @@ export function CreateVariantMatrix({
             onClick={addCustomSize}
             style={{
               height: 34,
-              padding: '0 12px',
-              borderRadius: 8,
+              padding: '0 14px',
+              borderRadius: 10,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
               cursor: 'pointer',
-              font: `700 12.5px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
             }}
           >
             Add size
@@ -639,15 +639,15 @@ export function CreateVariantMatrix({
             onClick={printStickers}
             disabled={lines.length === 0}
             style={{
-              height: 30,
-              padding: '0 10px',
-              borderRadius: 8,
+              height: 34,
+              padding: '0 14px',
+              borderRadius: 10,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
               cursor: lines.length === 0 ? 'not-allowed' : 'pointer',
               opacity: lines.length === 0 ? 0.45 : 1,
-              font: `700 12px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
             }}
           >
             Print stickers
@@ -660,14 +660,14 @@ export function CreateVariantMatrix({
                 toastOk('Rows follow the fields above again.')
               }}
               style={{
-                height: 30,
-                padding: '0 10px',
-                borderRadius: 8,
+                height: 34,
+                padding: '0 14px',
+                borderRadius: 10,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
                 cursor: 'pointer',
-                font: `700 12px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               Undo row edits
@@ -683,14 +683,14 @@ export function CreateVariantMatrix({
               type="button"
               onClick={() => applyStockToColour(colourRows[0]!.id)}
               style={{
-                height: 28,
-                padding: '0 10px',
-                borderRadius: 7,
+                height: 34,
+                padding: '0 14px',
+                borderRadius: 10,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
                 cursor: 'pointer',
-                font: `700 12px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               Same stock all sizes
@@ -877,8 +877,8 @@ function ColourBlock({
                   type="button"
                   onClick={() => onBump(key, -1)}
                   style={{
-                    width: 28,
-                    height: 28,
+                    width: 32,
+                    height: 32,
                     borderRadius: 7,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
@@ -900,8 +900,8 @@ function ColourBlock({
                   type="button"
                   onClick={() => onBump(key, 1)}
                   style={{
-                    width: 28,
-                    height: 28,
+                    width: 32,
+                    height: 32,
                     borderRadius: 7,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',

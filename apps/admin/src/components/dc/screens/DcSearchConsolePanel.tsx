@@ -58,8 +58,8 @@ export function DcSearchConsolePanel({ tab }: { tab: SeoGscTab }) {
   if (status.isError) {
     return (
       <DcErrorState
-        error={status.error instanceof Error ? status.error.message : 'GET /admin/google/search-console/status failed'}
-        hint="Search Console numbers were not invented. Restore API or reconnect Google Workspace."
+        error={status.error instanceof Error ? status.error.message : 'That did not go through. Please try again.'}
+        hint="Try again, or reconnect Google Workspace."
         onRetry={() => void status.refetch()}
       />
     )
@@ -201,7 +201,7 @@ function SitemapsPanel({ status }: { status: GscStatus }) {
       <ConnectionStrip status={status} />
       <section style={{ ...card, overflow: 'hidden' }}>
         <div style={{ minHeight: 50, padding: '0 14px', display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--line)' }}>
-          <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>Storefront sitemaps</span>
+          <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>Storefront sitemaps</span>
         </div>
         <div style={{ padding: '4px 14px' }}>
           {(data?.known ?? []).map((url, index) => {
@@ -272,7 +272,7 @@ function IndexingPanel({ status }: { status: GscStatus }) {
         <span style={capsLabel}>URL Inspection</span>
         <strong style={{ font: `700 16px/1.2 ${FONT}`, color: 'var(--ink)' }}>Ask Google how it sees a SPLARO URL</strong>
         <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-          Read-only coverage, last crawl, canonicals, and robots. This is not the Indexing API and cannot force index.
+          Read-only coverage, last crawl, canonicals, and robots. It cannot force Google to index a page.
         </span>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <input
@@ -488,7 +488,7 @@ function MetricTable({
   return (
     <section style={{ ...card, flex: '1 1 420px', minWidth: 0, overflow: 'hidden' }}>
       <div style={{ minHeight: 48, padding: '0 14px', display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--line)' }}>
-        <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
+        <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
       </div>
       {rows.length === 0 ? (
         <div style={{ padding: '36px 16px', textAlign: 'center', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>{empty}</div>

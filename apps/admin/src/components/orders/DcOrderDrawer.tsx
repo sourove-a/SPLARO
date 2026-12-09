@@ -274,7 +274,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                         fontSize: 12,
                       }}
                     >
-                      ⚡ {d.landingPage || 'D2C Funnel Drop'}
+                      {d.landingPage || 'Funnel order'}
                     </span>
                   </>
                 )}
@@ -584,14 +584,14 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                             display: 'flex',
                             alignItems: 'center',
                             gap: 6,
-                            height: 28,
-                            padding: '0 10px',
-                            borderRadius: 8,
+                            height: 34,
+                            padding: '0 14px',
+                            borderRadius: 10,
                             border: '1px solid transparent',
                             background: 'var(--dc-btn-fill)',
                             color: 'var(--ink)',
                             cursor: canOpen ? 'pointer' : 'not-allowed',
-                            font: `700 12px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                             opacity: canOpen ? 1 : 0.55,
                           }}
                           title="Open Customer 360° profile"
@@ -788,7 +788,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   'Could not update the order',
                   err instanceof Error
                     ? err.message
-                    : `PATCH /admin/orders/${d.id}/status failed`,
+                    : 'That did not go through. Please try again.',
                 )
               },
             },
@@ -832,7 +832,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               toast(
                 'bad',
                 'Could not delete order',
-                err instanceof Error ? err.message : 'DELETE /admin/orders/purge failed',
+                err instanceof Error ? err.message : 'That did not go through. Please try again.',
               )
             })
         }}
@@ -896,7 +896,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               toast(
                 'bad',
                 'Could not cancel order',
-                err instanceof Error ? err.message : `DELETE /admin/orders/${d.id} failed`,
+                err instanceof Error ? err.message : 'That did not go through. Please try again.',
               )
             })
         }}
@@ -943,8 +943,8 @@ function Chip({ label, tone }: { label: string; tone: { bg: string; fg: string; 
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        padding: '3px 8px',
-        borderRadius: 6,
+        padding: '4px 10px',
+        borderRadius: 99,
         font: `600 12px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,
@@ -1101,8 +1101,8 @@ function IconBtn({
       style={{
         display: 'grid',
         placeItems: 'center',
-        width: 30,
-        height: 30,
+        width: 32,
+        height: 32,
         flex: 'none',
         borderRadius: 8,
         border: '1px solid transparent',

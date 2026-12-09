@@ -111,13 +111,13 @@ export function BrandSelectChips({ brands, brandId, onBrandId }: BrandSelectChip
             fileRef.current?.click()
           }}
           style={{
-            height: 30,
-            padding: '0 12px',
-            borderRadius: 8,
+            height: 34,
+            padding: '0 14px',
+            borderRadius: 10,
             border: '1px solid transparent',
             background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
-            font: `700 12px/30px ${FONT}`,
+            font: `700 13px/30px ${FONT}`,
             cursor: uploading ? 'wait' : 'pointer',
           }}
         >

@@ -297,7 +297,7 @@ function DcAdminUsersBody() {
         <DcEmptyState
           icon="icon-users"
           title="No admin users returned"
-          body="GET /admin/security answered with an empty staff list. You are signed in, so at least one account must exist — this usually means the request resolved a different store. Retry, and check the store scope if it persists."
+          body="You are signed in, so at least one account should be here. Retry, and check the store scope if it persists."
         />
       ) : (
         <>
@@ -508,7 +508,7 @@ function AdminUsersTable({
           flexWrap: 'wrap',
         }}
       >
-        <span style={{ flex: 1, minWidth: 150, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+        <span style={{ flex: 1, minWidth: 150, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
           Admin users
           <span style={{ marginLeft: 8, font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
             {total}
@@ -744,7 +744,7 @@ function MiniBadge({ label, tone }: { label: string; tone: DcTone }) {
         height: 22,
         padding: '0 7px',
         border: `1px solid ${colors.bd}`,
-        borderRadius: 6,
+        borderRadius: 99,
         background: colors.bg,
         color: colors.fg,
         font: `600 11.5px/1 ${FONT}`,
@@ -1020,13 +1020,13 @@ function TelegramLinkModal({
           style={{
             justifySelf: 'start',
             height: 34,
-            padding: '0 12px',
-            borderRadius: 9,
+            padding: '0 14px',
+            borderRadius: 10,
             border: '1px solid transparent',
             background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
             cursor: command ? 'pointer' : 'not-allowed',
-            font: `700 12.5px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
           }}
         >
           Copy /login command

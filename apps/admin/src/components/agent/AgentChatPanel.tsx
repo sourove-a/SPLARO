@@ -572,7 +572,7 @@ export function AgentChatPanel({
             </p>
             <p className="truncate text-[12px] font-medium text-[var(--ink-3)]">
               {!apiOnline
-                ? 'API offline'
+                ? 'Offline'
                 : ready
                   ? MODEL_LABELS[model]
                   : 'Needs an API key'}
@@ -656,7 +656,7 @@ export function AgentChatPanel({
       {!apiOnline ? (
         <div className="flex items-center gap-2 border-b border-[var(--warn-bd)] bg-[var(--warn-soft)] px-4 py-2.5 text-[12px] font-semibold text-[var(--warn)]">
           <WifiOff className="h-4 w-4 shrink-0" />
-          API is offline. Start backend with <code>pnpm dev:api</code> to enable AI replies.
+          The assistant is offline right now. Try again in a moment.
         </div>
       ) : !ready ? (
         <div className="border-b border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 text-[12px] leading-relaxed text-[var(--ink-2)]">
@@ -765,7 +765,7 @@ export function AgentChatPanel({
                       : 'border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink-2)]',
                   )}
                 >
-                  {msg.pending ? <Loader2 className="h-3 w-3 animate-spin text-[var(--violet)]" /> : warn ? '⚠ ' : '⚡ '}
+                  {msg.pending ? <Loader2 className="h-3 w-3 animate-spin text-[var(--violet)]" /> : null}
                   {msg.toolName?.replace(/_/g, ' ')}
                 </span>
                 {!msg.pending && msg.content ? (

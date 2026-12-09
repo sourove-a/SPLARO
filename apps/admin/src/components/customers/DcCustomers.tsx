@@ -10,7 +10,7 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatTaka, toneStyle, type DcTone, sentenceCase } from '@/components/dc/tokens'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import { collectAllPages, exportedMessage } from '@/lib/admin/csv-export'
 import { toastOk, toastFail } from '@/lib/admin/feedback'
@@ -363,7 +363,7 @@ function DcCustomersBody() {
         absorb.map((c) => c.id),
       )
       if (!result.ok) {
-        toastFail('Merge was not confirmed by the API.')
+        toastFail('The merge did not go through.')
         return
       }
       toastOk(`Merged ${absorb.length + 1} profiles into ${customerPublicId(result.customer)}.`)
@@ -562,14 +562,14 @@ function DcCustomersBody() {
                     onClick={() => setSelected(new Set())}
                     className="dc-hover-ink"
                     style={{
-                      height: 30,
-                      padding: '0 11px',
-                      borderRadius: 8,
+                      height: 34,
+                      padding: '0 14px',
+                      borderRadius: 10,
                       border: '1px solid transparent',
                       background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',
                       cursor: 'pointer',
-                      font: `700 12.5px/1 ${FONT}`,
+                      font: `700 13px/1 ${FONT}`,
                     }}
                   >
                     Clear
@@ -581,14 +581,14 @@ function DcCustomersBody() {
                       onClick={() => void runMerge()}
                       className="dc-hover-ink"
                       style={{
-                        height: 30,
-                        padding: '0 11px',
-                        borderRadius: 8,
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 10,
                         border: '1px solid transparent',
                         background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
                         cursor: merging ? 'wait' : 'pointer',
-                        font: `700 12.5px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       {merging ? 'Merging…' : `Merge ${selectedRows.length}`}
@@ -599,14 +599,14 @@ function DcCustomersBody() {
                     onClick={() => void runMarkStaff()}
                     className="dc-hover-ink"
                     style={{
-                      height: 30,
-                      padding: '0 11px',
-                      borderRadius: 8,
+                      height: 34,
+                      padding: '0 14px',
+                      borderRadius: 10,
                       border: '1px solid transparent',
                       background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',
                       cursor: 'pointer',
-                      font: `700 12.5px/1 ${FONT}`,
+                      font: `700 13px/1 ${FONT}`,
                     }}
                   >
                     Mark as staff
@@ -718,9 +718,9 @@ function DcCustomersBody() {
                     setQuery('')
                   }}
                   style={{
-                    height: 32,
+                    height: 34,
                     padding: '0 14px',
-                    borderRadius: 8,
+                    borderRadius: 10,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -833,7 +833,7 @@ function DcCustomersBody() {
                                       color: 'var(--bad)',
                                     }}
                                   >
-                                    BLOCKED
+                                    Blocked
                                   </span>
                                 ) : null}
                               </span>
@@ -857,15 +857,15 @@ function DcCustomersBody() {
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
-                              padding: '3px 8px',
-                              borderRadius: 6,
+                              padding: '4px 10px',
+                              borderRadius: 99,
                               font: `600 11.5px/1 ${FONT}`,
                               border: `1px solid ${tierTone.bd}`,
                               background: tierTone.bg,
                               color: tierTone.fg,
                             }}
                           >
-                            {c.loyaltyTier}
+                            {sentenceCase(c.loyaltyTier)}
                           </span>
                         </td>
                         <td
@@ -904,8 +904,8 @@ function DcCustomersBody() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '3px 8px',
-                              borderRadius: 6,
+                              padding: '4px 10px',
+                              borderRadius: 99,
                               font: `600 12px/1 ${FONT}`,
                               border: `1px solid ${segTone.bd}`,
                               background: segTone.bg,
@@ -952,8 +952,8 @@ function DcCustomersBody() {
                             style={{
                               display: 'grid',
                               placeItems: 'center',
-                              width: 28,
-                              height: 28,
+                              width: 32,
+                              height: 32,
                               borderRadius: 8,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
@@ -994,7 +994,7 @@ function DcCustomersBody() {
                 Add customer
               </h2>
               <p className="mt-1 text-xs" style={{ color: 'var(--ink-3)' }}>
-                Creates a phone-only customer via POST /admin/customers
+                A phone number is all you need
               </p>
             </div>
             <div className="admin-modal__body space-y-3">

@@ -197,7 +197,7 @@ function DcSecurityCenterBody() {
       ) : security.error ? (
         <DcErrorState
           error={`GET /admin/security → ${security.error instanceof Error ? security.error.message : '500 Internal Server Error'}`}
-          hint="Security data and audit log were not changed. Check API connection, then retry."
+          hint="Nothing was changed. Check your connection and try again."
           onRetry={refresh}
         />
       ) : (
@@ -437,7 +437,7 @@ function SectionTitle({
       >
         <DcIcon name={icon} size={14} />
       </span>
-      <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
+      <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
       {meta ? <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{meta}</span> : null}
     </div>
   )
@@ -734,7 +734,7 @@ function MiniBadge({ label, tone }: { label: string; tone: DcTone }) {
         height: 22,
         padding: '0 8px',
         border: `1px solid ${style.bd}`,
-        borderRadius: 6,
+        borderRadius: 99,
         background: style.bg,
         color: style.fg,
         font: `600 11.5px/1 ${FONT}`,

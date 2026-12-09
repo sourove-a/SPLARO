@@ -245,7 +245,7 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
       <SectionPageHeader
         icon={<Cloud size={22} />}
         title="Infrastructure"
-        subtitle="Storage and courier API keys — save here once; backend reads encrypted DB (not mixed with .env)."
+        subtitle="Storage and courier keys, saved encrypted."
         badge="Integrations"
       />
 

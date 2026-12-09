@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcHubFrame, HubKpis, HubTable, HubTabs } from '@/components/dc/screens/DcHubKit'
-import { FONT, MONO } from '@/components/dc/tokens'
+import { FONT, MONO, sentenceCase } from '@/components/dc/tokens'
 import { fetchCommerceSubscriptions } from '@/lib/api/admin-hub'
 import { fetchInvoiceStats } from '@/lib/api/commerce-finance'
 import { useInvoices, useTransactions } from '@/lib/api/hooks'
@@ -146,7 +146,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
                   : 'var(--warn)',
           }}
         >
-          {row.status}
+          {sentenceCase(row.status)}
         </span>,
         row.issued,
         <button
@@ -214,7 +214,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             color: row.status === 'success' ? 'var(--ok)' : 'var(--warn)',
           }}
         >
-          {row.status}
+          {sentenceCase(row.status)}
         </span>,
       ])
     }

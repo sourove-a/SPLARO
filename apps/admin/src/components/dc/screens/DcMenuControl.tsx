@@ -193,7 +193,7 @@ function DcMenuControlBody() {
         toast(
           'bad',
           'Could not save the order',
-          err instanceof Error ? err.message : 'PATCH /admin/settings failed',
+          err instanceof Error ? err.message : 'That did not go through. Please try again.',
         ),
     })
   }
@@ -285,7 +285,7 @@ function DcMenuControlBody() {
         toast(
           'bad',
           'Seed failed',
-          err instanceof Error ? err.message : 'POST /admin/categories/seed-defaults failed',
+          err instanceof Error ? err.message : 'That did not go through. Please try again.',
         ),
     })
   }
@@ -319,7 +319,7 @@ function DcMenuControlBody() {
           toast(
             'bad',
             'Could not save the menu',
-            err instanceof Error ? err.message : 'PATCH /admin/settings failed',
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -395,7 +395,7 @@ function DcMenuControlBody() {
       ) : !draft ? (
         <DcErrorState
           error="GET /admin/settings → 200 without a navigation block"
-          hint="The payload has no navigation.headerNav, so there is nothing to edit."
+          hint="There is no menu to edit yet."
           onRetry={() => void settings.refetch()}
         />
       ) : (
@@ -423,7 +423,7 @@ function DcMenuControlBody() {
               }}
             >
               <div style={{ flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Accessories menu needs attention
                 </span>
                 <span style={{ font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
@@ -443,13 +443,13 @@ function DcMenuControlBody() {
                   type="button"
                   onClick={restoreDefaultHeaderLinks}
                   style={{
-                    height: 36,
+                    height: 34,
                     padding: '0 15px',
                     borderRadius: 10,
                     border: '1px solid var(--violet-solid)',
                     background: 'var(--violet-solid)',
                     color: 'var(--on-violet)',
-                    font: `600 12.5px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                     cursor: 'pointer',
                   }}
                 >
@@ -461,13 +461,13 @@ function DcMenuControlBody() {
                     disabled={seedDefaults.isPending}
                     onClick={ensureCategoryTree}
                     style={{
-                      height: 32,
-                      padding: '0 12px',
-                      borderRadius: 9,
+                      height: 34,
+                      padding: '0 14px',
+                      borderRadius: 10,
                       border: '1px solid transparent',
                       background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',
-                      font: `700 12.5px/1 ${FONT}`,
+                      font: `700 13px/1 ${FONT}`,
                       cursor: seedDefaults.isPending ? 'wait' : 'pointer',
                     }}
                   >
@@ -776,14 +776,14 @@ function DcMenuControlBody() {
                           className="dc-hover-ink"
                           style={{
                             flex: 'none',
-                            height: 30,
-                            padding: '0 11px',
-                            borderRadius: 8,
+                            height: 34,
+                            padding: '0 14px',
+                            borderRadius: 10,
                             border: '1px solid transparent',
                             background: 'var(--dc-btn-fill)',
                             color: 'var(--ink)',
                             cursor: 'pointer',
-                            font: `700 12.5px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                           }}
                         >
                           {forced ? 'Unforce' : 'Force visible'}
@@ -929,7 +929,7 @@ function SectionHead({ title, meta }: { title: string; meta: string }) {
         padding: '12px 0 10px',
       }}
     >
-      <span style={{ flex: 1, minWidth: 150, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+      <span style={{ flex: 1, minWidth: 150, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
         {title}
       </span>
       {meta ? (
@@ -1022,7 +1022,7 @@ function VisRow({
           gap: 5,
           height: 24,
           padding: '0 9px',
-          borderRadius: 6,
+          borderRadius: 99,
           font: `600 11.5px/1 ${FONT}`,
           border: `1px solid ${t.bd}`,
           background: t.bg,
@@ -1093,8 +1093,8 @@ function IconBtn({
       style={{
         display: 'grid',
         placeItems: 'center',
-        width: 28,
-        height: 28,
+        width: 32,
+        height: 32,
         flex: 'none',
         borderRadius: 8,
         border: '1px solid transparent',

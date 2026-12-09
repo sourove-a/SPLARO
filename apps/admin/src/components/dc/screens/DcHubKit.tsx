@@ -215,12 +215,12 @@ export function HubTabs({
             type="button"
             onClick={() => onChange(tab.id)}
             style={{
-              border: `1px solid ${on ? 'var(--ink)' : 'var(--line)'}`,
+              border: '1px solid transparent',
               borderRadius: 999,
-              padding: '7px 14px',
-              background: on ? 'var(--ink)' : 'transparent',
-              color: on ? 'var(--surface)' : 'var(--ink-2)',
-              font: `600 12.5px/1 ${FONT}`,
+              padding: '9px 14px',
+              background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+              color: on ? 'var(--on-violet)' : 'var(--ink)',
+              font: `600 13px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >

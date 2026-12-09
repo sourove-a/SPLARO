@@ -9,7 +9,7 @@ import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { useNotificationsOverview } from '@/lib/api/hooks'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
@@ -452,12 +452,12 @@ function DcNotificationCenterBody() {
                       type="button"
                       onClick={() => setChannelFilter(ch)}
                       style={{
-                        padding: '5px 11px',
-                        borderRadius: 7,
-                        border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
-                        background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
-                        color: active ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 12px/1 ${FONT}`,
+                        padding: '9px 14px',
+                        borderRadius: 10,
+                        border: '1px solid transparent',
+                        background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: active ? 'var(--on-violet)' : 'var(--ink)',
+                        font: `600 13px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -477,12 +477,12 @@ function DcNotificationCenterBody() {
                       type="button"
                       onClick={() => setStatusFilter(st)}
                       style={{
-                        padding: '5px 9px',
-                        borderRadius: 7,
-                        border: `1px solid ${active ? 'var(--ink)' : 'var(--line)'}`,
-                        background: active ? 'var(--surface-3)' : 'transparent',
-                        color: active ? 'var(--ink)' : 'var(--ink-3)',
-                        font: `500 12px/1 ${FONT}`,
+                        padding: '9px 14px',
+                        borderRadius: 10,
+                        border: '1px solid transparent',
+                        background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: active ? 'var(--on-violet)' : 'var(--ink)',
+                        font: `600 13px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -550,15 +550,15 @@ function DcNotificationCenterBody() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '3px 8px',
-                              borderRadius: 6,
+                              padding: '4px 10px',
+                              borderRadius: 99,
                               font: `700 11.5px/1 ${MONO}`,
                               border: `1px solid ${chTone.bd}`,
                               background: chTone.bg,
                               color: chTone.fg,
                             }}
                           >
-                            {log.channel}
+                            {sentenceCase(log.channel)}
                           </span>
                         </td>
                         <td style={{ padding: '10px 14px' }}>
@@ -592,8 +592,8 @@ function DcNotificationCenterBody() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '3px 8px',
-                              borderRadius: 6,
+                              padding: '4px 10px',
+                              borderRadius: 99,
                               font: `600 12px/1 ${FONT}`,
                               border: `1px solid ${stTone.bd}`,
                               background: stTone.bg,
@@ -601,15 +601,15 @@ function DcNotificationCenterBody() {
                             }}
                           >
                             <span style={{ width: 5, height: 5, borderRadius: 99, background: 'currentColor' }} />
-                            {log.status}
+                            {sentenceCase(log.status)}
                           </span>
                         </td>
                         <td style={{ padding: '10px 14px' }}>
                           <span
                             style={{
                               display: 'inline-block',
-                              padding: '2px 6px',
-                              borderRadius: 5,
+                              padding: '4px 10px',
+                              borderRadius: 99,
                               font: `700 11px/1 ${FONT}`,
                               border: `1px solid ${lvlTone.bd}`,
                               background: lvlTone.bg,
@@ -717,7 +717,7 @@ function DcNotificationCenterBody() {
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Status</span>
                 <span style={{ font: `700 12px/1 ${FONT}`, color: selectedLog.status === 'FAILED' ? 'var(--bad)' : 'var(--ok)' }}>
-                  {selectedLog.status}
+                  {sentenceCase(selectedLog.status)}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>

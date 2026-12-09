@@ -250,6 +250,12 @@ function FolderSelect({
   )
 }
 
+function canDeleteAsset(asset: MediaAsset): boolean {
+  const type = asset.type.toLowerCase()
+  if (type === 'product') return Boolean(asset.productId)
+  return type === 'library' || type === 'banner' || type === 'category'
+}
+
 function assetOwnerHref(asset: MediaAsset): string | null {
   const type = asset.type.toLowerCase()
   if (type === 'product' && asset.productId) return `/dashboard/products/${asset.productId}/edit`
@@ -722,7 +728,7 @@ function DcMediaLibraryBody() {
       invalidate()
       toast('ok', 'Folder ready', folder.builtIn ? folderChipLabel(folder) : `${folderChipLabel(folder)} · ${folder.name}`)
     },
-    onError: (err) => toast('bad', 'Could not create folder', err instanceof Error ? err.message : 'POST /admin/media/folders failed'),
+    onError: (err) => toast('bad', 'Could not create folder', err instanceof Error ? err.message : 'That did not go through. Please try again.'),
   })
 
   /** Folder a new folder should nest under, from the rail or the modal checkbox. */
@@ -744,7 +750,7 @@ function DcMediaLibraryBody() {
       )
     },
     onError: (err) =>
-      toast('bad', 'Move failed', err instanceof Error ? err.message : 'POST /admin/media/bulk-move failed'),
+      toast('bad', 'Move failed', err instanceof Error ? err.message : 'That did not go through. Please try again.'),
   })
 
   const deleteFolderMut = useMutation({
@@ -1381,7 +1387,7 @@ function DcMediaLibraryBody() {
                             alignItems: 'center',
                             height: 22,
                             padding: '0 7px',
-                            borderRadius: 6,
+                            borderRadius: 99,
                             border: `1px solid ${gradeTone.bd}`,
                             background: gradeTone.bg,
                             color: gradeTone.fg,
@@ -1393,16 +1399,13 @@ function DcMediaLibraryBody() {
                         </span>
                         {noAlt ? (
                           <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--warn)' }}>
-                            no alt
+                            No description
                           </span>
                         ) : null}
                         <span style={{ flex: 1 }} />
                       </div>
                       <div className="dc-mlib__actions">
-                        {a.type.toLowerCase() === 'library' ||
-                        (a.type.toLowerCase() === 'product' && a.productId) ||
-                        a.type.toLowerCase() === 'banner' ||
-                        a.type.toLowerCase() === 'category' ? (
+                        {libraryPane === 'trash' && canDeleteAsset(a) ? (
                           <button
                             type="button"
                             className="dc-mlib__del"
@@ -1411,7 +1414,7 @@ function DcMediaLibraryBody() {
                               setDeleteTarget(a)
                             }}
                           >
-                            {libraryPane === 'trash' ? 'Delete forever' : 'Delete'}
+                            Delete forever
                           </button>
                         ) : null}
                         {/* "Delete forever" is the button above — it opens the
@@ -1551,27 +1554,27 @@ function DcMediaLibraryBody() {
                             ) : null}
                             {assetOwnerHref(a) ? (
                               <AssetAction
-                                label="Open owner module"
+                                label="Open where it lives"
                                 icon="icon-external-link"
                                 onClick={() => router.push(assetOwnerHref(a)!)}
+                              />
+                            ) : null}
+                            {/* In the menu, not on the tile: a red button on every
+                                photo made the library look like a warning. */}
+                            {libraryPane !== 'trash' && canDeleteAsset(a) ? (
+                              <AssetAction
+                                label="Delete"
+                                icon="icon-trash-2"
+                                onClick={() => {
+                                  setDeleteUsage([])
+                                  setDeleteTarget(a)
+                                }}
                               />
                             ) : null}
                           </div>
                         </details>
                       </div>
 
-                      <span
-                        style={{
-                          font: `400 11.5px/1.35 ${MONO}`,
-                          color: 'var(--ink-3)',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                        title={a.source}
-                      >
-                        {a.source}
-                      </span>
                       </div>
                     </article>
                   )
@@ -1587,12 +1590,12 @@ function DcMediaLibraryBody() {
                     alignSelf: 'center',
                     height: 34,
                     padding: '0 16px',
-                    borderRadius: 9,
+                    borderRadius: 10,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
                     cursor: media.isFetchingNextPage ? 'wait' : 'pointer',
-                    font: `700 12.5px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   {media.isFetchingNextPage ? 'Loading…' : 'Load more media'}

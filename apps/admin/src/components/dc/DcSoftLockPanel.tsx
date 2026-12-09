@@ -63,11 +63,11 @@ export function DcSoftLockPanel({
           style={{
             height: 34,
             padding: '0 14px',
-            borderRadius: 9,
+            borderRadius: 10,
             border: 0,
             background: 'var(--violet-solid)',
             color: 'var(--on-violet)',
-            font: `600 13px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
             cursor: 'pointer',
           }}
         >
@@ -80,7 +80,7 @@ export function DcSoftLockPanel({
             style={{
               height: 34,
               padding: '0 14px',
-              borderRadius: 9,
+              borderRadius: 10,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',

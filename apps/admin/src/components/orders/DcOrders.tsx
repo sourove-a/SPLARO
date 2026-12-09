@@ -20,7 +20,7 @@ import {
 } from '@/components/dc/primitives/DcBulkBar'
 import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, formatTaka, statusToneStyle } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, formatTaka, statusToneStyle } from '@/components/dc/tokens'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import { isDevCourierConsignment, isLiveCourierConsignment } from '@/lib/admin/courier-save'
 import { toastOk, toastFail, toastWarn } from '@/lib/admin/feedback'
@@ -486,7 +486,7 @@ function DcOrdersBody() {
         syncLabel={
           orders.isFetching
             ? 'syncing…'
-            : `${total} in total · ${needAction} need action`
+            : `${formatCount(total)} in total · ${formatCount(needAction)} need action`
         }
         syncing={orders.isFetching}
         onSync={() => void orders.refetch()}
@@ -586,10 +586,6 @@ function DcOrdersBody() {
                   Clear filters
                 </button>
               ) : null}
-
-              <span className="dc-orders__keyhints" aria-hidden>
-                j / k to move · ↵ to open · x to tick
-              </span>
             </div>
 
             {rows.length === 0 ? (
@@ -633,9 +629,9 @@ function DcOrdersBody() {
                   type="button"
                   onClick={list.clear}
                   style={{
-                    height: 32,
+                    height: 34,
                     padding: '0 14px',
-                    borderRadius: 8,
+                    borderRadius: 10,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -747,7 +743,7 @@ function DcOrdersBody() {
                               }}
                               title={`D2C Funnel: ${o.landingPage || 'Lifestyle Drop'}`}
                             >
-                              ⚡ Funnel
+                              Funnel
                             </span>
                           )}
                         </td>
@@ -781,8 +777,8 @@ function DcOrdersBody() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '3px 8px',
-                              borderRadius: 6,
+                              padding: '4px 10px',
+                              borderRadius: 99,
                               font: `600 12px/1 ${FONT}`,
                               border: `1px solid ${tone.bd}`,
                               background: tone.bg,

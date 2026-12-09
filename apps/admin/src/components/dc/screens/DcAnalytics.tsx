@@ -247,14 +247,14 @@ function DcAnalyticsBody() {
               type="button"
               onClick={() => setPeriod(p)}
               style={{
-                height: 32,
+                height: 34,
                 padding: '0 13px',
                 borderRadius: 99,
-                border: `1px solid ${on ? 'var(--violet-solid)' : 'var(--line)'}`,
-                background: on ? 'var(--violet-solid)' : 'var(--surface)',
-                color: on ? 'var(--on-violet)' : 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                color: on ? 'var(--on-violet)' : 'var(--ink)',
                 cursor: 'pointer',
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
               }}
             >
               {p}
@@ -323,7 +323,7 @@ function DcAnalyticsBody() {
                 flexWrap: 'wrap',
               }}
             >
-              <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+              <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 What the numbers are telling you
               </span>
               <span
@@ -423,14 +423,14 @@ function DcAnalyticsBody() {
                           onClick={() => router.push(d.cta!.href)}
                           style={{
                             alignSelf: 'flex-start',
-                            height: 36,
+                            height: 34,
                             padding: '0 15px',
                             borderRadius: 10,
                             border: '1px solid var(--violet-solid)',
                             background: 'var(--violet-solid)',
                             color: 'var(--on-violet)',
                             cursor: 'pointer',
-                            font: `600 12px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                           }}
                         >
                           {d.cta.label}
@@ -528,8 +528,8 @@ function DcAnalyticsBody() {
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: 4,
-                                      padding: '2px 7px',
-                                      borderRadius: 6,
+                                      padding: '4px 10px',
+                                      borderRadius: 99,
                                       border: `1px solid ${trend.bd}`,
                                       background: trend.bg,
                                       color: trend.fg,
@@ -728,7 +728,7 @@ function DcAnalyticsBody() {
                 <div style={{ flex: '1 1 46%', minWidth: 300, maxWidth: '100%' }}>
                   <div style={{ ...card, padding: '6px 16px 10px' }}>
                     <div style={{ padding: '12px 0 9px' }}>
-                      <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                         What just happened
                       </span>
                     </div>
@@ -817,19 +817,19 @@ function DcAnalyticsBody() {
                   }}
                 >
                   <span
-                    style={{ flex: 1, minWidth: 150, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                    style={{ flex: 1, minWidth: 150, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
                   >
                     Not shown here, and why
                   </span>
                   <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                    no endpoint answers these yet
+                    not available yet
                   </span>
                 </div>
                 {[
                   {
                     icon: 'icon-users',
                     title: 'Sessions and visitors',
-                    sub: 'needs a GA4 property wired to the API — order data alone cannot count people who did not buy',
+                    sub: 'Needs Google Analytics connected, to count people who did not buy.',
                   },
                   {
                     icon: 'icon-percent',
@@ -930,7 +930,7 @@ function SectionHead({ title, meta }: { title: string; meta: string }) {
         borderBottom: '1px solid var(--line)',
       }}
     >
-      <span style={{ flex: 1, minWidth: 130, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+      <span style={{ flex: 1, minWidth: 130, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
         {title}
       </span>
       <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>

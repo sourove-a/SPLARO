@@ -587,7 +587,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
       <div className="ai-command ai-command-page ai-command-page--dc mx-auto max-w-6xl space-y-5 pb-28">
         <DcErrorState
           error={`GET /agent/config, GET /agent/status → ${apiOffline}`}
-          hint="Model keys, budget and run history all come from the agent API. Start it with `pnpm dev:api` locally, or check the API host is up."
+          hint="The assistant could not be reached. Try again in a moment."
           onRetry={() => {
             setLoading(true)
             void reload()
@@ -624,7 +624,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
       return {
         tone: 'bad',
         title: `Daily AI budget spent — $${budget.spentUsd.toFixed(3)} of $${budget.limitUsd.toFixed(2)}`,
-        body: 'Every chat and Telegram request is refused until the budget resets at midnight. Raise AGENT_DAILY_COST_LIMIT_USD on the API to keep going today, or switch the active model to a cheaper one.',
+        body: 'Every chat and Telegram request is refused until the budget resets at midnight. Raise the daily limit to keep going today, or switch to a cheaper model.',
       }
     }
     if (!chatReady) {
@@ -724,7 +724,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
             {
               label: 'API',
               value: apiOffline ? 'Offline' : 'Live',
-              sub: apiOffline ?? 'agent backend reachable',
+              sub: apiOffline ?? 'assistant is online',
               tone: apiOffline ? 'danger' : 'success',
             },
             {

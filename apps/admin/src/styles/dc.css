@@ -232,6 +232,15 @@ body[data-dc-drawer] .dc-ask-splaro {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* A bare input sits inside a box that already shows focus; its own halo drew a
+   second rectangle around the text. */
+.dc-root input[style*='border: 0']:focus-visible,
+.dc-root input[style*='border: none']:focus-visible,
+.dc-root .dc-toolbar__search input:focus-visible {
+  box-shadow: none;
+  outline: none;
+}
+
 /* type="search" keeps the password manager away, but WebKit then draws its own
    clear button next to our custom one. */
 .dc-nav-filter::-webkit-search-cancel-button,
@@ -943,7 +952,7 @@ body[data-dc-drawer] .dc-ask-splaro {
 
   .dc-mobile-kpi__value {
     color: var(--ink);
-    font: 700 18px/1.1 var(--font-mono, monospace);
+    font: 700 18px/1.1 var(--dc-display);
     letter-spacing: -0.02em;
   }
 
@@ -1053,7 +1062,7 @@ body[data-dc-drawer] .dc-ask-splaro {
     background: var(--surface);
     color: var(--ink);
     outline: 0;
-    font: 600 15px/1 var(--font-mono, monospace);
+    font: 600 15px/1 var(--dc-font);
   }
 
   .dc-mobile-scan button {
@@ -1265,7 +1274,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   .dc-mobile-list-card__value {
     flex: none;
     color: var(--ink);
-    font: 700 13px/1 var(--font-mono, monospace);
+    font: 700 13.5px/1 var(--dc-font);
     white-space: nowrap;
   }
 
@@ -3215,16 +3224,11 @@ body[data-dc-drawer] .dc-ask-splaro {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 14px;
   background: var(--surface-2);
   box-shadow: none;
-}
-
-.dc-settings-host .settings-toggle--on {
-  border-color: var(--violet-bd);
-  background: var(--violet-soft);
 }
 
 .dc-settings-host .settings-toggle__label {

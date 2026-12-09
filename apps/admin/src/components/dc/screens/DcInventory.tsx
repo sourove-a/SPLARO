@@ -343,7 +343,7 @@ function DcInventoryBody() {
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Published with nothing to sell
                 </span>
                 <span
@@ -404,13 +404,13 @@ function DcInventoryBody() {
                       onClick={() => router.push(`/dashboard/products/${p.id}/edit`)}
                       style={{
                         alignSelf: 'flex-start',
-                        height: 32,
-                        padding: '0 12px',
-                        borderRadius: 8,
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 10,
                         border: 0,
                         background: 'var(--violet-solid)',
                         color: 'var(--on-violet)',
-                        font: `600 12.5px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -424,7 +424,7 @@ function DcInventoryBody() {
 
           <div style={{ ...card, padding: '6px 16px 8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0 8px' }}>
-              <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+              <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 Stock alerts
               </span>
               {low.length > 0 || (alerts.data?.outOfStock ?? 0) > 0 ? (
@@ -432,13 +432,13 @@ function DcInventoryBody() {
                   type="button"
                   onClick={() => lowStockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                   style={{
-                    height: 28,
-                    padding: '0 10px',
-                    borderRadius: 8,
+                    height: 34,
+                    padding: '0 14px',
+                    borderRadius: 10,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
-                    font: `700 12px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                     cursor: 'pointer',
                   }}
                 >
@@ -473,7 +473,7 @@ function DcInventoryBody() {
                 borderBottom: '1px solid var(--line)',
               }}
             >
-              <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+              <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 Below reorder point
               </span>
               <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
@@ -601,8 +601,8 @@ function DcInventoryBody() {
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 5,
-                            padding: '3px 8px',
-                            borderRadius: 6,
+                            padding: '4px 10px',
+                            borderRadius: 99,
                             font: `600 12px/1 ${FONT}`,
                             border: `1px solid ${tone.bd}`,
                             background: tone.bg,
@@ -713,7 +713,7 @@ function DcInventoryBody() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 200, flexWrap: 'wrap' }}>
-                  <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)', marginRight: 6 }}>
+                  <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', marginRight: 6 }}>
                     All SKUs
                     <span style={{ marginLeft: 6, font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                       {tableRows.length}
@@ -727,12 +727,12 @@ function DcInventoryBody() {
                         type="button"
                         onClick={() => setStatusFilter(st)}
                         style={{
-                          padding: '4px 9px',
-                          borderRadius: 7,
-                          border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
-                          background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
-                          color: active ? 'var(--violet)' : 'var(--ink-2)',
-                          font: `600 12px/1 ${FONT}`,
+                          padding: '9px 14px',
+                          borderRadius: 10,
+                          border: '1px solid transparent',
+                          background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                          color: active ? 'var(--on-violet)' : 'var(--ink)',
+                          font: `600 13px/1 ${FONT}`,
                           cursor: 'pointer',
                         }}
                       >
@@ -857,8 +857,8 @@ function DcInventoryBody() {
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: 5,
-                                  padding: '3px 8px',
-                                  borderRadius: 6,
+                                  padding: '4px 10px',
+                                  borderRadius: 99,
                                   font: `600 12px/1 ${FONT}`,
                                   border: `1px solid ${tone.bd}`,
                                   background: tone.bg,

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 
 import { DcIcon } from '../DcIcon'
-import { FLEX, FONT, MONO } from '../tokens'
+import { FLEX, FONT } from '../tokens'
 import type { DcBlock } from './types'
 
 /** Rough block heights, so the skeleton is shaped like the screen it replaces. */
@@ -109,7 +109,7 @@ export function DcEmptyState({ icon, title, body, cta, onCta }: DcEmptyStateProp
           style={{
             height: 34,
             padding: '0 15px',
-            borderRadius: 9,
+            borderRadius: 10,
             border: '1px solid var(--violet-solid)',
             background: 'var(--violet-solid)',
             color: 'var(--on-violet)',
@@ -146,100 +146,50 @@ function splitApiError(error: string): { message: string; endpoint: string | nul
   return { message: match[2]!.trim(), endpoint: match[1]!.trim() }
 }
 
+/** A dropped session reads as a fault unless it is named for what it is. */
+function friendlyMessage(message: string): string {
+  if (/authentication required|unauthori[sz]ed|sign in required|\b401\b/i.test(message)) {
+    return 'You have been signed out. Sign in again to carry on.'
+  }
+  if (/failed to fetch|network ?error|load failed|timed? ?out/i.test(message)) {
+    return 'The connection dropped. Check your internet and try again.'
+  }
+  return message
+}
+
 export function DcErrorState({ error, hint, onRetry }: DcErrorStateProps) {
   const { message, endpoint } = splitApiError(error)
   const [showEndpoint, setShowEndpoint] = useState(false)
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        padding: '18px 18px 20px',
-        border: '1px solid var(--bad-bd)',
-        borderRadius: 14,
-        background: 'var(--bad-soft)',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <DcIcon name="icon-triangle-alert" size={16} color="var(--bad)" />
-        <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
-          This module could not load
-        </span>
-        {onRetry ? (
-          <button
-            type="button"
-            onClick={onRetry}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 7,
-              height: 32,
-              padding: '0 13px',
-              borderRadius: 10,
-              border: '1px solid transparent',
-              background: 'var(--bad)',
-              color: 'var(--on-bad)',
-              cursor: 'pointer',
-              font: `700 13px/1 ${FONT}`,
-            }}
-          >
-            <DcIcon name="icon-refresh-cw" size={13} />
-            <span>Retry</span>
-          </button>
-        ) : null}
-      </div>
-      <p
-        style={{
-          margin: 0,
-          font: `500 13px/1.55 ${FONT}`,
-          color: 'var(--ink)',
-          textWrap: 'pretty',
-        }}
-      >
-        {message}
-      </p>
+    <div className="dc-error" role="alert">
+      <span className="dc-error__icon">
+        <DcIcon name="icon-cloud-off" size={24} />
+      </span>
+      <span className="dc-error__title">This page could not load</span>
+      <p className="dc-error__text">{friendlyMessage(message)}</p>
+      {hint ? <p className="dc-error__hint">{hint}</p> : null}
+      {onRetry ? (
+        <button type="button" onClick={onRetry} className="dc-btn dc-btn--primary">
+          <DcIcon name="icon-refresh-cw" size={15} />
+          <span>Try again</span>
+        </button>
+      ) : null}
       {endpoint ? (
-        <div>
+        <>
           <button
             type="button"
+            className="dc-error__more"
+            aria-expanded={showEndpoint}
             onClick={() => setShowEndpoint((v) => !v)}
-            style={{
-              height: 26,
-              padding: '0 9px',
-              borderRadius: 7,
-              border: 0,
-              background: 'var(--surface-2)',
-              color: 'var(--ink-3)',
-              cursor: 'pointer',
-              font: `500 12px/1 ${FONT}`,
-            }}
           >
-            {showEndpoint ? 'Hide technical detail' : 'Technical detail'}
+            {showEndpoint ? 'Hide details' : 'Details for support'}
           </button>
           {showEndpoint ? (
-            <code
-              style={{
-                display: 'block',
-                marginTop: 8,
-                padding: '9px 11px',
-                borderRadius: 9,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
-                font: `500 12px/1.55 ${MONO}`,
-                color: 'var(--ink-2)',
-                overflowX: 'auto',
-              }}
-            >
-              {endpoint}
+            <code className="dc-error__code">
+              {endpoint} → {message}
             </code>
           ) : null}
-        </div>
-      ) : null}
-      {hint ? (
-        <span style={{ font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)', textWrap: 'pretty' }}>
-          {hint}
-        </span>
+        </>
       ) : null}
     </div>
   )

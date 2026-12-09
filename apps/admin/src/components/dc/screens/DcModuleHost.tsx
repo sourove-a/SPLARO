@@ -52,21 +52,19 @@ export function DcModuleHost({
   const status =
     conn ??
     (softLocked
-      ? { label: 'SOFT' as const, tone: 'mute' as const }
+      ? { label: 'Coming soon' as const, tone: 'mute' as const }
       : maturity === 'live'
         ? { label: 'LIVE' as const, tone: 'ok' as const }
         : maturity === 'beta'
           ? { label: 'BETA' as const, tone: 'warn' as const }
-          : { label: 'PREVIEW' as const, tone: 'mute' as const })
+          : { label: 'Preview' as const, tone: 'mute' as const })
 
   // A soft-locked body talks to no API, so never claim a verified panel there.
   const syncLabel = children
     ? api.pulse === 'offline'
-      ? 'API offline — panel may be empty'
-      : api.latencyMs != null
-        ? `API · ${api.latencyMs}ms`
-        : 'Verified API panel'
-    : 'Not in primary DC nav — use sidebar screens'
+      ? 'Offline'
+      : 'Synced'
+    : 'Not available here yet'
 
   return (
     <DcScreenProvider

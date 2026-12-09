@@ -50,30 +50,28 @@ export default function VerifyEmailPageClient() {
 
   return (
     <div className="auth-card">
-      <div className="auth-card__heading">
+      <div className="auth-step" role="status">
+        <span className="auth-verify__icon">
+          {status === 'loading' ? (
+            <Loader2 className="auth-submit__spinner h-7 w-7" strokeWidth={2} aria-hidden />
+          ) : status === 'ok' ? (
+            <CheckCircle2 className="h-9 w-9" strokeWidth={1.6} aria-hidden />
+          ) : (
+            <ShieldAlert className="h-9 w-9" strokeWidth={1.6} aria-hidden />
+          )}
+        </span>
         <h1 className="auth-card__title">
           {status === 'loading' ? 'Verifying…' : status === 'ok' ? 'Email verified' : 'Link expired'}
         </h1>
         <p className="auth-card__subtitle">{message}</p>
-      </div>
-      <div className="auth-card__body" style={{ display: 'grid', gap: '1rem', placeItems: 'center', paddingTop: '0.5rem' }}>
-        {status === 'loading' ? (
-          <Loader2 className="h-8 w-8 animate-spin" strokeWidth={2} aria-hidden />
-        ) : status === 'ok' ? (
-          <CheckCircle2 className="h-10 w-10" strokeWidth={1.6} aria-hidden />
-        ) : (
-          <ShieldAlert className="h-10 w-10" strokeWidth={1.6} aria-hidden />
+        {status === 'loading' ? null : (
+          <div className="auth-form">
+            <Link href="/account" className="auth-submit auth-submit--primary">
+              Go to account
+            </Link>
+          </div>
         )}
       </div>
-      <p className="auth-card__legal">
-        <Link href="/account" className="auth-link">
-          Go to account
-        </Link>
-        {' · '}
-        <Link href="/login" className="auth-link">
-          Sign in
-        </Link>
-      </p>
     </div>
   )
 }

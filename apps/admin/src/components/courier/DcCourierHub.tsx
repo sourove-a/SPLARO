@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcPageHead } from '@/components/dc/DcPageHead'
-import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
+import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
@@ -125,7 +125,6 @@ export function DcCourierHub() {
 
 function DcCourierBody() {
   const router = useRouter()
-  const { toast } = useDcScreen()
   const qc = useQueryClient()
   const providersQuery = useCourierProviders()
   const bookingProviders = providersQuery.data?.providers ?? []
@@ -386,15 +385,6 @@ function DcCourierBody() {
             icon: 'icon-download',
             onClick: exportCsv,
           },
-          {
-            label: 'Refresh shipments',
-            icon: 'icon-refresh-cw',
-            onClick: () => {
-              void shipments.refetch()
-              void stats.refetch()
-              toast('info', 'Refreshing shipments', 'Reloading the latest saved shipment records.')
-            },
-          },
         ]}
       />
 
@@ -420,24 +410,6 @@ function DcCourierBody() {
           />
 
           <div className="dc-desktop-route-panel" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Honesty Info Banner */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 11,
-                padding: '11px 14px',
-                borderRadius: 11,
-                border: '1px solid var(--info-bd)',
-                background: 'var(--info-soft)',
-              }}
-            >
-              <DcIcon name="icon-info" size={15} color="var(--info)" />
-              <span style={{ flex: 1, font: `500 13px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
-                A parcel only reads <strong style={{ color: 'var(--ink)' }}>Booked</strong> once the courier API returns a valid consignment ID. Until then it stays <strong style={{ color: 'var(--ink)' }}>Queued</strong> — no optimistic green states.
-              </span>
-            </div>
-
             {/* KPIs Row */}
             <div
               style={{
@@ -446,10 +418,10 @@ function DcCourierBody() {
                 gap: 12,
               }}
             >
-              <Kpi label="Queued" value={String(queued)} sub="waiting for consignment ID" color={queued > 0 ? 'var(--warn)' : 'var(--ink)'} />
-              <Kpi label="In transit" value={String(inTransit)} sub="with courier network" color="var(--info)" />
-              <Kpi label="Delivered · 30d" value={String(delivered)} sub="completed deliveries" color="var(--ok)" />
-              <Kpi label="Failed · 30d" value={String(failed)} sub="need retry / review" color={failed > 0 ? 'var(--bad)' : 'var(--ink)'} />
+              <Kpi label="Queued" value={String(queued)} sub="waiting for the courier to accept" color={queued > 0 ? 'var(--warn)' : 'var(--ink)'} />
+              <Kpi label="In transit" value={String(inTransit)} sub="on the way to customers" color="var(--info)" />
+              <Kpi label="Delivered" value={String(delivered)} sub="in the last 30 days" color="var(--ok)" />
+              <Kpi label="Failed" value={String(failed)} sub="need a retry" color={failed > 0 ? 'var(--bad)' : 'var(--ink)'} />
             </div>
 
             {/* Main Content Area */}
@@ -467,26 +439,19 @@ function DcCourierBody() {
                       gap: 10,
                     }}
                   >
-                    {/* Status Tabs */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <div className="dc-tabs" role="tablist" aria-label="Shipment status">
                       {STATUS_FILTERS.map((tab) => {
                         const active = statusTab === tab.key
                         return (
                           <button
                             key={tab.key}
                             type="button"
+                            role="tab"
+                            aria-selected={active}
+                            className="dc-tab"
                             onClick={() => {
                               setStatusTab(tab.key)
                               setPage(1)
-                            }}
-                            style={{
-                              padding: '5px 11px',
-                              borderRadius: 8,
-                              border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
-                              background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
-                              color: active ? 'var(--violet)' : 'var(--ink-2)',
-                              font: `600 12px/1 ${FONT}`,
-                              cursor: 'pointer',
                             }}
                           >
                             {tab.label}
@@ -512,8 +477,6 @@ function DcCourierBody() {
                         </span>
                       </div>
 
-                      {/* Provider strip. A dropdown hid which couriers are even
-                          set up; as chips the unconfigured ones say so in place. */}
                       <div
                         className="dc-provider-strip"
                         role="group"
@@ -522,6 +485,8 @@ function DcCourierBody() {
                         {COURIER_PROVIDERS.map((p) => {
                           const meta = bookingProviders.find((row) => row.value === p.value)
                           const setupNeeded = Boolean(p.value && meta && !meta.configured)
+                          // A courier nobody has connected has nothing to filter to.
+                          if (setupNeeded && providerFilter !== p.value) return null
                           const on = providerFilter === p.value
                           return (
                             <button
@@ -667,7 +632,7 @@ function DcCourierBody() {
                                       {r.order?.invoiceNumber ?? r.orderId}
                                     </button>
                                     <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                                      Order: {r.order?.status ?? '—'}
+                                      {r.order?.status ? label(r.order.status) : '—'}
                                     </span>
                                   </div>
                                 </td>
@@ -682,7 +647,7 @@ function DcCourierBody() {
                                   </div>
                                 </td>
                                 <td style={{ padding: '11px 14px', font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
-                                  {r.provider}
+                                  {COURIER_PROVIDERS.find((p) => p.value === r.provider)?.label ?? label(r.provider)}
                                 </td>
                                 <td style={{ padding: '11px 14px' }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -692,7 +657,7 @@ function DcCourierBody() {
                                         color: booked ? 'var(--ink)' : simulated ? 'var(--warn)' : 'var(--ink-3)',
                                       }}
                                     >
-                                      {simulated ? `${cnLabel} · sim` : cnLabel}
+                                      {simulated ? `${cnLabel} · test only` : cnLabel}
                                     </span>
                                     {cnLabel !== '—' ? (
                                       <button
@@ -721,8 +686,8 @@ function DcCourierBody() {
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: 5,
-                                      padding: '3px 8px',
-                                      borderRadius: 6,
+                                      padding: '4px 10px',
+                                      borderRadius: 99,
                                       font: `600 12px/1 ${FONT}`,
                                       border: `1px solid ${tone.bd}`,
                                       background: tone.bg,
@@ -761,14 +726,14 @@ function DcCourierBody() {
                                           setConfirmBook({ orderId: r.orderId, invoice: r.order?.invoiceNumber ?? r.orderId })
                                         }}
                                         style={{
-                                          height: 36,
+                                          height: 34,
                                           padding: '0 15px',
                                           borderRadius: 10,
                                           border: '1px solid var(--violet-solid)',
                                           background: 'var(--violet-solid)',
                                           color: 'var(--on-violet)',
                                           cursor: 'pointer',
-                                          font: `600 12px/1 ${FONT}`,
+                                          font: `700 13px/1 ${FONT}`,
                                         }}
                                       >
                                         Book
@@ -799,14 +764,14 @@ function DcCourierBody() {
                                         type="button"
                                         onClick={() => setTrackingModal({ orderId: r.orderId, invoice: r.order?.invoiceNumber ?? r.orderId })}
                                         style={{
-                                          height: 28,
-                                          padding: '0 9px',
-                                          borderRadius: 7,
+                                          height: 34,
+                                          padding: '0 14px',
+                                          borderRadius: 10,
                                           border: '1px solid transparent',
                                           background: 'var(--dc-btn-fill)',
                                           color: 'var(--ink)',
                                           cursor: 'pointer',
-                                          font: `700 12px/1 ${FONT}`,
+                                          font: `700 13px/1 ${FONT}`,
                                         }}
                                       >
                                         Track
@@ -819,8 +784,8 @@ function DcCourierBody() {
                                       onClick={() => setDetailModal({ orderId: r.orderId, invoice: r.order?.invoiceNumber ?? r.orderId })}
                                       title="View Details & Webhook Timeline"
                                       style={{
-                                        width: 28,
-                                        height: 28,
+                                        width: 32,
+                                        height: 32,
                                         borderRadius: 7,
                                         border: '1px solid transparent',
                                         background: 'var(--dc-btn-fill)',
@@ -1003,7 +968,7 @@ function DcCourierBody() {
                           </span>
                         </span>
                         <span style={{ font: `500 12px/1.45 ${MONO}`, color: 'var(--bad)' }}>
-                          {f.provider} · {f.failureReason ?? 'No reason returned'}
+                          {COURIER_PROVIDERS.find((p) => p.value === f.provider)?.label ?? label(f.provider)} · {f.failureReason ?? 'No reason given'}
                         </span>
                       </button>
                     ))}
@@ -1021,7 +986,7 @@ function DcCourierBody() {
       <DcModal
         open={confirmBook !== null}
         title={confirmBook ? `Book ${confirmBook.invoice} with courier?` : 'Book shipment'}
-        subtitle="Dispatches parcel to the courier API and assigns an official consignment ID."
+        subtitle="Sends the parcel to the courier and gets a tracking number."
         confirmLabel="Confirm & Book"
         busy={bookMutation.isPending}
         disabled={!bookingProviders.some((p) => p.value === selectedProvider && p.configured)}
@@ -1467,7 +1432,8 @@ function MobileCourierList({
                       {invoice} · {s.order?.shippingName ?? 'Recipient'}
                     </span>
                     <span className="dc-mobile-list-card__sub">
-                      {label(status)} · {s.provider ?? '—'} · {s.consignmentId ?? 'no CN'}
+                      {label(status)} · {COURIER_PROVIDERS.find((p) => p.value === s.provider)?.label ?? '—'} ·{' '}
+                      {s.consignmentId ?? 'No tracking yet'}
                     </span>
                   </span>
                 </button>

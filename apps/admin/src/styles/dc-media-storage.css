@@ -156,15 +156,16 @@
   gap: 6px;
   padding: 4px 9px;
   border-radius: 7px;
-  background: var(--surface-3);
-  color: var(--ink-2);
-  font: 600 12px/1 var(--dc-font, inherit);
+  border: 0;
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+  font: 700 13px/1 var(--dc-font, inherit);
+  cursor: pointer;
   transition: all 0.15s ease;
 }
 
-.dc-mstore__dropdown-trigger:hover .dc-mstore__dropdown-btn {
-  background: var(--violet);
-  color: var(--admin-color-white);
+.dc-mstore__dropdown-btn:hover {
+  background: var(--dc-btn-fill-hover);
 }
 
 .dc-mstore__chevron {
@@ -522,5 +523,20 @@ button.dc-mstore__tile:hover {
   .dc-mstore__grid,
   .dc-mstore__grid--split {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .dc-mstore__header,
+  .dc-mstore__dropdown-trigger {
+    flex-wrap: wrap;
+  }
+
+  .dc-mstore__dropdown-trigger {
+    flex: 1 1 100%;
+  }
+
+  .dc-mstore__dropdown-left {
+    flex: 1 1 100%;
   }
 }

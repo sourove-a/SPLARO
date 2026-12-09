@@ -143,7 +143,7 @@ function DcBlogBody() {
         )
       }
     } catch (err) {
-      toast('bad', 'Save failed', err instanceof Error ? err.message : 'Check API connection')
+      toast('bad', 'Save failed', err instanceof Error ? err.message : 'Check your connection and try again.')
     } finally {
       setBusy(false)
     }
@@ -208,7 +208,7 @@ function DcBlogBody() {
         ) : posts.isError ? (
           <DcErrorState
             error={`GET /admin/content/blog → ${posts.error instanceof Error ? posts.error.message : 'API error'}`}
-            hint="Existing posts on the API are unaffected — only this list failed to load."
+            hint="Your posts are safe. Only this list failed to load."
             onRetry={() => void posts.refetch()}
           />
         ) : (
@@ -315,7 +315,7 @@ function DcBlogBody() {
       <DcModal
         open={formOpen}
         title={editing ? 'Edit post' : 'New post'}
-        subtitle="Saves to /admin/content/blog. Green toast only after the API confirms."
+        subtitle="Saved to your blog."
         confirmLabel={busy ? 'Saving…' : 'Save'}
         busy={busy}
         onClose={() => !busy && setFormOpen(false)}

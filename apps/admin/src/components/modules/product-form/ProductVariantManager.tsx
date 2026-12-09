@@ -1306,13 +1306,13 @@ export function ProductVariantManager({
                   type="button"
                   onClick={() => setActivePreset(p.key)}
                   style={{
-                    padding: '4px 8px',
-                    borderRadius: 6,
-                    border: `1px solid ${isActive ? 'var(--violet-bd)' : 'var(--line)'}`,
-                    background: isActive ? 'var(--violet-soft)' : 'var(--surface)',
-                    color: isActive ? 'var(--violet)' : 'var(--ink-2)',
+                    padding: '9px 14px',
+                    borderRadius: 10,
+                    border: '1px solid transparent',
+                    background: isActive ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                    color: isActive ? 'var(--on-violet)' : 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 12px/1 ${FONT}`,
+                    font: `600 13px/1 ${FONT}`,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
@@ -1651,14 +1651,14 @@ export function ProductVariantManager({
                 type="button"
                 onClick={() => setStockFilter(key)}
                 style={{
-                  height: 30,
+                  height: 34,
                   padding: '0 10px',
-                  borderRadius: 8,
-                  border: `1px solid ${stockFilter === key ? 'var(--violet-bd)' : 'var(--line)'}`,
-                  background: stockFilter === key ? 'var(--violet-soft)' : 'var(--surface)',
-                  color: stockFilter === key ? 'var(--violet)' : 'var(--ink-2)',
+                  borderRadius: 10,
+                  border: '1px solid transparent',
+                  background: stockFilter === key ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                  color: stockFilter === key ? 'var(--on-violet)' : 'var(--ink)',
                   cursor: 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
                 }}
               >
                 {key === 'all' ? 'All stock' : key === 'in' ? 'In stock' : key === 'low' ? 'Low' : 'Out'}
@@ -1671,14 +1671,14 @@ export function ProductVariantManager({
                     type="button"
                     onClick={() => setColourFilter('all')}
                     style={{
-                      height: 30,
+                      height: 34,
                       padding: '0 10px',
-                      borderRadius: 8,
-                      border: `1px solid ${colourFilter === 'all' ? 'var(--violet-bd)' : 'var(--line)'}`,
-                      background: colourFilter === 'all' ? 'var(--violet-soft)' : 'var(--surface)',
-                      color: colourFilter === 'all' ? 'var(--violet)' : 'var(--ink-2)',
+                      borderRadius: 10,
+                      border: '1px solid transparent',
+                      background: colourFilter === 'all' ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                      color: colourFilter === 'all' ? 'var(--on-violet)' : 'var(--ink)',
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `600 13px/1 ${FONT}`,
                     }}
                   >
                     All colours
@@ -1693,13 +1693,13 @@ export function ProductVariantManager({
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
-                        height: 30,
+                        height: 34,
                         padding: '0 10px',
-                        borderRadius: 8,
-                        border: `1px solid ${colourFilter === c.hex ? 'var(--violet-bd)' : 'var(--line)'}`,
-                        background: colourFilter === c.hex ? 'var(--violet-soft)' : 'var(--surface)',
+                        borderRadius: 10,
+                        border: '1px solid transparent',
+                        background: colourFilter === c.hex ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                         cursor: 'pointer',
-                        font: `600 12px/1 ${FONT}`,
+                        font: `600 13px/1 ${FONT}`,
                         color: 'var(--ink-2)',
                       }}
                     >
@@ -1984,8 +1984,8 @@ export function ProductVariantManager({
                             <span
                               style={{
                                 flex: 'none',
-                                padding: '3px 7px',
-                                borderRadius: 6,
+                                padding: '4px 10px',
+                                borderRadius: 99,
                                 border: `1px solid ${status.bd}`,
                                 background: status.bg,
                                 color: status.fg,

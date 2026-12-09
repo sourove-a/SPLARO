@@ -348,14 +348,14 @@ export function DcSidebar({
                   type="button"
                   onClick={() => setQuery('')}
                   style={{
-                    height: 28,
-                    padding: '0 11px',
-                    borderRadius: 8,
+                    height: 34,
+                    padding: '0 14px',
+                    borderRadius: 10,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `700 12px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   Show all {allRows.length}

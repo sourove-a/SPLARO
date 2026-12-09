@@ -88,6 +88,12 @@ interface PendingMove {
   label: string
 }
 
+/** `PENDING` → `Requested`, `ALL` → `All`. */
+function stageText(status: string): string {
+  if (status.toUpperCase() === 'PENDING') return 'Requested'
+  return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
+}
+
 export function DcReturnsRma() {
   const router = useRouter()
   return (
@@ -180,7 +186,7 @@ function DcReturnsRmaBody() {
             'Could not update the return',
             err instanceof Error
               ? err.message
-              : `PATCH /admin/commerce-finance/returns/${move.row.id}/status failed`,
+              : 'That did not go through. Please try again.',
           )
         },
       },
@@ -391,7 +397,7 @@ function DcReturnsRmaBody() {
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Returns waiting on you
                 </span>
                 <span
@@ -402,7 +408,7 @@ function DcReturnsRmaBody() {
                     color: 'var(--ink-3)',
                   }}
                 >
-                  every hour here is a customer refreshing their phone
+                  Oldest first
                 </span>
               </div>
               <div
@@ -450,15 +456,15 @@ function DcReturnsRmaBody() {
                       <span
                         style={{
                           alignSelf: 'flex-start',
-                          padding: '3px 8px',
-                          borderRadius: 6,
+                          padding: '4px 10px',
+                          borderRadius: 99,
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
                           font: `700 11px/1.3 ${FONT}`,
                         }}
                       >
-                        {r.status} · {r.method}
+                        {stageText(r.status)} · {r.method}
                       </span>
                       <div
                         style={{
@@ -490,14 +496,14 @@ function DcReturnsRmaBody() {
                           disabled={updateStatus.isPending}
                           onClick={() => openMove(r, next.primary.status, next.primary.label)}
                           style={{
-                            height: 36,
+                            height: 34,
                             padding: '0 15px',
                             borderRadius: 10,
                             border: '1px solid var(--violet-solid)',
                             background: 'var(--violet-solid)',
                             color: 'var(--on-violet)',
                             cursor: updateStatus.isPending ? 'not-allowed' : 'pointer',
-                            font: `600 12px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                           }}
                         >
                           {next.primary.label}
@@ -508,14 +514,14 @@ function DcReturnsRmaBody() {
                             disabled={updateStatus.isPending}
                             onClick={() => openMove(r, next.reject!.status, next.reject!.label)}
                             style={{
-                              height: 30,
-                              padding: '0 12px',
-                              borderRadius: 8,
+                              height: 34,
+                              padding: '0 14px',
+                              borderRadius: 10,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
                               color: 'var(--ink)',
                               cursor: updateStatus.isPending ? 'not-allowed' : 'pointer',
-                              font: `700 12px/1 ${FONT}`,
+                              font: `700 13px/1 ${FONT}`,
                             }}
                           >
                             {next.reject.label}
@@ -531,7 +537,7 @@ function DcReturnsRmaBody() {
 
           <DcCard clip>
             <div className="dc-card__head" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <div className="dc-tabs" role="tablist" aria-label="Return status" style={{ border: 0 }}>
                 {['ALL', 'PENDING', 'APPROVED', 'RECEIVED', 'REFUNDED', 'REJECTED'].map((st) => {
                   const active = stageFilter === st
                   return (
@@ -539,17 +545,11 @@ function DcReturnsRmaBody() {
                       key={st}
                       type="button"
                       onClick={() => setStageFilter(st)}
-                      style={{
-                        padding: '6px 10px',
-                        borderRadius: 7,
-                        border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
-                        background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
-                        color: active ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 12px/1 ${FONT}`,
-                        cursor: 'pointer',
-                      }}
+                      role="tab"
+                      aria-selected={active}
+                      className="dc-tab"
                     >
-                      {st === 'PENDING' ? 'REQUESTED' : st}
+                      {stageText(st)}
                     </button>
                   )
                 })}
@@ -594,8 +594,8 @@ function DcReturnsRmaBody() {
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 5,
-                            padding: '3px 8px',
-                            borderRadius: 6,
+                            padding: '4px 10px',
+                            borderRadius: 99,
                             font: `600 12px/1 ${FONT}`,
                             border: `1px solid ${tone.bd}`,
                             background: tone.bg,
@@ -606,7 +606,7 @@ function DcReturnsRmaBody() {
                           <span
                             style={{ width: 5, height: 5, borderRadius: 99, background: 'currentColor' }}
                           />
-                          {r.status}
+                          {stageText(r.status)}
                         </span>
                       </td>
                       <td style={{ color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>{r.updated}</td>
@@ -687,7 +687,7 @@ function DcReturnsRmaBody() {
                   'Could not file the return',
                   err instanceof Error
                     ? err.message
-                    : 'POST /admin/commerce-finance/returns failed',
+                    : 'That did not go through. Please try again.',
                 ),
             },
           )

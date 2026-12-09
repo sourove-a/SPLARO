@@ -10,7 +10,7 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatTaka, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import {
@@ -370,7 +370,7 @@ function DcExpensesBody() {
       ) : null}
 
       <div style={{ ...card, padding: 16, marginBottom: 16 }}>
-        <div style={{ font: `600 13.5px/1 ${FONT}`, marginBottom: 12 }}>
+        <div style={{ font: `700 15px/1.25 ${FONT}`, marginBottom: 12 }}>
           {editingId ? 'Edit pending expense' : 'New expense'}
         </div>
         <div
@@ -542,7 +542,7 @@ function DcExpensesBody() {
       {list.error ? (
         <DcErrorState
           error={`GET /expenses → ${list.error instanceof Error ? list.error.message : 'failed'}`}
-          hint="Nothing was saved. Retry when the API is up."
+          hint="Nothing was saved. Try again in a moment."
           onRetry={() => void list.refetch()}
         />
       ) : list.isLoading ? (
@@ -640,7 +640,7 @@ function DcExpensesBody() {
                             font: `600 12px/1 ${FONT}`,
                           }}
                         >
-                          {row.status}
+                          {sentenceCase(row.status)}
                         </span>
                       </td>
                       <td style={cell}>

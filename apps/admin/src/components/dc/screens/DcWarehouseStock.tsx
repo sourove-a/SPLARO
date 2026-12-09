@@ -12,7 +12,7 @@ import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, toneStyle, type DcTone, sentenceCase } from '@/components/dc/tokens'
 import { OPENING_STOCK_NOTE, type WmsMovement, type WmsTransfer, type WmsWarehouse } from '@/lib/api/commerce-os'
 import {
   useDeleteStockMovement,
@@ -68,13 +68,6 @@ const REASON_TONE: Record<string, DcTone> = {
 }
 
 /** The guards the API enforces — surfaced as inline errors, not silent failures. */
-const GUARDS = [
-  'delta must be a non-zero integer',
-  'Insufficient stock (N available)',
-  'Transfer is pending, not in transit',
-  'Source and destination warehouse must differ',
-]
-
 /**
  * The overview endpoint includes both warehouse relations on every transfer, but
  * a dropped `include` upstream must not white-screen the whole screen.
@@ -160,7 +153,7 @@ function DcWarehouseStockBody() {
 
   const runRecord = () => {
     if (!form.sku.trim()) {
-      toast('warn', 'SKU is required', 'The API rejects a movement without a SKU or variant id.')
+      toast('warn', 'SKU is required', 'Choose a SKU first.')
       return
     }
     if (!deltaValid) {
@@ -307,7 +300,7 @@ function DcWarehouseStockBody() {
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Transfers waiting on you
                 </span>
                 <span
@@ -318,7 +311,7 @@ function DcWarehouseStockBody() {
                     color: 'var(--ink-3)',
                   }}
                 >
-                  a transfer only moves stock when someone ships and someone receives
+                  Stock moves once it is shipped and received
                 </span>
               </div>
               <div
@@ -353,8 +346,8 @@ function DcWarehouseStockBody() {
                       <span
                         style={{
                           alignSelf: 'flex-start',
-                          padding: '3px 8px',
-                          borderRadius: 6,
+                          padding: '4px 10px',
+                          borderRadius: 99,
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
@@ -384,7 +377,7 @@ function DcWarehouseStockBody() {
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
                         <Stat k="Items" v={String(t.items?.length ?? 0)} />
-                        <Stat k="Status" v={t.status.replace(/_/g, ' ')} />
+                        <Stat k="Status" v={sentenceCase(t.status)} />
                         <Stat
                           k="Raised"
                           v={new Date(t.createdAt).toLocaleDateString('en-GB')}
@@ -410,14 +403,14 @@ function DcWarehouseStockBody() {
                             isPending ? setConfirmShip(t) : setConfirmReceive(t)
                           }
                           style={{
-                            height: 36,
+                            height: 34,
                             padding: '0 15px',
                             borderRadius: 10,
                             border: '1px solid var(--violet-solid)',
                             background: 'var(--violet-solid)',
                             color: 'var(--on-violet)',
                             cursor: ship.isPending || receive.isPending ? 'not-allowed' : 'pointer',
-                            font: `600 12px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                           }}
                         >
                           {isPending ? 'Ship transfer' : 'Receive transfer'}
@@ -551,7 +544,7 @@ function DcWarehouseStockBody() {
               <div style={{ ...card, overflow: 'auto' }}>
                 <SectionHead
                   title="Stock movement ledger"
-                  meta="every write, who made it and why — this is the audit trail"
+                  meta="Every change, who made it and why"
                 />
                 {movements.length === 0 ? (
                   <Note
@@ -570,7 +563,7 @@ function DcWarehouseStockBody() {
                         <th style={th}>SKU</th>
                         <th style={th}>Reason</th>
                         <th style={th}>Before → After</th>
-                        <th style={{ ...th, textAlign: 'right' }}>Delta</th>
+                        <th style={{ ...th, textAlign: 'right' }}>Change</th>
                         <th style={th}>Note</th>
                         <th style={{ ...th, textAlign: 'right' }}></th>
                       </tr>
@@ -592,7 +585,7 @@ function DcWarehouseStockBody() {
                               {m.sku ?? '—'}
                             </td>
                             <td style={{ padding: '10px 15px' }}>
-                              <Chip tone={tone} label={m.reason} />
+                              <Chip tone={tone} label={sentenceCase(m.reason)} />
                             </td>
                             <td style={{ padding: '10px 15px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
                               {m.quantityBefore} → {m.quantityAfter}
@@ -621,8 +614,8 @@ function DcWarehouseStockBody() {
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  width: 28,
-                                  height: 28,
+                                  width: 32,
+                                  height: 32,
                                   borderRadius: 8,
                                   border: '1px solid transparent',
                                   background: 'var(--dc-btn-fill)',
@@ -662,7 +655,7 @@ function DcWarehouseStockBody() {
                   gap: 13,
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Record a movement
                 </span>
                 <DcField
@@ -671,15 +664,15 @@ function DcWarehouseStockBody() {
                   onChange={(v) => setForm((f) => ({ ...f, sku: v }))}
                   placeholder="SPL-KRT-337"
                   mono
-                  hint="Must exist in this store — the API rejects unknown SKUs."
+                  hint="The SKU of a product in this store."
                 />
                 <DcField
-                  label="Delta"
+                  label="How many"
                   value={form.delta}
                   onChange={(v) => setForm((f) => ({ ...f, delta: v }))}
                   placeholder="-2"
                   mono
-                  hint="Non-zero integer. A negative that takes stock below 0 is refused."
+                  hint="Use a minus sign to take stock out."
                 />
                 <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <span
@@ -706,7 +699,7 @@ function DcWarehouseStockBody() {
                   >
                     {REASONS.map((r) => (
                       <option key={r} value={r}>
-                        {r}
+                        {sentenceCase(r)}
                       </option>
                     ))}
                   </select>
@@ -716,7 +709,7 @@ function DcWarehouseStockBody() {
                   value={form.note}
                   onChange={(v) => setForm((f) => ({ ...f, note: v }))}
                   area
-                  hint="Optional, but an unexplained adjustment is what an audit flags first."
+                  hint="Optional. Say why, so it makes sense later."
                 />
                 <DcSaveBar
                   dirty={formDirty}
@@ -728,48 +721,6 @@ function DcWarehouseStockBody() {
                 />
               </div>
 
-              <div style={{ ...card, padding: '6px 16px 8px' }}>
-                <SectionHead title="Guards the API enforces" meta="you see these as errors" />
-                {GUARDS.map((g) => (
-                  <div
-                    key={g}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 11,
-                      padding: '10px 0',
-                      borderTop: '1px solid var(--line)',
-                    }}
-                  >
-                    <span
-                      style={{
-                        display: 'grid',
-                        placeItems: 'center',
-                        width: 28,
-                        height: 28,
-                        flex: 'none',
-                        borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface-2)',
-                        color: 'var(--ink-2)',
-                      }}
-                    >
-                      <DcIcon name="icon-shield" size={13} />
-                    </span>
-                    <span
-                      style={{
-                        flex: 1,
-                        font: `500 12.5px/1.4 ${MONO}`,
-                        color: 'var(--ink-2)',
-                        textWrap: 'pretty',
-                      }}
-                    >
-                      {g}
-                    </span>
-                    <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>400</span>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </>
@@ -814,7 +765,7 @@ function DcWarehouseStockBody() {
                 'Could not remove the row',
                 err instanceof Error
                   ? err.message
-                  : `DELETE /commerce-os/wms/movements/${target.id} failed`,
+                  : 'That did not go through. Please try again.',
               )
             })
         }}
@@ -848,7 +799,7 @@ function DcWarehouseStockBody() {
               toast(
                 'bad',
                 'Could not record opening stock',
-                err instanceof Error ? err.message : 'POST /commerce-os/wms/opening-stock failed',
+                err instanceof Error ? err.message : 'That did not go through. Please try again.',
               )
             })
         }}
@@ -883,7 +834,7 @@ function DcWarehouseStockBody() {
                   'Movement refused',
                   err instanceof Error
                     ? err.message
-                    : 'POST /commerce-os/wms/movements failed',
+                    : 'That did not go through. Please try again.',
                 )
               },
             },
@@ -916,7 +867,7 @@ function DcWarehouseStockBody() {
                 'Could not ship the transfer',
                 err instanceof Error
                   ? err.message
-                  : `POST /commerce-os/wms/transfers/${confirmShip.id}/ship failed`,
+                  : 'That did not go through. Please try again.',
               )
             },
           })
@@ -948,7 +899,7 @@ function DcWarehouseStockBody() {
                 'Could not receive the transfer',
                 err instanceof Error
                   ? err.message
-                  : `POST /commerce-os/wms/transfers/${confirmReceive.id}/receive failed`,
+                  : 'That did not go through. Please try again.',
               )
             },
           })
@@ -972,7 +923,7 @@ function SectionHead({ title, meta }: { title: string; meta: string }) {
         borderBottom: '1px solid var(--line)',
       }}
     >
-      <span style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+      <span style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
         {title}
       </span>
       <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
@@ -987,8 +938,8 @@ function Chip({ tone, label }: { tone: { bg: string; fg: string; bd: string }; l
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        padding: '3px 8px',
-        borderRadius: 6,
+        padding: '4px 10px',
+        borderRadius: 99,
         font: `600 12px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,

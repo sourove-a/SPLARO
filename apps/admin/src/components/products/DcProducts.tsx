@@ -20,7 +20,7 @@ import {
 import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastFail, toastOk } from '@/lib/admin/feedback'
 import {
   BULK_CSV_OPEN_LABEL,
@@ -201,7 +201,7 @@ function DcProductsBody() {
         idOrCode: p.id,
         reason: 'Physical shop stock out (1-click zero stock)',
       })
-      toastOk(`⚡ “${res.productName}” এর স্টক সফলভাবে ০ করা হয়েছে (Out of stock)`)
+      toastOk(`“${res.productName}” এর স্টক সফলভাবে ০ করা হয়েছে (Out of stock)`)
       setZeroStockTarget(null)
       void products.refetch()
       void stats.refetch()
@@ -385,7 +385,7 @@ function DcProductsBody() {
         onSync={() => void products.refetch()}
         actions={[
           {
-            label: exportingMeta ? 'Exporting FB CSV…' : 'Meta Catalog CSV',
+            label: exportingMeta ? 'Preparing…' : 'Facebook catalogue',
             icon: 'icon-download',
             onClick: () => void handleExportMetaCsv(),
           },
@@ -395,7 +395,7 @@ function DcProductsBody() {
             onClick: () => router.push('/dashboard/bulk'),
           },
           {
-            label: 'Zero Stock by Code',
+            label: 'Mark sold out',
             icon: 'icon-zap',
             onClick: () => setCodeModalOpen(true),
           },
@@ -641,14 +641,6 @@ function DcProductsBody() {
                   Clear filters
                 </button>
               ) : null}
-
-              <button
-                type="button"
-                className="dc-toolbar__tool"
-                onClick={() => router.push('/dashboard/bulk')}
-              >
-                <DcIcon name="icon-list-checks" size={13} /> Bulk edit
-              </button>
             </div>
 
             <div className="dc-list-scroll">
@@ -670,7 +662,7 @@ function DcProductsBody() {
                     />
                   </th>
                   <th>Product</th>
-                  <th>Product Code</th>
+                  <th>Code</th>
                   <th className="is-num">Variants</th>
                   <th className="is-num">Stock</th>
                   <th className="is-num">Price</th>
@@ -716,14 +708,13 @@ function DcProductsBody() {
                             style={{
                               display: 'grid',
                               placeItems: 'center',
-                              width: 38,
-                              height: 46,
+                              width: 46,
+                              height: 56,
                               flex: 'none',
-                              borderRadius: 7,
-                              border: '1px solid var(--line)',
+                              borderRadius: 10,
                               background: thumb
                                 ? 'var(--surface-2)'
-                                : 'repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 5px, var(--surface-3) 5px, var(--surface-3) 10px)',
+                                : 'var(--surface-3)',
                               color: 'var(--ink-3)',
                               overflow: 'hidden',
                             }}
@@ -742,45 +733,20 @@ function DcProductsBody() {
                             )}
                           </span>
                           <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                            <span style={{ font: `500 13px/1.25 ${FONT}`, color: 'var(--ink)' }}>
+                            <span style={{ font: `600 14px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                               {p.name}
                             </span>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                               <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                                 {p.category?.name ?? 'Uncategorised'}
                               </span>
-                              <span style={{ color: 'var(--line-strong)' }}>·</span>
-                              <span
-                                title="Visitor views"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 3,
-                                  font: `400 12px/1 ${FONT}`,
-                                  color: 'var(--ink-2)',
-                                  background: 'var(--surface-2)',
-                                  padding: '1.5px 5px',
-                                  borderRadius: 4,
-                                }}
-                              >
-                                <span>👁️</span>
-                                <span>{p.viewCount ?? 0}</span>
+                              <span className="dc-mini-stat" title="Views on the store">
+                                <DcIcon name="icon-eye" size={13} />
+                                {formatCount(p.viewCount ?? 0)}
                               </span>
-                              <span
-                                title="Added to bag"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 3,
-                                  font: `400 12px/1 ${FONT}`,
-                                  color: 'var(--ink-2)',
-                                  background: 'var(--surface-2)',
-                                  padding: '1.5px 5px',
-                                  borderRadius: 4,
-                                }}
-                              >
-                                <span>🛍️</span>
-                                <span>{p.bagCount ?? 0}</span>
+                              <span className="dc-mini-stat" title="Times added to bag">
+                                <DcIcon name="icon-shopping-bag" size={13} />
+                                {formatCount(p.bagCount ?? 0)}
                               </span>
                               {(p.viewCount ?? 0) > 0 && (p.bagCount ?? 0) > 0 ? (
                                 <span
@@ -818,13 +784,7 @@ function DcProductsBody() {
                           '—'
                         )}
                       </td>
-                      <td
-                        style={{
-                          padding: '10px 14px',
-                          font: `500 13px/1 ${FONT}`,
-                          color: 'var(--ink-2)',
-                        }}
-                      >
+                      <td className="is-num">
                         <span style={{ display: 'grid', gap: 2 }}>
                           <span>{variants}</span>
                           {sizeHint ? (
@@ -834,8 +794,8 @@ function DcProductsBody() {
                           ) : null}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 14px' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                      <td className="is-num">
+                        <div>
                           <span
                             style={{
                               font: `600 13px/1 ${MONO}`,
@@ -847,36 +807,8 @@ function DcProductsBody() {
                                     : 'var(--ink-2)',
                             }}
                           >
-                            {stock === 0 ? 'None' : `${stock} units`}
+                            {stock === 0 ? 'Sold out' : formatCount(stock)}
                           </span>
-                          {stock > 0 ? (
-                            <button
-                              type="button"
-                              title="দোকানে স্টক শেষ? ১-ক্লিকে ওয়েবসাইট স্টক ০ করুন"
-                              aria-label={`Set stock to 0 for ${p.name}`}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setZeroStockTarget(p)
-                              }}
-                              className="dc-hover-line"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 3,
-                                height: 20,
-                                padding: '0 5px',
-                                borderRadius: 4,
-                                border: '1px solid var(--line-strong)',
-                                background: 'var(--surface-2)',
-                                color: 'var(--ink-2)',
-                                font: `600 11.5px/1 ${FONT}`,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <span>⚡</span>
-                              <span>0</span>
-                            </button>
-                          ) : null}
                         </div>
                       </td>
                       <td
@@ -895,8 +827,8 @@ function DcProductsBody() {
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 5,
-                            padding: '3px 8px',
-                            borderRadius: 6,
+                            padding: '4px 10px',
+                            borderRadius: 99,
                             font: `600 12px/1 ${FONT}`,
                             border: `1px solid ${tone.bd}`,
                             background: tone.bg,
@@ -930,8 +862,8 @@ function DcProductsBody() {
                               style={{
                                 display: 'grid',
                                 placeItems: 'center',
-                                width: 28,
-                                height: 28,
+                                width: 32,
+                                height: 32,
                                 borderRadius: 8,
                                 border: '1px solid transparent',
                                 background: 'var(--dc-btn-fill)',
@@ -954,8 +886,8 @@ function DcProductsBody() {
                             style={{
                               display: 'grid',
                               placeItems: 'center',
-                              width: 28,
-                              height: 28,
+                              width: 32,
+                              height: 32,
                               borderRadius: 8,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
@@ -1164,7 +1096,7 @@ function DcProductsBody() {
                 }}
                 onClick={() => void runZeroStock(zeroStockTarget)}
               >
-                {zeroingStock ? 'স্টক ০ হচ্ছে…' : '⚡ হ্যাঁ, স্টক ০ করুন'}
+                {zeroingStock ? 'স্টক ০ হচ্ছে…' : 'হ্যাঁ, স্টক ০ করুন'}
               </button>
             </div>
           </div>
@@ -1341,7 +1273,7 @@ function ZeroStockByCodeModal({
         code: raw,
         reason: 'Physical shop stock out (code lookup zero stock)',
       })
-      toastOk(`⚡ “${res.productName}” (${res.productCode}) এর স্টক সফলভাবে ০ করা হয়েছে!`)
+      toastOk(`“${res.productName}” (${res.productCode}) এর স্টক সফলভাবে ০ করা হয়েছে!`)
       onSuccess()
       onClose()
     } catch (err) {
@@ -1368,7 +1300,7 @@ function ZeroStockByCodeModal({
       >
         <div className="admin-modal__header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 18 }}>⚡</span>
+            <DcIcon name="icon-zap" size={18} />
             <h2 className="text-base font-bold" style={{ color: 'var(--ink)' }}>
               দোকানের স্টক শেষ? (Product Code দিয়ে ০ করুন)
             </h2>
@@ -1514,7 +1446,7 @@ function ZeroStockByCodeModal({
                 color: 'var(--on-bad)',
               }}
             >
-              {loading ? 'স্টক ০ হচ্ছে…' : '⚡ স্টক ০ করুন (Out of stock)'}
+              {loading ? 'স্টক ০ হচ্ছে…' : 'স্টক ০ করুন'}
             </button>
           </div>
         </form>

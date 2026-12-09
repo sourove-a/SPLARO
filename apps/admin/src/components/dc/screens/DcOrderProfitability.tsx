@@ -272,7 +272,7 @@ function DcOrderProfitabilityBody() {
       {list.error ? (
         <DcErrorState
           error={`GET /admin/finance/orders → ${list.error instanceof Error ? list.error.message : 'failed'}`}
-          hint="No invented margins. Retry when the API is up."
+          hint="Nothing was changed. Try again in a moment."
           onRetry={() => void list.refetch()}
         />
       ) : list.isLoading ? (

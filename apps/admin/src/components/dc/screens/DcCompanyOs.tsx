@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcHubFrame, HubKpis, HubTable, HubTabs } from '@/components/dc/screens/DcHubKit'
-import { FONT, MONO, formatTaka } from '@/components/dc/tokens'
+import { FONT, MONO, formatTaka, sentenceCase } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail, toastOk } from '@/lib/admin/feedback'
 import type { PayrollRunRow } from '@/lib/api/commerce-os'
 import {
@@ -197,7 +197,7 @@ function DcCompanyOsBody() {
             color: e.status === 'ACTIVE' ? 'var(--ok)' : 'var(--ink-2)',
           }}
         >
-          {e.status}
+          {sentenceCase(e.status)}
         </span>,
         formatBDT(Number(e.salary || 0)),
       ])
@@ -232,7 +232,7 @@ function DcCompanyOsBody() {
             color: t.status === 'DONE' ? 'var(--ok)' : 'var(--warn)',
           }}
         >
-          {t.status}
+          {sentenceCase(t.status)}
         </span>,
         t.dueDate ?? '—',
         <button
@@ -269,7 +269,7 @@ function DcCompanyOsBody() {
           color: 'var(--ok)',
         }}
       >
-        {run.status}
+        {sentenceCase(run.status)}
       </span>,
       formatBDT(Number(run.total || 0)),
     ])

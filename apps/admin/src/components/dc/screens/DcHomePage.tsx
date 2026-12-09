@@ -141,7 +141,7 @@ function DcHomePageBody() {
           toast(
             'bad',
             'Could not save the order',
-            err instanceof Error ? err.message : 'PATCH /admin/settings failed',
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -184,7 +184,7 @@ function DcHomePageBody() {
           toast(
             'bad',
             'Could not save the layout',
-            err instanceof Error ? err.message : 'PATCH /admin/settings failed',
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -230,7 +230,7 @@ function DcHomePageBody() {
       ) : !draft ? (
         <DcErrorState
           error="GET /admin/settings → 200 without a homepage block"
-          hint="The payload has no homepage section config, so there is nothing to toggle."
+          hint="There are no homepage sections to show yet."
           onRetry={() => void settings.refetch()}
         />
       ) : (
@@ -288,7 +288,7 @@ function DcHomePageBody() {
                 style={{
                   flex: 1,
                   minWidth: 150,
-                  font: `600 13.5px/1.3 ${FONT}`,
+                  font: `700 15px/1.25 ${FONT}`,
                   color: 'var(--ink)',
                 }}
               >
@@ -390,14 +390,14 @@ function DcHomePageBody() {
                       className="dc-hover-ink"
                       style={{
                         flex: 'none',
-                        height: 30,
-                        padding: '0 11px',
-                        borderRadius: 8,
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 10,
                         border: '1px solid transparent',
                         background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `700 12.5px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       {s.editLabel}
@@ -412,7 +412,7 @@ function DcHomePageBody() {
                       gap: 5,
                       height: 24,
                       padding: '0 9px',
-                      borderRadius: 6,
+                      borderRadius: 99,
                       font: `600 11.5px/1 ${FONT}`,
                       border: `1px solid ${t.bd}`,
                       background: t.bg,
@@ -464,7 +464,7 @@ function DcHomePageBody() {
               PATCH for each block — pointing there beats a second editor that
               could disagree with it. */}
           <div style={{ ...card, padding: '6px 16px 8px' }}>
-            <div style={{ padding: '11px 0 9px', font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+            <div style={{ padding: '11px 0 9px', font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
               Section content lives elsewhere
             </div>
             <Where
@@ -529,8 +529,8 @@ function HomeIconBtn({ icon, title, onClick }: { icon: string; title: string; on
       style={{
         display: 'grid',
         placeItems: 'center',
-        width: 28,
-        height: 28,
+        width: 32,
+        height: 32,
         flex: 'none',
         borderRadius: 8,
         border: '1px solid transparent',

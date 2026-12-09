@@ -197,7 +197,7 @@ export function DcSectionCard({
           {num}
         </span>
         <span style={{ flex: 1, minWidth: 120, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
+          <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
             {title}
           </span>
           {hint ? (
@@ -222,8 +222,6 @@ export function DcSectionCard({
   )
 }
 
-const BENGALI_LABEL = /[ঀ-৿]/
-
 export function DcField({
   label,
   hint,
@@ -236,10 +234,6 @@ export function DcField({
   tone?: 'warn' | undefined
   children: ReactNode
 }) {
-  // Uppercasing and wide tracking are Latin typographic devices: Bengali has no
-  // case, and the extra letter-spacing pulls conjuncts apart. Bangla labels keep
-  // their natural form.
-  const bengali = BENGALI_LABEL.test(label)
   return (
     <label
       className={`dc-pform-field${tone === 'warn' ? ' dc-pform-field--warn' : ''}`}
@@ -247,11 +241,7 @@ export function DcField({
     >
       <span
         className="dc-pform-label"
-        style={{
-          font: `600 ${bengali ? '11.5px' : '10.5px'}/1.35 ${FONT}`,
-          letterSpacing: bengali ? 'normal' : '.09em',
-          textTransform: bengali ? 'none' : 'uppercase',
-        }}
+        style={{ font: `600 13px/1.35 ${FONT}` }}
       >
         {label}
       </span>

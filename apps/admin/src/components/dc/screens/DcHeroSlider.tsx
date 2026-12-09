@@ -117,7 +117,7 @@ function DcHeroSliderBody() {
       toast(
         'bad',
         'Could not update the slide',
-        err instanceof Error ? err.message : 'PATCH /admin/banners/:id failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     },
   })
@@ -179,7 +179,7 @@ function DcHeroSliderBody() {
       toast(
         'bad',
         'Could not create the slide',
-        err instanceof Error ? err.message : 'POST /admin/banners failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     },
   })
@@ -219,7 +219,7 @@ function DcHeroSliderBody() {
       toast(
         'bad',
         'Could not save the slide',
-        err instanceof Error ? err.message : 'PATCH /admin/banners/:id failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     },
   })
@@ -244,7 +244,7 @@ function DcHeroSliderBody() {
       toast(
         'bad',
         'Could not delete the slide',
-        err instanceof Error ? err.message : 'DELETE /admin/banners/:id failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     },
   })
@@ -352,7 +352,7 @@ function DcHeroSliderBody() {
                 style={{
                   flex: 1,
                   minWidth: 140,
-                  font: `600 13.5px/1.3 ${FONT}`,
+                  font: `700 15px/1.25 ${FONT}`,
                   color: 'var(--ink)',
                 }}
               >
@@ -432,7 +432,7 @@ function DcHeroSliderBody() {
                       gap: 5,
                       height: 24,
                       padding: '0 9px',
-                      borderRadius: 6,
+                      borderRadius: 99,
                       font: `600 11.5px/1 ${FONT}`,
                       border: `1px solid ${tone.bd}`,
                       background: tone.bg,
@@ -461,14 +461,14 @@ function DcHeroSliderBody() {
                       }}
                       className="dc-hover-ink"
                       style={{
-                        height: 30,
-                        padding: '0 11px',
-                        borderRadius: 8,
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 10,
                         border: '1px solid transparent',
                         background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `700 12.5px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       Edit

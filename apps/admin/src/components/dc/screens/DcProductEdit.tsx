@@ -47,7 +47,7 @@ export function DcProductEdit({
 
   const triggerSave = useCallback(() => {
     if (api.pulse === 'offline') {
-      toastFail('API offline — cannot save until :4000 is up.')
+      toastFail('The store is offline, so this cannot be saved yet.')
       return
     }
     // The panel hands us its own save. Clicking its DOM button stays as a

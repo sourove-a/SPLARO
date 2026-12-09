@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import {
-  User, Phone, Mail, MapPin, Calendar, ShoppingBag,
-  DollarSign, Star, Clock, Bot, Plus, Ban, ShieldCheck, ShieldAlert, MonitorSmartphone,
+  User, Phone, Mail, MapPin, Calendar, Clock, Plus, Ban, ShieldCheck, ShieldAlert, MonitorSmartphone,
 } from 'lucide-react'
 import { AdminButton, AdminLinkButton } from '@/components/ui/AdminButton'
-import { formatBDT } from '@/lib/utils/currency'
 import { formatBdPhone, telHref } from '@/lib/format/bd-phone'
+import { DcStat } from '@/components/dc/primitives/DcStat'
+import { formatCount, formatTaka, statusToneStyle } from '@/components/dc/tokens'
 import { cn } from '@/lib/utils/cn'
 import type { CustomerFraudSignals } from '@/lib/api/customers'
 
@@ -60,25 +60,35 @@ interface Customer360ProfileProps {
   variant?: 'light' | 'dark'
 }
 
-const TIER_COLORS: Record<string, string> = {
-  BRONZE: 'text-amber-600 bg-amber-600/10 border-amber-600/20',
-  SILVER: 'text-slate-500 bg-slate-400/10 border-slate-400/20',
-  GOLD: 'text-yellow-600 bg-yellow-400/10 border-yellow-400/20',
-  PLATINUM: 'text-cyan-600 bg-cyan-400/10 border-cyan-400/20',
-  DIAMOND: 'text-purple-600 bg-purple-400/10 border-purple-400/20',
+/** `GOLD` → `Gold`. */
+function sentence(value: string): string {
+  const words = value.replace(/_/g, ' ').toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/**
+ * `2026-12-08T02:36:20.284Z` → `8 Dec 2026, 8:36 am`; a bare date keeps no time.
+ * Anything that is not a date is shown as it came.
+ */
+function friendlyDate(value: string | undefined, fallback: string): string {
+  if (!value) return fallback
+  const at = new Date(value)
+  if (Number.isNaN(at.getTime())) return value
+  const day = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' })
+  if (!value.includes('T')) return day
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' })
+  return `${day}, ${time.toLowerCase()}`
 }
 
 /** Notes and tags moved to the side rail: they are reference, not destinations. */
 const TABS = ['Orders', 'Activity', 'Risk signals', 'Insights'] as const
 
-const SURFACE_CHIP =
-  'dc-c360-chip rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] text-[var(--ink-2)]'
-const SURFACE_PANEL =
-  'dc-c360-panel rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-3'
+const SURFACE_CHIP = 'dc-c360-chip dc-chip bg-[var(--surface-3)] text-[var(--ink-2)]'
+const SURFACE_PANEL = 'dc-c360-panel rounded-[14px] bg-[var(--surface-2)] p-4'
 const INPUT_CLASS =
-  'w-full rounded-[9px] border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:border-[var(--violet-bd)] focus:outline-none'
+  'w-full rounded-[10px] border border-transparent bg-[var(--surface-3)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:border-[var(--ink)] focus:outline-none'
 const PRESET_CHIP =
-  'rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-xs text-[var(--ink-2)] transition-colors hover:border-[var(--violet-bd)] hover:text-[var(--violet)]'
+  'dc-chip cursor-pointer bg-[var(--surface-3)] text-[var(--ink)] transition-colors hover:bg-[var(--line-2)]'
 
 export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBlock }: Customer360ProfileProps) {
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('Orders')
@@ -100,7 +110,7 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
           <div className="relative shrink-0 self-start">
-            <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-[var(--violet-soft)] text-xl font-serif font-light text-[var(--violet)] sm:h-16 sm:w-16 sm:text-2xl">
+            <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-[var(--surface-3)] text-lg font-bold text-[var(--ink)] sm:h-16 sm:w-16 sm:text-xl">
               {customer.avatar ? (
                 // Remote provider URL (Google). next/image would need every
                 // host allow-listed and buys nothing at 64px.
@@ -118,53 +128,27 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
                 </>
               )}
             </div>
-            <span
-              className={cn(
-                'absolute -bottom-1 -right-1 rounded-full border-2 border-[var(--surface)] px-1.5 py-0.5 text-[9px] font-semibold',
-                TIER_COLORS[customer.loyaltyTier] ?? TIER_COLORS['BRONZE']!,
-              )}
-            >
-              {customer.loyaltyTier}
-            </span>
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <h2 className="text-lg font-semibold text-[var(--ink)] sm:text-xl">
+              <h2 className="text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
                 {customer.firstName} {customer.lastName}
               </h2>
-              {customer.customerCode ? (
-                <span className="rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[12px] font-semibold text-[var(--violet)]">
-                  {customer.customerCode.toUpperCase()}
-                </span>
-              ) : null}
-              <span
-                className={cn(
-                  'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
-                  TIER_COLORS[customer.loyaltyTier] ?? TIER_COLORS['BRONZE']!,
-                )}
-              >
-                {customer.loyaltyTier}
+              <span className="dc-chip bg-[var(--surface-3)] text-[var(--ink)]">
+                {sentence(customer.loyaltyTier)}
               </span>
-              {customer.phone ? (
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-600">
-                  Phone verified
-                </span>
-              ) : null}
               {customer.vipScore >= 80 && (
-                <span className="rounded-full border border-[var(--violet-bd)] bg-[var(--violet-soft)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--violet)]">
-                  VIP
-                </span>
+                <span className="dc-chip bg-[var(--violet-solid)] text-[var(--on-violet)]">VIP</span>
               )}
               {customer.googleLinked ? (
-                <span className="rounded-full border border-sky-300/40 bg-sky-500/10 px-2 py-0.5 text-[11.5px] font-semibold text-sky-600">
-                  Google
-                </span>
+                <span className="dc-chip bg-[var(--surface-3)] text-[var(--ink-2)]">Signs in with Google</span>
               ) : null}
               {customer.isBlocked ? (
-                <span className="rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[11.5px] font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-                  Blocked
-                </span>
+                <span className="dc-chip bg-[var(--bad-soft)] text-[var(--bad)]">Blocked</span>
+              ) : null}
+              {customer.customerCode ? (
+                <span className="text-sm text-[var(--ink-3)]">{customer.customerCode.toUpperCase()}</span>
               ) : null}
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[var(--ink-2)]">
@@ -188,7 +172,7 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
               ) : null}
               <span className="flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5 shrink-0" />
-                Joined {customer.signupDate}
+                Joined {friendlyDate(customer.signupDate, '—')}
               </span>
             </div>
           </div>
@@ -227,19 +211,17 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <MiniStat
-          icon={ShoppingBag}
-          label="Total Orders"
+        <DcStat
+          label="Orders"
           value={customer.totalOrders}
-          sub={customer.lastOrderDate ? `last on ${customer.lastOrderDate.slice(0, 10)}` : 'no orders yet'}
+          sub={customer.lastOrderDate ? `Last on ${friendlyDate(customer.lastOrderDate.slice(0, 10), '')}` : 'No orders yet'}
         />
-        <MiniStat icon={DollarSign} label="Lifetime Spend" value={formatBDT(customer.totalSpent)} sub="net of returns" />
-        <MiniStat icon={DollarSign} label="Avg Order Value" value={formatBDT(customer.avgOrderValue)} />
-        <MiniStat
-          icon={Star}
-          label="Loyalty Points"
-          value={customer.loyaltyPoints.toLocaleString()}
-          sub={`${customer.loyaltyTier} tier`}
+        <DcStat label="Total spent" value={formatTaka(customer.totalSpent)} sub="After returns" />
+        <DcStat label="Average order" value={formatTaka(customer.avgOrderValue)} sub="Per order" />
+        <DcStat
+          label="Loyalty points"
+          value={formatCount(customer.loyaltyPoints)}
+          sub={`${sentence(customer.loyaltyTier)} member`}
         />
       </div>
 
@@ -253,11 +235,7 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
             backgroundImage: 'var(--card-sheen)',
           }}
         >
-          <div
-            className="flex overflow-x-auto border-b border-[var(--line)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            role="tablist"
-            aria-label="Customer profile sections"
-          >
+          <div className="dc-tabs px-5 pt-2" role="tablist" aria-label="Customer profile sections">
             {TABS.map((tab) => (
               <button
                 key={tab}
@@ -265,12 +243,7 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
                 role="tab"
                 aria-selected={activeTab === tab}
                 onClick={() => setActiveTab(tab)}
-                className={cn(
-                  'shrink-0 whitespace-nowrap px-3.5 py-3 text-xs font-medium transition-colors sm:px-4',
-                  activeTab === tab
-                    ? 'border-b-2 border-[var(--violet)] text-[var(--violet)]'
-                    : 'border-b-2 border-transparent text-[var(--ink-3)] hover:text-[var(--ink-2)]',
-                )}
+                className="dc-tab"
               >
                 {tab}
               </button>
@@ -283,32 +256,45 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
                 {(customer.orders ?? []).length === 0 ? (
                   <p className="text-sm text-[var(--ink-2)]">No orders yet.</p>
                 ) : (
-                  <table className="dc-c360-table w-full text-sm">
-                    <thead>
-                      <tr>
-                        <th>Invoice</th>
-                        <th>Status</th>
-                        <th>Total</th>
-                        <th>Date</th>
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(customer.orders ?? []).map((order) => (
-                        <tr key={order.id}>
-                          <td className="font-mono text-xs font-black">{order.invoiceNumber}</td>
-                          <td className="capitalize text-xs">{order.status.toLowerCase().replace(/_/g, ' ')}</td>
-                          <td className="font-black">{formatBDT(Number(order.total))}</td>
-                          <td className="text-xs">{order.createdAt.slice(0, 10)}</td>
-                          <td>
-                            <AdminLinkButton href={`/dashboard/orders/${order.invoiceNumber}`} size="sm">
-                              View
-                            </AdminLinkButton>
-                          </td>
+                  <div className="dc-scroll-x -mx-5 -mb-5">
+                    <table className="dc-table">
+                      <thead>
+                        <tr>
+                          <th>Order</th>
+                          <th>Status</th>
+                          <th>Date</th>
+                          <th className="is-num">Total</th>
+                          <th>
+                            <span className="dc-sr-only">Open</span>
+                          </th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {(customer.orders ?? []).map((order) => {
+                          const tone = statusToneStyle(sentence(order.status))
+                          return (
+                            <tr key={order.id}>
+                              <td style={{ fontWeight: 600 }}>{order.invoiceNumber}</td>
+                              <td>
+                                <span className="dc-chip" style={{ background: tone.bg, color: tone.fg }}>
+                                  {sentence(order.status)}
+                                </span>
+                              </td>
+                              <td>{friendlyDate(order.createdAt.slice(0, 10), '—')}</td>
+                              <td className="is-num" style={{ fontWeight: 600 }}>
+                                {formatTaka(Number(order.total))}
+                              </td>
+                              <td className="is-num">
+                                <AdminLinkButton href={`/dashboard/orders/${order.invoiceNumber}`} size="sm">
+                                  View
+                                </AdminLinkButton>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
             )}
@@ -319,13 +305,13 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
                   <div key={note.id} className={SURFACE_PANEL}>
                     <p className="text-sm text-[var(--ink)]">{note.body}</p>
                     <p className="mt-1 text-[11.5px] text-[var(--ink-2)]">
-                      {note.createdAt.slice(0, 16).replace('T', ' ')}
+                      {friendlyDate(note.createdAt, '')}
                     </p>
                   </div>
                 ))}
                 {(customer.orders ?? []).slice(0, 5).map((order) => (
                   <div key={`act-${order.id}`} className={cn(SURFACE_PANEL, 'text-xs text-[var(--ink-2)]')}>
-                    Order <span className="font-mono font-bold">{order.invoiceNumber}</span> — {order.status} — {formatBDT(Number(order.total))}
+                    Order <span className="font-semibold text-[var(--ink)]">{order.invoiceNumber}</span> · {sentence(order.status)} · {formatTaka(Number(order.total))}
                   </div>
                 ))}
                 {!customer.activityNotes?.length && !customer.orders?.length ? (
@@ -374,22 +360,17 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
 
             {activeTab === 'Insights' && (
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm text-[var(--ink-3)]">
-                  <Bot className="h-4 w-4 text-[var(--violet)]" />
-                  <span>AI-generated customer intelligence</span>
-                </div>
-                <div className="rounded-lg border border-[var(--violet-bd)] bg-[var(--violet-soft)] p-4">
+                <div className={SURFACE_PANEL}>
                   <p className="text-sm leading-relaxed text-[var(--ink-2)]">
-                    This customer has been shopping with SPLARO for {customer.totalOrders} orders,
-                    spending a total of {formatBDT(customer.totalSpent)} with an average order value
-                    of {formatBDT(customer.avgOrderValue)}. Their COD risk score is {customer.codRiskScore}/100
-                    ({customer.codRiskScore < 30 ? 'low risk' : customer.codRiskScore < 60 ? 'medium risk' : 'high risk'}).
-                    {customer.loyaltyTier === 'GOLD' || customer.loyaltyTier === 'PLATINUM' || customer.loyaltyTier === 'DIAMOND'
-                      ? ' They are a high-value customer and should receive priority service.'
-                      : ' Consider offering a loyalty upgrade to increase retention.'}
+                    {customer.totalOrders === 0
+                      ? 'No orders yet.'
+                      : `${customer.totalOrders} order${customer.totalOrders === 1 ? '' : 's'}, ${formatTaka(customer.totalSpent)} in total, about ${formatTaka(customer.avgOrderValue)} each time.`}{' '}
+                    Cash-on-delivery risk is{' '}
+                    {customer.codRiskScore < 30 ? 'low' : customer.codRiskScore < 60 ? 'medium' : 'high'} (
+                    {customer.codRiskScore} out of 100).{' '}
                     {customer.totalOrders >= 3
-                      ? ' As a repeat buyer, recommend personalized product suggestions from the Festive Edit and Luxury Pret collections.'
-                      : ' This is an early-stage customer — recommend a welcome coupon for the next purchase.'}
+                      ? 'A repeat buyer, worth looking after.'
+                      : 'Still new. A welcome coupon could bring the next order.'}
                   </p>
                 </div>
               </div>
@@ -401,13 +382,13 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
         <section className="dc-c360-rail__card">
           <h3 className="dc-c360-rail__title">Profile</h3>
           <div className="space-y-4">
-            <InfoRow icon={Calendar} label="First Visit" value={customer.firstVisitDate ?? 'Unknown'} />
-            <InfoRow icon={Calendar} label="Signup Date" value={customer.signupDate} />
-            <InfoRow icon={Clock} label="Last Login" value={customer.lastLogin ?? 'Unknown'} />
+            <InfoRow icon={Calendar} label="First visit" value={friendlyDate(customer.firstVisitDate, 'Unknown')} />
+            <InfoRow icon={Calendar} label="Signed up" value={friendlyDate(customer.signupDate, '—')} />
+            <InfoRow icon={Clock} label="Last sign-in" value={friendlyDate(customer.lastLogin, 'Unknown')} />
             <InfoRow
               icon={Calendar}
-              label="Last Order"
-              value={customer.lastOrderDate ?? 'No orders yet'}
+              label="Last order"
+              value={friendlyDate(customer.lastOrderDate, 'No orders yet')}
             />
             <InfoRow
               icon={MapPin}
@@ -431,7 +412,7 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
           <textarea
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
-            placeholder="Add private admin note... (e.g. 'Customer prefers phone confirmation', 'COD risk - requires advance payment')"
+            placeholder="Write a private note"
             className={cn(INPUT_CLASS, 'py-2.5')}
             rows={3}
           />
@@ -446,10 +427,10 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
               })()
             }}
             disabled={!newNote.trim()}
-            className="flex items-center gap-2 rounded-lg bg-[var(--violet-soft)] px-4 py-2 text-xs font-medium text-[var(--violet)] transition-opacity hover:opacity-80 disabled:opacity-30"
+            className="dc-btn"
           >
             <Plus className="h-3.5 w-3.5" />
-            Save Note
+            Save note
           </button>
         </div>
       </div>
@@ -511,7 +492,7 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
           <input
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
-            placeholder="Custom tag..."
+            placeholder="New tag"
             className={INPUT_CLASS}
           />
           <button
@@ -525,7 +506,7 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
               })()
             }}
             disabled={!newTag.trim() || !onAddTag}
-            className="rounded-lg bg-[var(--violet-soft)] px-4 py-2 text-xs font-medium text-[var(--violet)] transition-opacity hover:opacity-80 disabled:opacity-30"
+            className="dc-btn"
           >
             Add
           </button>
@@ -534,46 +515,6 @@ export function Customer360Profile({ customer, onAddNote, onAddTag, onToggleBloc
         </section>
       </aside>
       </div>
-    </div>
-  )
-}
-
-function MiniStat({
-  icon: Icon,
-  label,
-  value,
-  sub,
-}: {
-  icon: React.ElementType
-  label: string
-  value: string | number
-  sub?: string
-}) {
-  return (
-    <div style={{
-      border: '1px solid var(--line)',
-      borderRadius: 14,
-      background: 'var(--surface)',
-      backgroundImage: 'var(--card-sheen)',
-      padding: 14,
-    }}>
-      <div
-        className="mb-2 flex h-7 w-7 items-center justify-center rounded-lg"
-        style={{ background: 'var(--violet-soft)', color: 'var(--violet)' }}
-      >
-        <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
-      </div>
-      <p style={{ margin: 0, font: '700 18px/1.2 var(--dc-mono, ui-monospace, monospace)', color: 'var(--ink)' }}>{value}</p>
-      <p
-        style={{
-          margin: '6px 0 0',
-          font: '600 11.5px/1 var(--dc-font, inherit)',
-          color: 'var(--ink-3)',
-        }}
-      >
-        {label}
-      </p>
-      {sub ? <p className="mt-1 text-[12px] font-medium text-[var(--ink-3)]">{sub}</p> : null}
     </div>
   )
 }
@@ -614,7 +555,7 @@ function FraudSignalsPanel({ signals }: { signals?: CustomerFraudSignals | undef
         <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.5} />
         Fraud signals
         <span className="font-normal normal-case tracking-normal text-[var(--ink-3)]">
-          (review only — no auto-block)
+          (for you to judge)
         </span>
       </div>
 
@@ -623,14 +564,14 @@ function FraudSignalsPanel({ signals }: { signals?: CustomerFraudSignals | undef
           {signals.flags.map((flag) => (
             <span
               key={flag}
-              className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[12px] font-medium text-amber-800"
+              className="dc-chip bg-[var(--warn-soft)] text-[var(--warn)]"
             >
               {flag}
             </span>
           ))}
         </div>
       ) : (
-        <p className="text-xs text-emerald-700">No elevated duplicate-device/IP warnings.</p>
+        <p className="text-[13px] text-[var(--ok)]">Nothing suspicious.</p>
       )}
 
       <div className="grid gap-2 sm:grid-cols-2">
@@ -658,7 +599,7 @@ function SignalStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-[var(--line)] bg-[var(--surface)]/40 px-2.5 py-2">
       <p className="text-[11.5px] text-[var(--ink-3)]">{label}</p>
-      <p className="mt-0.5 break-all font-mono text-xs text-[var(--ink)]">{value}</p>
+      <p className="mt-0.5 break-all text-[13px] font-medium text-[var(--ink)]">{value}</p>
     </div>
   )
 }
@@ -676,16 +617,12 @@ function InfoRow({
   sub?: string | undefined
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--admin-accent-muted)]">
-        <Icon className="h-3.5 w-3.5 text-[var(--admin-accent-ink)]" strokeWidth={1.5} />
-      </div>
-      <div className="flex flex-1 items-center justify-between gap-3">
-        <p className="text-xs text-[var(--ink-3)]">{label}</p>
-        <div className="text-right">
-          <p className="text-sm text-[var(--ink)]">{value}</p>
-          {sub ? <p className="mt-0.5 text-[12px] text-[var(--ink-3)]">{sub}</p> : null}
-        </div>
+    <div className="flex items-start gap-3">
+      <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-3)]" strokeWidth={1.6} />
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] text-[var(--ink-3)]">{label}</p>
+        <p className="mt-0.5 break-words text-sm font-medium text-[var(--ink)]">{value}</p>
+        {sub ? <p className="mt-0.5 text-[13px] text-[var(--ink-3)]">{sub}</p> : null}
       </div>
     </div>
   )

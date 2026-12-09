@@ -41,8 +41,8 @@ export function DcDragHandle({
       style={{
         display: 'grid',
         placeItems: 'center',
-        width: 28,
-        height: 28,
+        width: 32,
+        height: 32,
         flex: 'none',
         borderRadius: 8,
         border: '1px solid transparent',

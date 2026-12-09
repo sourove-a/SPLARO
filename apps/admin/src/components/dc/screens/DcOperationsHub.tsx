@@ -271,13 +271,6 @@ function DcOperationsHubBody() {
     },
   ]
 
-  const chain: Array<{ icon: string; text: string }> = [
-    { icon: 'icon-shopping-cart', text: 'An order is placed and reserves stock — reserved units leave the sellable pool.' },
-    { icon: 'icon-package', text: 'Packing Station picks it, which turns reserved into shipped in the ledger.' },
-    { icon: 'icon-truck', text: 'Courier Hub books the consignment. A failed booking stops the chain here.' },
-    { icon: 'icon-rotate-ccw', text: 'A return comes back through RMA and lands as available or damaged stock.' },
-    { icon: 'icon-clipboard-list', text: 'Low stock drives a purchase order; the GRN puts the units back on the shelf.' },
-  ]
 
   const skeleton: DcBlock[] = [
     { t: 'kpis' } as DcBlock,
@@ -396,17 +389,11 @@ function DcOperationsHubBody() {
             }}
           >
             <Kpi
-              label="To pack"
-              value={orders.error ? '—' : formatCount(toPack)}
-              sub={orders.error ? 'GET /admin/orders failed' : 'paid orders still in the shop'}
-              color={toPack > 15 ? 'var(--warn)' : undefined}
-            />
-            <Kpi
-              label="In flight"
+              label="With the courier"
               value={courier.error ? '—' : formatCount(shipmentsLive)}
               sub={
                 courier.error
-                  ? 'GET /admin/courier/stats/overview failed'
+                  ? 'could not load'
                   : `${failedShipments} booking${failedShipments === 1 ? '' : 's'} failed`
               }
               color={failedShipments > 0 ? 'var(--bad)' : undefined}
@@ -416,7 +403,7 @@ function DcOperationsHubBody() {
               value={wms.error ? '—' : formatCount(stock?.available ?? 0)}
               sub={
                 wms.error
-                  ? 'GET /commerce-os/wms/overview failed'
+                  ? 'could not load'
                   : stock?.source === 'product-inventory'
                     ? `from product inventory · ${stock.reserved} reserved`
                     : `${stock?.reserved ?? 0} reserved · ${stock?.damaged ?? 0} damaged`
@@ -427,7 +414,7 @@ function DcOperationsHubBody() {
               value={returns.error ? '—' : formatTaka(rmaExposure)}
               sub={
                 returns.error
-                  ? 'GET /admin/commerce-finance/returns failed'
+                  ? 'could not load'
                   : `${openRma.length} open return${openRma.length === 1 ? '' : 's'}`
               }
               color={rmaExposure > 0 ? 'var(--warn)' : undefined}
@@ -445,13 +432,13 @@ function DcOperationsHubBody() {
                 flexWrap: 'wrap',
               }}
             >
-              <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
-                Where the queue is stuck
+              <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
+                What is stuck
               </span>
               <span
                 style={{ flex: 1, minWidth: 60, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}
               >
-                worst first — each card opens the module that clears it
+                Worst first
               </span>
             </div>
             {decisions.length === 0 ? (
@@ -535,14 +522,14 @@ function DcOperationsHubBody() {
                         onClick={() => router.push(d.href)}
                         style={{
                           alignSelf: 'flex-start',
-                          height: 36,
+                          height: 34,
                           padding: '0 15px',
                           borderRadius: 10,
                           border: '1px solid var(--violet-solid)',
                           background: 'var(--violet-solid)',
                           color: 'var(--on-violet)',
                           cursor: 'pointer',
-                          font: `600 12px/1 ${FONT}`,
+                          font: `700 13px/1 ${FONT}`,
                         }}
                       >
                         {d.cta}
@@ -563,11 +550,11 @@ function DcOperationsHubBody() {
               width: '100%',
             }}
           >
-            <div style={{ flex: '1 1 56%', minWidth: 340, maxWidth: '100%' }}>
+            <div style={{ flex: '1 1 100%', minWidth: 0 }}>
               <div style={{ ...card, overflow: 'hidden' }}>
                 <div style={{ padding: '12px 15px', borderBottom: '1px solid var(--line)' }}>
-                  <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
-                    Ops modules
+                  <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
+                    Go to
                   </span>
                 </div>
                 <div
@@ -587,9 +574,9 @@ function DcOperationsHubBody() {
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 8,
-                        padding: '12px 13px',
-                        border: '1px solid var(--line)',
-                        borderRadius: 11,
+                        padding: 18,
+                        border: 0,
+                        borderRadius: 14,
                         background: 'var(--surface-2)',
                         cursor: 'pointer',
                         textAlign: 'left',
@@ -642,64 +629,6 @@ function DcOperationsHubBody() {
               </div>
             </div>
 
-            <div style={{ flex: '1 1 28%', minWidth: 290, maxWidth: '100%' }}>
-              <div style={{ ...card, padding: '6px 16px 10px' }}>
-                <div style={{ padding: '12px 0 9px' }}>
-                  <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
-                    How one unit moves
-                  </span>
-                </div>
-                {chain.map((c, i) => (
-                  <div
-                    key={c.text}
-                    style={{
-                      display: 'flex',
-                      gap: 11,
-                      padding: '10px 0',
-                      borderTop: '1px solid var(--line)',
-                    }}
-                  >
-                    <span
-                      style={{
-                        display: 'grid',
-                        placeItems: 'center',
-                        width: 26,
-                        height: 26,
-                        flex: 'none',
-                        borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface-2)',
-                        color: 'var(--ink-2)',
-                      }}
-                    >
-                      <DcIcon name={c.icon} size={12} />
-                    </span>
-                    <span
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 3,
-                      }}
-                    >
-                      <span style={{ font: `600 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                      <span
-                        style={{
-                          font: `400 12.5px/1.5 ${FONT}`,
-                          color: 'var(--ink-2)',
-                          textWrap: 'pretty',
-                        }}
-                      >
-                        {c.text}
-                      </span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         </>
       )}

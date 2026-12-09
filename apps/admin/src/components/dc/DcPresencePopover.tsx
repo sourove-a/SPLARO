@@ -72,8 +72,8 @@ export function DcPresencePopover({ open, onClose, admins, storefrontCount, load
             style={{
               display: 'none',
               placeItems: 'center',
-              width: 28,
-              height: 28,
+              width: 32,
+              height: 32,
               borderRadius: 7,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',

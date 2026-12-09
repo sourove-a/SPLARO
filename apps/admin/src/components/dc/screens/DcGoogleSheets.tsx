@@ -12,7 +12,7 @@ import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
 import {
   fetchSheetsDashboard,
   retryFailedSheets,
@@ -252,7 +252,7 @@ function DcGoogleSheetsBody() {
     createSheet.mutate(undefined, {
       onSuccess: (res) => {
         if (!res?.spreadsheetId) {
-          toast('bad', 'Create failed', 'API did not return a spreadsheet id — nothing was linked.')
+          toast('bad', 'Create failed', 'Google did not create the sheet, so nothing was linked.')
           return
         }
         toast(
@@ -359,7 +359,7 @@ function DcGoogleSheetsBody() {
                           'Retry failed',
                           err instanceof Error
                             ? err.message
-                            : 'POST /google-sheets/retry-failed failed',
+                            : 'That did not go through. Please try again.',
                         ),
                     }),
                 },
@@ -386,7 +386,7 @@ function DcGoogleSheetsBody() {
         <DcEmptyState
           icon="icon-table"
           title="No sync runs recorded yet"
-          body="Orders, Hisab, Partners and Stock tabs are written to Sheets on a 15-minute cron. Nothing has synced yet — check the connection below, or wait for the next run."
+          body="Orders, Hisab, Partners and Stock tabs are sent to Sheets every 15 minutes. Nothing has synced yet — check the connection below, or wait for the next run."
         />
       ) : (
         <>
@@ -438,9 +438,9 @@ function DcGoogleSheetsBody() {
                 gap: 5,
               }}
             >
-              <span style={{ font: `600 13.5px/1.35 ${FONT}`, color: 'var(--ink)' }}>
+              <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 {!conn
-                  ? 'Connection state not reported by the API'
+                  ? 'Connection status is unknown'
                   : authBroken
                     ? 'Google token needs reconnect'
                     : jobsFailing
@@ -455,7 +455,7 @@ function DcGoogleSheetsBody() {
                 style={{ font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
               >
                 {!conn
-                  ? 'The dashboard endpoint returned no connection block, so this screen cannot say whether a sync would land.'
+                  ? 'Refresh this page to check again.'
                   : authBroken
                     ? conn.lastError ||
                       'Last sync jobs failed because the Google refresh token is missing or expired. Reconnect the account — a linked email is not enough.'
@@ -506,13 +506,13 @@ function DcGoogleSheetsBody() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 7,
-                      height: 36,
+                      height: 34,
                       padding: '0 15px',
                       borderRadius: 10,
                       border: '1px solid var(--violet-solid)',
                       background: 'var(--violet-solid)',
                       color: 'var(--on-violet)',
-                      font: `600 12.5px/1 ${FONT}`,
+                      font: `700 13px/1 ${FONT}`,
                       cursor: createSheet.isPending ? 'wait' : 'pointer',
                     }}
                   >
@@ -527,13 +527,13 @@ function DcGoogleSheetsBody() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 7,
-                      height: 32,
-                      padding: '0 12px',
-                      borderRadius: 9,
+                      height: 34,
+                      padding: '0 14px',
+                      borderRadius: 10,
                       border: '1px solid transparent',
                       background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',
-                      font: `700 12.5px/1 ${FONT}`,
+                      font: `700 13px/1 ${FONT}`,
                       cursor: 'pointer',
                     }}
                   >
@@ -570,13 +570,13 @@ function DcGoogleSheetsBody() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 7,
-                  height: 32,
-                  padding: '0 12px',
-                  borderRadius: 9,
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 10,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
-                  font: `700 12.5px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                   cursor: 'pointer',
                 }}
               >
@@ -590,13 +590,13 @@ function DcGoogleSheetsBody() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 7,
-                  height: 32,
-                  padding: '0 12px',
-                  borderRadius: 9,
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 10,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
-                  font: `700 12.5px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                   cursor: 'pointer',
                 }}
               >
@@ -659,12 +659,12 @@ function DcGoogleSheetsBody() {
               }}
             >
               <span
-                style={{ flex: 1, minWidth: 130, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                style={{ flex: 1, minWidth: 130, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
               >
                 Tabs
               </span>
               <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                one-way: SPLARO overwrites the sheet
+                SPLARO replaces what is in the sheet
               </span>
             </div>
             <div
@@ -709,8 +709,8 @@ function DcGoogleSheetsBody() {
                           alignItems: 'center',
                           gap: 5,
                           flex: 'none',
-                          padding: '3px 8px',
-                          borderRadius: 6,
+                          padding: '4px 10px',
+                          borderRadius: 99,
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
@@ -816,7 +816,7 @@ function DcGoogleSheetsBody() {
                               `${prettySheet(s.sheetType)} sync failed`,
                               err instanceof Error
                                 ? err.message
-                                : 'POST /google-sheets/sync failed',
+                                : 'That did not go through. Please try again.',
                             ),
                         })
                       }
@@ -828,9 +828,9 @@ function DcGoogleSheetsBody() {
                         height: 32,
                         padding: '0 12px',
                         borderRadius: 8,
-                        border: `1px solid ${s.configured ? 'var(--violet-solid)' : 'var(--line-2)'}`,
-                        background: s.configured ? 'var(--violet-solid)' : 'transparent',
-                        color: s.configured ? 'var(--on-violet)' : 'var(--ink-3)',
+                        border: '1px solid transparent',
+                        background: s.configured ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: s.configured ? 'var(--on-violet)' : 'var(--ink)',
                         cursor: !s.configured || busy ? 'not-allowed' : 'pointer',
                         opacity: !s.configured || busy ? 0.6 : 1,
                         font: `600 12px/1 ${FONT}`,
@@ -873,7 +873,7 @@ function DcGoogleSheetsBody() {
                     style={{
                       flex: 1,
                       minWidth: 130,
-                      font: `600 13.5px/1.3 ${FONT}`,
+                      font: `700 15px/1.25 ${FONT}`,
                       color: 'var(--ink)',
                     }}
                   >
@@ -882,14 +882,14 @@ function DcGoogleSheetsBody() {
                   <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     {logs.error
                       ? 'log unavailable'
-                      : `${jobs.length} most recent · GoogleSyncLog`}
+                      : `${jobs.length} most recent`}
                   </span>
                 </div>
                 {logs.isLoading ? (
                   <SheetNote text="Loading the job history…" />
                 ) : logs.error ? (
                   <SheetNote
-                    text={`GET /admin/google/sync-logs → ${logs.error instanceof Error ? logs.error.message : 'request failed'}`}
+                    text={logs.error instanceof Error ? logs.error.message : 'Could not load recent syncs.'}
                   />
                 ) : jobs.length === 0 ? (
                   <SheetNote text="No sync job has run yet. The per-tab cards above stay empty until one does." />
@@ -987,8 +987,8 @@ function DcGoogleSheetsBody() {
                                     alignSelf: 'flex-start',
                                     alignItems: 'center',
                                     gap: 5,
-                                    padding: '3px 8px',
-                                    borderRadius: 6,
+                                    padding: '4px 10px',
+                                    borderRadius: 99,
                                     border: `1px solid ${tone.bd}`,
                                     background: tone.bg,
                                     color: tone.fg,
@@ -996,7 +996,7 @@ function DcGoogleSheetsBody() {
                                     whiteSpace: 'nowrap',
                                   }}
                                 >
-                                  {j.status}
+                                  {sentenceCase(j.status)}
                                   {j.retryCount > 0 ? ` · ${j.retryCount} retries` : ''}
                                 </span>
                                 {j.errorMsg ? (
@@ -1025,7 +1025,7 @@ function DcGoogleSheetsBody() {
             <div style={{ flex: '1 1 30%', minWidth: 290, maxWidth: '100%' }}>
               <div style={{ ...card, padding: '6px 16px 10px' }}>
                 <div style={{ padding: '12px 0 9px' }}>
-                  <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     If a sync fails
                   </span>
                 </div>
@@ -1033,22 +1033,22 @@ function DcGoogleSheetsBody() {
                   {
                     icon: 'icon-refresh-cw',
                     title: 'Retry only what failed',
-                    sub: 'POST /google-sheets/retry-failed — the button appears in the header when there is something to retry',
+                    sub: 'Use Retry at the top of this page.',
                   },
                   {
                     icon: 'icon-file-text',
-                    title: 'Read the provider error',
-                    sub: 'the red line on a job row is what Google returned, unedited',
+                    title: 'Read the reason',
+                    sub: 'The red line is what Google said.',
                   },
                   {
                     icon: 'icon-clock',
-                    title: 'A 429 means too often, not broken',
-                    sub: 'Google caps writes per minute — space the syncs out rather than retrying in a loop',
+                    title: '“429” means too often',
+                    sub: 'Wait a minute, then sync again.',
                   },
                   {
                     icon: 'icon-link-2-off',
-                    title: 'Auth errors need the connection, not a retry',
-                    sub: 'if the account or spreadsheet link dropped, every retry fails the same way',
+                    title: 'Signed out of Google?',
+                    sub: 'Reconnect the account. Retrying will not help.',
                   },
                 ].map((r) => (
                   <div
@@ -1127,7 +1127,7 @@ function DcGoogleSheetsBody() {
               toast(
                 'bad',
                 'Full sync failed',
-                err instanceof Error ? err.message : 'POST /google-sheets/sync-all failed',
+                err instanceof Error ? err.message : 'That did not go through. Please try again.',
               )
             },
           })

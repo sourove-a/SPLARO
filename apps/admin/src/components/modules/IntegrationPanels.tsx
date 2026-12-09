@@ -297,7 +297,7 @@ export function AllIntegrationsPanel({
         ? 'Session expired — log in again.'
         : error.message
       : isError
-        ? 'API offline — run pnpm dev:api'
+        ? 'Offline right now'
         : null
   const previewOverride =
     previewState === 'loading' ? (

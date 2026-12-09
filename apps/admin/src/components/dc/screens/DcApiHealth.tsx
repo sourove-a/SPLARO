@@ -222,7 +222,7 @@ function DcApiHealthBody() {
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Needs attention
                 </span>
                 <span
@@ -284,8 +284,8 @@ function DcApiHealthBody() {
                       <span
                         style={{
                           alignSelf: 'flex-start',
-                          padding: '3px 8px',
-                          borderRadius: 6,
+                          padding: '4px 10px',
+                          borderRadius: 99,
                           border: `1px solid ${t.bd}`,
                           background: t.bg,
                           color: t.fg,
@@ -337,7 +337,7 @@ function DcApiHealthBody() {
                   padding: '11px 0 9px',
                 }}
               >
-                <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   {group}
                 </span>
                 <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
@@ -423,7 +423,7 @@ function DcApiHealthBody() {
                         gap: 5,
                         height: 24,
                         padding: '0 9px',
-                        borderRadius: 6,
+                        borderRadius: 99,
                         font: `600 11.5px/1 ${FONT}`,
                         border: `1px solid ${t.bd}`,
                         background: t.bg,

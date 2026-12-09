@@ -12,7 +12,7 @@ import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/bloc
 import { DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import { verifyPersisted } from '@/lib/admin/mutation-verify'
@@ -270,7 +270,7 @@ function DcProductReviewsBody() {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-            <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+            <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
               Awaiting moderation
             </span>
             {queue.length === 0 ? (
@@ -310,7 +310,7 @@ function DcProductReviewsBody() {
                 padding: '11px 0 9px',
               }}
             >
-              <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+              <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 Rating spread
               </span>
               <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
@@ -452,7 +452,7 @@ function ReviewCard({
           style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}
         >
           <span
-            style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
+            style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
           >
             {review.product?.name ?? 'Unknown product'}
           </span>
@@ -465,8 +465,8 @@ function ReviewCard({
             flex: 'none',
             display: 'inline-flex',
             alignItems: 'center',
-            padding: '3px 8px',
-            borderRadius: 6,
+            padding: '4px 10px',
+            borderRadius: 99,
             font: `600 11.5px/1 ${FONT}`,
             border: `1px solid ${tone.bd}`,
             background: tone.bg,
@@ -474,7 +474,7 @@ function ReviewCard({
             whiteSpace: 'nowrap',
           }}
         >
-          {review.status}
+          {sentenceCase(review.status)}
         </span>
       </div>
 
@@ -536,14 +536,14 @@ function ReviewCard({
               disabled={busy}
               onClick={onReject}
               style={{
-                height: 30,
-                padding: '0 12px',
-                borderRadius: 8,
+                height: 34,
+                padding: '0 14px',
+                borderRadius: 10,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
                 cursor: busy ? 'not-allowed' : 'pointer',
-                font: `700 12px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               Keep hidden
@@ -556,14 +556,14 @@ function ReviewCard({
               disabled={busy}
               onClick={onPublish}
               style={{
-                height: 36,
+                height: 34,
                 padding: '0 15px',
                 borderRadius: 10,
                 border: '1px solid var(--violet-solid)',
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
                 cursor: busy ? 'not-allowed' : 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               Publish
@@ -573,14 +573,14 @@ function ReviewCard({
               disabled={busy}
               onClick={onReject}
               style={{
-                height: 30,
-                padding: '0 12px',
-                borderRadius: 8,
+                height: 34,
+                padding: '0 14px',
+                borderRadius: 10,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
                 cursor: busy ? 'not-allowed' : 'pointer',
-                font: `700 12px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               Reject

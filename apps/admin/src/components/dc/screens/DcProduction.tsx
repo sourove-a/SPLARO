@@ -1,5 +1,6 @@
 'use client'
 
+import { sentenceCase } from '@/components/dc/tokens'
 import { useRouter } from 'next/navigation'
 import { useCallback, useMemo, useState } from 'react'
 
@@ -228,7 +229,7 @@ function DcProductionBody() {
                 : 'var(--ink-2)',
         }}
       >
-        {b.status}
+        {sentenceCase(b.status)}
       </span>,
       b.createdAt ? new Date(b.createdAt).toLocaleDateString() : '—',
       b.status !== 'READY' && b.status !== 'CANCELLED' ? (

@@ -78,7 +78,7 @@ export function DcExportCenterBody() {
 
   const exportDataset = async (kind: ExportKind, format: ExportFormat = 'csv') => {
     if (apiOffline) {
-      toastFail('Export unavailable — API offline.', 'export-offline')
+      toastFail('Export is not available right now.', 'export-offline')
       return
     }
     setBusy(`${kind}-${format}`)
@@ -180,7 +180,7 @@ export function DcExportCenterBody() {
         return
       }
     } catch {
-      toastFail('Export failed — is the API running?', 'export-fail')
+      toastFail('Export failed. Please try again.', 'export-fail')
     } finally {
       setBusy(null)
     }
@@ -273,12 +273,12 @@ export function DcExportCenterBody() {
             }}
             style={{
               height: 34,
-              padding: '0 12px',
-              borderRadius: 9,
+              padding: '0 14px',
+              borderRadius: 10,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
-              font: `700 12.5px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >
@@ -348,7 +348,7 @@ export function DcExportCenterBody() {
                 <DcIcon name={ex.icon} size={15} />
               </span>
               <div>
-                <p style={{ font: `600 13.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{ex.label}</p>
+                <p style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>{ex.label}</p>
                 <p style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{ex.desc}</p>
               </div>
             </div>
@@ -407,7 +407,7 @@ export function DcExportCenterBody() {
       </div>
 
       <section style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <p style={{ font: `600 13.5px/1.2 ${FONT}`, color: 'var(--ink)', margin: 0 }}>Export history</p>
+        <p style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', margin: 0 }}>Export history</p>
         {history.isError ? (
           <p style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
             History unavailable — {history.error instanceof Error ? history.error.message : 'request failed'}.
@@ -461,8 +461,8 @@ export function DcExportCenterBody() {
           onClick={() => navigate('/dashboard/bulk')}
           style={{
             height: 34,
-            padding: '0 12px',
-            borderRadius: 9,
+            padding: '0 14px',
+            borderRadius: 10,
             border: '1px solid transparent',
             background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
@@ -477,8 +477,8 @@ export function DcExportCenterBody() {
           onClick={() => navigate('/dashboard/automation/google-sheets-sync')}
           style={{
             height: 34,
-            padding: '0 12px',
-            borderRadius: 9,
+            padding: '0 14px',
+            borderRadius: 10,
             border: '1px solid transparent',
             background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',

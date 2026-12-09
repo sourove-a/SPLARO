@@ -67,7 +67,7 @@ const ACTIONS = [
   { value: 'REQUIRE_ADVANCE_PAYMENT', label: 'Require Advance Payment', hint: 'Flags order for COD risk' },
   { value: 'HIDE_PRODUCT', label: 'Hide Product', hint: 'Unpublishes low-stock product' },
   { value: 'ADD_LOYALTY_POINTS', label: 'Add Loyalty Points', hint: 'Credits loyalty balance' },
-  { value: 'CUSTOM_WEBHOOK', label: 'Custom Webhook', hint: 'Posts payload to external URL' },
+  { value: 'CUSTOM_WEBHOOK', label: 'Custom Webhook', hint: 'Sends the details to a web address you choose' },
 ] as const
 
 const OPERATORS = [
@@ -403,7 +403,7 @@ function DcAutomationRulesBody() {
       ) : rules.error ? (
         <DcErrorState
           error={`GET /automation/rules → ${rules.error instanceof Error ? rules.error.message : 'Request failed'}`}
-          hint="No rule state changed. Restore API connection, then retry."
+          hint="No rule was changed. Try again in a moment."
           onRetry={refresh}
         />
       ) : rows.length === 0 ? (
@@ -540,7 +540,7 @@ function RuleGroup({
           borderBottom: '1px solid var(--line)',
         }}
       >
-        <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
+        <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
         <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{rows.length} rules</span>
       </div>
       <div style={{ padding: '3px 14px' }}>
@@ -689,7 +689,7 @@ function RuleLog({
   return (
     <section style={{ ...card, flex: '1 1 300px', minWidth: 0, overflow: 'hidden' }}>
       <div style={{ minHeight: 50, padding: '0 14px', display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--line)' }}>
-        <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>Rule log</span>
+        <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>Rule log</span>
         <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{rows.length} recent</span>
       </div>
       {error ? (
@@ -768,11 +768,11 @@ function EmptyRules({ onCreate }: { onCreate: () => void }) {
           height: 34,
           padding: '0 14px',
           border: '1px solid var(--violet-solid)',
-          borderRadius: 9,
+          borderRadius: 10,
           background: 'var(--violet-solid)',
           color: 'var(--on-violet)',
           cursor: 'pointer',
-          font: `600 12.5px/1 ${FONT}`,
+          font: `700 13px/1 ${FONT}`,
         }}
       >
         New rule

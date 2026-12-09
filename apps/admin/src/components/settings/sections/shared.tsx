@@ -29,7 +29,10 @@ export function SectionPageHeader({
         <div className="settings-page-header__copy">
           <div className="settings-page-header__title-row">
             <h2 className="settings-page-header__title">{title}</h2>
-            {badge ? <span className="settings-eyebrow-badge">{badge}</span> : null}
+            {/* “Live sync” is how every section works; saying so on each is noise. */}
+            {badge && !/^live/i.test(badge) ? (
+              <span className="settings-eyebrow-badge">{badge}</span>
+            ) : null}
           </div>
           <p className="settings-page-header__subtitle">{subtitle}</p>
         </div>
@@ -149,7 +152,7 @@ export function Toggle({
 }) {
   return (
     <div
-      className={cn('settings-toggle', checked && 'settings-toggle--on', disabled && 'opacity-60 pointer-events-none')}
+      className={cn('settings-toggle', disabled && 'opacity-60 pointer-events-none')}
       role="group"
       aria-label={label}
     >
@@ -158,14 +161,6 @@ export function Toggle({
         {desc ? <p className="settings-toggle__desc">{desc}</p> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <span
-          className={cn(
-            'text-[10px] font-black uppercase tracking-[0.08em]',
-            checked ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--admin-text-muted)]',
-          )}
-        >
-          {checked ? 'On' : 'Off'}
-        </span>
         <button
           type="button"
           disabled={disabled}

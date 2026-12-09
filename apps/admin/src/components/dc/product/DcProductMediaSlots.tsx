@@ -401,8 +401,8 @@ export function DcProductMediaSlots({
                   aria-label={`Move ${slot.label} earlier`}
                   onClick={() => reorderSlots(index, index - 1)}
                   style={{
-                    height: 30,
-                    width: 30,
+                    height: 32,
+                    width: 32,
                     display: 'grid',
                     placeItems: 'center',
                     borderRadius: 8,
@@ -420,8 +420,8 @@ export function DcProductMediaSlots({
                   aria-label={`Move ${slot.label} later`}
                   onClick={() => reorderSlots(index, index + 1)}
                   style={{
-                    height: 30,
-                    width: 30,
+                    height: 32,
+                    width: 32,
                     display: 'grid',
                     placeItems: 'center',
                     borderRadius: 8,
@@ -467,14 +467,14 @@ export function DcProductMediaSlots({
                         : 'Use this photo as the homepage category tile'
                     }
                     style={{
-                      height: 30,
+                      height: 34,
                       padding: '0 8px',
-                      borderRadius: 8,
-                      border: `1px solid ${isHomepage ? 'var(--violet-solid)' : 'var(--line)'}`,
-                      background: isHomepage ? 'var(--violet-soft)' : 'var(--surface)',
+                      borderRadius: 10,
+                      border: '1px solid transparent',
+                      background: isHomepage ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                       cursor: disabled || !url || isHomepage ? 'default' : 'pointer',
-                      font: `600 11.5px/1 ${FONT}`,
-                      color: isHomepage ? 'var(--violet)' : 'var(--ink-2)',
+                      font: `600 13px/1 ${FONT}`,
+                      color: isHomepage ? 'var(--on-violet)' : 'var(--ink)',
                       whiteSpace: 'nowrap',
                     }}
                   >
@@ -506,13 +506,13 @@ export function DcProductMediaSlots({
                   onClick={() => applyUrl(index)}
                   title="Use link"
                   style={{
-                    height: 30,
-                    padding: '0 8px',
-                    borderRadius: 8,
+                    height: 34,
+                    padding: '0 14px',
+                    borderRadius: 10,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     cursor: 'pointer',
-                    font: `700 11.5px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                     color: 'var(--ink)',
                   }}
                 >
@@ -524,8 +524,8 @@ export function DcProductMediaSlots({
                   onClick={() => setLibrarySlot(index)}
                   title="Pick from media library"
                   style={{
-                    height: 30,
-                    width: 30,
+                    height: 32,
+                    width: 32,
                     display: 'grid',
                     placeItems: 'center',
                     borderRadius: 8,

@@ -261,7 +261,7 @@ function DcCouponsBody() {
           toast(
             'bad',
             'Could not create the coupon',
-            err instanceof Error ? err.message : 'POST /admin/coupons failed',
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -287,7 +287,7 @@ function DcCouponsBody() {
           toast(
             'bad',
             'Could not change the coupon',
-            err instanceof Error ? err.message : `PATCH /admin/coupons/${c.id} failed`,
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           )
         },
       },
@@ -378,7 +378,7 @@ function DcCouponsBody() {
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Discount risk
                 </span>
                 <span
@@ -460,7 +460,7 @@ function DcCouponsBody() {
               }}
             >
               <span
-                style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
               >
                 All coupons
               </span>
@@ -542,8 +542,8 @@ function DcCouponsBody() {
                           alignItems: 'center',
                           gap: 5,
                           flex: 'none',
-                          padding: '3px 8px',
-                          borderRadius: 6,
+                          padding: '4px 10px',
+                          borderRadius: 99,
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
@@ -651,14 +651,14 @@ function DcCouponsBody() {
                         disabled={toggle.isPending}
                         onClick={() => (c.isActive ? setConfirmOff(c) : runToggle(c, true))}
                         style={{
-                          height: 32,
-                          padding: '0 11px',
-                          borderRadius: 8,
+                          height: 34,
+                          padding: '0 14px',
+                          borderRadius: 10,
                           border: '1px solid transparent',
                           background: 'var(--dc-btn-fill)',
                           color: 'var(--ink)',
                           cursor: toggle.isPending ? 'not-allowed' : 'pointer',
-                          font: `700 12px/1 ${FONT}`,
+                          font: `700 13px/1 ${FONT}`,
                           whiteSpace: 'nowrap',
                         }}
                       >
@@ -672,13 +672,13 @@ function DcCouponsBody() {
                         style={{
                           display: 'grid',
                           placeItems: 'center',
-                          width: 32,
-                          height: 32,
+                          width: 34,
+                          height: 34,
                           marginLeft: 'auto',
                           borderRadius: 8,
                           border: '1px solid var(--bad-bd)',
-                          background: 'var(--bad-soft)',
-                          color: 'var(--bad)',
+                          background: 'transparent',
+                          color: 'var(--ink-3)',
                           cursor: 'pointer',
                         }}
                       >
@@ -819,7 +819,7 @@ function DcCouponsBody() {
                 'Could not delete the coupon',
                 err instanceof Error
                   ? err.message
-                  : `DELETE /admin/coupons/${confirmDelete.id} failed`,
+                  : 'That did not go through. Please try again.',
               )
             },
           })

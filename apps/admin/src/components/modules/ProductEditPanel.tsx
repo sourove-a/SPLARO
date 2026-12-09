@@ -1084,14 +1084,14 @@ export function ProductEditPanel({
                   type="button"
                   onClick={applyBanglaPolish}
                   style={{
-                    height: 28,
-                    padding: '0 10px',
-                    borderRadius: 8,
+                    height: 34,
+                    padding: '0 14px',
+                    borderRadius: 10,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `700 12px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   {BN_COPY.polishButton}
@@ -1148,14 +1148,14 @@ export function ProductEditPanel({
                 onClick={() => void handleFillAllWithAI()}
                 disabled={fillAllLoading || !canEditProducts}
                 style={{
-                  height: 32,
-                  padding: '0 12px',
-                  borderRadius: 8,
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 10,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `700 12.5px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                 }}
               >
                 {fillAllLoading ? 'Filling…' : 'AI fill all fields'}
@@ -1164,14 +1164,14 @@ export function ProductEditPanel({
                 type="button"
                 onClick={() => applyDescriptionDraft()}
                 style={{
-                  height: 32,
-                  padding: '0 12px',
-                  borderRadius: 8,
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 10,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `700 12.5px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                 }}
               >
                 Draft copy
@@ -1442,14 +1442,14 @@ export function ProductEditPanel({
                         })()
                       }}
                       style={{
-                        height: 30,
-                        padding: '0 12px',
-                        borderRadius: 8,
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 10,
                         border: '1px solid transparent',
                         background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `700 12px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       Restore
@@ -1603,7 +1603,7 @@ export function ProductEditPanel({
               >
                 <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Views</span>
                 <span style={{ font: `600 15px/1 ${FONT}`, color: 'var(--ink)' }}>
-                  👁️ {product?.viewCount ?? 0}
+                  {product?.viewCount ?? 0}
                 </span>
               </div>
 
@@ -1620,7 +1620,7 @@ export function ProductEditPanel({
               >
                 <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>In Bag</span>
                 <span style={{ font: `600 15px/1 ${FONT}`, color: 'var(--ink)' }}>
-                  🛍️ {product?.bagCount ?? 0}
+                  {product?.bagCount ?? 0}
                 </span>
               </div>
 

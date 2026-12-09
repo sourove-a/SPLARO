@@ -81,7 +81,7 @@ function DcThemeBuilderBody() {
         toastApiSaved(label)
       },
       onError: (err) => {
-        const detail = err instanceof ApiError ? err.message : 'Check API connection'
+        const detail = err instanceof ApiError ? err.message : 'Check your connection and try again.'
         toastFail(`Save failed — ${detail}`)
       },
     })
@@ -119,7 +119,7 @@ function DcThemeBuilderBody() {
         ) : settings.isError || !settings.data ? (
           <DcErrorState
             error={`GET /admin/settings → ${settings.error instanceof Error ? settings.error.message : 'Settings API offline'}`}
-            hint="Nothing was changed. Retry when the API is reachable."
+            hint="Nothing was changed. Try again in a moment."
             onRetry={() => void settings.refetch()}
           />
         ) : (

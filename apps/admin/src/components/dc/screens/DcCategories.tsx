@@ -412,8 +412,8 @@ function DcCategoriesBody() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '3px 8px',
-                              borderRadius: 6,
+                              padding: '4px 10px',
+                              borderRadius: 99,
                               font: `600 12px/1 ${FONT}`,
                               border: `1px solid ${tone.bd}`,
                               background: tone.bg,
@@ -499,7 +499,7 @@ function DcCategoriesBody() {
           <div className="dc-split__rail">
             <DcCard style={{ padding: '6px 16px 12px' }}>
               <div
-                style={{ padding: '12px 0 10px', font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}
+                style={{ padding: '12px 0 10px', font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
               >
                 What this tree drives
               </div>

@@ -11,7 +11,7 @@ import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, toneStyle, type DcTone, sentenceCase } from '@/components/dc/tokens'
 import {
   formatCampaignType,
   mapCampaignStatus,
@@ -113,7 +113,7 @@ const PRESET_TEMPLATES = [
     body: `Hello *{{first_name}}*,\n\nAs one of our most valued patrons, your exclusive privilege code *{{coupon}}* is now active.\n\nExplore our bespoke bridal and festive line before public release: {{store_url}}\n\nComplimentary luxury shipping included.`,
   },
   {
-    title: '📱 Flash Drop (SMS)',
+    title: 'Flash drop (SMS)',
     desc: 'Fast SMS broadcast',
     type: 'SMS' as CampaignType,
     audience: 'ALL' as CampaignAudience,
@@ -401,7 +401,7 @@ function DcCampaignsBody() {
           toast(
             'bad',
             'Could not create campaign',
-            err instanceof Error ? err.message : 'POST /marketing/campaigns failed',
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -543,22 +543,22 @@ function DcCampaignsBody() {
             }}
           >
             <Kpi
-              label="Messages Sent"
+              label="Messages sent"
               value={formatCount(totalSent)}
               sub={`${formatCount(rows.length)} campaigns created`}
             />
             <Kpi
-              label="Open / Click Rate"
+              label="Opened"
               value={stats.error ? '—' : `${openRate.toFixed(1)}%`}
               sub={stats.error ? 'Stats unavailable' : `${clickRate.toFixed(1)}% CTR recorded`}
             />
             <Kpi
-              label="Channels Active"
+              label="Channels"
               value={formatCount(channelsUsed.length)}
               sub={channelsUsed.length > 0 ? channelsUsed.join(' · ') : 'no campaigns on any channel yet'}
             />
             <Kpi
-              label="Active Drafts"
+              label="Drafts"
               value={formatCount(drafts.length)}
               sub="Ready for dispatch"
               color={drafts.length > 0 ? 'var(--violet)' : undefined}
@@ -567,7 +567,7 @@ function DcCampaignsBody() {
 
           {decisions.length > 0 ? (
             <div style={{ ...card, padding: '14px 15px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <span style={capsLabel}>Attention Needed</span>
+              <span style={capsLabel}>Needs your attention</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
                 {decisions.map((d) => {
                   const tone = toneStyle(d.tone)
@@ -617,16 +617,16 @@ function DcCampaignsBody() {
                       type="button"
                       onClick={() => setChannelFilter(ch)}
                       style={{
-                        padding: '6px 9px',
-                        borderRadius: 7,
-                        border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
-                        background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
-                        color: active ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 12px/1 ${FONT}`,
+                        padding: '9px 14px',
+                        borderRadius: 10,
+                        border: '1px solid transparent',
+                        background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: active ? 'var(--on-violet)' : 'var(--ink)',
+                        font: `600 13px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
-                      {ch === 'WHATSAPP' ? '💬 WhatsApp' : ch === 'SMS' ? '📱 SMS' : ch === 'EMAIL' ? '✉️ Email' : 'All Channels'}
+                      {ch === 'WHATSAPP' ? 'WhatsApp' : ch === 'SMS' ? 'SMS' : ch === 'EMAIL' ? 'Email' : 'All'}
                     </button>
                   )
                 })}
@@ -641,16 +641,16 @@ function DcCampaignsBody() {
                       type="button"
                       onClick={() => setStateFilter(st)}
                       style={{
-                        padding: '6px 8px',
-                        borderRadius: 7,
-                        border: `1px solid ${active ? 'var(--ink)' : 'var(--line)'}`,
-                        background: active ? 'var(--surface-3)' : 'transparent',
-                        color: active ? 'var(--ink)' : 'var(--ink-3)',
-                        font: `500 11.5px/1 ${FONT}`,
+                        padding: '9px 14px',
+                        borderRadius: 10,
+                        border: '1px solid transparent',
+                        background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: active ? 'var(--on-violet)' : 'var(--ink)',
+                        font: `600 13px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
-                      {st}
+                      {sentenceCase(st)}
                     </button>
                   )
                 })}
@@ -709,7 +709,7 @@ function DcCampaignsBody() {
                               font: `600 12px/1 ${FONT}`,
                             }}
                           >
-                            {isWhatsApp ? '💬 WhatsApp' : c.type === 'SMS' ? '📱 SMS' : '✉️ Email'}
+                            {isWhatsApp ? 'WhatsApp' : c.type === 'SMS' ? 'SMS' : 'Email'}
                           </span>
                         </td>
                         <td style={{ ...td, color: 'var(--ink-2)' }}>
@@ -730,8 +730,8 @@ function DcCampaignsBody() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 6,
-                              padding: '3px 8px',
-                              borderRadius: 6,
+                              padding: '4px 10px',
+                              borderRadius: 99,
                               border: `1px solid ${tone.bd}`,
                               background: tone.bg,
                               color: tone.fg,
@@ -773,7 +773,7 @@ function DcCampaignsBody() {
                                   whiteSpace: 'nowrap',
                                 }}
                               >
-                                💬 WhatsApp Queue
+                                WhatsApp queue
                               </button>
                             ) : null}
 
@@ -783,14 +783,14 @@ function DcCampaignsBody() {
                                 disabled={send.isPending}
                                 onClick={() => setConfirmSend(c)}
                                 style={{
-                                  height: 36,
+                                  height: 34,
                                   padding: '0 15px',
                                   borderRadius: 10,
                                   border: '1px solid var(--violet-solid)',
                                   background: 'var(--violet-solid)',
                                   color: 'var(--on-violet)',
                                   cursor: send.isPending ? 'not-allowed' : 'pointer',
-                                  font: `600 12px/1 ${FONT}`,
+                                  font: `700 13px/1 ${FONT}`,
                                   whiteSpace: 'nowrap',
                                 }}
                               >
@@ -816,14 +816,14 @@ function DcCampaignsBody() {
                                   setPreviewTab((c.type as CampaignType) || 'WHATSAPP')
                                 }}
                                 style={{
-                                  height: 28,
-                                  padding: '0 11px',
-                                  borderRadius: 8,
+                                  height: 34,
+                                  padding: '0 14px',
+                                  borderRadius: 10,
                                   border: '1px solid transparent',
                                   background: 'var(--dc-btn-fill)',
                                   color: 'var(--ink)',
                                   cursor: update.isPending ? 'not-allowed' : 'pointer',
-                                  font: `700 12px/1 ${FONT}`,
+                                  font: `700 13px/1 ${FONT}`,
                                   whiteSpace: 'nowrap',
                                 }}
                               >
@@ -836,14 +836,14 @@ function DcCampaignsBody() {
                               disabled={duplicate.isPending}
                               onClick={() => duplicate.mutate(c.id)}
                               style={{
-                                height: 28,
-                                padding: '0 11px',
-                                borderRadius: 8,
+                                height: 34,
+                                padding: '0 14px',
+                                borderRadius: 10,
                                 border: '1px solid transparent',
                                 background: 'var(--dc-btn-fill)',
                                 color: 'var(--ink)',
                                 cursor: duplicate.isPending ? 'not-allowed' : 'pointer',
-                                font: `700 12px/1 ${FONT}`,
+                                font: `700 13px/1 ${FONT}`,
                                 whiteSpace: 'nowrap',
                               }}
                             >
@@ -858,12 +858,12 @@ function DcCampaignsBody() {
                               style={{
                                 display: 'grid',
                                 placeItems: 'center',
-                                width: 28,
-                                height: 28,
+                                width: 34,
+                                height: 34,
                                 borderRadius: 8,
                                 border: '1px solid var(--bad-bd)',
-                                background: 'var(--bad-soft)',
-                                color: 'var(--bad)',
+                                background: 'transparent',
+                                color: 'var(--ink-3)',
                                 cursor: 'pointer',
                               }}
                             >
@@ -909,7 +909,7 @@ function DcCampaignsBody() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={capsLabel}>⚡ 1-Click Luxury Templates</span>
+              <span style={capsLabel}>Start from a template</span>
               <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 Click to load pre-written high-converting copy
               </span>
@@ -938,9 +938,9 @@ function DcCampaignsBody() {
                 <span style={capsLabel}>1. Select Outreach Channel</span>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 6 }}>
                   {[
-                    { id: 'WHATSAPP', label: '💬 WhatsApp', desc: 'VIP Direct' },
-                    { id: 'SMS', label: '📱 SMS', desc: 'Bulk Blast' },
-                    { id: 'EMAIL', label: '✉️ Email', desc: 'Rich HTML' },
+                    { id: 'WHATSAPP', label: 'WhatsApp', desc: 'One by one' },
+                    { id: 'SMS', label: 'SMS', desc: 'To many phones' },
+                    { id: 'EMAIL', label: 'Email', desc: 'With photos' },
                   ].map((ch) => {
                     const active = form.type === ch.id
                     return (
@@ -1111,14 +1111,14 @@ function DcCampaignsBody() {
                   </>
                 ) : form.type === 'WHATSAPP' ? (
                   <>
-                    <span>💬 Direct VIP Outreach via WhatsApp</span>
+                    <span>Sent by hand through WhatsApp</span>
                     <span style={{ font: `700 12px/1 ${MONO}`, color: 'var(--ok)' }}>
                       Free (৳0 Gateway Cost)
                     </span>
                   </>
                 ) : (
                   <>
-                    <span>✉️ SMTP Verified Email Blast</span>
+                    <span>Sent by email</span>
                     <span style={{ font: `700 12px/1 ${MONO}`, color: 'var(--violet)' }}>
                       {recipientCount} Recipients
                     </span>
@@ -1138,9 +1138,9 @@ function DcCampaignsBody() {
             {/* Preview Channel Switcher Header */}
             <div className="dc-campaign-phone-tabs">
               {[
-                { id: 'WHATSAPP' as CampaignType, label: '💬 WhatsApp' },
-                { id: 'SMS' as CampaignType, label: '📱 SMS' },
-                { id: 'EMAIL' as CampaignType, label: '✉️ Email' },
+                { id: 'WHATSAPP' as CampaignType, label: 'WhatsApp' },
+                { id: 'SMS' as CampaignType, label: 'SMS' },
+                { id: 'EMAIL' as CampaignType, label: 'Email' },
               ].map((tab) => {
                 const active = previewTab === tab.id
                 return (
@@ -1295,7 +1295,7 @@ function DcCampaignsBody() {
       {/* ── WHATSAPP DISPATCH QUEUE STUDIO MODAL ───────────────────── */}
       <DcModal
         open={dispatchCampaign !== null}
-        title={dispatchCampaign ? `💬 WhatsApp Dispatch: ${dispatchCampaign.name}` : 'WhatsApp Dispatch'}
+        title={dispatchCampaign ? `Send on WhatsApp: ${dispatchCampaign.name}` : 'Send on WhatsApp'}
         subtitle="Launch personalized 1-click WhatsApp chats with each targeted customer, or download the full broadcast CSV."
         confirmLabel="Close Queue"
         width="min(860px, 96vw)"
@@ -1339,11 +1339,11 @@ function DcCampaignsBody() {
                         style={{
                           height: 34,
                           padding: '0 10px',
-                          borderRadius: 8,
-                          border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
-                          background: active ? 'var(--violet-soft)' : 'var(--surface-2)',
-                          color: active ? 'var(--violet)' : 'var(--ink-2)',
-                          font: `600 12px/1 ${FONT}`,
+                          borderRadius: 10,
+                          border: '1px solid transparent',
+                          background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                          color: active ? 'var(--on-violet)' : 'var(--ink)',
+                          font: `600 13px/1 ${FONT}`,
                           cursor: 'pointer',
                         }}
                       >
@@ -1395,7 +1395,7 @@ function DcCampaignsBody() {
                         <td style={{ ...td, font: `500 12.5px/1 ${MONO}` }}>{r.phone || 'No phone'}</td>
                         <td style={td}>
                           {isSent ? (
-                            <span style={{ color: 'var(--ok)', fontWeight: 600, fontSize: 12 }}>✓ Dispatched</span>
+                            <span style={{ color: 'var(--ok)', fontWeight: 600, fontSize: 12 }}>Sent</span>
                           ) : (
                             <span style={{ color: 'var(--ink-3)', fontSize: 12 }}>Pending</span>
                           )}
@@ -1419,7 +1419,7 @@ function DcCampaignsBody() {
                               textDecoration: 'none',
                             }}
                           >
-                            💬 {isSent ? 'Resend' : 'Send WhatsApp'}
+                            {isSent ? 'Send again' : 'Send'}
                           </a>
                         </td>
                       </tr>

@@ -303,7 +303,7 @@ export function DcHomepageCatalogTiles({
         }}
       >
         <span style={{ flex: 1, minWidth: 220 }}>
-          <span style={{ display: 'block', font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+          <span style={{ display: 'block', font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
             Homepage tiles
           </span>
           <span style={{ display: 'block', marginTop: 6, font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
@@ -316,14 +316,14 @@ export function DcHomepageCatalogTiles({
             type="button"
             onClick={() => setCurated(!curated)}
             style={{
-              height: 32,
+              height: 34,
               padding: '0 12px',
-              borderRadius: 8,
+              borderRadius: 10,
               cursor: 'pointer',
-              font: `600 12.5px/1 ${FONT}`,
-              border: `1px solid ${curated ? 'var(--violet-solid)' : 'var(--line)'}`,
-              background: curated ? 'var(--violet-solid)' : 'var(--surface-2)',
-              color: curated ? 'var(--on-violet)' : 'var(--ink-2)',
+              font: `600 13px/1 ${FONT}`,
+              border: '1px solid transparent',
+              background: curated ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+              color: curated ? 'var(--on-violet)' : 'var(--ink)',
             }}
           >
             {curated ? 'Custom on homepage' : 'Auto (all categories)'}
@@ -557,7 +557,7 @@ export function DcHomepageCatalogTiles({
             {selectedCat ? (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                  <span style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     {selectedCat.name}
                   </span>
                   {visibleProducts[0] ? (
@@ -565,14 +565,14 @@ export function DcHomepageCatalogTiles({
                       type="button"
                       onClick={() => selectProduct(visibleProducts[0]!.id)}
                       style={{
-                        height: 30,
-                        padding: '0 10px',
-                        borderRadius: 8,
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 10,
                         border: '1px solid transparent',
                         background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `700 12px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       Use first product
@@ -585,13 +585,13 @@ export function DcHomepageCatalogTiles({
                       type="button"
                       onClick={() => setBrowseAll(false)}
                       style={{
-                        height: 28,
+                        height: 34,
                         padding: '0 10px',
-                        borderRadius: 7,
-                        border: `1px solid ${!browseAll ? 'var(--violet-bd)' : 'var(--line)'}`,
-                        background: !browseAll ? 'var(--violet-soft)' : 'var(--surface-2)',
-                        color: !browseAll ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 12px/1 ${FONT}`,
+                        borderRadius: 10,
+                        border: '1px solid transparent',
+                        background: !browseAll ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: !browseAll ? 'var(--on-violet)' : 'var(--ink)',
+                        font: `600 13px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >
@@ -601,13 +601,13 @@ export function DcHomepageCatalogTiles({
                       type="button"
                       onClick={() => setBrowseAll(true)}
                       style={{
-                        height: 28,
+                        height: 34,
                         padding: '0 10px',
-                        borderRadius: 7,
-                        border: `1px solid ${browseAll ? 'var(--violet-bd)' : 'var(--line)'}`,
-                        background: browseAll ? 'var(--violet-soft)' : 'var(--surface-2)',
-                        color: browseAll ? 'var(--violet)' : 'var(--ink-2)',
-                        font: `600 12px/1 ${FONT}`,
+                        borderRadius: 10,
+                        border: '1px solid transparent',
+                        background: browseAll ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: browseAll ? 'var(--on-violet)' : 'var(--ink)',
+                        font: `600 13px/1 ${FONT}`,
                         cursor: 'pointer',
                       }}
                     >

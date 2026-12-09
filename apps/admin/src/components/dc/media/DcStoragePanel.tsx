@@ -312,18 +312,15 @@ export function DcStoragePanel({
 
   const summary = (meta: string, extra?: React.ReactNode) => (
     <div className="dc-mstore__header">
-      <button
-        type="button"
-        className="dc-mstore__dropdown-trigger"
-        aria-expanded={open}
-        onClick={toggle}
-      >
+      {/* A plain row, with the real button at its end: the clean-up badge is a
+          button too, and one inside another is not valid markup. */}
+      <div className="dc-mstore__dropdown-trigger" onClick={toggle}>
         <div className="dc-mstore__dropdown-left">
           <span className="dc-mstore__icon-badge">
             <DcIcon name="icon-hard-drive" size={14} />
           </span>
           <div className="dc-mstore__title-group">
-            <span className="dc-mstore__title">Storage & Disk Overview</span>
+            <span className="dc-mstore__title">Storage</span>
             <span className="dc-mstore__meta">{meta}</span>
           </div>
         </div>
@@ -341,7 +338,7 @@ export function DcStoragePanel({
               <button
                 type="button"
                 className="dc-mstore__badge dc-mstore__badge--warn"
-                title="View unindexed files to clean them"
+                title="See files nothing uses"
                 onClick={(e) => {
                   e.stopPropagation()
                   onOpenOrphans?.()
@@ -349,23 +346,31 @@ export function DcStoragePanel({
                 style={onOpenOrphans ? { cursor: 'pointer' } : undefined}
               >
                 <span className="dc-mstore__badge-dot" style={{ background: 'var(--viz-orphan)' }} />
-                {formatBytes(split?.orphanBytes)} unindexed
+                {formatBytes(split?.orphanBytes)} to clean up
               </button>
             ) : null}
           </div>
         ) : null}
 
         <div className="dc-mstore__dropdown-right">
-          <span className="dc-mstore__dropdown-btn">
-            <span>{open ? 'Collapse' : 'Expand Breakdown'}</span>
+          <button
+            type="button"
+            className="dc-mstore__dropdown-btn"
+            aria-expanded={open}
+            onClick={(e) => {
+              e.stopPropagation()
+              toggle()
+            }}
+          >
+            <span>{open ? 'Hide' : 'Details'}</span>
             <DcIcon
               name="icon-chevron-down"
               size={13}
               className={`dc-mstore__chevron ${open ? 'is-open' : ''}`}
             />
-          </span>
+          </button>
         </div>
-      </button>
+      </div>
       {extra}
     </div>
   )

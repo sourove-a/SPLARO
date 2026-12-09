@@ -394,7 +394,7 @@ function CollectionCard({
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span
-            style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
+            style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
           >
             {collection.name}
           </span>
@@ -407,8 +407,8 @@ function CollectionCard({
             flex: 'none',
             display: 'inline-flex',
             alignItems: 'center',
-            padding: '3px 8px',
-            borderRadius: 6,
+            padding: '4px 10px',
+            borderRadius: 99,
             font: `600 11.5px/1 ${FONT}`,
             border: `1px solid ${tone.bd}`,
             background: tone.bg,
@@ -467,14 +467,14 @@ function CollectionCard({
           onClick={onEdit}
           className="dc-hover-ink"
           style={{
-            height: 28,
-            padding: '0 11px',
-            borderRadius: 8,
+            height: 34,
+            padding: '0 14px',
+            borderRadius: 10,
             border: '1px solid transparent',
             background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
             cursor: 'pointer',
-            font: `700 12px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
           }}
         >
           Edit

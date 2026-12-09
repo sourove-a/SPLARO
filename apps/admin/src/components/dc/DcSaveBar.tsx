@@ -62,9 +62,9 @@ export function DcSaveBar({
         disabled={!dirty || saving}
         className="dc-hover-ink"
         style={{
-          height: 32,
-          padding: '0 13px',
-          borderRadius: 9,
+          height: 34,
+          padding: '0 14px',
+          borderRadius: 10,
           border: '1px solid transparent',
           background: 'var(--dc-btn-fill)',
           color: 'var(--ink)',
@@ -83,14 +83,14 @@ export function DcSaveBar({
           display: 'flex',
           alignItems: 'center',
           gap: 7,
-          height: 32,
+          height: 34,
           padding: '0 14px',
-          borderRadius: 9,
+          borderRadius: 10,
           cursor: dirty && !saving ? 'pointer' : 'not-allowed',
           font: `600 13px/1 ${FONT}`,
-          border: `1px solid ${dirty ? 'var(--violet-solid)' : 'var(--line)'}`,
-          background: dirty ? 'var(--violet-solid)' : 'var(--surface-2)',
-          color: dirty ? 'var(--on-violet)' : 'var(--ink-3)',
+          border: '1px solid transparent',
+          background: dirty ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+          color: dirty ? 'var(--on-violet)' : 'var(--ink)',
           opacity: saving ? 0.7 : 1,
         }}
       >

@@ -86,11 +86,11 @@ function ConnectionStatus({ settingsLoaded }: { settingsLoaded: boolean }) {
       </span>
       <div className="settings-nav-status__body">
         <p className="settings-nav-status__title">
-          {firstCheck ? 'Checking API…' : online ? 'API connected' : 'API unreachable'}
+          {firstCheck ? 'Checking…' : online ? 'Connected' : 'Offline'}
         </p>
         <p className="settings-nav-status__sub">
           {firstCheck
-            ? 'Pinging backend health…'
+            ? 'One moment'
             : !settingsLoaded
               ? 'Settings not loaded — retry or start API'
               : confirmedOffline
@@ -106,13 +106,13 @@ function ConnectionStatus({ settingsLoaded }: { settingsLoaded: boolean }) {
             disabled={checking}
             style={{
               marginTop: 8,
-              height: 26,
-              padding: '0 10px',
-              borderRadius: 7,
+              height: 34,
+              padding: '0 14px',
+              borderRadius: 10,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
-              font: `700 12px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
               cursor: checking ? 'wait' : 'pointer',
             }}
           >

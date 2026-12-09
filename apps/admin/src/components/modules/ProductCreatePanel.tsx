@@ -1095,7 +1095,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
   return (
     <div className="dc-product-create" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {apiOffline ? (
-        <ApiOfflineBanner message="API offline — save will fail until pnpm dev:stack (or pnpm dev:api) is running." />
+        <ApiOfflineBanner message="You are offline. Saving will work again once the connection is back." />
       ) : null}
 
       {!canCreateProducts ? (
@@ -1297,12 +1297,12 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                       gap: 7,
                       height: 34,
                       padding: '0 14px',
-                      borderRadius: 9,
+                      borderRadius: 10,
                       border: 0,
                       background: 'var(--violet-solid)',
                       color: 'var(--on-violet)',
                       cursor: aiLoading ? 'wait' : 'pointer',
-                      font: `600 13px/1 ${FONT}`,
+                      font: `700 13px/1 ${FONT}`,
                       opacity: aiLoading ? 0.7 : 1,
                     }}
                   >
@@ -1314,8 +1314,8 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                     onClick={() => applyDescriptionDraft()}
                     style={{
                       height: 34,
-                      padding: '0 12px',
-                      borderRadius: 9,
+                      padding: '0 14px',
+                      borderRadius: 10,
                       border: '1px solid transparent',
                       background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',
@@ -1478,14 +1478,14 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                   type="button"
                   onClick={applyBanglaPolish}
                   style={{
-                    height: 28,
-                    padding: '0 10px',
-                    borderRadius: 8,
+                    height: 34,
+                    padding: '0 14px',
+                    borderRadius: 10,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `700 12px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   {BN_COPY.polishButton}
@@ -1615,8 +1615,8 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                       style={{
                         display: 'grid',
                         placeItems: 'center',
-                        width: 27,
-                        height: 27,
+                        width: 32,
+                        height: 32,
                         borderRadius: 7,
                         border: '1px solid transparent',
                         background: 'var(--dc-btn-fill)',
@@ -1957,13 +1957,13 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
               <a
                 href="#np-menu"
                 style={{
-                  height: 30,
-                  padding: '0 12px',
-                  borderRadius: 8,
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 10,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
-                  font: `700 12px/30px ${FONT}`,
+                  font: `700 13px/30px ${FONT}`,
                   textDecoration: 'none',
                 }}
               >

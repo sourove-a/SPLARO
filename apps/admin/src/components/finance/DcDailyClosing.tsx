@@ -110,7 +110,7 @@ function DcDailyClosingBody() {
       toast(
         'bad',
         'Could not lock the day',
-        err instanceof Error ? err.message : 'POST /daily-closing/run failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     } finally {
       setLocking(false)
@@ -189,7 +189,7 @@ function DcDailyClosingBody() {
                   borderBottom: '1px solid var(--line)',
                 }}
               >
-                <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Collections ·{' '}
                   {latest
                     ? new Date(latest.closingDate).toLocaleDateString('en-GB', {
@@ -247,7 +247,7 @@ function DcDailyClosingBody() {
                 style={{
                   padding: '12px 15px',
                   borderBottom: '1px solid var(--line)',
-                  font: `600 13.5px/1 ${FONT}`,
+                  font: `700 15px/1.25 ${FONT}`,
                   color: 'var(--ink)',
                 }}
               >
@@ -318,7 +318,7 @@ function DcDailyClosingBody() {
                 gap: 12,
               }}
             >
-              <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+              <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 Cash reconciliation
               </span>
 
@@ -466,8 +466,8 @@ function StatusChip({ status }: { status: string }) {
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        padding: '3px 8px',
-        borderRadius: 6,
+        padding: '4px 10px',
+        borderRadius: 99,
         font: `600 11.5px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,

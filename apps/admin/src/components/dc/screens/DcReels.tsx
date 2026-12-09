@@ -186,7 +186,7 @@ function DcReelsBody() {
         <DcContentNav active="reels" />
         <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
           Reels are banners with position <span style={{ fontFamily: MONO }}>reels</span>. Upload media,
-          then save — green only after the banners API confirms.
+          then save.
         </p>
 
         {banners.isLoading ? (

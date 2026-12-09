@@ -1,5 +1,6 @@
 'use client'
 
+import { sentenceCase } from '@/components/dc/tokens'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -99,7 +100,7 @@ function DcHelpdeskBody() {
             fontSize: 12,
           }}
         >
-          {t.channel}
+          {sentenceCase(t.channel)}
         </span>,
         <span
           key={`pr-${t.id}`}
@@ -139,7 +140,7 @@ function DcHelpdeskBody() {
                 : 'var(--warn)',
           }}
         >
-          {t.status}
+          {sentenceCase(t.status)}
         </span>,
         t.updatedAt ? new Date(t.updatedAt).toLocaleDateString() : '—',
         <button

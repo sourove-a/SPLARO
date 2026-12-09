@@ -11,7 +11,7 @@ import { DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail, toastIntegrationTestResult, toastWarn } from '@/lib/admin/feedback'
 import { useMarketingOverview } from '@/lib/api/hooks'
 import {
@@ -117,7 +117,7 @@ const GATEWAYS: Array<{ id: SmsGateway; title: string; hint: string; defaultUrl:
   {
     id: 'elitbuzz',
     title: 'ElitBuzz',
-    hint: 'Token + sender ID. POST JSON to the API URL.',
+    hint: 'Token and sender ID.',
     defaultUrl: 'https://msg.elitbuzz-bd.com/smsapi',
   },
   {
@@ -129,7 +129,7 @@ const GATEWAYS: Array<{ id: SmsGateway; title: string; hint: string; defaultUrl:
   {
     id: 'custom',
     title: 'Custom URL',
-    hint: 'Any BD SMS HTTP API — paste the full send link.',
+    hint: 'Any other provider. Paste the full send link.',
     defaultUrl: '',
   },
 ]
@@ -148,7 +148,7 @@ const FACTS: Array<{ icon: string; title: string; sub: string; tag: string }> = 
   {
     icon: 'icon-shield-x',
     title: 'A bad number is refused, not sent',
-    sub: 'the API rejects anything that is not a valid 01XXXXXXXXX mobile before it reaches a provider.',
+    sub: 'Only valid 11-digit numbers starting 01 are sent.',
     tag: 'GUARD',
   },
   {
@@ -160,7 +160,7 @@ const FACTS: Array<{ icon: string; title: string; sub: string; tag: string }> = 
   {
     icon: 'icon-zap',
     title: 'Automation sends through the same chain',
-    sub: 'a SEND_SMS automation rule bills exactly like a send from this screen.',
+    sub: 'Automatic messages cost the same as ones sent here.',
     tag: 'LINKED',
   },
 ]
@@ -271,7 +271,7 @@ function DcSmsCenterBody() {
         toast(
           'bad',
           'Send failed',
-          err instanceof Error ? err.message : 'POST /admin/notifications/test/sms failed',
+          err instanceof Error ? err.message : 'That did not go through. Please try again.',
         ),
       )
       .finally(() => setSending(false))
@@ -391,13 +391,13 @@ function DcSmsCenterBody() {
             flexWrap: 'wrap',
           }}
         >
-          <span style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+          <span style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
             Gateway credentials
           </span>
           <span style={{ font: `500 12px/1 ${FONT}`, color: configured ? 'var(--ok)' : 'var(--warn)' }}>
             {configured
               ? enabled
-                ? `Live · ${gateway} · ${source === 'database' ? 'saved here' : 'from .env'}`
+                ? `Live · ${gateway} · ${source === 'database' ? 'saved here' : 'set on the server'}`
                 : 'Keys saved · SMS is off'
               : 'No API key / link saved yet'}
           </span>
@@ -413,7 +413,7 @@ function DcSmsCenterBody() {
               SMS sending on
             </span>
             <span style={{ font: `400 12.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
-              off = nothing sends, including order SMS
+              When off, nothing is sent, not even order messages
             </span>
           </label>
 
@@ -584,13 +584,13 @@ function DcSmsCenterBody() {
               style={{
                 height: 34,
                 padding: '0 14px',
-                borderRadius: 9,
+                borderRadius: 10,
                 border: '1px solid var(--violet-solid)',
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
                 cursor: saveSms.isPending ? 'not-allowed' : 'pointer',
                 opacity: saveSms.isPending ? 0.6 : 1,
-                font: `600 13px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               {saveSms.isPending ? 'Saving…' : 'Save credentials'}
@@ -602,7 +602,7 @@ function DcSmsCenterBody() {
               style={{
                 height: 34,
                 padding: '0 14px',
-                borderRadius: 9,
+                borderRadius: 10,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
@@ -622,7 +622,7 @@ function DcSmsCenterBody() {
       ) : overview.error ? (
         <DcErrorState
           error={`GET /admin/hub/marketing/overview → ${overview.error instanceof Error ? overview.error.message : '500 Internal Server Error'}`}
-          hint="Order SMS still fires from the API — only this console's log view failed."
+          hint="Order messages still go out. Only this list failed to load."
           onRetry={() => void overview.refetch()}
         />
       ) : (
@@ -634,7 +634,7 @@ function DcSmsCenterBody() {
               gap: 12,
             }}
           >
-            <Kpi label="Messages logged" value={formatCount(logs.length)} sub="in the window the API returns" />
+            <Kpi label="Messages logged" value={formatCount(logs.length)} sub="recent messages" />
             <Kpi
               label="Delivered"
               value={`${deliveryRate.toFixed(0)}%`}
@@ -644,7 +644,7 @@ function DcSmsCenterBody() {
             <Kpi
               label="Failed"
               value={formatCount(failed.length)}
-              sub={failed.length > 0 ? 'operator or provider rejected these' : 'nothing rejected'}
+              sub={failed.length > 0 ? 'not accepted' : 'nothing rejected'}
               color={failed.length > 0 ? 'var(--bad)' : undefined}
             />
             <Kpi
@@ -679,7 +679,7 @@ function DcSmsCenterBody() {
                     style={{
                       flex: 1,
                       minWidth: 120,
-                      font: `600 13.5px/1.3 ${FONT}`,
+                      font: `700 15px/1.25 ${FONT}`,
                       color: 'var(--ink)',
                     }}
                   >
@@ -850,14 +850,14 @@ function DcSmsCenterBody() {
                         gap: 7,
                         height: 34,
                         padding: '0 14px',
-                        borderRadius: 9,
+                        borderRadius: 10,
                         border: '1px solid var(--violet-solid)',
                         background: 'var(--violet-solid)',
                         color: 'var(--on-violet)',
                         cursor:
                           sending || !canSend ? 'not-allowed' : 'pointer',
                         opacity: sending || !canSend ? 0.55 : 1,
-                        font: `600 13px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       <DcIcon name="icon-send" size={13} />
@@ -890,7 +890,7 @@ function DcSmsCenterBody() {
             <div style={{ flex: '1 1 32%', minWidth: 290, maxWidth: '100%' }}>
               <div style={{ ...card, padding: '6px 16px 10px' }}>
                 <div style={{ padding: '12px 0 9px' }}>
-                  <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     Templates
                   </span>
                 </div>
@@ -938,14 +938,14 @@ function DcSmsCenterBody() {
                         onClick={() => setDraft(tpl.body)}
                         style={{
                           alignSelf: 'flex-start',
-                          height: 28,
-                          padding: '0 11px',
-                          borderRadius: 8,
+                          height: 34,
+                          padding: '0 14px',
+                          borderRadius: 10,
                           border: '1px solid transparent',
                           background: 'var(--dc-btn-fill)',
                           color: 'var(--ink)',
                           cursor: 'pointer',
-                          font: `700 12px/1 ${FONT}`,
+                          font: `700 13px/1 ${FONT}`,
                         }}
                       >
                         Use this
@@ -978,7 +978,7 @@ function DcSmsCenterBody() {
                   }}
                 >
                   <span
-                    style={{ flex: 1, minWidth: 110, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                    style={{ flex: 1, minWidth: 110, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
                   >
                     Active gateway
                   </span>
@@ -1093,7 +1093,7 @@ function DcSmsCenterBody() {
             <div style={{ flex: '1 1 46%', minWidth: 300, maxWidth: '100%' }}>
               <div style={{ ...card, padding: '6px 16px 10px' }}>
                 <div style={{ padding: '12px 0 9px' }}>
-                  <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     Things worth knowing
                   </span>
                 </div>
@@ -1175,7 +1175,7 @@ function DcSmsCenterBody() {
               }}
             >
               <span
-                style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
               >
                 Delivery log
               </span>
@@ -1248,8 +1248,8 @@ function DcSmsCenterBody() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '3px 8px',
-                              borderRadius: 6,
+                              padding: '4px 10px',
+                              borderRadius: 99,
                               border: `1px solid ${tone.bd}`,
                               background: tone.bg,
                               color: tone.fg,
@@ -1265,7 +1265,7 @@ function DcSmsCenterBody() {
                                 background: 'currentColor',
                               }}
                             />
-                            {l.status}
+                            {sentenceCase(l.status)}
                           </span>
                         </td>
                         <td style={{ ...td, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>

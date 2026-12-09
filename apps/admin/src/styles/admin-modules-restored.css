@@ -1911,7 +1911,7 @@ html:not(.dark) .settings-command-hero {
   background: var(--admin-foundation-primary-solid) !important;
   background-image: none !important;
   border-color: var(--admin-foundation-primary-solid) !important;
-  color: var(--admin-color-white) !important;
+  color: var(--admin-foundation-on-primary) !important;
   box-shadow: none !important;
 }
 
@@ -1920,7 +1920,7 @@ html:not(.dark) .admin-btn--accent {
   background: var(--admin-foundation-primary-solid) !important;
   background-image: none !important;
   border-color: var(--admin-foundation-primary-solid) !important;
-  color: var(--admin-color-white) !important;
+  color: var(--admin-foundation-on-primary) !important;
   box-shadow: none !important;
 }
 
