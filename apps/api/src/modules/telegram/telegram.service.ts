@@ -2741,8 +2741,15 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       ],
     }
 
+    // A bearer token must only land in a one-to-one chat. Group and channel
+    // ids are negative; the owner fallback can resolve to the store group.
+    const privateChats = delivery.chatIds.filter((id) => /^\d+$/.test(id.trim()))
+    if (privateChats.length === 0) {
+      return { delivered: false, reason: 'No private Telegram chat linked — link your own Telegram, not a group' }
+    }
+
     let delivered = 0
-    for (const chatId of delivery.chatIds) {
+    for (const chatId of privateChats) {
       try {
         await this.bot.sendMessage(chatId, html, { parse_mode: 'HTML', reply_markup: keyboard })
         delivered += 1
