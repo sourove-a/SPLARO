@@ -34,6 +34,7 @@ There is **no** public `mcp.splaro.co` subdomain. Admin Next proxies `/mcp/*` �
 | `rma_queue` / `courier_watch` / `abandoned_carts` | Ops queues |
 | `assess_cod_risk` / `calculate_unit_economics` / `generate_cart_recovery_message` | Intelligence |
 | `update_inventory_stock` / `update_order_status` | Writes — **Nest API**, `confirm: true` required; order status uses `OrderStatusService` |
+| `update_product_content` | Rewrite name, EN/BN description, short description, SEO title/description, tags, fabric/fit/care — **copy only** (price, stock, publish blocked by the API guard). Preview by default, `confirm: true` saves |
 
 Money is BDT. Day boundaries are Asia/Dhaka. List tools take `limit` / `offset`.
 

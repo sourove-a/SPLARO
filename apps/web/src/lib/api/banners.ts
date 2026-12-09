@@ -11,6 +11,9 @@ export interface HeroBanner {
   image: string
   /** Lighter media (image or video) served to mobile viewports. */
   mobileImage?: string | null
+  /** Hero crop centre set in admin, 0–1 from the left / top. Null = centre. */
+  focalX?: number | null
+  focalY?: number | null
   linkUrl?: string | null
   sortOrder: number
 }

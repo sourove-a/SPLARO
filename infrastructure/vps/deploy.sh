@@ -24,6 +24,8 @@ NGINX_BACKUP_DIR=""
 UPLOAD_SMOKE_FILE=""
 NGINX_CONFIG_PATHS=(
   /etc/nginx/snippets/splaro-uploads.conf
+  /etc/nginx/snippets/splaro-r2-fallback.conf
+  /etc/nginx/conf.d/splaro-r2-cache.conf
   /etc/nginx/sites-available/splaro.co.conf
   /etc/nginx/sites-enabled/splaro.co.conf
   /etc/nginx/sites-available/splaro-web.conf
@@ -466,6 +468,9 @@ fi
 backup_nginx_config
 install -d -m 0755 /etc/nginx/snippets
 install -m 0644 infrastructure/nginx/snippets/splaro-uploads.conf /etc/nginx/snippets/splaro-uploads.conf
+# The R2 fallback snippet uses the splaro_r2 cache zone — install both together.
+install -d -m 0700 -o www-data -g www-data /var/cache/nginx/splaro-r2
+install -m 0644 infrastructure/nginx/conf.d/splaro-r2-cache.conf /etc/nginx/conf.d/splaro-r2-cache.conf
 install -m 0644 infrastructure/nginx/snippets/splaro-r2-fallback.conf /etc/nginx/snippets/splaro-r2-fallback.conf
 if [ -f infrastructure/vps/setup-meilisearch.sh ]; then
   bash infrastructure/vps/setup-meilisearch.sh || log "WARN: Meilisearch setup skipped"

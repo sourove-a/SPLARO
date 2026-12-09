@@ -6,6 +6,9 @@ export interface BannerRow {
   subtitle?: string | null
   image: string
   mobileImage?: string | null
+  /** Hero crop centre, 0–1 from the left / top. Null = centre. */
+  focalX?: number | null
+  focalY?: number | null
   linkUrl?: string | null
   position: string
   isActive: boolean
@@ -19,6 +22,8 @@ export function fetchBanners(position?: string) {
 export function createBanner(data: {
   image: string
   mobileImage?: string
+  focalX?: number | null
+  focalY?: number | null
   title?: string
   subtitle?: string
   linkUrl?: string
@@ -43,6 +48,8 @@ export function updateBanner(
     position?: string
     image?: string
     mobileImage?: string
+    focalX?: number | null
+    focalY?: number | null
   },
 ) {
   return apiFetch<BannerRow>(`/admin/banners/${id}`, {

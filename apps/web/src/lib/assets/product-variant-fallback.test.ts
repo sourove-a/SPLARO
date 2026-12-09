@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import {
+  mobileImageProfile,
   nextSmallerVariantWidth,
   optimizeImageSrc,
   productVariantWidth,
@@ -58,5 +59,9 @@ describe('product variant fallback', () => {
 
   it('asks the lightbox for a width the gallery has already fetched', () => {
     assert.equal(optimizeImageSrc(sample, 'lightbox'), optimizeImageSrc(sample, 'gallery'))
+    assert.equal(
+      optimizeImageSrc(sample, mobileImageProfile('lightbox')),
+      optimizeImageSrc(sample, mobileImageProfile('gallery')),
+    )
   })
 })

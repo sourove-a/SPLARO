@@ -1822,8 +1822,13 @@ function DcMediaLibraryBody() {
             </select>
           </label>
           {RASTER_UPLOAD.has(pendingFile?.type ?? '') ? (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
-              <DcSwitch checked={watermarkUpload} onChange={() => setWatermarkUpload((v) => !v)} label="Add SPLARO mark" />
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, font: `500 13px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
+              <DcSwitch
+                checked={watermarkUpload}
+                disabled={uploadMut.isPending}
+                onChange={() => setWatermarkUpload((v) => !v)}
+                label="Add SPLARO mark"
+              />
               Overlay SPLARO mark on this raster upload
             </label>
           ) : null}
@@ -1858,14 +1863,14 @@ function DcMediaLibraryBody() {
               disabled={queueBusy}
             />
           </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
-            <input
-              type="checkbox"
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, font: `500 13px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
+            <DcSwitch
               checked={watermarkUpload}
               disabled={queueBusy}
-              onChange={(event) => setWatermarkUpload(event.target.checked)}
+              onChange={() => setWatermarkUpload((v) => !v)}
+              label="Add SPLARO mark to every image"
             />
-            Watermark every raster image in this batch
+            Add SPLARO mark to every raster image in this batch
           </label>
           {queueFiles.length > 0 ? (
             <DcUploadQueue

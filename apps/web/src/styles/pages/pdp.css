@@ -7180,3 +7180,17 @@ html[data-perf='lite'] .sg-modal__backdrop {
   font-weight: 700;
   color: #15803d;
 }
+
+/*
+ * Phone + tablet gallery: crop from the top (owner request 2026-12-09).
+ * Below 1024px the main frame is wider than the 3:4 product shots, so a centre
+ * crop cut the model's head off. Anchoring to the top keeps the face and trims
+ * the hem instead. Desktop (fixed 620px frame) keeps its centre crop. Selector
+ * is one level more specific than the many `.pp-view .pp-gallery__img`
+ * `!important` centre rules above, so it wins without reordering them.
+ */
+@media (max-width: 1023px) {
+  .pp-view .pp-gallery__main .pp-gallery__img {
+    object-position: center top !important;
+  }
+}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import type { HeroBanner } from '@/lib/api/banners'
-import { heroSlideCopy } from '@/lib/api/hero-banners'
+import { heroFocalStyle, heroSlideCopy } from '@/lib/api/hero-banners'
 import { resolveLocalHeroVariants } from '@/lib/assets/hero-cdn'
 import { optimizeImageSrc } from '@/lib/assets/image-optimize'
 import { classifyHeroMedia } from '@splaro/config'
@@ -51,6 +51,7 @@ export function HomeHeroLcpShell({ banners = [] }: { banners?: HeroBanner[] }) {
                 sizes="100vw"
                 decoding="async"
                 fetchPriority="high"
+                style={heroFocalStyle(slide)}
               />
             </picture>
           ) : null}

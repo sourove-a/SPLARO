@@ -35,6 +35,7 @@ import {
   type CatalogUpsertRow,
 } from '@/lib/admin/product-catalog-sheet'
 import { downloadSheet, parseSpreadsheetFile } from '@/lib/admin/sheet-io'
+import { isShopifyProductSheet, shopifyToCatalogObjects } from '@/lib/admin/shopify-product-csv'
 import { isNetworkOrServerError } from '@/lib/api/offline-defaults'
 import { downloadFinanceCsv } from '@/lib/api/finance'
 import {
@@ -48,10 +49,10 @@ import {
 type WorkMode = BulkImportMode | 'catalog'
 
 const card = {
-  border: '1px solid var(--line)',
-  borderRadius: 16,
+  border: '1px solid transparent',
+  borderRadius: 12,
   background: 'var(--surface)',
-  backgroundImage: 'var(--card-sheen)',
+  boxShadow: 'var(--dc-card-shadow)',
 } as const
 
 
@@ -296,7 +297,12 @@ function DcBulkCsvBody() {
     reset()
     setFileName(file.name)
     try {
-      const { objects } = await parseSpreadsheetFile(file)
+      const parsedSheet = await parseSpreadsheetFile(file)
+      // A Shopify product export is converted to the catalog template's columns.
+      const objects =
+        mode === 'catalog' && isShopifyProductSheet(parsedSheet.objects)
+          ? shopifyToCatalogObjects(parsedSheet.objects).objects
+          : parsedSheet.objects
       const headerError =
         mode === 'catalog' ? validateCatalogSheetHeaders(objects) : null
       if (headerError) {
@@ -812,9 +818,9 @@ function DcBulkCsvBody() {
             alignItems: 'center',
             gap: 12,
             textAlign: 'center',
-            borderStyle: dragOver ? 'dashed' : 'solid',
-            borderColor: dragOver ? 'var(--violet-solid)' : 'var(--line)',
-            background: dragOver ? 'var(--violet-soft)' : 'var(--surface)',
+            borderStyle: 'dashed',
+            borderColor: dragOver ? 'var(--ink)' : 'var(--line-2)',
+            background: dragOver ? 'var(--surface-2)' : 'var(--surface)',
           }}
         >
           <span

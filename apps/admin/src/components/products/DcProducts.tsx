@@ -7,6 +7,7 @@ import { DcHomepageCatalogPanel } from '@/components/dc/screens/DcHomepageCatalo
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
+import { DcProductImportModal } from '@/components/products/DcProductImportModal'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
@@ -171,6 +172,7 @@ function DcProductsBody() {
   const [removing, setRemoving] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [exportingMeta, setExportingMeta] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [zeroStockTarget, setZeroStockTarget] = useState<ApiProduct | null>(null)
   const [zeroingStock, setZeroingStock] = useState(false)
   const [codeModalOpen, setCodeModalOpen] = useState(false)
@@ -373,6 +375,7 @@ function DcProductsBody() {
 
   return (
     <>
+      <DcProductImportModal open={importOpen} onClose={() => setImportOpen(false)} />
       <DcPageHead
         crumbGroup="Catalog"
         title="Products"
@@ -388,6 +391,11 @@ function DcProductsBody() {
             label: exportingMeta ? 'Preparing…' : 'Facebook catalogue',
             icon: 'icon-download',
             onClick: () => void handleExportMetaCsv(),
+          },
+          {
+            label: 'Import',
+            icon: 'icon-file-spreadsheet',
+            onClick: () => setImportOpen(true),
           },
           {
             label: BULK_CSV_WORKSPACE_LABEL,
@@ -422,8 +430,8 @@ function DcProductsBody() {
             style={{
               display: 'flex',
               gap: 6,
-              padding: 4,
-              borderRadius: 12,
+              padding: 2,
+              borderRadius: 10,
               border: 0,
               background: 'var(--dc-btn-fill)',
               alignSelf: 'flex-start',
@@ -445,9 +453,9 @@ function DcProductsBody() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 7,
-                    height: 34,
+                    height: 30,
                     padding: '0 12px',
-                    borderRadius: 999,
+                    borderRadius: 8,
                     border: 0,
                     background: on ? 'var(--surface)' : 'transparent',
                     color: on ? 'var(--ink)' : 'var(--ink-3)',
@@ -492,53 +500,6 @@ function DcProductsBody() {
           <div className="dc-desktop-route-panel">
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              borderBottom: '1px solid var(--line)',
-            }}
-          >
-            {TABS.map((t) => {
-              const on = t === tab
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTab(t)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 7,
-                    height: 36,
-                    padding: '0 3px',
-                    marginRight: 16,
-                    border: 0,
-                    borderBottom: `2px solid ${on ? 'var(--violet)' : 'transparent'}`,
-                    background: 'transparent',
-                    cursor: 'pointer',
-                    font: `600 13px/1 ${FONT}`,
-                    color: on ? 'var(--ink)' : 'var(--ink-3)',
-                  }}
-                >
-                  <span>{t}</span>
-                  <span
-                    style={{
-                      padding: '1px 6px',
-                      borderRadius: 99,
-                      font: `600 11.5px/1.5 ${FONT}`,
-                      background: 'var(--surface-2)',
-                      color: 'var(--ink-3)',
-                    }}
-                  >
-                    {counts[t] ?? 0}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-
-          <div
-            style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
               gap: 12,
@@ -569,6 +530,24 @@ function DcProductsBody() {
           </div>
 
           <DcCard clip>
+            <div className="dc-ptabs" role="tablist" aria-label="Product status">
+              {TABS.map((t) => {
+                const on = t === tab
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    className={`dc-ptabs__tab${on ? ' is-on' : ''}`}
+                    onClick={() => setTab(t)}
+                  >
+                    <span>{t}</span>
+                    <span className="dc-ptabs__count">{counts[t] ?? 0}</span>
+                  </button>
+                )
+              })}
+            </div>
             <div className="dc-card__head dc-toolbar">
               <label className="dc-toolbar__search" style={{ flex: '0 1 280px', maxWidth: 280 }}>
                 <DcIcon name="icon-search" size={14} color="var(--ink-3)" />
