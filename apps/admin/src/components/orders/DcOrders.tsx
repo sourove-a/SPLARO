@@ -980,25 +980,21 @@ function MobileOrdersList({
               <button
                 key={order.id}
                 type="button"
-                className="dc-mobile-list-card"
+                className="dc-mobile-list-card dc-mobile-order-row"
                 onClick={() => onOpen(order.id)}
               >
-                <span
-                  className="dc-mobile-list-card__icon"
-                  style={{ background: tone.bg, color: tone.fg }}
-                >
-                  <DcIcon name="icon-shopping-bag" size={15} />
+                <span className="dc-mobile-order-row__top">
+                  <span className="dc-mobile-list-card__title">{order.invoiceNumber}</span>
+                  <span className="dc-mobile-list-card__value">{formatTaka(Number(order.total))}</span>
                 </span>
-                <span className="dc-mobile-list-card__copy">
-                  <span className="dc-mobile-list-card__title">
-                    {order.invoiceNumber} · {order.shippingName}
-                  </span>
-                  <span className="dc-mobile-list-card__sub">
-                    {status} · {order.paymentMethod} · {formatBdPhone(order.shippingPhone || '')}
-                  </span>
+                <span className="dc-mobile-list-card__sub">
+                  {order.shippingName} · {formatBdPhone(order.shippingPhone || '')}
                 </span>
-                <span className="dc-mobile-list-card__value">
-                  {formatTaka(Number(order.total))}
+                <span className="dc-mobile-order-row__badges">
+                  <span className="dc-mobile-badge" style={{ background: tone.bg, color: tone.fg }}>
+                    {status}
+                  </span>
+                  <span className="dc-mobile-badge">{order.paymentMethod}</span>
                 </span>
               </button>
             )

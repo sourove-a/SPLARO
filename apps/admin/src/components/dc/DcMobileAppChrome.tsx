@@ -6,20 +6,28 @@ import { DcIcon } from './DcIcon'
 import { toneStyle, type DcTone } from './tokens'
 
 const MOBILE_TABS = [
-  { href: '/dashboard', label: 'Today', icon: 'icon-layout-dashboard', match: (h: string) => h === '/dashboard' },
+  { href: '/dashboard', label: 'Home', icon: 'icon-house', match: (h: string) => h === '/dashboard' },
   {
     href: '/dashboard/orders',
     label: 'Orders',
-    icon: 'icon-shopping-bag',
+    icon: 'icon-inbox',
     match: (h: string) => h === '/dashboard/orders' || h.startsWith('/dashboard/orders/'),
   },
   {
-    href: '/dashboard/packing-station',
-    label: 'Pack',
-    icon: 'icon-scan-line',
-    match: (h: string) => h.startsWith('/dashboard/packing'),
+    href: '/dashboard/products',
+    label: 'Products',
+    icon: 'icon-tag',
+    match: (h: string) => h === '/dashboard/products' || h.startsWith('/dashboard/products/'),
   },
 ] as const
+
+/** Right-hand circle — Shopify keeps its point-of-sale button here; ours is Pack. */
+const PACK_TAB = {
+  href: '/dashboard/packing-station',
+  label: 'Packing station',
+  icon: 'icon-scan-line',
+  match: (h: string) => h.startsWith('/dashboard/packing'),
+} as const
 
 export function DcMobileAppChrome({
   title,
@@ -51,21 +59,15 @@ export function DcMobileAppChrome({
   onAskSplaro?: () => void
 }) {
   const api = toneStyle(apiTone)
-  const primaryActive = MOBILE_TABS.some((tab) => tab.match(activeHref))
+  const primaryActive =
+    MOBILE_TABS.some((tab) => tab.match(activeHref)) || PACK_TAB.match(activeHref)
 
   return (
     <>
       <header className="dc-mobile-app-header">
-        <button
-          type="button"
-          className="dc-mobile-app-header__button"
-          aria-label={navOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={navOpen}
-          onClick={onToggleNav}
-        >
-          <DcIcon name={navOpen ? 'icon-x' : 'icon-menu'} size={17} />
-        </button>
-
+        <span className="dc-mobile-app-header__mark" aria-hidden="true">
+          S
+        </span>
         <button
           type="button"
           className="dc-mobile-app-header__title-btn"
@@ -110,49 +112,58 @@ export function DcMobileAppChrome({
               ) : null}
             </button>
           ) : null}
-
-          <button
-            type="button"
-            className="dc-mobile-app-header__button"
-            aria-label="Search admin"
-            onClick={onOpenSearch}
-          >
-            <DcIcon name="icon-search" size={17} />
-          </button>
         </div>
       </header>
 
       <nav className="dc-mobile-bottom-nav" aria-label="Admin mobile navigation">
-        {MOBILE_TABS.map((tab) => {
-          const active = tab.match(activeHref)
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className="dc-mobile-bottom-nav__item"
-              data-active={active ? 'true' : 'false'}
-              aria-current={active ? 'page' : undefined}
-            >
-              <span className="dc-mobile-bottom-nav__icon">
-                <DcIcon name={tab.icon} size={18} />
-              </span>
-              <span>{tab.label}</span>
-            </Link>
-          )
-        })}
         <button
           type="button"
-          className="dc-mobile-bottom-nav__item"
-          data-active={!primaryActive || navOpen ? 'true' : 'false'}
-          aria-label="More admin sections"
-          aria-expanded={navOpen}
-          onClick={onToggleNav}
+          className="dc-mobile-bottom-nav__round"
+          aria-label="Search admin"
+          onClick={onOpenSearch}
         >
-          <span className="dc-mobile-bottom-nav__icon">
-            <DcIcon name="icon-ellipsis" size={18} />
-          </span>
-          <span>More</span>
+          <DcIcon name="icon-search" size={19} />
         </button>
+
+        <div className="dc-mobile-bottom-nav__pill">
+          {MOBILE_TABS.map((tab) => {
+            const active = !navOpen && tab.match(activeHref)
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className="dc-mobile-bottom-nav__item"
+                data-active={active ? 'true' : 'false'}
+                aria-current={active ? 'page' : undefined}
+                aria-label={tab.label}
+                title={tab.label}
+              >
+                <DcIcon name={tab.icon} size={20} />
+              </Link>
+            )
+          })}
+          <button
+            type="button"
+            className="dc-mobile-bottom-nav__item"
+            data-active={navOpen || !primaryActive ? 'true' : 'false'}
+            aria-label={navOpen ? 'Close menu' : 'Menu — all admin sections'}
+            aria-expanded={navOpen}
+            onClick={onToggleNav}
+          >
+            <DcIcon name={navOpen ? 'icon-x' : 'icon-menu'} size={20} />
+          </button>
+        </div>
+
+        <Link
+          href={PACK_TAB.href}
+          className="dc-mobile-bottom-nav__round"
+          data-active={PACK_TAB.match(activeHref) ? 'true' : 'false'}
+          aria-current={PACK_TAB.match(activeHref) ? 'page' : undefined}
+          aria-label={PACK_TAB.label}
+          title={PACK_TAB.label}
+        >
+          <DcIcon name={PACK_TAB.icon} size={19} />
+        </Link>
       </nav>
     </>
   )

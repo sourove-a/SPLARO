@@ -138,11 +138,14 @@ export function McpLinkTokenPanel({ embedded = false }: { embedded?: boolean }) 
       setFresh(created)
       setTokenLabel('')
       setConnectUrl(preferLocalConnectUrl(created.connectUrl))
-      toastOk(
-        allowWrite
-          ? 'MCP link token created with WRITE access — copy it now (shown once)'
-          : 'Read-only MCP link token created — copy it now (shown once)',
-      )
+      const access = allowWrite ? 'MCP token created with write access' : 'Read-only MCP token created'
+      if (created.telegramDelivered) {
+        toastOk(`${access} — also sent to your Telegram with a Copy button`)
+      } else {
+        toastWarn(
+          `${access} — copy it now (shown once). Not sent to Telegram: ${created.telegramReason ?? 'Telegram unavailable'}`,
+        )
+      }
       await reload()
     } catch (err) {
       toastFail(err instanceof ApiError ? err.message : 'Could not create MCP token')
