@@ -57,15 +57,8 @@ GIT_DEPLOY_PUB="$(ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" 'cat /root/.ssh
 [ -n "$GIT_DEPLOY_PUB" ] || die "Empty github_deploy.pub on VPS"
 
 if ! command -v gh >/dev/null 2>&1; then
-  log "gh CLI not found — paste secrets manually (see below)"
-  echo ""
-  echo "VPS_HOST=$VPS_HOST"
-  echo "VPS_USER=$VPS_USER"
-  echo "--- VPS_SSH_KEY ---"
-  echo "$ACTIONS_KEY"
-  echo "--- deploy key (GitHub → Deploy keys) ---"
-  echo "$GIT_DEPLOY_PUB"
-  exit 0
+  # Never print the private key to a terminal (scrollback, screen shares).
+  die "gh CLI not found — brew install gh && gh auth login, then re-run"
 fi
 
 if ! gh auth status >/dev/null 2>&1; then
@@ -83,20 +76,34 @@ printf '%s' "$ACTIONS_KEY" | gh secret set VPS_SSH_KEY --repo "$REPO"
 printf '%s' "$ACTIONS_KEY" | gh secret set VPS_SSH_PRIVATE_KEY --repo "$REPO"
 
 log "Registering VPS git deploy key (read-only)..."
-EXISTING="$(gh api "repos/${REPO}/keys" --jq '.[].title' 2>/dev/null || true)"
-if echo "$EXISTING" | grep -qx 'splaro-vps-read'; then
-  log "Deploy key splaro-vps-read already exists — skipping"
+# Match on the key itself, not the title: every VPS has its own key, and a title
+# match used to skip the new box's key (it kept the old box's one instead).
+GIT_DEPLOY_MATERIAL="$(printf '%s' "$GIT_DEPLOY_PUB" | awk '{print $1" "$2}')"
+if gh api "repos/${REPO}/keys" --jq '.[].key' 2>/dev/null | grep -qxF "$GIT_DEPLOY_MATERIAL"; then
+  log "This VPS's deploy key is already registered — skipping"
 else
   gh api --method POST "repos/${REPO}/keys" \
-    -f title='splaro-vps-read' \
+    -f title="splaro-vps-read ($VPS_HOST)" \
     -f key="$GIT_DEPLOY_PUB" \
-    -F read_only=true
-  log "Deploy key added"
+    -F read_only=true --jq '"Deploy key added: \(.title)"'
 fi
+ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" 'git ls-remote git@github.com:sourove-a/SPLARO.git refs/heads/main >/dev/null && echo "  VPS can read the repo"'
 
-log "Testing SSH with Actions key fingerprint..."
-ssh -i <(printf '%s' "$ACTIONS_KEY") -p "$VPS_PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
-  "${VPS_USER}@${VPS_HOST}" 'test -x /opt/splaro/deploy.sh && echo deploy_script_ok'
+log "Testing the Actions key through the deploy gate (deploys nothing)..."
+# Throwaway agent: the private key stays in memory, never in a file on this Mac.
+GATE="$( (
+  eval "$(ssh-agent -s)" >/dev/null
+  trap 'ssh-agent -k >/dev/null 2>&1' EXIT
+  printf '%s\n' "$ACTIONS_KEY" | ssh-add - >/dev/null 2>&1
+  # -F /dev/null + IdentityFile=/dev/null: only the agent's key is offered, so
+  # the owner's own (unrestricted) key can never make this test pass.
+  ssh -F /dev/null -p "$VPS_PORT" -o BatchMode=yes -o IdentityFile=/dev/null \
+    -o StrictHostKeyChecking=accept-new "${VPS_USER}@${VPS_HOST}" 'SPLARO_GATE_PING' 2>&1
+) || true)"
+case "$GATE" in
+  "gate ok"*) log "$GATE" ;;
+  *) die "Actions key test failed: $GATE" ;;
+esac
 
 log "Done. Trigger: gh workflow run deploy-vps.yml --repo $REPO"
 echo "  or: git push origin main"
