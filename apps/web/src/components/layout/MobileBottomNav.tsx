@@ -1,11 +1,10 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Home, ShoppingBag, Store, User } from 'lucide-react'
-import { PremiumIcon } from '@/components/ui/PremiumIcon'
 import { AnimatePresence, motion } from '@/lib/motion/react'
 import { DURATION, EASE_EXPO_OUT, EXIT } from '@/lib/motion/config'
 import { isBrowserOnFunnelHost } from '@/lib/funnel/funnel-host'
@@ -152,7 +151,6 @@ export function MobileBottomNav() {
 
   const pendingId = pendingTab && pendingTab.from === pathname ? pendingTab.id : null
   const activeId = pendingId ?? items.find((item) => item.match(pathname))?.id ?? null
-  const activeIndex = items.findIndex((item) => item.id === activeId)
 
   const onTabClick = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     if (event.defaultPrevented || event.button !== 0) return
@@ -174,21 +172,6 @@ export function MobileBottomNav() {
           variants={dockMotion}
         >
           <div className="mobile-bottom-nav__inner">
-            {/* One capsule that slides between tabs on a CSS transform, so the
-                compositor runs it — it no longer stutters while the next page
-                renders on the main thread. It mounts fresh (no slide) when a
-                tab becomes active from none. */}
-            <span className="mobile-bottom-nav__track" aria-hidden>
-              {activeIndex >= 0 ? (
-                <span
-                  className="mobile-bottom-nav__slot"
-                  style={{ '--nav-index': activeIndex } as CSSProperties}
-                >
-                  <span className="mobile-bottom-nav__capsule" />
-                </span>
-              ) : null}
-            </span>
-
             {items.map((item) => {
               const { Icon } = item
               const active = item.id === activeId
@@ -210,13 +193,13 @@ export function MobileBottomNav() {
                     showCartBadge ? `${item.label}, ${cartCount} in bag` : item.label
                   }
                 >
+                  {/* The active tab wears a soft pill behind its icon; it moves
+                      on the tap (pendingTab), not when the next page lands. */}
                   <span className="mobile-bottom-nav__icon-wrap">
-                    <PremiumIcon
-                      icon={Icon}
-                      size="sm"
-                      active={active}
-                      strokeWidth={active ? 2.25 : 2.1}
-                      className="mobile-bottom-nav__premium-icon"
+                    <Icon
+                      className="mobile-bottom-nav__icon"
+                      strokeWidth={active ? 2.1 : 1.75}
+                      aria-hidden
                     />
                     {showCartBadge ? (
                       <span className="mobile-bottom-nav__badge" aria-hidden>
