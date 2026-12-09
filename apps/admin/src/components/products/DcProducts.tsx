@@ -7,6 +7,7 @@ import { DcHomepageCatalogPanel } from '@/components/dc/screens/DcHomepageCatalo
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
+import { DcProductImportModal } from '@/components/products/DcProductImportModal'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
@@ -171,6 +172,7 @@ function DcProductsBody() {
   const [removing, setRemoving] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [exportingMeta, setExportingMeta] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [zeroStockTarget, setZeroStockTarget] = useState<ApiProduct | null>(null)
   const [zeroingStock, setZeroingStock] = useState(false)
   const [codeModalOpen, setCodeModalOpen] = useState(false)
@@ -373,6 +375,7 @@ function DcProductsBody() {
 
   return (
     <>
+      <DcProductImportModal open={importOpen} onClose={() => setImportOpen(false)} />
       <DcPageHead
         crumbGroup="Catalog"
         title="Products"
@@ -388,6 +391,11 @@ function DcProductsBody() {
             label: exportingMeta ? 'Preparing…' : 'Facebook catalogue',
             icon: 'icon-download',
             onClick: () => void handleExportMetaCsv(),
+          },
+          {
+            label: 'Import',
+            icon: 'icon-file-spreadsheet',
+            onClick: () => setImportOpen(true),
           },
           {
             label: BULK_CSV_WORKSPACE_LABEL,

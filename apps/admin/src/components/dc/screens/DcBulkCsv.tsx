@@ -35,6 +35,7 @@ import {
   type CatalogUpsertRow,
 } from '@/lib/admin/product-catalog-sheet'
 import { downloadSheet, parseSpreadsheetFile } from '@/lib/admin/sheet-io'
+import { isShopifyProductSheet, shopifyToCatalogObjects } from '@/lib/admin/shopify-product-csv'
 import { isNetworkOrServerError } from '@/lib/api/offline-defaults'
 import { downloadFinanceCsv } from '@/lib/api/finance'
 import {
@@ -296,7 +297,12 @@ function DcBulkCsvBody() {
     reset()
     setFileName(file.name)
     try {
-      const { objects } = await parseSpreadsheetFile(file)
+      const parsedSheet = await parseSpreadsheetFile(file)
+      // A Shopify product export is converted to the catalog template's columns.
+      const objects =
+        mode === 'catalog' && isShopifyProductSheet(parsedSheet.objects)
+          ? shopifyToCatalogObjects(parsedSheet.objects).objects
+          : parsedSheet.objects
       const headerError =
         mode === 'catalog' ? validateCatalogSheetHeaders(objects) : null
       if (headerError) {
