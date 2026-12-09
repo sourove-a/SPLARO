@@ -1270,7 +1270,12 @@ export const courierShipments = {
     status: status as string,
     consignmentId: track as string | null,
     trackingCode: track as string | null,
-    failureReason: status === 'RETURNED' ? 'Customer refused the parcel' : null,
+    failureReason:
+      status === 'RETURNED'
+        ? 'Customer refused the parcel'
+        : status === 'IN_TRANSIT'
+          ? 'Held by Steadfast — usually an address or payment question. Contact their support.'
+          : null,
     createdAt: iso(2),
     updatedAt: iso(1),
     order: {

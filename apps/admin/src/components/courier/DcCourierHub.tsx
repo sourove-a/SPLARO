@@ -734,6 +734,21 @@ function DcCourierBody() {
                                     <span style={{ width: 5, height: 5, borderRadius: 99, background: 'currentColor' }} />
                                     {label(r.status)}
                                   </span>
+                                  {/* A held parcel is still "in transit" to us, so the
+                                      status alone cannot say that someone has to call. */}
+                                  {r.failureReason && ['IN_TRANSIT', 'FAILED'].includes(r.status.toUpperCase()) ? (
+                                    <span
+                                      style={{
+                                        display: 'block',
+                                        maxWidth: 230,
+                                        marginTop: 5,
+                                        font: `500 11px/1.4 ${FONT}`,
+                                        color: r.status.toUpperCase() === 'FAILED' ? 'var(--bad)' : 'var(--warn)',
+                                      }}
+                                    >
+                                      {r.failureReason}
+                                    </span>
+                                  ) : null}
                                 </td>
                                 <td style={{ padding: '11px 14px', textAlign: 'right' }}>
                                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

@@ -25,6 +25,39 @@ const COURIER_TO_ORDER: Partial<Record<CourierStatus, OrderStatus>> = {
   CANCELLED: 'CANCELLED',
 }
 
+const ATTENTION = {
+  hold: 'Held by Steadfast — usually an address or payment question. Contact their support.',
+  exceptional:
+    'Steadfast flagged this parcel as exceptional — lost, damaged or off the normal path. Contact their support.',
+  unconfirmed: 'The rider reported an outcome; Steadfast accounts have not confirmed it yet.',
+} as const
+
+/** Reasons this file wrote, as opposed to a note an operator typed. */
+const OWN_REASONS: ReadonlySet<string> = new Set(Object.values(ATTENTION))
+
+/**
+ * Why a parcel is stuck, in words an operator can act on.
+ *
+ * `hold` and `exceptional` both leave a parcel sitting somewhere needing a
+ * person, and a held parcel looked like ordinary progress in the list. The
+ * reason rides in `failureReason`, shown under the status in the Courier Hub,
+ * and is cleared the moment a clean status arrives.
+ */
+export function steadfastAttentionReason(raw: string | undefined): string | null {
+  const s = (raw ?? '').trim().toLowerCase()
+  if (s === 'hold') return ATTENTION.hold
+  if (s === 'exceptional') return ATTENTION.exceptional
+  if (s.endsWith('_approval_pending')) return ATTENTION.unconfirmed
+  return null
+}
+
+/** A parcel whose story is over. Only another final status may rewrite it. */
+const SETTLED: ReadonlySet<CourierStatus> = new Set<CourierStatus>([
+  'DELIVERED',
+  'RETURNED',
+  'CANCELLED',
+])
+
 /** Map Steadfast delivery_status strings → our CourierStatus (null = log only). */
 export function mapSteadfastDeliveryStatus(raw: string | undefined): CourierStatus | null {
   const s = (raw ?? '').trim().toLowerCase()
@@ -125,8 +158,43 @@ export class SteadfastWebhookService {
       }
     }
 
+    /*
+     * Webhooks can arrive late or out of order. A `_approval_pending` (or any
+     * other in-progress status) landing after the confirmed one must not pull a
+     * delivered, returned or cancelled parcel back into transit.
+     */
+    if (SETTLED.has(shipment.status) && !SETTLED.has(mapped)) {
+      this.logger.warn(
+        `Steadfast webhook: ignored late "${deliveryStatus}" for shipment ${shipment.id}, already ${shipment.status}`,
+      )
+      await this.prisma.courierWebhookEvent.update({
+        where: { id: event.id },
+        data: { processedAt: new Date() },
+      })
+      return {
+        ok: true,
+        processed: true,
+        reason: 'already_settled',
+        shipmentId: shipment.id,
+        courierStatus: shipment.status,
+      }
+    }
+
+    const attention = steadfastAttentionReason(deliveryStatus)
+
     // Idempotent: skip if already at mapped status
     if (shipment.status === mapped) {
+      // Several Steadfast statuses share one of ours — `hold` arrives while the
+      // parcel is already IN_TRANSIT — so the reason can change when the status
+      // does not. Only our own reason is cleared; an operator's note stays.
+      const current = shipment.failureReason ?? null
+      const stale = attention === null && current !== null && OWN_REASONS.has(current)
+      if ((attention !== null && attention !== current) || stale) {
+        await this.prisma.courierShipment.update({
+          where: { id: shipment.id },
+          data: { failureReason: attention },
+        })
+      }
       await this.prisma.courierWebhookEvent.update({
         where: { id: event.id },
         data: { processedAt: new Date() },
@@ -144,6 +212,9 @@ export class SteadfastWebhookService {
       where: { id: shipment.id },
       data: {
         status: mapped,
+        // Written on every update, so a reason never outlives the state it
+        // described.
+        failureReason: attention,
         ...(mapped === 'DELIVERED' ? { deliveredAt: new Date() } : {}),
         ...(mapped === 'PICKED_UP' ? { pickedUpAt: new Date() } : {}),
         ...(mapped === 'RETURNED' || mapped === 'CANCELLED' ? { returnedAt: new Date() } : {}),

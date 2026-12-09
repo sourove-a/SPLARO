@@ -191,6 +191,8 @@ export class CourierService {
           trackingCode: result.trackingCode,
           trackingUrl: result.trackingUrl,
           bookedAt: new Date(),
+          // A booking that went through has no failure left to explain.
+          failureReason: null,
           retryCount: { increment: 0 },
         },
       })
