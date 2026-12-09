@@ -110,6 +110,11 @@ cat > "$STATUS.tmp" <<JSON
 JSON
 mv "$STATUS.tmp" "$STATUS"
 
+# Keep the encrypted server kit current (no-op unless a kit file changed or the
+# newest kit is a day old). Runs before the problem exit below: a mirror that
+# is down must not also stop the local kit. It raises its own alerts.
+"$(dirname "$(readlink -f "$0")")/server-kit.sh" || true
+
 if [ "${#problems[@]}" -gt 0 ]; then
   alert_fail db-backup "backup problem — $(printf '%s; ' "${problems[@]}")"
   exit 1
@@ -126,7 +131,4 @@ local: 48 hourly + 30 daily dumps"
   TZ=Asia/Dhaka date +%F > "$HB"
 fi
 
-# Keep the encrypted server kit current too (no-op unless a kit file changed
-# or the newest kit is a day old). It raises its own alerts.
-"$(dirname "$(readlink -f "$0")")/server-kit.sh" || true
 ops_log "done"
