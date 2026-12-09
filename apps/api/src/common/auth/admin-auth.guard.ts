@@ -17,7 +17,7 @@ import {
 import { AdminSessionResolver } from './admin-session.resolver'
 import { staffHasPermission } from '../../modules/security/security-permissions.util'
 import { McpTokenService, MCP_WRITE_SCOPE } from '../../modules/mcp/mcp-token.service'
-import { isMcpAllowedApiPath } from '../../modules/mcp/mcp-allowed-paths'
+import { isMcpAllowedApiPath, mcpRejectedBodyKeys } from '../../modules/mcp/mcp-allowed-paths'
 import { internalSecretMatches, isLoopbackRequest } from './internal-secret.util'
 
 type AdminRequest = Request & { adminUser?: AdminSessionPayload }
@@ -128,7 +128,13 @@ export class AdminAuthGuard implements CanActivate {
     }
     if (!isMcpAllowedApiPath(pathNorm, method)) {
       throw new ForbiddenException(
-        'MCP link token cannot access this API path — only order status and variant stock writes are allowed',
+        'MCP link token cannot access this API path — only order status, variant stock and product copy writes are allowed',
+      )
+    }
+    const rejectedKeys = mcpRejectedBodyKeys(pathNorm, method, (request as { body?: unknown }).body)
+    if (rejectedKeys.length > 0) {
+      throw new ForbiddenException(
+        `MCP link token may only edit product copy — not: ${rejectedKeys.join(', ')}`,
       )
     }
     if (isWrite && !mcp.scopes.includes(MCP_WRITE_SCOPE) && !mcp.scopes.includes('*')) {

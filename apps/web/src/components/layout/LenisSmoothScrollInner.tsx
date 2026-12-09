@@ -174,7 +174,10 @@ function LenisScrollLock() {
       html.removeAttribute('data-scroll-lock')
       html.classList.remove('lenis-stopped')
       lenis.start()
-      lenis.scrollTo(freezeY, { immediate: true })
+      // Limit was measured while the body was pinned (0) — re-measure before
+      // restoring, or the restore clamps to the top. See OverlayScrollLockAttr.
+      lenis.resize()
+      lenis.scrollTo(freezeY, { immediate: true, force: true })
       rememberLenisScrollY(freezeY)
       unlockLenisPointer()
       html.setAttribute('data-lenis-ready', '1')

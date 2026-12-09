@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -12,6 +13,20 @@ import { PrismaService } from '../../common/prisma.service'
 import { resolveStoreId } from '../../common/store.util'
 import { CacheService } from '../../common/cache.service'
 import { revalidateStorefrontWeb } from '../../common/revalidate-web'
+
+/**
+ * Focal point of a hero image, 0–1 from the left / top. `undefined` leaves the
+ * stored value alone, `null` (or '') clears it back to centre.
+ */
+export function bannerFocal(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined
+  if (value === null || value === '') return null
+  const number = Number(value)
+  if (!Number.isFinite(number) || number < 0 || number > 1) {
+    throw new BadRequestException('Focal point must be between 0 and 1')
+  }
+  return Math.round(number * 1000) / 1000
+}
 
 @Controller('admin/banners')
 export class BannersController {
@@ -66,6 +81,8 @@ export class BannersController {
     body: {
       image: string
       mobileImage?: string
+      focalX?: number | null
+      focalY?: number | null
       title?: string
       subtitle?: string
       linkUrl?: string
@@ -78,12 +95,16 @@ export class BannersController {
     },
   ) {
     const sid = await resolveStoreId(this.prisma, storeId)
+    const focalX = bannerFocal(body.focalX)
+    const focalY = bannerFocal(body.focalY)
     const count = await this.prisma.banner.count({ where: { storeId: sid } })
     const banner = await this.prisma.banner.create({
       data: {
         storeId: sid,
         image: body.image,
         mobileImage: body.mobileImage,
+        ...(focalX !== undefined ? { focalX } : {}),
+        ...(focalY !== undefined ? { focalY } : {}),
         title: body.title,
         subtitle: body.subtitle,
         linkUrl: body.linkUrl,
@@ -146,6 +167,8 @@ export class BannersController {
     body: {
       image?: string
       mobileImage?: string
+      focalX?: number | null
+      focalY?: number | null
       title?: string
       subtitle?: string
       linkUrl?: string
@@ -157,11 +180,15 @@ export class BannersController {
       expiresAt?: string
     },
   ) {
+    const focalX = bannerFocal(body.focalX)
+    const focalY = bannerFocal(body.focalY)
     const existing = await this.prisma.banner.findUnique({ where: { id } })
     const banner = await this.prisma.banner.update({
       where: { id },
       data: {
         ...body,
+        focalX,
+        focalY,
         ...(body.title !== undefined ? { title: body.title.trim() || null } : {}),
         ...(body.subtitle !== undefined ? { subtitle: body.subtitle.trim() || null } : {}),
         ...(body.linkUrl !== undefined ? { linkUrl: body.linkUrl.trim() || null } : {}),

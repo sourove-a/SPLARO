@@ -98,6 +98,7 @@ import {
 } from './telegram-ui'
 import {
   tgCard,
+  tgCopyButton,
   tgDhakaTime,
   tgExpandableCard,
   tgHeader,
@@ -2702,6 +2703,72 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       this.logger.error(`Admin login token delivery failed: ${errMsg}`)
       return false
     }
+  }
+
+  /**
+   * Deliver a freshly created MCP link token to the requesting admin's own
+   * Telegram (the chat their login OTP goes to — never the store group).
+   * The message carries copy buttons for the token and the connector URL.
+   */
+  async sendMcpTokenForAdmin(
+    storeIdRaw: string,
+    email: string,
+    token: { name: string; token: string; connectUrl: string; scopes: string[] },
+  ): Promise<{ delivered: boolean; reason?: string }> {
+    if (!this.bot) return { delivered: false, reason: 'Telegram bot is not running' }
+    const delivery = await this.resolveAdminLoginDelivery(storeIdRaw, email)
+    if (!delivery.ok) return { delivered: false, reason: delivery.message }
+
+    const canWrite = token.scopes.includes('mcp:write')
+    const html = tgJoin(
+      tgHeader('🔌', 'SPLARO MCP token', 'For Claude, ChatGPT, Gemini or any MCP client'),
+      tgCard([
+        `🏷 Name — <b>${escapeTelegramHtml(token.name)}</b>`,
+        `🔑 Token — <code>${escapeTelegramHtml(token.token)}</code>`,
+        `🌐 Server URL — <code>${escapeTelegramHtml(token.connectUrl)}</code>`,
+        canWrite ? '✍️ Access — read + write (copy, stock, order status)' : '👀 Access — read only',
+      ]),
+      '📋 Tap <b>Copy token</b>, paste it as the Bearer token in your AI app.\n' +
+        '<i>Shown once. Revoke it in Admin → AI Command Brain if it leaks.</i>',
+    )
+    const plain =
+      `SPLARO MCP token\n\nName: ${token.name}\nToken: ${token.token}\n` +
+      `Server URL: ${token.connectUrl}\n\nShown once. Revoke in Admin → AI Command Brain if it leaks.`
+    const keyboard = {
+      inline_keyboard: [
+        [tgCopyButton('📋 Copy token', token.token)],
+        [tgCopyButton('🌐 Copy server URL', token.connectUrl)],
+      ],
+    }
+
+    // A bearer token must only land in a one-to-one chat. Group and channel
+    // ids are negative; the owner fallback can resolve to the store group.
+    const privateChats = delivery.chatIds.filter((id) => /^\d+$/.test(id.trim()))
+    if (privateChats.length === 0) {
+      return { delivered: false, reason: 'No private Telegram chat linked — link your own Telegram, not a group' }
+    }
+
+    let delivered = 0
+    for (const chatId of privateChats) {
+      try {
+        await this.bot.sendMessage(chatId, html, { parse_mode: 'HTML', reply_markup: keyboard })
+        delivered += 1
+        continue
+      } catch (err) {
+        this.logger.warn(
+          `MCP token HTML send failed (${maskTelegramId(chatId)}): ${err instanceof Error ? err.message : 'unknown'} — retrying plain`,
+        )
+      }
+      try {
+        await this.bot.sendMessage(chatId, plain)
+        delivered += 1
+      } catch (err) {
+        this.logger.error(
+          `MCP token plain send failed (${maskTelegramId(chatId)}): ${err instanceof Error ? err.message : 'unknown'}`,
+        )
+      }
+    }
+    return delivered > 0 ? { delivered: true } : { delivered: false, reason: 'Telegram did not accept the message' }
   }
 
   /** HTML + copy button first; plain text fallback so OTP still lands if markup is rejected. */

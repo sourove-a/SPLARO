@@ -75,12 +75,18 @@ export function SectionCard({
   children,
   accent = true,
   id,
+  aside,
+  lead,
 }: {
   title: string
   subtitle?: string
   children: React.ReactNode
   accent?: boolean
   id?: string
+  /** Right side of the title row — a status badge or a small action, as in Shopify. */
+  aside?: ReactNode
+  /** One plain sentence under the title. Unlike `subtitle`, it is shown. */
+  lead?: ReactNode
 }) {
   return (
     <section
@@ -88,9 +94,11 @@ export function SectionCard({
       className={cn('settings-section-card settings-card', accent && 'settings-section-card--accent')}
     >
       <div className="settings-section-card__body">
-        <div className="settings-section-card__title">
+        <div className={cn('settings-section-card__title', aside != null && 'settings-section-card__title--aside')}>
           <h3 className="settings-section-card__heading">{title}</h3>
+          {aside}
         </div>
+        {lead ? <p className="settings-card-lead">{lead}</p> : null}
         {children}
       </div>
     </section>
@@ -222,6 +230,61 @@ export function SaveBar({
           </>
         )}
       </button>
+    </div>
+  )
+}
+
+export type SettingsBadgeTone = 'success' | 'warning' | 'critical' | 'neutral'
+
+/** Shopify status badge: small, 8px radius, tinted by tone. */
+export function SettingsBadge({ tone = 'neutral', children }: { tone?: SettingsBadgeTone; children: ReactNode }) {
+  return <span className={cn('settings-badge', `settings-badge--${tone}`)}>{children}</span>
+}
+
+/** Live character count under a field, as Shopify shows "48 of 70 characters used". */
+export function CharCount({ value, ideal, max }: { value: string; ideal: [number, number]; max: number }) {
+  const n = value.trim().length
+  const inRange = n >= ideal[0] && n <= ideal[1]
+  return (
+    <span className={cn('settings-char-count', n > 0 && !inRange && 'settings-char-count--off')}>
+      {n} of {max} characters used{n > 0 && !inRange ? ` · ${ideal[0]}–${ideal[1]} reads best in Google` : ''}
+    </span>
+  )
+}
+
+/** How a page shows up in Google — the Shopify "Search engine listing" preview. */
+export function SearchListingPreview({
+  siteName,
+  domain,
+  path,
+  title,
+  description,
+}: {
+  siteName: string
+  domain: string
+  path?: string[]
+  title: string
+  description: string
+}) {
+  const host = domain.trim() || 'your-domain.com'
+  return (
+    <div className="settings-serp" aria-label="Google search preview">
+      <div className="settings-serp__site">
+        <span className="settings-serp__favicon" aria-hidden>
+          {(siteName.trim() || host).slice(0, 1).toUpperCase()}
+        </span>
+        <span className="settings-serp__site-copy">
+          <span className="settings-serp__name">{siteName.trim() || host}</span>
+          <span className="settings-serp__url">
+            https://{host}
+            {path?.length ? ` › ${path.join(' › ')}` : ''}
+          </span>
+        </span>
+      </div>
+      <p className="settings-serp__title">{title.trim() || 'Add a page title'}</p>
+      <p className="settings-serp__desc">
+        {description.trim() || 'Add a meta description to show a summary of your store here.'}
+      </p>
     </div>
   )
 }

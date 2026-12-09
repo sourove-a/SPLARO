@@ -76,7 +76,15 @@ export class SearchController {
           storeId: sid,
           name: { contains: q, mode: 'insensitive' },
         }),
-        select: { id: true, name: true, slug: true },
+        // Thumbnail + price power the storefront's predictive search rows.
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          basePrice: true,
+          compareAtPrice: true,
+          images: { select: { url: true }, orderBy: { position: 'asc' }, take: 1 },
+        },
         take,
       }),
       this.prisma.searchAnalytics.findMany({
@@ -95,7 +103,14 @@ export class SearchController {
     const popularTerms = [...new Set(recentSearches.map((s) => s.query))].slice(0, 5)
 
     return {
-      products: products.map((p) => ({ id: p.id, name: p.name, slug: p.slug })),
+      products: products.map((p) => ({
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        image: p.images[0]?.url ?? null,
+        price: Number(p.basePrice),
+        compareAtPrice: p.compareAtPrice != null ? Number(p.compareAtPrice) : null,
+      })),
       popularTerms,
     }
   }

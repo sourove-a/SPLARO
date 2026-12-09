@@ -1439,6 +1439,8 @@ export class StorefrontController {
           subtitle: true,
           image: true,
           mobileImage: true,
+          focalX: true,
+          focalY: true,
           linkUrl: true,
           sortOrder: true,
         },

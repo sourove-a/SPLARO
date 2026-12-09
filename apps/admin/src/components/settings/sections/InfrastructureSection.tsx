@@ -10,7 +10,7 @@ import {
   useTestInfrastructureIntegration,
   useUpdateInfrastructureConfig,
 } from '@/lib/api/integration-hooks'
-import { SectionCard, SectionPageHeader, type SectionProps } from './shared'
+import { SectionCard, SectionPageHeader, SettingsBadge, type SectionProps } from './shared'
 
 const SECRET_FIELD_KEYS = new Set([
   'accessKey',
@@ -43,10 +43,8 @@ function Field({
   source?: 'database' | 'env' | 'none' | undefined
 }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-[12px] font-bold text-[var(--admin-text-muted)]">
-        {label}
-      </span>
+    <label className="settings-field">
+      <span className="settings-field__label">{label}</span>
       <input
         className="settings-input w-full"
         type={secret ? 'password' : 'text'}
@@ -56,53 +54,47 @@ function Field({
         placeholder={placeholder}
       />
       {source === 'env' ? (
-        <span className="mt-1 block text-[11.5px] font-semibold text-[var(--warn)]">
-          Prefilled from the API .env — not saved in the database. Save to store it here.
+        <span className="settings-env-note">
+          Filled in from the server settings — not saved here yet. Save to manage it from admin.
         </span>
       ) : null}
     </label>
   )
 }
 
-function ConfigStatus({
-  configured,
-  source,
-  adminManaged,
-  lastTestStatus,
-}: {
+type ConfigState = {
   configured: boolean | undefined
   source: string | undefined
   adminManaged?: boolean | undefined
   lastTestStatus?: string | null | undefined
-}) {
+}
+
+/** Shopify-style status badge for a provider card's title row. */
+function ConfigBadge({ configured, lastTestStatus }: ConfigState) {
+  if (!configured) return <SettingsBadge>Not connected</SettingsBadge>
+  if (lastTestStatus === 'failed') return <SettingsBadge tone="critical">Test failed</SettingsBadge>
+  if (lastTestStatus === 'success') return <SettingsBadge tone="success">Connected</SettingsBadge>
+  return <SettingsBadge tone="warning">Not tested</SettingsBadge>
+}
+
+/** One plain sentence on where the keys live and what to do next. */
+function ConfigStatus({ configured, source, adminManaged, lastTestStatus }: ConfigState) {
   const activeFromAdmin = adminManaged || source === 'database'
-  return (
-    <p className="mb-3 text-[12px] font-semibold leading-relaxed text-[var(--admin-text-muted)]">
-      {configured ? 'Configured' : 'Not configured'}
-      {configured && lastTestStatus === 'success' ? (
-        <span className="text-emerald-700 dark:text-emerald-400">
-          {' '}
-          · Tested OK (encrypted DB)
-        </span>
-      ) : configured && activeFromAdmin ? (
-        <span className="text-emerald-700 dark:text-emerald-400">
-          {' '}
-          · Saved in admin (encrypted DB) — run Test connection
-        </span>
-      ) : configured && source === 'env' ? (
-        <span className="text-amber-700 dark:text-amber-400">
-          {' '}
-          · Using real .env keys — save once here to manage from admin
-        </span>
-      ) : !configured ? (
-        <span>
-          {' '}
-          · Paste real API keys from steadfast.com.bd (empty fields = nothing saved yet)
-        </span>
-      ) : null}
-      {lastTestStatus === 'success' ? ' · last test OK' : lastTestStatus === 'failed' ? ' · last test failed' : ''}
-    </p>
-  )
+  let line: string
+  if (!configured) {
+    line = 'No keys yet. Paste the real keys from the provider — empty fields save nothing.'
+  } else if (lastTestStatus === 'success') {
+    line = 'Keys are saved securely and the last connection test passed.'
+  } else if (lastTestStatus === 'failed') {
+    line = 'Keys are saved, but the last connection test failed. Check the keys and test again.'
+  } else if (activeFromAdmin) {
+    line = 'Keys are saved securely. Run a connection test to confirm they work.'
+  } else if (source === 'env') {
+    line = 'Using keys from the server settings. Save them here once to manage them from admin.'
+  } else {
+    line = 'Keys are in place.'
+  }
+  return <p className="settings-card-lead">{line}</p>
 }
 
 export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnline'>) {
@@ -249,24 +241,29 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
         badge="Integrations"
       />
 
-      <SectionCard title="Health probes" subtitle="Required for API Health dashboard and invoice checks in admin.">
-        <p className="text-[12px] font-semibold leading-relaxed text-amber-800 dark:text-amber-300">
-          Set <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">INTERNAL_HEALTH_SECRET</code> in{' '}
-          <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">apps/admin/.env.local</code> and root{' '}
-          <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">.env</code> (same value). Without it, database
-          and invoice probes on <strong>API Health</strong> may show degraded.
-        </p>
+      <SectionCard
+        title="Health checks"
+        lead="API Health tests the database and invoices with a private health key that your developer sets on the server. If that key is missing, those checks show as degraded even when everything works."
+      >
+        {null}
       </SectionCard>
 
       <SectionCard
-        title="Cloudflare R2"
-        subtitle="Product images and media CDN."
+        title="Cloudflare R2 storage"
         accent={Boolean(r2.data?.configured)}
+        aside={
+          r2.data?.configured ? (
+            <SettingsBadge tone="success">Connected</SettingsBadge>
+          ) : (
+            <SettingsBadge>Not connected</SettingsBadge>
+          )
+        }
       >
+        <p className="settings-card-lead">Stores product photos and media and serves them quickly.</p>
         <ConfigStatus configured={r2.data?.configured} source={r2.data?.source} adminManaged={r2.data?.adminManaged} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Access Key" value={r2Draft.accessKey ?? ''} onChange={(v) => setR2Draft((p) => ({ ...p, accessKey: v }))} secret placeholder="Paste access key" />
-          <Field label="Secret Key" value={r2Draft.secretKey ?? ''} onChange={(v) => setR2Draft((p) => ({ ...p, secretKey: v }))} secret placeholder="Paste secret key" />
+          <Field label="Access key" value={r2Draft.accessKey ?? ''} onChange={(v) => setR2Draft((p) => ({ ...p, accessKey: v }))} secret placeholder="Paste access key" />
+          <Field label="Secret key" value={r2Draft.secretKey ?? ''} onChange={(v) => setR2Draft((p) => ({ ...p, secretKey: v }))} secret placeholder="Paste secret key" />
           <Field label="Bucket" value={r2Draft.bucket ?? ''} onChange={(v) => setR2Draft((p) => ({ ...p, bucket: v }))} />
           <Field label="Endpoint" value={r2Draft.endpoint ?? ''} onChange={(v) => setR2Draft((p) => ({ ...p, endpoint: v }))} />
           <Field label="Public URL" value={r2Draft.publicUrl ?? ''} onChange={(v) => setR2Draft((p) => ({ ...p, publicUrl: v }))} />
@@ -282,7 +279,12 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
         </AdminButton>
       </SectionCard>
 
-      <SectionCard title="Steadfast Courier" subtitle="Keys from steadfast.com.bd → Merchant → API. Leave empty until you have real keys — no fake values." accent={Boolean(steadfast.data?.configured)}>
+      <SectionCard
+        title="Steadfast courier"
+        accent={Boolean(steadfast.data?.configured)}
+        aside={<ConfigBadge configured={steadfast.data?.configured} source={steadfast.data?.source} lastTestStatus={steadfast.data?.lastTestStatus} />}
+      >
+        <p className="settings-card-lead">Find the keys in your Steadfast merchant panel under API.</p>
         <ConfigStatus
           configured={steadfast.data?.configured}
           source={steadfast.data?.source}
@@ -291,7 +293,7 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
         />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
-            label="API Key"
+            label="API key"
             value={sfDraft.apiKey ?? ''}
             onChange={(v) => setSfDraft((p) => ({ ...p, apiKey: v }))}
             source={steadfast.data?.fieldSources?.apiKey}
@@ -299,7 +301,7 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
             placeholder="Paste Steadfast API key"
           />
           <Field
-            label="Secret Key"
+            label="Secret key"
             value={sfDraft.secretKey ?? ''}
             onChange={(v) => setSfDraft((p) => ({ ...p, secretKey: v }))}
             source={steadfast.data?.fieldSources?.secretKey}
@@ -332,28 +334,21 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
           </AdminButton>
         </div>
 
-        <div
-          className="mt-6 rounded-xl border border-[var(--line)] p-4"
-          style={{ background: 'var(--surface-2, rgba(16,17,20,0.02))' }}
-        >
-          <p className="text-[13px] font-bold text-[var(--ink)]">Webhook Integration</p>
-          <p className="mt-1 text-[12px] font-medium leading-relaxed text-[var(--admin-text-muted)]">
-            Paste these into Steadfast portal → Webhook Integration. Use either callback URL below
-            (both work). Callback is always your live domain (<code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">https://api.splaro.co/api/v1/…</code>
-            or <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">https://splaro.co/api/v1/…</code>
-            ) — never localhost. Steadfast will{' '}
-            <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">POST</code> delivery
-            status updates here with <code className="rounded bg-black/5 px-1 py-0.5 text-[12px]">Authorization: Bearer …</code>.
-            Green toast only after verified save.
+        <div className="settings-subpanel">
+          <p className="settings-subpanel__title">Delivery updates</p>
+          <p className="settings-card-lead" style={{ marginTop: 0 }}>
+            Steadfast tells your store when a parcel moves, so order status updates on its own. In the
+            Steadfast panel, open Webhook Integration and paste the callback address and the auth token
+            below. Either address works; both point at your live store.
           </p>
 
           <label className="mt-4 block">
-            <span className="mb-1 block text-[12px] font-bold text-[var(--admin-text-muted)]">
-              Callback Url
+            <span className="settings-field__label">
+              Callback address
             </span>
             <div className="flex flex-wrap gap-2">
               <input
-                className="settings-input min-w-0 flex-1 font-mono text-[12px]"
+                className="settings-input min-w-0 flex-1"
                 readOnly
                 value={steadfast.data?.callbackUrl ?? ''}
                 placeholder="https://splaro.co/api/v1/webhooks/steadfast"
@@ -377,12 +372,12 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
           </label>
           {steadfast.data?.callbackUrlLegacy ? (
             <label className="mt-3 block">
-              <span className="mb-1 block text-[12px] font-bold text-[var(--admin-text-muted)]">
-                Callback Url (Steadfast portal alias)
+              <span className="settings-field__label">
+                Callback address (older Steadfast setups)
               </span>
               <div className="flex flex-wrap gap-2">
                 <input
-                  className="settings-input min-w-0 flex-1 font-mono text-[12px]"
+                  className="settings-input min-w-0 flex-1"
                   readOnly
                   value={steadfast.data.callbackUrlLegacy}
                 />
@@ -401,21 +396,19 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
                   Copy
                 </AdminButton>
               </div>
-              <p className="mt-1 text-[12px] font-medium text-[var(--admin-text-muted)]">
-                Same handler as the URL above — use{' '}
-                <code className="rounded bg-black/5 px-1">/courier/steadfast-webhook</code> if your
-                portal already has it (e.g. api.splaro.co).
+              <p className="settings-card-lead" style={{ margin: '6px 0 0' }}>
+                Works the same as the address above — keep it if your Steadfast panel already uses it.
               </p>
             </label>
           ) : null}
 
           <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
             <Field
-              label="Auth Token (Bearer)"
+              label="Auth token"
               value={sfDraft.webhookBearerToken ?? ''}
               onChange={(v) => setSfDraft((p) => ({ ...p, webhookBearerToken: v }))}
               secret
-              placeholder="Generate → Copy → Save Steadfast → paste into Steadfast portal"
+              placeholder="Generate a token, save, then paste it into Steadfast"
             />
             <AdminButton
               type="button"
@@ -466,40 +459,40 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
             </AdminButton>
           </div>
 
-          <p className="mt-3 text-[12px] font-semibold text-[var(--admin-text-muted)]">
+          <p className="settings-card-lead" style={{ margin: '12px 0 0' }}>
             {steadfast.data?.webhookConfigured
-              ? 'Webhook Bearer is saved (encrypted). To copy again: Generate → Copy → Save Steadfast → update Steadfast portal.'
-              : 'Steps: Generate (auto-copies) → Save Steadfast → paste the same token into Steadfast → Auth Token (Bearer).'}
+              ? 'An auth token is saved. Saved tokens are kept secret, so to copy one again generate a new token, save, and update Steadfast.'
+              : 'Generate a token (it is copied for you), save Steadfast, then paste the same token into Steadfast’s Auth Token field.'}
           </p>
 
-          <details className="mt-4 text-[12px] text-[var(--admin-text-muted)]">
-            <summary className="cursor-pointer font-bold text-[var(--ink)]">
-              Webhook response documentation
+          <details className="settings-subpanel" style={{ borderTop: 0, paddingTop: 0 }}>
+            <summary className="settings-subpanel__title" style={{ cursor: 'pointer' }}>
+              How Steadfast updates your orders
             </summary>
-            <p className="mt-2 leading-relaxed">
-              Steadfast sends <code className="rounded bg-black/5 px-1">POST</code> JSON. Example{' '}
-              <code className="rounded bg-black/5 px-1">delivery_status</code> payload:
-            </p>
-            <pre className="mt-2 overflow-x-auto rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[12px] leading-relaxed text-[var(--ink)]">
-{`{
-  "notification_type": "delivery_status",
-  "consignment_id": 12345,
-  "invoice": "SPL-1001",
-  "tracking_code": "15BAEB8A",
-  "delivery_status": "delivered"
-}`}
-            </pre>
-            <p className="mt-2 leading-relaxed">
-              Mapped statuses: <code className="rounded bg-black/5 px-1">delivered*</code> → Delivered,{' '}
-              <code className="rounded bg-black/5 px-1">cancelled*</code> → Returned,{' '}
-              <code className="rounded bg-black/5 px-1">hold</code> → In transit,{' '}
-              <code className="rounded bg-black/5 px-1">in_review / pending</code> → Booked.
-            </p>
+            <table className="settings-map-table" style={{ marginTop: 10 }}>
+              <thead>
+                <tr>
+                  <th>When Steadfast reports</th>
+                  <th>Order becomes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Delivered (full or partial)</td><td>Delivered</td></tr>
+                <tr><td>Cancelled</td><td>Returned</td></tr>
+                <tr><td>On hold</td><td>In transit</td></tr>
+                <tr><td>In review or pending</td><td>Booked</td></tr>
+              </tbody>
+            </table>
           </details>
         </div>
       </SectionCard>
 
-      <SectionCard title="Pathao Courier" subtitle="Alternative courier — token + store booking." accent={Boolean(pathao.data?.configured)}>
+      <SectionCard
+        title="Pathao courier"
+        accent={Boolean(pathao.data?.configured)}
+        aside={<ConfigBadge configured={pathao.data?.configured} source={pathao.data?.source} lastTestStatus={pathao.data?.lastTestStatus} />}
+      >
+        <p className="settings-card-lead">Second courier — books parcels from your Pathao store.</p>
         <ConfigStatus
           configured={pathao.data?.configured}
           source={pathao.data?.source}
@@ -508,7 +501,7 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
         />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Client ID" value={pathaoDraft.clientId ?? ''} onChange={(v) => setPathaoDraft((p) => ({ ...p, clientId: v }))} placeholder="Pathao client id" />
-          <Field label="Client Secret" value={pathaoDraft.clientSecret ?? ''} onChange={(v) => setPathaoDraft((p) => ({ ...p, clientSecret: v }))} secret placeholder="Paste client secret" />
+          <Field label="Client secret" value={pathaoDraft.clientSecret ?? ''} onChange={(v) => setPathaoDraft((p) => ({ ...p, clientSecret: v }))} secret placeholder="Paste client secret" />
           <Field label="Username" value={pathaoDraft.username ?? ''} onChange={(v) => setPathaoDraft((p) => ({ ...p, username: v }))} />
           <Field label="Password" value={pathaoDraft.password ?? ''} onChange={(v) => setPathaoDraft((p) => ({ ...p, password: v }))} secret placeholder="Paste password" />
           <Field label="Store ID" value={pathaoDraft.storeId ?? ''} onChange={(v) => setPathaoDraft((p) => ({ ...p, storeId: v }))} />
@@ -533,7 +526,12 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
         </div>
       </SectionCard>
 
-      <SectionCard title="RedX Courier" subtitle="Alternative courier — API key booking." accent={Boolean(redx.data?.configured)}>
+      <SectionCard
+        title="RedX courier"
+        accent={Boolean(redx.data?.configured)}
+        aside={<ConfigBadge configured={redx.data?.configured} source={redx.data?.source} lastTestStatus={redx.data?.lastTestStatus} />}
+      >
+        <p className="settings-card-lead">Second courier — books parcels with your RedX API key.</p>
         <ConfigStatus
           configured={redx.data?.configured}
           source={redx.data?.source}
@@ -541,7 +539,7 @@ export function InfrastructureSection({ apiOnline }: Pick<SectionProps, 'apiOnli
           lastTestStatus={redx.data?.lastTestStatus}
         />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="API Key" value={redxDraft.apiKey ?? ''} onChange={(v) => setRedxDraft((p) => ({ ...p, apiKey: v }))} secret placeholder="Paste RedX API key" />
+          <Field label="API key" value={redxDraft.apiKey ?? ''} onChange={(v) => setRedxDraft((p) => ({ ...p, apiKey: v }))} secret placeholder="Paste RedX API key" />
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <AdminButton

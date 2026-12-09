@@ -25,10 +25,10 @@ import {
 } from '@/lib/api/notifications'
 
 const card = {
-  border: '1px solid var(--line)',
-  borderRadius: 16,
+  border: '1px solid transparent',
+  borderRadius: 12,
   background: 'var(--surface)',
-  backgroundImage: 'var(--card-sheen)',
+  boxShadow: 'var(--dc-card-shadow)',
 } as const
 
 const th = {

@@ -212,4 +212,100 @@ export function registerActionTools(server: McpServer): void {
       })
     },
   )
+
+  server.registerTool(
+    'update_product_content',
+    {
+      title: 'Update Product Description & SEO',
+      description:
+        'Rewrite a product\'s copy: name, English and Bangla description, short description, SEO title/description, tags and fabric/fit/care details. ' +
+        'Price, stock, publish state and images cannot be changed here. confirm=false (default) shows a before/after preview; confirm=true saves via the Nest API.',
+      inputSchema: {
+        product: z.string().describe('Product ID, slug or product SKU'),
+        name: z.string().min(1).max(200).optional(),
+        nameBn: z.string().max(200).optional().describe('Bangla product name'),
+        description: z.string().max(8000).optional().describe('English description (plain text, line breaks allowed)'),
+        descriptionBn: z.string().max(4000).optional().describe('Bangla description'),
+        shortDescription: z.string().max(500).optional(),
+        metaTitle: z.string().max(70).optional().describe('Google title, 50–60 characters reads best'),
+        metaDescription: z.string().max(180).optional().describe('Google description, 150–160 characters reads best'),
+        tags: z.array(z.string().min(1).max(60)).max(30).optional(),
+        fabricContent: z.string().max(300).optional(),
+        fitType: z.string().max(120).optional(),
+        occasion: z.string().max(120).optional(),
+        careInstructions: z.string().max(1000).optional(),
+        season: z.string().max(120).optional(),
+        confirm: z.boolean().optional().describe('true = save. Defaults to false (preview only).'),
+      },
+    },
+    async ({ product: ref, confirm, ...fields }) => {
+      const store = (getMcpAuth()?.storeId?.trim() || (await storeId())) as string
+      const product = await prisma().product.findFirst({
+        where: { storeId: store, OR: [{ id: ref }, { slug: ref }, { sku: ref }] },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          description: true,
+          shortDescription: true,
+          metaTitle: true,
+          metaDescription: true,
+          tags: true,
+          fabricContent: true,
+          fitType: true,
+          occasion: true,
+          careInstructions: true,
+          season: true,
+          schemaMarkup: true,
+        },
+      })
+      if (!product) return replyError(`Product "${ref}" not found.`)
+
+      const patch = Object.fromEntries(
+        Object.entries(fields).filter(([, value]) => value !== undefined),
+      ) as Record<string, unknown>
+      if (Object.keys(patch).length === 0) {
+        return replyError('Nothing to change — pass at least one field such as description or metaTitle.')
+      }
+
+      const markup =
+        product.schemaMarkup && typeof product.schemaMarkup === 'object' && !Array.isArray(product.schemaMarkup)
+          ? (product.schemaMarkup as Record<string, unknown>)
+          : {}
+      const current: Record<string, unknown> = {
+        ...product,
+        nameBn: markup['nameBn'] ?? null,
+        descriptionBn: markup['descriptionBn'] ?? null,
+      }
+      const changes = Object.fromEntries(
+        Object.entries(patch).map(([key, next]) => [key, { before: current[key] ?? null, after: next }]),
+      )
+
+      if (!confirm) {
+        return reply({
+          mode: 'PREVIEW (dryRun)',
+          product: product.name,
+          slug: product.slug,
+          changes,
+          message: 'Nothing saved yet. Call update_product_content again with confirm: true to save.',
+        })
+      }
+
+      const result = await nestFetch(`/admin/products/${product.id}`, { method: 'PATCH', body: patch })
+      if (!result.ok) {
+        return replyError(
+          typeof result.data.message === 'string'
+            ? result.data.message
+            : `Product update failed (HTTP ${result.status})`,
+        )
+      }
+      return reply({
+        status: 'SUCCESS',
+        product: product.name,
+        slug: product.slug,
+        updated: Object.keys(patch),
+        message: `Saved ${Object.keys(patch).length} field(s) on ${product.name}. The storefront shows them after its cache refreshes.`,
+      })
+    },
+  )
 }

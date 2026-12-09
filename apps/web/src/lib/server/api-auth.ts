@@ -519,11 +519,20 @@ export async function apiSearchProducts(
   return payload.products ?? []
 }
 
+export type SearchSuggestProduct = {
+  id: string
+  name: string
+  slug: string
+  image?: string | null
+  price?: number
+  compareAtPrice?: number | null
+}
+
 /** Autocomplete — Nest `GET /search/suggest` (Prisma name match + popular terms). */
 export async function apiSearchSuggest(
   q: string,
   limit = 8,
-): Promise<{ products: Array<{ id: string; name: string; slug: string }>; popularTerms: string[] }> {
+): Promise<{ products: SearchSuggestProduct[]; popularTerms: string[] }> {
   const res = await fetchWithTimeout(
     apiUrl(
       `/search/suggest?storeId=${encodeURIComponent(STORE_ID)}&q=${encodeURIComponent(q)}&limit=${limit}`,
@@ -537,7 +546,7 @@ export async function apiSearchSuggest(
     throw new Error(`Suggest API ${res.status}`)
   }
   const payload = (await res.json()) as {
-    products?: Array<{ id: string; name: string; slug: string }>
+    products?: SearchSuggestProduct[]
     popularTerms?: string[]
   }
   return {

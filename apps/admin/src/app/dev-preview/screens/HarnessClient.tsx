@@ -355,6 +355,32 @@ function buildClient(state: string): QueryClient {
     marquee: { enabled: true, items: [] },
   })
 
+  // Settings → Infrastructure: one connected, one untested, one failed, one empty.
+  client.setQueryData(['infrastructure-config', 'cloudflare_r2'], {
+    configured: true,
+    source: 'database',
+    adminManaged: true,
+    fields: { accessKey: '••••a1b2', secretKey: '••••c3d4', bucket: 'splaro-media', endpoint: 'https://r2.example.com', publicUrl: 'https://media.splaro.co' },
+  })
+  client.setQueryData(['infrastructure-config', 'steadfast'], {
+    configured: true,
+    source: 'database',
+    adminManaged: true,
+    lastTestStatus: 'success',
+    webhookConfigured: true,
+    callbackUrl: 'https://splaro.co/api/v1/webhooks/steadfast',
+    callbackUrlLegacy: 'https://api.splaro.co/api/v1/courier/steadfast-webhook',
+    fields: { apiKey: '••••e5f6', secretKey: '••••g7h8', baseUrl: 'https://portal.packzy.com/api/v1', webhookBearerToken: '••••i9j0' },
+  })
+  client.setQueryData(['infrastructure-config', 'pathao'], {
+    configured: true,
+    source: 'env',
+    lastTestStatus: 'failed',
+    fields: { clientId: 'pathao-client', clientSecret: '••••k1l2', username: 'ops@splaro.co', password: '••••', storeId: '1234' },
+    fieldSources: { clientId: 'env' },
+  })
+  client.setQueryData(['infrastructure-config', 'redx'], { configured: false, source: 'none', fields: {} })
+
   seed(['procurement-overview'], fx.procurementOverview, { suppliers: [], orders: [], grns: [] })
   seed(['returns', undefined], fx.returns, [])
   seed(['returns'], fx.returns, [])
