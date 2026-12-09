@@ -155,7 +155,7 @@ export function DcSectionCard({
   id,
   num,
   title,
-  hint,
+  hint: _hint,
   badge,
   children,
 }: {
@@ -200,9 +200,8 @@ export function DcSectionCard({
           <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
             {title}
           </span>
-          {hint ? (
-            <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{hint}</span>
-          ) : null}
+          {/* The title says what the card is; a second line under every
+              heading was most of the reading on this page. */}
         </span>
         {badge}
         <button
@@ -246,7 +245,8 @@ export function DcField({
         {label}
       </span>
       {children}
-      {hint ? (
+      {/* Only a warning earns a line under a field. */}
+      {hint && tone === 'warn' ? (
         <span
           style={{
             font: `${tone === 'warn' ? 500 : 400} 12px/1.4 ${FONT}`,
@@ -602,7 +602,7 @@ export function DcReadinessList({
             >
               {r.label}
             </span>
-            <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{r.sub}</span>
+
           </span>
           {!r.ok && r.jumpTo ? (
             <DcIcon name="icon-chevron-right" size={12} color="var(--ink-3)" />

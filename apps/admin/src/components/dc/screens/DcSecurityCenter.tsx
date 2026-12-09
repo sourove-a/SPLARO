@@ -10,7 +10,7 @@ import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
-import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, toneStyle, type DcTone, formatDhakaTime } from '@/components/dc/tokens'
 import { confirmSessionRevoked } from '@/lib/admin/security-save'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import { toastOk, toastWarn } from '@/lib/admin/feedback'
@@ -73,7 +73,7 @@ function sessionDevice(row: SecuritySessionRow) {
 
 function stableTime(value: string) {
   if (!value.includes('T')) return value
-  return `${value.replace('T', ' ').slice(0, 16)} UTC`
+  return formatDhakaTime(value)
 }
 
 export function DcSecurityCenter() {

@@ -236,7 +236,7 @@ function DcTelegramBotBody() {
 
   const toggleAlert = async (key: (typeof ALERT_TOGGLES)[number]['key']) => {
     if (!data) {
-      toastFail('Load Telegram config first — API offline or not configured.')
+      toastFail('Telegram is not set up yet, or you are offline.')
       return
     }
     if (!data.tokenConfigured || !data.chatId.trim()) {

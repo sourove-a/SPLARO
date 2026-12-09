@@ -1418,7 +1418,8 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
             </div>
             <DcField
               label="Handle"
-              hint="Auto-generated from the English title. Changing it after publish breaks existing links."
+              hint="Changing it after publishing breaks old links."
+              tone="warn"
             >
               <div
                 style={{
@@ -1695,8 +1696,8 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                 height: 34,
                 padding: '0 13px',
                 borderRadius: 999,
-                border: '1px dashed var(--line-2)',
-                background: 'transparent',
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
                 color: 'var(--ink-2)',
                 cursor: 'pointer',
                 font: `600 12.5px/1 ${FONT}`,
@@ -1794,7 +1795,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                       padding: '9px 12px',
                       borderRadius: 10,
                       border: '1px solid transparent',
-                      background: on ? 'var(--violet-soft)' : 'var(--surface)',
+                      background: on ? 'var(--violet-soft)' : 'var(--dc-btn-fill)',
                       cursor: 'pointer',
                       textAlign: 'left',
                     }}
@@ -1808,7 +1809,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                         flex: 'none',
                         borderRadius: 5,
                         border: '1px solid transparent',
-                        background: on ? 'var(--violet)' : 'var(--dc-btn-fill)',
+                        background: on ? 'var(--violet)' : 'var(--surface)',
                         color: on ? 'var(--on-violet)' : 'transparent',
                       }}
                     >
@@ -2264,7 +2265,7 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                   gap: 8,
                 }}
               >
-                <span style={{ flex: 1, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Create summary</span>
+                <span style={{ flex: 1, font: `700 15px/1 ${FONT}`, color: 'var(--ink)' }}>Summary</span>
                 <span style={{ font: `600 11.5px/1 ${MONO}`, color: nextBlocker ? 'var(--warn)' : 'var(--ok)' }}>
                   {nextBlocker ? 'Needs attention' : 'Ready'}
                 </span>
@@ -2288,12 +2289,17 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
                     sub: nextBlocker ? 'Clear the next readiness item before creating live' : 'Everything needed to publish is in place',
                   },
                 ].map((row) => (
-                  <div key={row.label} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <div
+                    key={row.label}
+                    title={row.sub}
+                    style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}
+                  >
+                    <span style={{ font: `500 13.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                       {row.label}
                     </span>
-                    <span style={{ font: `600 13px/1.25 ${FONT}`, color: 'var(--ink)' }}>{row.value}</span>
-                    <span style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>{row.sub}</span>
+                    <span style={{ font: `700 13.5px/1.3 ${FONT}`, color: 'var(--ink)', textAlign: 'right' }}>
+                      {row.value}
+                    </span>
                   </div>
                 ))}
               </div>

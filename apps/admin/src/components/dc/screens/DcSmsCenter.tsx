@@ -143,25 +143,25 @@ const FACTS: Array<{ icon: string; title: string; sub: string; tag: string }> = 
     icon: 'icon-phone',
     title: 'Numbers are normalised to 880…',
     sub: '01905-010205 and +880 1905-010205 both become 8801905010205 before sending.',
-    tag: 'AUTO',
+    tag: 'Auto',
   },
   {
     icon: 'icon-shield-x',
     title: 'A bad number is refused, not sent',
     sub: 'Only valid 11-digit numbers starting 01 are sent.',
-    tag: 'GUARD',
+    tag: 'Guard',
   },
   {
     icon: 'icon-triangle-alert',
     title: 'A failed send is never retried',
     sub: 'the log keeps the provider error; sending again is a manual decision.',
-    tag: 'MANUAL',
+    tag: 'Manual',
   },
   {
     icon: 'icon-zap',
     title: 'Automation sends through the same chain',
     sub: 'Automatic messages cost the same as ones sent here.',
-    tag: 'LINKED',
+    tag: 'Linked',
   },
 ]
 
@@ -1067,7 +1067,7 @@ function DcSmsCenterBody() {
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          SELECTED
+                          Selected
                         </span>
                       ) : null}
                     </div>

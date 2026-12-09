@@ -244,18 +244,7 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                     >
                       {s.label}
                     </span>
-                    <span
-                      style={{
-                        font: `500 12px/1.3 ${FONT}`,
-                        color: 'var(--ink-3)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {s.desc}
-                    </span>
-                  </span>
+                                      </span>
                 </button>
               )
             })}

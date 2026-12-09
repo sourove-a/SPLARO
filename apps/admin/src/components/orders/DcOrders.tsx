@@ -510,7 +510,7 @@ function DcOrdersBody() {
       ) : orders.error ? (
         <DcErrorState
           error={`GET /admin/orders → ${orders.error instanceof Error ? orders.error.message : '500 Internal Server Error'}`}
-          hint="The shell is fine — only the orders list failed to load."
+          hint="Your orders are safe."
           onRetry={() => {
             void orders.refetch()
           }}
@@ -521,7 +521,7 @@ function DcOrdersBody() {
         <DcEmptyState
           icon="icon-inbox"
           title="No orders yet"
-          body="Orders land here the moment a customer checks out. Until then the packing queue stays empty."
+          body="New orders show up here as soon as a customer checks out."
           cta="Create an order"
           onCta={() => router.push('/dashboard/orders/new')}
         />
@@ -623,7 +623,7 @@ function DcOrdersBody() {
                     maxWidth: 320,
                   }}
                 >
-                  Try clearing the payment filter or searching a different order ID.
+                  Try another search or clear the filters.
                 </span>
                 <button
                   type="button"
@@ -862,7 +862,7 @@ function DcOrdersBody() {
       <DcModal
         open={confirmPurge}
         title={`Delete ${purgeableSelected} order${purgeableSelected === 1 ? '' : 's'} permanently?`}
-        subtitle="This erases the orders and everything attached to them — items, payments, invoices and courier records. It cannot be undone. Anything in the selection that is not cancelled is left alone."
+        subtitle="Only cancelled orders are deleted. This cannot be undone."
         confirmLabel="Delete permanently"
         danger
         busy={purge.isPending}

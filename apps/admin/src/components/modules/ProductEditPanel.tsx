@@ -1025,7 +1025,7 @@ export function ProductEditPanel({
                 />
               </DcField>
             </div>
-            <DcField label="Handle" hint="Changing after publish breaks existing storefront links.">
+            <DcField label="Handle" hint="Changing it breaks old links." tone="warn">
               <div
                 style={{
                   display: 'flex',

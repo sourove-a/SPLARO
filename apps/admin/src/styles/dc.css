@@ -4120,3 +4120,8 @@ body[data-dc-drawer] .dc-ask-splaro {
   40%, 60% { transform: translate3d(3px, 0, 0); }
 }
 
+
+/* Settings: the section name is enough; the sentence under it repeated it. */
+.dc-settings-host .settings-page-header__subtitle {
+  display: none;
+}

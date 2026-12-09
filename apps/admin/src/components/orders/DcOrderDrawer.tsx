@@ -764,7 +764,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
             ? `Move ${d.invoiceNumber} to ${titleCase(confirmAdvance)}?`
             : 'Advance order'
         }
-        subtitle="This writes the new status straight to the order and is visible to the customer."
+        subtitle="The customer will see the new status."
         confirmLabel={confirmAdvance ? `Mark ${titleCase(confirmAdvance)}` : 'Confirm'}
         busy={advance.isPending}
         onClose={() => setConfirmAdvance(null)}
@@ -798,7 +798,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
       <DcModal
         open={confirmPurge}
         title={d ? `Delete ${d.invoiceNumber} permanently?` : 'Delete order permanently?'}
-        subtitle="This erases the order and everything attached to it — items, payments, invoice and courier record. Stock was already restored when it was cancelled. It cannot be undone."
+        subtitle="The order and everything with it is removed. This cannot be undone."
         confirmLabel="Delete permanently"
         danger
         busy={purge.isPending}
@@ -863,8 +863,8 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
       <DcModal
         open={confirmDelete}
         title={d ? `Cancel ${d.invoiceNumber}?` : 'Cancel order?'}
-        subtitle="The order stays on file as CANCELLED. Inventory is restored. This invoice number is retired and will never be given to a new order."
-        confirmLabel="Cancel and retire number"
+        subtitle="Stock goes back on the shelf. The order number is not reused."
+        confirmLabel="Cancel order"
         danger
         busy={deleteOrder.isPending}
         busyLabel="Cancelling…"

@@ -516,7 +516,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
         >
           <p className="flex items-center gap-2" style={{ margin: 0, font: `600 12.5px/1.4 ${FONT}`, color: 'var(--warn)' }}>
             <WifiOff className="h-4 w-4" />
-            API offline — start backend on port 4000. No fake data is shown.
+            You are offline, so partner figures cannot load right now.
           </p>
         </div>
       ) : null}

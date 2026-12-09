@@ -1867,7 +1867,7 @@ function HealthCard({
     pulse === 'online' ? 'var(--ok)' : pulse === 'degraded' ? 'var(--warn)' : 'var(--bad)'
 
   const rows = [
-    { label: 'API', pulse: api, value: latency != null ? `${latency}ms` : api },
+    { label: 'Server', pulse: api, value: latency != null ? `${latency}ms` : api },
     { label: 'Database', pulse: database, value: database },
     {
       label: 'Storefront',

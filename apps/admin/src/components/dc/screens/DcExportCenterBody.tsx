@@ -211,7 +211,7 @@ export function DcExportCenterBody() {
     {
       label: 'Meta / Facebook Catalog',
       kind: 'facebook-catalog' as const,
-      desc: 'Meta Commerce Manager 31-column product feed (single main image link, BDT pricing) for FB/IG Shops & Ads',
+      desc: 'Ready to upload to Facebook and Instagram shops',
       icon: 'icon-share-2',
       excel: false,
     },
@@ -232,7 +232,7 @@ export function DcExportCenterBody() {
             color: 'var(--ink-2)',
           }}
         >
-          API offline — exports will fail until :4000 is up.
+          You are offline, so exports will not work until the connection is back.
         </div>
       ) : null}
 
@@ -301,7 +301,7 @@ export function DcExportCenterBody() {
           { label: 'Datasets', value: String(exports.length) },
           { label: 'Format', value: 'CSV + Excel' },
           {
-            label: 'API',
+            label: 'Connection',
             value: apiProbe.isLoading ? '…' : apiOffline ? 'Offline' : 'Live',
           },
           { label: 'Range', value: from || to ? `${from || '…'} → ${to || '…'}` : 'All rows' },

@@ -364,7 +364,7 @@ function DcWebhooksBody() {
       ) : webhooksQuery.error ? (
         <DcErrorState
           error={`GET /admin/webhooks → ${webhooksQuery.error instanceof Error ? webhooksQuery.error.message : 'Request failed'}`}
-          hint="Verify backend connection and reload."
+          hint="Check your connection and reload."
           onRetry={refresh}
         />
       ) : (

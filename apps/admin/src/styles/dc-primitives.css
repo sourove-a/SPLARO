@@ -1387,6 +1387,20 @@ th[data-sort='descending'] .dc-sort__caret {
   outline: none;
 }
 
+/* --- older field kits, and any inline field still drawing an outline --- */
+.dc-root :is(.admin-input, .admin-select, .admin-textarea),
+.dc-root :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'])[style*='solid var(--line'] {
+  border-color: transparent !important;
+  background: var(--dc-field-fill) !important;
+  box-shadow: none !important;
+}
+
+.dc-root :is(.admin-input, .admin-select, .admin-textarea):focus,
+.dc-root :is(input, select, textarea)[style*='solid var(--line']:focus {
+  border-color: var(--ink) !important;
+  background: var(--surface) !important;
+}
+
 /* --- legacy button kit: same shapes --- */
 .dc-root .admin-btn {
   border-radius: 999px !important;
@@ -1455,4 +1469,28 @@ th[data-sort='descending'] .dc-sort__caret {
   margin-top: 6px;
   color: var(--ink-3);
   font: 400 12.5px/1.6 var(--dc-font, inherit);
+}
+
+/* ============================================================ bold pass ---
+ * Every button label is bold, like Uber's. Inline `font` shorthands set 500
+ * or 600 in places, so the weight has to win over them.
+ */
+.dc-root button:not(.dc-nav__row, .dc-todo, [role='tab'], [role='switch'], [role='option'], [role='menuitem']),
+.dc-root a[role='button'],
+.dc-root .admin-btn {
+  font-weight: 700 !important;
+}
+
+/* Menu rows and list rows press in softly too, not only buttons. */
+.dc-root .dc-nav__row,
+.dc-root .dc-todo,
+.dc-root .dc-menu__item {
+  transition: background-color 160ms ease, transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.dc-root .dc-nav__row:active,
+.dc-root .dc-todo:active,
+.dc-root .dc-menu__item:active {
+  transform: scale(0.98);
+  transition-duration: 90ms;
 }

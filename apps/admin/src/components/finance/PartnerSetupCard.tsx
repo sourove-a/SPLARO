@@ -210,7 +210,7 @@ export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupC
                 className="admin-input"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Md. Sourove Ahmed"
+                placeholder="Full name"
                 autoComplete="name"
               />
             </label>

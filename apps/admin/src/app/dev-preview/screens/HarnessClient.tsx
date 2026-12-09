@@ -48,6 +48,31 @@ import { DcAllIntegrations } from '@/components/dc/screens/DcAllIntegrations'
 import { DcSettings } from '@/components/settings/DcSettings'
 import { DcProductNew } from '@/components/dc/screens/DcProductNew'
 import { DcCollections } from '@/components/dc/screens/DcCollections'
+import { DcMobileScreens } from '@/components/dc/DcMobileScreens'
+import { DcNotificationCenter } from '@/components/dc/screens/DcNotificationCenter'
+import { DcFunnelOrders } from '@/components/dc/screens/DcFunnelOrders'
+import { DcWholesaleProgramme } from '@/components/dc/screens/DcWholesaleProgramme'
+import { DcWholesaleStock } from '@/components/dc/screens/DcWholesaleStock'
+import { DcOrderProfitability } from '@/components/dc/screens/DcOrderProfitability'
+import { DcExpenses } from '@/components/dc/screens/DcExpenses'
+import { DcDailyClosing } from '@/components/finance/DcDailyClosing'
+import { DcPartnerHub } from '@/components/finance/DcPartnerHub'
+import { DcHeroSlider } from '@/components/dc/screens/DcHeroSlider'
+import { DcMenuControl } from '@/components/dc/screens/DcMenuControl'
+import { DcLegalPages } from '@/components/dc/screens/DcLegalPages'
+import { DcFootwearPage } from '@/components/dc/screens/DcFootwearPage'
+import { DcThemeBuilder } from '@/components/dc/screens/DcThemeBuilder'
+import { DcLookbooks } from '@/components/dc/screens/DcLookbooks'
+import { DcReels } from '@/components/dc/screens/DcReels'
+import { DcBlog } from '@/components/dc/screens/DcBlog'
+import { DcCmsPages, DcLandingPages } from '@/components/dc/screens/DcSitePages'
+import { DcApiHealth } from '@/components/dc/screens/DcApiHealth'
+import { DcGoogleWorkspaceExtras } from '@/components/dc/screens/DcGoogleWorkspaceExtras'
+import { DcWebhooks } from '@/components/dc/screens/DcWebhooks'
+import { DcSeoHealth } from '@/components/dc/screens/DcSeoHealth'
+import { DcAutomationRules } from '@/components/dc/screens/DcAutomationRules'
+import { DcSecurityCenter } from '@/components/dc/screens/DcSecurityCenter'
+import { DcExports } from '@/components/dc/screens/DcExports'
 import * as fx from './fixtures'
 
 /** Every screen the harness can mount, keyed by the `?screen=` value. */
@@ -135,6 +160,32 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   pos: { label: 'POS Counter', render: () => <DcPosCounter /> },
   payments: { label: 'Settings · Payments', render: () => <PaymentsHarness /> },
   collections: { label: 'Collections', render: () => <DcCollections /> },
+  mobileScreens: { label: 'Mobile screens', render: () => <DcMobileScreens /> },
+  notificationCenter: { label: 'Notification center', render: () => <DcNotificationCenter /> },
+  funnelOrders: { label: 'Funnel orders', render: () => <DcFunnelOrders /> },
+  wholesaleProgramme: { label: 'Wholesale programme', render: () => <DcWholesaleProgramme /> },
+  wholesaleStock: { label: 'Wholesale stock', render: () => <DcWholesaleStock /> },
+  orderProfit: { label: 'Order profitability', render: () => <DcOrderProfitability /> },
+  expenses: { label: 'Expenses', render: () => <DcExpenses /> },
+  dailyClosing: { label: 'Daily closing', render: () => <DcDailyClosing /> },
+  partnerHub: { label: 'Partner hub', render: () => <DcPartnerHub /> },
+  heroSlider: { label: 'Hero slider', render: () => <DcHeroSlider /> },
+  menuControl: { label: 'Menu control', render: () => <DcMenuControl /> },
+  legalPages: { label: 'Legal pages', render: () => <DcLegalPages /> },
+  footwear: { label: 'Footwear page', render: () => <DcFootwearPage /> },
+  branding: { label: 'Branding', render: () => <DcThemeBuilder /> },
+  lookbooks: { label: 'Lookbooks', render: () => <DcLookbooks /> },
+  reels: { label: 'Reels', render: () => <DcReels /> },
+  blog: { label: 'Blog', render: () => <DcBlog /> },
+  cms: { label: 'CMS pages', render: () => <DcCmsPages /> },
+  landing: { label: 'Landing pages', render: () => <DcLandingPages /> },
+  apiHealth: { label: 'API health', render: () => <DcApiHealth /> },
+  workspace: { label: 'Google Workspace', render: () => <DcGoogleWorkspaceExtras tab="connect" /> },
+  webhooks: { label: 'Webhooks', render: () => <DcWebhooks /> },
+  seo: { label: 'SEO health', render: () => <DcSeoHealth /> },
+  automation: { label: 'Automation rules', render: () => <DcAutomationRules /> },
+  security: { label: 'Security center', render: () => <DcSecurityCenter /> },
+  exports: { label: 'Export center', render: () => <DcExports /> },
   productNew: { label: 'Add product', render: () => <DcProductNew moduleHref="/dashboard/products" /> },
   inventory: { label: 'Inventory', render: () => <DcInventory /> },
   reviews: { label: 'Reviews', render: () => <DcProductReviews /> },

@@ -115,3 +115,16 @@ export function sentenceCase(value: string | null | undefined): string {
   const words = (value ?? '').replace(/[_-]+/g, ' ').trim().toLowerCase()
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
+
+/**
+ * `2026-12-09T07:53:00Z` → `9 Dec, 1:53 pm`, in Dhaka time.
+ * Times were printed as raw UTC, six hours off what the shop's clock says.
+ */
+export function formatDhakaTime(value: string | null | undefined): string {
+  if (!value) return '—'
+  const at = new Date(value)
+  if (Number.isNaN(at.getTime())) return value
+  const day = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' })
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' })
+  return `${day}, ${time.toLowerCase()}`
+}

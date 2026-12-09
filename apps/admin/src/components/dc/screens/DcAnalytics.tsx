@@ -905,7 +905,7 @@ function DcAnalyticsBody() {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      NO DATA
+                      No data
                     </span>
                   </div>
                 ))}

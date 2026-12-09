@@ -289,7 +289,7 @@ function DcBulkCsvBody() {
 
   const runDryRun = async (file: File) => {
     if (apiOffline) {
-      toast('bad', 'API offline', 'Start the API on :4000 before importing.')
+      toast('bad', 'Offline', 'Imports work again once the connection is back.')
       return
     }
     setParsing(true)
@@ -531,7 +531,7 @@ function DcBulkCsvBody() {
             color: 'var(--ink-2)',
           }}
         >
-          API offline — imports and exports need the Nest API on :4000.
+          You are offline. Imports and exports work again once the connection is back.
         </div>
       ) : null}
 

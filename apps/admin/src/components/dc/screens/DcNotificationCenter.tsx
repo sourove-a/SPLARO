@@ -9,7 +9,7 @@ import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, formatCount, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, sentenceCase, toneStyle, type DcTone, formatDhakaTime } from '@/components/dc/tokens'
 import { toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { useNotificationsOverview } from '@/lib/api/hooks'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
@@ -342,7 +342,7 @@ function DcNotificationCenterBody() {
               <span style={{ width: 8, height: 8, borderRadius: 99, background: 'var(--ok)' }} />
             </div>
             <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ok)' }}>
-              {preferences.data?.smtpConfigured ? 'SMTP Gateway Ready' : 'Transactional Engine · Active'}
+              {preferences.data?.smtpConfigured ? 'SMTP Gateway Ready' : 'Email ready'}
             </span>
             <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
               Order invoices, partner invites & customer receipts.
@@ -391,7 +391,7 @@ function DcNotificationCenterBody() {
             onClick={() => setLowStockModalOpen(true)}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Low Stock Sentinel</span>
+              <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Low stock alerts</span>
               <span
                 style={{
                   padding: '2px 6px',
@@ -461,7 +461,7 @@ function DcNotificationCenterBody() {
                         cursor: 'pointer',
                       }}
                     >
-                      {ch}
+                      {ch === 'IN_APP' ? 'In app' : ch === 'SMS' ? 'SMS' : sentenceCase(ch)}
                     </button>
                   )
                 })}
@@ -486,7 +486,7 @@ function DcNotificationCenterBody() {
                         cursor: 'pointer',
                       }}
                     >
-                      {st}
+                      {sentenceCase(st)}
                     </button>
                   )
                 })}
@@ -563,7 +563,7 @@ function DcNotificationCenterBody() {
                         </td>
                         <td style={{ padding: '10px 14px' }}>
                           <span style={{ font: `600 13px/1.2 ${MONO}`, color: 'var(--ink)' }}>
-                            {log.recipient || '—'}
+                            {log.recipient?.startsWith('/dashboard') ? 'Admin panel' : log.recipient || '—'}
                           </span>
                         </td>
                         <td style={{ padding: '10px 14px', maxWidth: 360 }}>
@@ -620,7 +620,7 @@ function DcNotificationCenterBody() {
                           </span>
                         </td>
                         <td style={{ padding: '10px 14px', textAlign: 'right', font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
-                          {log.createdAt ? `${log.createdAt.replace('T', ' ').slice(0, 16)} UTC` : '—'}
+                          {formatDhakaTime(log.createdAt)}
                         </td>
                       </tr>
                     )

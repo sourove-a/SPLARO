@@ -10,7 +10,7 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, toneStyle, type DcTone, formatDhakaTime } from '@/components/dc/tokens'
 import { useCourierShipments, useCourierStats, useCourierProviders } from '@/lib/api/hooks'
 import {
   bookCourierShipment,
@@ -111,7 +111,7 @@ function bookingSelectOptions(loaded: CourierProviderOption[]): CourierProviderO
 function stableTime(value?: string | null) {
   if (!value) return '—'
   if (!value.includes('T')) return value
-  return `${value.replace('T', ' ').slice(0, 16)} UTC`
+  return formatDhakaTime(value)
 }
 
 export function DcCourierHub() {

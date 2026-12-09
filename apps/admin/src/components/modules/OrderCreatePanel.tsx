@@ -288,7 +288,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
       <DcSectionCard
         num="01"
         title="Customer"
-        hint="Name, phone, street — জেলা/থানা dropdown. Delivery charge auto from district."
+        hint="Delivery charge is set from the district."
       >
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
           <DcField label="Customer name *">
@@ -364,7 +364,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
       <DcSectionCard
         num="02"
         title="Order lines"
-        hint="Type Product Code, SKU, barcode, or name — details appear, then add. Nothing saves until verified create."
+        hint="Search by name, code or barcode."
       >
         <DcField label="Product code, SKU, barcode, or name">
           <DcInput
@@ -421,7 +421,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
 
         {skuQuery.trim() && !lookupLoading && !pickedProduct && lookupHits.length === 0 ? (
           <p style={{ margin: 0, font: `500 13px/1.4 ${FONT}`, color: 'var(--bad)' }}>
-            No product matched that Product Code, SKU, barcode, or name.
+            No product found.
           </p>
         ) : null}
 

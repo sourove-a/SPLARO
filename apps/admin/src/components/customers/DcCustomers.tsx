@@ -427,14 +427,14 @@ function DcCustomersBody() {
       ) : customers.error ? (
         <DcErrorState
           error={`GET /admin/customers → ${customers.error instanceof Error ? customers.error.message : '500 Internal Server Error'}`}
-          hint="The shell is fine — only the customer list failed to load."
+          hint="Your customers are safe."
           onRetry={() => void customers.refetch()}
         />
       ) : all.length === 0 ? (
         <DcEmptyState
           icon="icon-users"
           title="No customers yet"
-          body="Guest checkout now creates a customer from the phone number. Staff test accounts stay hidden unless you show them."
+          body="Customers appear here after their first order."
           cta="Open Orders"
           onCta={() => router.push('/dashboard/orders')}
         />

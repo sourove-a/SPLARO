@@ -292,7 +292,7 @@
   scroll-behavior: smooth;
   scrollbar-width: none;
   /* The last tab fades out instead of being cut mid-word. */
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
 }
 
 .dc-pform-rail__track::-webkit-scrollbar {
@@ -524,10 +524,10 @@
 }
 
 .dc-clone__input {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
   font: 500 13px/1 var(--dc-font);

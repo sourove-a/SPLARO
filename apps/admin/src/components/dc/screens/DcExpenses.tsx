@@ -533,7 +533,7 @@ function DcExpensesBody() {
               }}
               style={financePeriodPill(active)}
             >
-              {s || 'All'}
+              {s ? sentenceCase(s) : 'All'}
             </button>
           )
         })}
