@@ -65,9 +65,10 @@ export function DcMobileAppChrome({
   return (
     <>
       <header className="dc-mobile-app-header">
-        <span className="dc-mobile-app-header__mark" aria-hidden="true">
-          S
-        </span>
+        <Link href="/dashboard" className="dc-mobile-app-header__mark" aria-label="SPLARO home">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/logo/splaro-logo-white-premium.webp" alt="SPLARO" width={56} height={30} />
+        </Link>
         <button
           type="button"
           className="dc-mobile-app-header__title-btn"
