@@ -318,7 +318,7 @@ export function DcHomepageCatalogTiles({
             style={{
               height: 34,
               padding: '0 12px',
-              borderRadius: 10,
+              borderRadius: 999,
               cursor: 'pointer',
               font: `600 13px/1 ${FONT}`,
               border: '1px solid transparent',
@@ -434,8 +434,8 @@ export function DcHomepageCatalogTiles({
                         alignItems: 'center',
                         gap: 4,
                         borderRadius: 10,
-                        border: `1px solid ${on ? 'var(--violet-bd)' : 'var(--line)'}`,
-                        background: on ? 'var(--violet-soft)' : 'var(--surface-2)',
+                        border: '1px solid transparent',
+                        background: on ? 'var(--violet-soft)' : 'var(--dc-btn-fill)',
                       }}
                     >
                       <button
@@ -567,7 +567,7 @@ export function DcHomepageCatalogTiles({
                       style={{
                         height: 34,
                         padding: '0 14px',
-                        borderRadius: 10,
+                        borderRadius: 999,
                         border: '1px solid transparent',
                         background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
@@ -587,7 +587,7 @@ export function DcHomepageCatalogTiles({
                       style={{
                         height: 34,
                         padding: '0 10px',
-                        borderRadius: 10,
+                        borderRadius: 999,
                         border: '1px solid transparent',
                         background: !browseAll ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                         color: !browseAll ? 'var(--on-violet)' : 'var(--ink)',
@@ -603,7 +603,7 @@ export function DcHomepageCatalogTiles({
                       style={{
                         height: 34,
                         padding: '0 10px',
-                        borderRadius: 10,
+                        borderRadius: 999,
                         border: '1px solid transparent',
                         background: browseAll ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                         color: browseAll ? 'var(--on-violet)' : 'var(--ink)',

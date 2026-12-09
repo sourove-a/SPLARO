@@ -285,9 +285,9 @@ function IndexingPanel({ status }: { status: GscStatus }) {
               flex: '1 1 360px',
               height: 38,
               padding: '0 12px',
-              border: '1px solid var(--line)',
+              border: '1px solid transparent',
               borderRadius: 8,
-              background: 'var(--surface-2)',
+              background: 'var(--dc-field-fill)',
               color: 'var(--ink)',
               font: `400 13px/1 ${MONO}`,
             }}
@@ -543,10 +543,10 @@ function InspectField({ label, value }: { label: string; value: string | null })
 
 function pill(on: boolean) {
   return {
-    border: `1px solid ${on ? 'var(--ink)' : 'var(--line)'}`,
+    border: '1px solid transparent',
     borderRadius: 999,
     padding: '6px 12px',
-    background: on ? 'var(--ink)' : 'transparent',
+    background: on ? 'var(--ink)' : 'var(--dc-btn-fill)',
     color: on ? 'var(--surface)' : 'var(--ink-2)',
     font: `600 12px/1 ${FONT}`,
     cursor: 'pointer',

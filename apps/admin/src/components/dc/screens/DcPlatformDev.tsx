@@ -118,10 +118,10 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
           type="button"
           onClick={() => setRevokingId(k.id)}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
+            border: '1px solid transparent',
+            borderRadius: 999,
             padding: '4px 8px',
-            background: 'var(--surface)',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--bad)',
             fontSize: 12,
             cursor: 'pointer',
@@ -282,7 +282,7 @@ function DcPlatformDevBody({ initial }: { initial: PlatformDevTab }) {
                 }}
                 style={{
                   padding: '6px 12px',
-                  borderRadius: 6,
+                  borderRadius: 999,
                   background: 'var(--primary)',
                   color: 'var(--on-violet)',
                   border: 'none',

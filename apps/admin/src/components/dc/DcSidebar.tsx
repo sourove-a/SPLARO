@@ -208,10 +208,10 @@ export function DcSidebar({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
-                height: 38,
-                padding: '0 12px',
-                borderRadius: 10,
-                background: 'var(--dc-btn-fill)',
+                height: 40,
+                padding: '0 14px',
+                borderRadius: 999,
+                background: 'var(--dc-field-fill)',
               }}
             >
               <DcIcon name="icon-search" size={13} color="var(--ink-3)" />
@@ -350,7 +350,7 @@ export function DcSidebar({
                   style={{
                     height: 34,
                     padding: '0 14px',
-                    borderRadius: 10,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -411,7 +411,7 @@ export function DcSidebar({
                       placeItems: 'center',
                       width: 36,
                       height: 36,
-                      borderRadius: 9,
+                      borderRadius: 999,
                       background: active ? 'var(--dc-btn-fill)' : 'transparent',
                       color: active ? 'var(--violet)' : 'var(--ink-2)',
                     }}

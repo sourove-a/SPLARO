@@ -406,7 +406,7 @@ function DcInventoryBody() {
                         alignSelf: 'flex-start',
                         height: 34,
                         padding: '0 14px',
-                        borderRadius: 10,
+                        borderRadius: 999,
                         border: 0,
                         background: 'var(--violet-solid)',
                         color: 'var(--on-violet)',
@@ -434,7 +434,7 @@ function DcInventoryBody() {
                   style={{
                     height: 34,
                     padding: '0 14px',
-                    borderRadius: 10,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -647,9 +647,9 @@ function DcInventoryBody() {
                   alignItems: 'center',
                   gap: 8,
                   padding: '0 10px',
-                  border: '1px solid var(--line)',
+                  border: '1px solid transparent',
                   borderRadius: 9,
-                  background: 'var(--surface-2)',
+                  background: 'var(--dc-field-fill)',
                 }}
               >
                 <DcIcon name="icon-search" size={13} color="var(--ink-3)" />
@@ -728,7 +728,7 @@ function DcInventoryBody() {
                         onClick={() => setStatusFilter(st)}
                         style={{
                           padding: '9px 14px',
-                          borderRadius: 10,
+                          borderRadius: 999,
                           border: '1px solid transparent',
                           background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                           color: active ? 'var(--on-violet)' : 'var(--ink)',
@@ -749,9 +749,9 @@ function DcInventoryBody() {
                     alignItems: 'center',
                     gap: 8,
                     padding: '0 10px',
-                    border: '1px solid var(--line)',
+                    border: '1px solid transparent',
                     borderRadius: 8,
-                    background: 'var(--surface-2)',
+                    background: 'var(--dc-field-fill)',
                   }}
                 >
                   <DcIcon name="icon-search" size={13} color="var(--ink-3)" />

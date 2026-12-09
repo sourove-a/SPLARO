@@ -64,7 +64,7 @@ export function DcSaveBar({
         style={{
           height: 34,
           padding: '0 14px',
-          borderRadius: 10,
+          borderRadius: 999,
           border: '1px solid transparent',
           background: 'var(--dc-btn-fill)',
           color: 'var(--ink)',
@@ -85,7 +85,7 @@ export function DcSaveBar({
           gap: 7,
           height: 34,
           padding: '0 14px',
-          borderRadius: 10,
+          borderRadius: 999,
           cursor: dirty && !saving ? 'pointer' : 'not-allowed',
           font: `600 13px/1 ${FONT}`,
           border: '1px solid transparent',

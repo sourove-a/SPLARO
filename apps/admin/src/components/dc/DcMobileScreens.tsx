@@ -265,7 +265,7 @@ function DcMobileBody() {
           style={{
             height: 40,
             padding: '0 16px',
-            borderRadius: 10,
+            borderRadius: 999,
             border: 0,
             background: 'var(--violet-solid)',
             color: 'var(--on-violet)',

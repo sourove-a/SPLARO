@@ -50,8 +50,8 @@
   height: 36px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
+  border: 1px solid transparent;
+  background: var(--dc-field-fill);
   flex: 1 1 220px;
   min-width: 160px;
 }
@@ -59,7 +59,7 @@
 .dc-mlib__search input {
   flex: 1;
   border: 0;
-  background: transparent;
+  background: var(--dc-field-fill);
   outline: none;
   color: var(--ink);
   font: 500 13px/1 var(--dc-font, inherit);
@@ -70,8 +70,8 @@
   height: 36px;
   padding: 0 10px;
   border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
+  border: 1px solid transparent;
+  background: var(--dc-field-fill);
   color: var(--ink-2);
   font: 600 12.5px/1 var(--dc-font, inherit);
   flex: none;
@@ -80,16 +80,16 @@
 .dc-mlib__tool {
   height: 36px;
   padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--dc-btn-fill);
   color: var(--ink-2);
   cursor: pointer;
   font: 600 12.5px/1 var(--dc-font, inherit);
 }
 
 .dc-mlib__tool.is-danger {
-  border-color: var(--bad);
+  border-color: transparent;
   color: var(--bad);
   background: transparent;
 }

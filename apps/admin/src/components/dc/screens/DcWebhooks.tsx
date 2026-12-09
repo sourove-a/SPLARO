@@ -445,7 +445,7 @@ function DcWebhooksBody() {
                     alignItems: 'center',
                     gap: 8,
                     padding: '8px 14px',
-                    borderRadius: 8,
+                    borderRadius: 999,
                     border: 'none',
                     background: isCurrent ? 'var(--line-strong, rgba(255,255,255,0.08))' : 'transparent',
                     color: isCurrent ? 'var(--ink)' : 'var(--ink-3)',
@@ -493,7 +493,7 @@ function DcWebhooksBody() {
                         alignItems: 'center',
                         gap: 8,
                         padding: '10px 18px',
-                        borderRadius: 8,
+                        borderRadius: 999,
                         background: 'var(--brand-primary, var(--admin-c-6366f1))',
                         color: 'var(--admin-color-white)',
                         font: `600 13px/1 ${FONT}`,
@@ -632,7 +632,7 @@ function DcWebhooksBody() {
                             onClick={() => handleQuickTest(endpoint.events[0] ?? 'order.created')}
                             style={{
                               padding: '6px 12px',
-                              borderRadius: 6,
+                              borderRadius: 999,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
                               color: 'var(--ink)',
@@ -652,7 +652,7 @@ function DcWebhooksBody() {
                             onClick={() => handleToggleActive(endpoint)}
                             style={{
                               padding: '6px 12px',
-                              borderRadius: 6,
+                              borderRadius: 999,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
                               color: endpoint.isActive ? 'var(--ink-3)' : 'var(--tone-ok, var(--admin-c-22c55e))',
@@ -668,7 +668,7 @@ function DcWebhooksBody() {
                             onClick={() => openEditModal(endpoint)}
                             style={{
                               padding: '6px 12px',
-                              borderRadius: 6,
+                              borderRadius: 999,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
                               color: 'var(--ink)',
@@ -688,7 +688,7 @@ function DcWebhooksBody() {
                             onClick={() => setDeletingUrl(endpoint.url)}
                             style={{
                               padding: '6px 10px',
-                              borderRadius: 6,
+                              borderRadius: 999,
                               border: '1px solid rgba(239, 68, 68, 0.3)',
                               background: 'rgba(239, 68, 68, 0.08)',
                               color: 'var(--tone-fail, var(--admin-danger-bright))',
@@ -750,8 +750,8 @@ function DcWebhooksBody() {
                     style={{
                       padding: '6px 10px',
                       borderRadius: 6,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-field-fill)',
                       color: 'var(--ink)',
                       font: `500 12.5px/1 ${FONT}`,
                     }}
@@ -770,7 +770,7 @@ function DcWebhooksBody() {
                   onClick={() => void logsQuery.refetch()}
                   style={{
                     padding: '6px 12px',
-                    borderRadius: 6,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -875,10 +875,10 @@ function DcWebhooksBody() {
                                 onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
                                 style={{
                                   padding: '4px 8px',
-                                  borderRadius: 4,
-                                  border: '1px solid var(--line)',
-                                  background: 'transparent',
-                                  color: 'var(--ink-2)',
+                                  borderRadius: 999,
+                                  border: '1px solid transparent',
+                                  background: 'var(--dc-btn-fill)',
+                                  color: 'var(--ink)',
                                   fontSize: 12,
                                   cursor: 'pointer',
                                 }}
@@ -945,8 +945,8 @@ function DcWebhooksBody() {
                     style={{
                       padding: '8px 12px',
                       borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-field-fill)',
                       color: 'var(--ink)',
                       font: `500 13px/1.2 ${FONT}`,
                     }}
@@ -968,7 +968,7 @@ function DcWebhooksBody() {
                     style={{
                       padding: '10px 12px',
                       borderRadius: 8,
-                      border: '1px solid var(--line)',
+                      border: '1px solid transparent',
                       background: 'rgba(0,0,0,0.2)',
                       color: 'var(--admin-c-38bdf8)',
                       font: `400 12.5px/1.4 ${MONO}`,
@@ -982,7 +982,7 @@ function DcWebhooksBody() {
                   disabled={dispatchMutation.isPending}
                   style={{
                     padding: '10px 18px',
-                    borderRadius: 8,
+                    borderRadius: 999,
                     background: 'var(--brand-primary, var(--admin-c-6366f1))',
                     color: 'var(--admin-color-white)',
                     font: `600 13px/1 ${FONT}`,
@@ -1039,7 +1039,7 @@ function DcWebhooksBody() {
                         onClick={() => handleQuickTest(preset.id as WebhookEventType)}
                         style={{
                           padding: '6px 12px',
-                          borderRadius: 6,
+                          borderRadius: 999,
                           border: '1px solid transparent',
                           background: 'var(--dc-btn-fill)',
                           color: 'var(--ink)',
@@ -1124,7 +1124,7 @@ function DcWebhooksBody() {
                     }}
                     style={{
                       padding: '6px 10px',
-                      borderRadius: 6,
+                      borderRadius: 999,
                       border: '1px solid transparent',
                       background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',
@@ -1193,8 +1193,8 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
               style={{
                 padding: '9px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
+                border: '1px solid transparent',
+                background: 'var(--dc-field-fill)',
                 color: 'var(--ink)',
                 font: `400 13px/1.2 ${MONO}`,
               }}
@@ -1229,8 +1229,8 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
               style={{
                 padding: '9px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
+                border: '1px solid transparent',
+                background: 'var(--dc-field-fill)',
                 color: 'var(--ink)',
                 font: `400 13px/1.2 ${MONO}`,
               }}
@@ -1404,8 +1404,8 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
               style={{
                 padding: '8px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
+                border: '1px solid transparent',
+                background: 'var(--dc-field-fill)',
                 color: 'var(--ink)',
                 font: `500 13px/1.2 ${FONT}`,
               }}
@@ -1427,7 +1427,7 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
               style={{
                 padding: '10px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
+                border: '1px solid transparent',
                 background: 'rgba(0,0,0,0.2)',
                 color: 'var(--admin-c-38bdf8)',
                 font: `400 12.5px/1.4 ${MONO}`,

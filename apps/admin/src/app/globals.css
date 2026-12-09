@@ -8247,23 +8247,20 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
 .settings-input {
   width: 100%;
   border-radius: 12px;
-  border: 1px solid var(--settings-input-border);
-  background: var(--settings-input-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid transparent;
+  background: var(--dc-field-fill);
   padding: 0.65rem 0.875rem;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--admin-input-text);
   outline: none;
-  box-shadow: var(--admin-glass-highlight), 0 1px 2px rgba(17, 17, 17, 0.04);
   transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
   appearance: none;
   -webkit-appearance: none;
 }
 
 .settings-input:hover {
-  border-color: color-mix(in srgb, var(--settings-input-border) 70%, var(--admin-text) 30%);
+  border-color: transparent;
 }
 
 .settings-input:focus {
@@ -8518,12 +8515,9 @@ html:not(.dark) [role='dialog'].admin-slide-editor,
 /* Dark / DC — surface tokens, never white glass (light ink on white = invisible) */
 .dark .settings-menu-input,
 .dark .settings-footer-group .settings-input {
-  border-color: var(--line);
-  background: var(--surface-2);
+  border-color: transparent;
+  background: var(--dc-field-fill);
   color: var(--ink);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 .dark .settings-menu-input:focus,

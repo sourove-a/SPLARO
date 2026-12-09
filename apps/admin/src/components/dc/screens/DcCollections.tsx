@@ -469,7 +469,7 @@ function CollectionCard({
           style={{
             height: 34,
             padding: '0 14px',
-            borderRadius: 10,
+            borderRadius: 999,
             border: '1px solid transparent',
             background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
@@ -489,11 +489,11 @@ function CollectionCard({
             gap: 6,
             height: 28,
             padding: '0 11px',
-            borderRadius: 8,
+            borderRadius: 999,
             cursor: busy ? 'not-allowed' : 'pointer',
             font: `600 12px/1 ${FONT}`,
-            border: `1px solid ${collection.isActive ? 'var(--line)' : 'var(--violet-solid)'}`,
-            background: collection.isActive ? 'var(--surface-2)' : 'var(--violet-solid)',
+            border: '1px solid transparent',
+            background: collection.isActive ? 'var(--dc-btn-fill)' : 'var(--violet-solid)',
             color: collection.isActive ? 'var(--ink-2)' : 'var(--on-violet)',
           }}
         >

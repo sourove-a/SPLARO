@@ -49,16 +49,16 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--dc-btn-fill);
   color: var(--ink-3);
   cursor: pointer;
 }
 
 .dc-mfold__add:hover {
   color: var(--violet);
-  border-color: var(--violet-bd);
+  border-color: transparent;
 }
 
 .dc-mfold__list {
@@ -240,15 +240,15 @@
   height: 25px;
   padding: 0 8px;
   border: 1px dashed var(--line-2);
-  border-radius: 7px;
-  background: transparent;
+  border-radius: 999px;
+  background: var(--dc-btn-fill);
   color: var(--ink-3);
   cursor: pointer;
   font: 500 12px/1 var(--dc-font, inherit);
 }
 
 .dc-mfold__chip:hover {
-  border-color: var(--violet-bd);
+  border-color: transparent;
   border-style: solid;
   color: var(--violet);
 }

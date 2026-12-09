@@ -197,11 +197,11 @@
   gap: 8px;
   flex: 1 1 220px;
   min-width: 0;
-  height: 38px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: var(--dc-radius-sm);
-  background: var(--surface-3);
+  height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: var(--dc-field-fill);
 }
 
 .dc-toolbar__search input {
@@ -215,7 +215,8 @@
 }
 
 .dc-toolbar__search:focus-within {
-  border-color: var(--violet-bd);
+  border-color: var(--ink);
+  background: var(--surface);
 }
 
 .dc-toolbar__tool {
@@ -230,7 +231,7 @@
   padding: 0 13px;
   border: 1px solid transparent;
   border-radius: var(--r-control, 10px);
-  background: var(--surface-3);
+  background: var(--dc-field-fill);
   white-space: nowrap;
   color: var(--ink);
   font: 700 12.5px/1 var(--dc-font, inherit);
@@ -243,18 +244,18 @@
 }
 
 .dc-toolbar__select:hover {
-  border-color: var(--line-2);
+  border-color: transparent;
   color: var(--ink);
 }
 
 .dc-toolbar__tool.is-on {
-  border-color: var(--violet-solid);
+  border-color: transparent;
   background: var(--violet-solid);
   color: var(--on-violet);
 }
 
 .dc-toolbar__tool.is-danger:hover {
-  border-color: var(--bad-bd);
+  border-color: transparent;
   color: var(--bad);
 }
 
@@ -265,9 +266,8 @@
 }
 
 .dc-toolbar__tool:focus-visible,
-.dc-toolbar__select:focus-visible,
-.dc-toolbar__search:focus-within {
-  outline: 2px solid var(--violet-bd);
+.dc-toolbar__select:focus-visible {
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -460,9 +460,9 @@ th[data-sort='descending'] .dc-sort__caret {
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--r-nav, 9px);
-  background: var(--surface);
+  background: var(--dc-btn-fill);
   color: var(--ink-2);
   cursor: pointer;
   transition:
@@ -472,7 +472,7 @@ th[data-sort='descending'] .dc-sort__caret {
 }
 
 .dc-next-step:hover:not(:disabled) {
-  border-color: var(--violet-solid);
+  border-color: transparent;
   background: var(--violet-solid);
   color: var(--on-violet);
 }
@@ -643,9 +643,9 @@ th[data-sort='descending'] .dc-sort__caret {
   gap: 6px;
   height: 30px;
   padding: 0 11px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--r-pill, 99px);
-  background: var(--surface);
+  background: var(--dc-btn-fill);
   color: var(--ink-2);
   font: 700 12.5px/1 var(--dc-font, inherit);
   white-space: nowrap;
@@ -657,12 +657,12 @@ th[data-sort='descending'] .dc-sort__caret {
 }
 
 .dc-provider-chip:hover {
-  border-color: var(--line-2);
+  border-color: transparent;
   color: var(--ink);
 }
 
 .dc-provider-chip[data-on='true'] {
-  border-color: var(--violet-solid);
+  border-color: transparent;
   background: var(--violet-solid);
   color: var(--on-violet);
   font-weight: 600;
@@ -902,9 +902,9 @@ th[data-sort='descending'] .dc-sort__caret {
   justify-content: center;
   gap: 8px;
   height: 40px;
-  padding: 0 16px;
+  padding: 0 18px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--dc-btn-fill);
   color: var(--ink);
   font: 700 13.5px/1 var(--dc-font, inherit);
@@ -938,7 +938,7 @@ th[data-sort='descending'] .dc-sort__caret {
   width: 38px;
   height: 38px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: none;
   color: var(--ink-2);
   cursor: pointer;
@@ -1348,4 +1348,81 @@ th[data-sort='descending'] .dc-sort__caret {
   color: var(--ink-2);
   font: 500 12.5px/1.5 var(--dc-font, inherit);
   overflow-wrap: anywhere;
+}
+
+/* ============================================================ Uber pass ---
+ * Controls follow Uber's web: actions are pills, the main one is black, the
+ * rest are grey; fields are grey wells with no outline until they are used;
+ * the selected menu row carries a black marker.
+ */
+
+/* Filled buttons had no hover of their own, and the inline fill outranks a
+   class, so the hover has to match on the fill it is replacing. */
+.dc-root button[style*='--dc-btn-fill']:hover:not(:disabled),
+.dc-root a[style*='--dc-btn-fill']:hover {
+  background: var(--dc-btn-fill-hover) !important;
+}
+
+.dc-root button[style*='background: var(--violet-solid)']:hover:not(:disabled) {
+  opacity: 0.86;
+}
+
+/* --- fields --- */
+.dc-root :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select, textarea):is([style*='--dc-field-fill'], .dc-pform-input, .dc-pform-textarea, .settings-input, .dc-mlib__select) {
+  border-width: 1.5px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.dc-root :is(input, select, textarea)[style*='--dc-field-fill']:hover:not(:focus, :disabled),
+.dc-root :is(.dc-pform-input, .dc-pform-textarea, .settings-input, .dc-mlib__select):hover:not(:focus, :disabled) {
+  background: var(--dc-btn-fill) !important;
+}
+
+.dc-root :is(input, select, textarea)[style*='--dc-field-fill']:focus,
+.dc-root :is(.dc-pform-input, .dc-pform-textarea, .settings-input, .dc-mlib__select):focus,
+.dc-root label[style*='--dc-field-fill']:focus-within {
+  border-color: var(--ink) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+  outline: none;
+}
+
+/* --- legacy button kit: same shapes --- */
+.dc-root .admin-btn {
+  border-radius: 999px !important;
+  border-color: transparent !important;
+  font-weight: 700;
+}
+
+/* Destructive: red words on a red wash, the way Uber shows "Remove". A solid
+   red block read as an alarm, and another sheet had turned it white. */
+.dc-root .admin-btn--danger {
+  background: var(--bad-soft) !important;
+  color: var(--bad) !important;
+}
+
+.dc-root .admin-btn--danger:hover:not(:disabled) {
+  background: var(--bad) !important;
+  color: var(--on-bad) !important;
+}
+
+/* --- side menu: Uber's selected-row marker --- */
+.dc-root .dc-nav__row.is-active {
+  position: relative;
+}
+
+.dc-root .dc-nav__row.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--ink);
+}
+
+.dc-root .dc-nav__row,
+.dc-nav .dc-nav__row {
+  border-radius: 10px;
 }

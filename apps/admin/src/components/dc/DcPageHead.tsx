@@ -256,7 +256,7 @@ export function DcPageHead({
                     width: 27,
                     height: 26,
                     border: 0,
-                    borderRadius: 6,
+                    borderRadius: 999,
                     cursor: 'pointer',
                     background: on ? 'var(--surface)' : 'transparent',
                     color: on ? 'var(--violet)' : 'var(--ink-3)',

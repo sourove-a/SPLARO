@@ -154,10 +154,10 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
           type="button"
           onClick={() => handlePrintInvoice(row.id, row.invoiceNumber)}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
+            border: '1px solid transparent',
+            borderRadius: 999,
             padding: '4px 8px',
-            background: 'var(--surface)',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
             fontSize: 12,
             cursor: 'pointer',
@@ -318,8 +318,8 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             style={{
               padding: '7px 12px',
               borderRadius: 8,
-              border: '1px solid var(--line)',
-              background: 'var(--surface)',
+              border: '1px solid transparent',
+              background: 'var(--dc-field-fill)',
               color: 'var(--ink)',
               fontSize: 12.5,
               minWidth: 240,
@@ -333,8 +333,8 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             style={{
               padding: '7px 12px',
               borderRadius: 8,
-              border: '1px solid var(--line)',
-              background: 'var(--surface)',
+              border: '1px solid transparent',
+              background: 'var(--dc-field-fill)',
               color: 'var(--ink)',
               fontSize: 12.5,
               fontFamily: FONT,

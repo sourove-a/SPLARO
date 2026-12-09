@@ -382,8 +382,8 @@ function DcWholesaleLeadsBody() {
                 height: 32,
                 padding: '0 9px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface-2)',
+                border: '1px solid transparent',
+                background: 'var(--dc-field-fill)',
                 color: 'var(--ink-2)',
                 font: `600 12.5px/1 ${FONT}`,
                 cursor: 'pointer',
@@ -400,9 +400,9 @@ function DcWholesaleLeadsBody() {
               style={{
                 marginLeft: 'auto',
                 minWidth: 240,
-                border: '1px solid var(--line)',
+                border: '1px solid transparent',
                 borderRadius: 10,
-                background: 'var(--surface)',
+                background: 'var(--dc-field-fill)',
                 padding: '8px 11px',
                 font: `400 13px/1 ${FONT}`,
                 color: 'var(--ink)',
@@ -534,8 +534,8 @@ function DcWholesaleLeadsBody() {
                   height: 34,
                   padding: '0 10px',
                   borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   color: 'var(--ink)',
                   font: `500 13px/1 ${FONT}`,
                 }}
@@ -593,9 +593,9 @@ function DcWholesaleLeadsBody() {
                 rows={3}
                 placeholder="What was agreed on the call, pricing quoted, next step…"
                 style={{
-                  border: '1px solid var(--line)',
+                  border: '1px solid transparent',
                   borderRadius: 10,
-                  background: 'var(--surface)',
+                  background: 'var(--dc-field-fill)',
                   padding: '9px 11px',
                   font: `400 13px/1.5 ${FONT}`,
                   color: 'var(--ink)',

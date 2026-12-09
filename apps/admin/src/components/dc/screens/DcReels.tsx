@@ -321,7 +321,7 @@ function DcReelsBody() {
 const btn: CSSProperties = {
   height: 30,
   padding: '0 10px',
-  borderRadius: 8,
+  borderRadius: 999,
   border: '1px solid transparent',
   background: 'var(--dc-btn-fill)',
   font: `700 12.5px/1 ${FONT}`,

@@ -32,8 +32,8 @@ const fieldStyle: CSSProperties = {
   height: 36,
   padding: '0 10px',
   borderRadius: 8,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   font: `500 12.5px/1 ${FONT}`,
   boxSizing: 'border-box',
@@ -246,7 +246,7 @@ export function OrderEditModal({ open, order, onClose, onSaved }: OrderEditModal
               style={fieldStyle}
               aria-label={`Quantity for ${line.label}`}
             />
-            <button type="button" onClick={() => setLines((prev) => prev.filter((item) => item.variantId !== line.variantId))} aria-label={`Remove ${line.label}`} style={{ height: 32, border: '1px solid transparent', borderRadius: 8, background: 'var(--surface-3)', color: 'var(--bad)', cursor: 'pointer' }}>×</button>
+            <button type="button" onClick={() => setLines((prev) => prev.filter((item) => item.variantId !== line.variantId))} aria-label={`Remove ${line.label}`} style={{ height: 32, border: '1px solid transparent', borderRadius: 999, background: 'var(--surface-3)', color: 'var(--bad)', cursor: 'pointer' }}>×</button>
           </div>
         )) : null}
         {itemEditingAllowed ? <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 100px auto', gap: 8, alignItems: 'end' }}>
@@ -263,7 +263,7 @@ export function OrderEditModal({ open, order, onClose, onSaved }: OrderEditModal
         {itemEditingAllowed && results.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             {results.slice(0, 5).map((product) => (
-              <button key={product.id} type="button" onClick={() => { setPickedProduct(product); setPickedVariantId(product.variants[0]?.id ?? '') }} style={{ padding: '8px 10px', textAlign: 'left', border: '1px solid var(--line)', borderRadius: 8, background: pickedProduct?.id === product.id ? 'var(--violet-soft)' : 'var(--surface-2)', color: 'var(--ink)', cursor: 'pointer' }}>
+              <button key={product.id} type="button" onClick={() => { setPickedProduct(product); setPickedVariantId(product.variants[0]?.id ?? '') }} style={{ padding: '8px 10px', textAlign: 'left', border: '1px solid transparent', borderRadius: 8, background: pickedProduct?.id === product.id ? 'var(--violet-soft)' : 'var(--surface-2)', color: 'var(--ink)', cursor: 'pointer' }}>
                 {product.name}
               </button>
             ))}

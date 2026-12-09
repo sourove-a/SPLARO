@@ -192,7 +192,7 @@ function DcWholesaleStockBody() {
               onClick={() => fileRef.current?.click()}
               style={{
                 border: 'none',
-                borderRadius: 10,
+                borderRadius: 999,
                 background: 'var(--ink)',
                 color: 'var(--surface)',
                 padding: '10px 14px',
@@ -288,9 +288,9 @@ function DcWholesaleStockBody() {
                           }
                         }}
                         style={{
-                          border: '1px solid var(--line)',
+                          border: '1px solid transparent',
                           borderRadius: 8,
-                          background: 'var(--surface)',
+                          background: 'var(--dc-field-fill)',
                           padding: '6px 8px',
                           font: `400 12.5px/1.3 ${FONT}`,
                           color: 'var(--ink)',
@@ -360,8 +360,8 @@ function MiniBtn({
       disabled={disabled}
       onClick={onClick}
       style={{
-        border: '1px solid var(--line)',
-        borderRadius: 8,
+        border: '1px solid transparent',
+        borderRadius: 999,
         background: danger ? 'var(--bad-soft, transparent)' : 'var(--surface)',
         color: danger ? 'var(--bad)' : 'var(--ink-2)',
         padding: '5px 8px',

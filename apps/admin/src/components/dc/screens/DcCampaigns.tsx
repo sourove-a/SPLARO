@@ -618,7 +618,7 @@ function DcCampaignsBody() {
                       onClick={() => setChannelFilter(ch)}
                       style={{
                         padding: '9px 14px',
-                        borderRadius: 10,
+                        borderRadius: 999,
                         border: '1px solid transparent',
                         background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                         color: active ? 'var(--on-violet)' : 'var(--ink)',
@@ -642,7 +642,7 @@ function DcCampaignsBody() {
                       onClick={() => setStateFilter(st)}
                       style={{
                         padding: '9px 14px',
-                        borderRadius: 10,
+                        borderRadius: 999,
                         border: '1px solid transparent',
                         background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                         color: active ? 'var(--on-violet)' : 'var(--ink)',
@@ -764,7 +764,7 @@ function DcCampaignsBody() {
                                 style={{
                                   height: 28,
                                   padding: '0 11px',
-                                  borderRadius: 8,
+                                  borderRadius: 999,
                                   border: '1px solid var(--ok-bd)',
                                   background: 'var(--ok-soft)',
                                   color: 'var(--ok)',
@@ -785,7 +785,7 @@ function DcCampaignsBody() {
                                 style={{
                                   height: 34,
                                   padding: '0 15px',
-                                  borderRadius: 10,
+                                  borderRadius: 999,
                                   border: '1px solid var(--violet-solid)',
                                   background: 'var(--violet-solid)',
                                   color: 'var(--on-violet)',
@@ -818,7 +818,7 @@ function DcCampaignsBody() {
                                 style={{
                                   height: 34,
                                   padding: '0 14px',
-                                  borderRadius: 10,
+                                  borderRadius: 999,
                                   border: '1px solid transparent',
                                   background: 'var(--dc-btn-fill)',
                                   color: 'var(--ink)',
@@ -838,7 +838,7 @@ function DcCampaignsBody() {
                               style={{
                                 height: 34,
                                 padding: '0 14px',
-                                borderRadius: 10,
+                                borderRadius: 999,
                                 border: '1px solid transparent',
                                 background: 'var(--dc-btn-fill)',
                                 color: 'var(--ink)',
@@ -860,7 +860,7 @@ function DcCampaignsBody() {
                                 placeItems: 'center',
                                 width: 34,
                                 height: 34,
-                                borderRadius: 8,
+                                borderRadius: 999,
                                 border: '1px solid var(--bad-bd)',
                                 background: 'transparent',
                                 color: 'var(--ink-3)',
@@ -1320,8 +1320,8 @@ function DcCampaignsBody() {
                     height: 34,
                     padding: '0 10px',
                     borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-field-fill)',
                     color: 'var(--ink)',
                     font: `400 12.5px/1 ${FONT}`,
                     outline: 'none',
@@ -1339,7 +1339,7 @@ function DcCampaignsBody() {
                         style={{
                           height: 34,
                           padding: '0 10px',
-                          borderRadius: 10,
+                          borderRadius: 999,
                           border: '1px solid transparent',
                           background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                           color: active ? 'var(--on-violet)' : 'var(--ink)',
@@ -1363,7 +1363,7 @@ function DcCampaignsBody() {
                   }
                   style={{
                     padding: '6px 12px',
-                    borderRadius: 8,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -1503,8 +1503,8 @@ const selectStyle = {
   height: 38,
   padding: '0 10px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   font: `400 13px/1 ${FONT}`,
   outline: 'none',

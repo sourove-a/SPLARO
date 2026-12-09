@@ -103,6 +103,8 @@ body[data-dc-drawer] .dc-ask-splaro {
   /* A filled control has to show on the canvas AND on a white card. */
   --dc-btn-fill: rgba(17, 17, 17, 0.065);
   --dc-btn-fill-hover: rgba(17, 17, 17, 0.11);
+  /* Fields are filled, not outlined; focus draws the ink line. */
+  --dc-field-fill: rgba(17, 17, 17, 0.045);
   --sidebar: var(--admin-c-fafafa);
   --headerbg: rgba(255, 255, 255, 0.82);
   --overlay: rgba(17, 17, 17, 0.42);
@@ -180,6 +182,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   --info-bd: transparent;
   --dc-btn-fill: rgba(255, 255, 255, 0.1);
   --dc-btn-fill-hover: rgba(255, 255, 255, 0.16);
+  --dc-field-fill: rgba(255, 255, 255, 0.07);
   --sidebar: var(--admin-c-121212);
   --headerbg: rgba(22, 22, 22, 0.86);
   --overlay: rgba(0, 0, 0, 0.6);
@@ -972,19 +975,18 @@ body[data-dc-drawer] .dc-ask-splaro {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 42px;
-    padding: 0 10px;
-    border: 1px solid var(--line-2);
-    border-radius: 12px;
-    background: var(--surface);
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--dc-btn-fill);
     color: var(--ink);
     cursor: pointer;
-    font: 600 12.5px/1 var(--font-admin, Inter, sans-serif);
+    font: 700 13px/1 var(--font-admin, Inter, sans-serif);
     -webkit-tap-highlight-color: transparent;
   }
 
   .dc-mobile-quick__btn--primary {
-    border: 0;
     background: var(--violet-solid);
     color: var(--on-violet);
   }
@@ -1011,22 +1013,21 @@ body[data-dc-drawer] .dc-ask-splaro {
     align-items: center;
     gap: 6px;
     flex: none;
-    height: 34px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
     border-radius: 99px;
-    background: var(--surface);
-    color: var(--ink-2);
+    background: var(--dc-btn-fill);
+    color: var(--ink);
     cursor: pointer;
-    font: 600 12.5px/1 var(--font-admin, Inter, sans-serif);
+    font: 700 13px/1 var(--font-admin, Inter, sans-serif);
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
   }
 
   .dc-mobile-chip[data-on='true'] {
-    border-color: var(--violet-bd);
-    background: var(--violet-soft);
-    color: var(--violet);
+    background: var(--violet-solid);
+    color: var(--on-violet);
   }
 
   .dc-mobile-chip__n {
@@ -1042,7 +1043,7 @@ body[data-dc-drawer] .dc-ask-splaro {
   }
 
   .dc-mobile-chip[data-on='true'] .dc-mobile-chip__n {
-    background: var(--violet-solid);
+    background: color-mix(in srgb, var(--on-violet) 22%, transparent);
     color: var(--on-violet);
   }
 
@@ -1056,10 +1057,10 @@ body[data-dc-drawer] .dc-ask-splaro {
     flex: 1;
     min-width: 0;
     height: 48px;
-    padding: 0 14px;
-    border: 1px solid var(--violet-bd);
+    padding: 0 16px;
+    border: 1.5px solid transparent;
     border-radius: 14px;
-    background: var(--surface);
+    background: var(--dc-field-fill);
     color: var(--ink);
     outline: 0;
     font: 600 15px/1 var(--dc-font);
@@ -1282,12 +1283,18 @@ body[data-dc-drawer] .dc-ask-splaro {
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 11px;
-    background: var(--surface);
+    height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+    background: var(--dc-field-fill);
     color: var(--ink-3);
+  }
+
+  .dc-mobile-filter:focus-within,
+  .dc-mobile-scan input:focus {
+    border-color: var(--ink);
+    background: var(--surface);
   }
 
   .dc-mobile-filter input {
@@ -1495,16 +1502,15 @@ body[data-dc-drawer] .dc-ask-splaro {
 
 /* Hover affordances the prototype expressed via style-hover="…". */
 .dc-hover-surface:hover {
-  background: var(--surface-2) !important;
+  background: var(--surface-3) !important;
 }
 
 .dc-hover-ink:hover {
   color: var(--ink) !important;
-  border-color: var(--line-2) !important;
 }
 
 .dc-hover-line:hover {
-  border-color: var(--line-2) !important;
+  background: var(--dc-btn-fill-hover) !important;
 }
 
 .dc-hover-violet:hover {
@@ -1831,16 +1837,16 @@ body[data-dc-drawer] .dc-ask-splaro {
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--dc-btn-fill);
   color: var(--ink-3);
   cursor: pointer;
 }
 
 .dc-media-slot__tools-toggle:hover {
   color: var(--ink);
-  border-color: var(--line-2);
+  border-color: transparent;
 }
 
 .dc-media-slot__tools[data-open='true'] {
@@ -3111,12 +3117,9 @@ body[data-dc-drawer] .dc-ask-splaro {
 /* Navigation nested glass — always DC surface (wins over legacy white .dark rules) */
 .dc-settings-host .settings-menu-input,
 .dc-settings-host .settings-footer-group .settings-input {
-  border-color: var(--line) !important;
-  background: var(--surface-2) !important;
+  border-color: transparent;
+  background: var(--dc-field-fill);
   color: var(--ink) !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
 }
 
 .dc-settings-host .settings-menu-input:hover,
@@ -3212,11 +3215,10 @@ body[data-dc-drawer] .dc-ask-splaro {
   height: 40px;
   padding: 0 12px;
   border-radius: 9px;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
+  border: 1px solid transparent;
+  background: var(--dc-field-fill);
   color: var(--ink);
   font: 500 13px/1 var(--dc-font);
-  box-shadow: none;
 }
 
 .dc-settings-host .settings-toggle {
@@ -3247,9 +3249,9 @@ body[data-dc-drawer] .dc-ask-splaro {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 9px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
   border: 1px solid transparent !important;
   background: var(--violet-solid) !important;
   background-image: none !important;

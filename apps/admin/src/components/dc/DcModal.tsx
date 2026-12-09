@@ -164,7 +164,7 @@ export function DcModal({
               height: 26,
               flex: 'none',
               border: 0,
-              borderRadius: 7,
+              borderRadius: 999,
               background: 'transparent',
               color: 'var(--ink-3)',
               cursor: 'pointer',
@@ -203,7 +203,7 @@ export function DcModal({
             style={{
               height: 34,
               padding: '0 14px',
-              borderRadius: 10,
+              borderRadius: 999,
               border: '1px solid transparent',
               background: 'var(--surface-2)',
               color: 'var(--ink)',
@@ -220,7 +220,7 @@ export function DcModal({
             style={{
               height: 34,
               padding: '0 15px',
-              borderRadius: 10,
+              borderRadius: 999,
               cursor: busy || disabled ? 'not-allowed' : 'pointer',
               font: `700 13px/1 ${FONT}`,
               border: `1px solid ${danger ? 'var(--bad)' : 'var(--violet-solid)'}`,
@@ -263,9 +263,9 @@ export function DcField({
 }: DcFieldProps) {
   const shared = {
     padding: '10px 12px',
-    borderRadius: 9,
-    border: '1px solid var(--line)',
-    background: 'var(--surface-2)',
+    borderRadius: 10,
+    border: '1.5px solid transparent',
+    background: 'var(--dc-field-fill)',
     outline: 'none',
     color: 'var(--ink)',
     font: `400 13px/1.5 ${mono ? 'var(--mono)' : FONT}`,

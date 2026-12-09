@@ -108,7 +108,7 @@ function ConnectionStatus({ settingsLoaded }: { settingsLoaded: boolean }) {
               marginTop: 8,
               height: 34,
               padding: '0 14px',
-              borderRadius: 10,
+              borderRadius: 999,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',

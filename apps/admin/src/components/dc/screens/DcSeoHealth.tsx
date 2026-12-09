@@ -372,9 +372,9 @@ function IssueTable({
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            border: '1px solid var(--line)',
+            border: '1px solid transparent',
             borderRadius: 8,
-            background: 'var(--surface-2)',
+            background: 'var(--dc-field-fill)',
           }}
         >
           <DcIcon name="icon-search" size={13} color="var(--ink-3)" />

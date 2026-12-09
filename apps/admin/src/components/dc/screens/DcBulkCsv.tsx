@@ -686,9 +686,9 @@ function DcBulkCsvBody() {
               <div
                 key={op.mode}
                 style={{
-                  border: `1px solid ${on ? 'var(--violet-bd)' : 'var(--line)'}`,
+                  border: '1px solid transparent',
                   borderRadius: 14,
-                  background: on ? 'var(--violet-soft)' : 'var(--surface-2)',
+                  background: on ? 'var(--violet-soft)' : 'var(--dc-btn-fill)',
                   padding: 18,
                   display: 'flex',
                   flexDirection: 'column',
@@ -782,7 +782,7 @@ function DcBulkCsvBody() {
                     marginTop: 'auto',
                     height: 36,
                     padding: '0 15px',
-                    borderRadius: 10,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                     color: on ? 'var(--on-violet)' : 'var(--ink)',
@@ -858,7 +858,7 @@ function DcBulkCsvBody() {
               style={{
                 height: 34,
                 padding: '0 14px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
@@ -875,7 +875,7 @@ function DcBulkCsvBody() {
               style={{
                 height: 34,
                 padding: '0 14px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: '1px solid var(--violet-solid)',
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
@@ -920,7 +920,7 @@ function DcBulkCsvBody() {
               alignSelf: 'flex-start',
               height: 34,
               padding: '0 14px',
-              borderRadius: 10,
+              borderRadius: 999,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
@@ -1002,7 +1002,7 @@ function DcBulkCsvBody() {
                   style={{
                     height: 34,
                     padding: '0 14px',
-                    borderRadius: 10,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -1019,7 +1019,7 @@ function DcBulkCsvBody() {
                 style={{
                   height: 34,
                   padding: '0 14px',
-                  borderRadius: 10,
+                  borderRadius: 999,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
@@ -1036,7 +1036,7 @@ function DcBulkCsvBody() {
                 style={{
                   height: 34,
                   padding: '0 15px',
-                  borderRadius: 10,
+                  borderRadius: 999,
                   border: '1px solid var(--violet-solid)',
                   background: 'var(--violet-solid)',
                   color: 'var(--on-violet)',
@@ -1319,7 +1319,7 @@ function DcBulkCsvBody() {
                       flex: 'none',
                       height: 34,
                       padding: '0 14px',
-                      borderRadius: 10,
+                      borderRadius: 999,
                       border: '1px solid transparent',
                       background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',

@@ -149,7 +149,7 @@ function DcHelpdeskBody() {
           onClick={() => setReplyFor({ id: t.id, subject: t.subject })}
           style={{
             border: '1px solid transparent',
-            borderRadius: 6,
+            borderRadius: 999,
             padding: '6px 10px',
             background: 'var(--surface-3)',
             color: 'var(--ink)',
@@ -259,8 +259,8 @@ function DcHelpdeskBody() {
                 style={{
                   padding: '7px 10px',
                   borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   color: 'var(--ink)',
                   fontSize: 12.5,
                 }}
@@ -281,8 +281,8 @@ function DcHelpdeskBody() {
                 style={{
                   padding: '7px 10px',
                   borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   color: 'var(--ink)',
                   fontSize: 12.5,
                 }}

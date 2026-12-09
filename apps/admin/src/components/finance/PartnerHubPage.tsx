@@ -144,7 +144,7 @@ function PartnerAvatar({
             className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center disabled:opacity-60"
             style={{
               borderRadius: 999,
-              border: '1px solid var(--line)',
+              border: '1px solid transparent',
               background: 'var(--violet-solid)',
               color: 'var(--on-violet)',
             }}
@@ -564,7 +564,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                 gap: 6,
                 height: 34,
                 padding: '0 12px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: '1px solid transparent',
                 background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                 color: active ? 'var(--on-violet)' : 'var(--ink)',

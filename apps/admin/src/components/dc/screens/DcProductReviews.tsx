@@ -521,7 +521,7 @@ function ReviewCard({
               style={{
                 height: 30,
                 padding: '0 12px',
-                borderRadius: 8,
+                borderRadius: 999,
                 border: '1px solid var(--bad-bd)',
                 background: 'var(--bad-soft)',
                 color: 'var(--bad)',
@@ -538,7 +538,7 @@ function ReviewCard({
               style={{
                 height: 34,
                 padding: '0 14px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
@@ -558,7 +558,7 @@ function ReviewCard({
               style={{
                 height: 34,
                 padding: '0 15px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: '1px solid var(--violet-solid)',
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
@@ -575,7 +575,7 @@ function ReviewCard({
               style={{
                 height: 34,
                 padding: '0 14px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',

@@ -274,7 +274,7 @@ export function DcNotificationsPopover({
               style={{
                 height: 34,
                 padding: '0 14px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
@@ -295,7 +295,7 @@ export function DcNotificationsPopover({
               placeItems: 'center',
               width: 32,
               height: 32,
-              borderRadius: 7,
+              borderRadius: 999,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
@@ -337,7 +337,7 @@ export function DcNotificationsPopover({
                 style={{
                   height: 34,
                   padding: '0 14px',
-                  borderRadius: 10,
+                  borderRadius: 999,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',

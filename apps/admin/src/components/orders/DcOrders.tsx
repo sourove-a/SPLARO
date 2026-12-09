@@ -631,7 +631,7 @@ function DcOrdersBody() {
                   style={{
                     height: 34,
                     padding: '0 14px',
-                    borderRadius: 10,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -1148,12 +1148,12 @@ function StageStrip({
               display: 'flex',
               flexDirection: 'column',
               gap: 5,
-              padding: '10px 12px',
-              borderRadius: 9,
+              padding: '12px 14px',
+              borderRadius: 12,
               cursor: 'pointer',
               textAlign: 'left',
-              border: `1px solid ${on ? 'var(--violet-bd)' : 'transparent'}`,
-              background: on ? 'var(--violet-soft)' : 'transparent',
+              border: '1px solid transparent',
+              background: on ? 'var(--violet-solid)' : 'transparent',
             }}
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1162,13 +1162,14 @@ function StageStrip({
                   width: 6,
                   height: 6,
                   borderRadius: 99,
-                  background: on ? 'var(--violet)' : 'var(--ink-3)',
+                  background: on ? 'var(--on-violet)' : 'var(--ink-4)',
                 }}
               />
               <span
                 style={{
-                  font: `600 11.5px/1 ${FONT}`,
-                  color: 'var(--ink-3)',
+                  font: `600 12.5px/1 ${FONT}`,
+                  color: on ? 'var(--on-violet)' : 'var(--ink-3)',
+                  opacity: on ? 0.8 : 1,
                 }}
               >
                 {s}
@@ -1179,7 +1180,7 @@ function StageStrip({
                 font: `700 19px/1 ${FONT}`,
                 letterSpacing: '-.02em',
                 fontVariantNumeric: 'tabular-nums',
-                color: on ? 'var(--violet)' : 'var(--ink)',
+                color: on ? 'var(--on-violet)' : 'var(--ink)',
               }}
             >
               {loading ? '·' : (counts[s] ?? 0).toLocaleString()}

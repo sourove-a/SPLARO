@@ -361,8 +361,8 @@ function DcBlogBody() {
             style={{
               padding: '10px 12px',
               borderRadius: 9,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-field-fill)',
               color: 'var(--ink)',
               font: `400 13px/1.5 ${FONT}`,
               width: '100%',

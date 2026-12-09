@@ -2069,10 +2069,9 @@ html:not(.dark) .admin-btn--accent {
 .dark .settings-advanced-panel input:not([type='checkbox']):not([type='radio']),
 .dark .settings-advanced-panel textarea,
 .dark .settings-advanced-panel select {
-  background: var(--settings-input-bg) !important;
-  border-color: var(--settings-input-border) !important;
+  background: var(--dc-field-fill);
+  border-color: transparent;
   color: rgba(255, 255, 255, 0.92) !important;
-  box-shadow: none !important;
 }
 
 .dark .settings-input::placeholder,

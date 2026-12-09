@@ -423,9 +423,9 @@ function DcProductsBody() {
               display: 'flex',
               gap: 6,
               padding: 4,
-              borderRadius: 12,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
+              borderRadius: 999,
+              border: 0,
+              background: 'var(--dc-btn-fill)',
               alignSelf: 'flex-start',
             }}
           >
@@ -447,13 +447,13 @@ function DcProductsBody() {
                     gap: 7,
                     height: 34,
                     padding: '0 12px',
-                    borderRadius: 9,
+                    borderRadius: 999,
                     border: 0,
                     background: on ? 'var(--surface)' : 'transparent',
                     color: on ? 'var(--ink)' : 'var(--ink-3)',
                     cursor: 'pointer',
                     font: `600 13px/1 ${FONT}`,
-                    boxShadow: on ? '0 0 0 1px var(--line)' : 'none',
+                    boxShadow: on ? '0 1px 3px rgba(var(--admin-tint), 0.14)' : 'none',
                   }}
                 >
                   <DcIcon name={icon} size={14} />
@@ -864,7 +864,7 @@ function DcProductsBody() {
                                 placeItems: 'center',
                                 width: 32,
                                 height: 32,
-                                borderRadius: 8,
+                                borderRadius: 999,
                                 border: '1px solid transparent',
                                 background: 'var(--dc-btn-fill)',
                                 color: 'var(--warn, var(--ink-2))',
@@ -888,7 +888,7 @@ function DcProductsBody() {
                               placeItems: 'center',
                               width: 32,
                               height: 32,
-                              borderRadius: 8,
+                              borderRadius: 999,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
                               color: 'var(--ink)',
@@ -1348,8 +1348,8 @@ function ZeroStockByCodeModal({
                   height: 38,
                   padding: '0 12px',
                   borderRadius: 8,
-                  border: '1px solid var(--line-strong)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   color: 'var(--ink)',
                   font: `500 13px/1 ${MONO}`,
                 }}

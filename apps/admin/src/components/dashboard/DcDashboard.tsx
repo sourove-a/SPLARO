@@ -1020,7 +1020,7 @@ function GoalBar({
           alignSelf: 'flex-start',
           height: 30,
           padding: '0 11px',
-          borderRadius: 8,
+          borderRadius: 999,
           border: '1px dashed var(--line-2)',
           background: 'transparent',
           color: 'var(--ink-3)',
@@ -1394,12 +1394,12 @@ function RevenueChart({
                 style={{
                   height: 24,
                   padding: '0 9px',
-                  borderRadius: 6,
+                  borderRadius: 999,
                   border: 0,
                   cursor: 'pointer',
                   font: `600 12px/1 ${FONT}`,
-                  background: on ? 'var(--violet-solid)' : 'transparent',
-                  color: on ? 'var(--on-violet)' : 'var(--ink-3)',
+                  background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                  color: on ? 'var(--on-violet)' : 'var(--ink)',
                 }}
               >
                 {r.id}

@@ -360,7 +360,7 @@ function DcFunnelOrdersBody() {
                 padding: '10px 14px',
                 borderRadius: 8,
                 background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid var(--line)',
+                border: '1px solid transparent',
                 color: 'var(--ink-1)',
                 fontSize: 13,
                 outline: 'none',
@@ -560,8 +560,8 @@ function DcFunnelOrdersBody() {
                               borderRadius: 6,
                               fontSize: 12.5,
                               fontWeight: 600,
-                              border: '1px solid var(--line)',
-                              background: 'var(--surface-2)',
+                              border: '1px solid transparent',
+                              background: 'var(--dc-field-fill)',
                               color:
                                 order.status === 'CONFIRMED' || order.status === 'DELIVERED'
                                   ? 'var(--ink-1)'
@@ -600,7 +600,7 @@ function DcFunnelOrdersBody() {
                               onClick={() => handleBookCourier(order)}
                               style={{
                                 padding: '6px 12px',
-                                borderRadius: 6,
+                                borderRadius: 999,
                                 border: '1px solid transparent',
                                 background: 'var(--dc-btn-fill)',
                                 color: 'var(--ink-1)',
@@ -629,7 +629,7 @@ function DcFunnelOrdersBody() {
                               title="View Full Order Details"
                               style={{
                                 padding: '6px 10px',
-                                borderRadius: 6,
+                                borderRadius: 999,
                                 background: 'var(--surface-3)',
                                 border: '1px solid transparent',
                                 color: 'var(--ink-1)',
@@ -648,7 +648,7 @@ function DcFunnelOrdersBody() {
                               title="Print Invoice"
                               style={{
                                 padding: '6px 8px',
-                                borderRadius: 6,
+                                borderRadius: 999,
                                 background: 'var(--surface-3)',
                                 border: '1px solid transparent',
                                 color: 'var(--ink)',
@@ -667,7 +667,7 @@ function DcFunnelOrdersBody() {
                                 title="Cancel Order"
                                 style={{
                                   padding: '6px 8px',
-                                  borderRadius: 6,
+                                  borderRadius: 999,
                                   background: 'rgba(239, 68, 68, 0.08)',
                                   border: '1px solid rgba(239, 68, 68, 0.2)',
                                   color: 'var(--admin-c-f87171)',
@@ -686,7 +686,7 @@ function DcFunnelOrdersBody() {
                               title="Permanently Delete Order"
                               style={{
                                 padding: '6px 8px',
-                                borderRadius: 6,
+                                borderRadius: 999,
                                 background: 'rgba(239, 68, 68, 0.1)',
                                 border: '1px solid rgba(239, 68, 68, 0.2)',
                                 color: 'var(--admin-c-f87171)',

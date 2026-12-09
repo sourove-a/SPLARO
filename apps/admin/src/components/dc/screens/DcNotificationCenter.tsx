@@ -43,10 +43,10 @@ const th = {
 const inputStyle = {
   minHeight: 34,
   padding: '6px 10px',
-  border: '1px solid var(--line)',
+  border: '1px solid transparent',
   borderRadius: 8,
   outline: 0,
-  background: 'var(--surface-2)',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   font: `400 12.5px/1.4 ${FONT}`,
 } as const
@@ -453,7 +453,7 @@ function DcNotificationCenterBody() {
                       onClick={() => setChannelFilter(ch)}
                       style={{
                         padding: '9px 14px',
-                        borderRadius: 10,
+                        borderRadius: 999,
                         border: '1px solid transparent',
                         background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                         color: active ? 'var(--on-violet)' : 'var(--ink)',
@@ -478,7 +478,7 @@ function DcNotificationCenterBody() {
                       onClick={() => setStatusFilter(st)}
                       style={{
                         padding: '9px 14px',
-                        borderRadius: 10,
+                        borderRadius: 999,
                         border: '1px solid transparent',
                         background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                         color: active ? 'var(--on-violet)' : 'var(--ink)',

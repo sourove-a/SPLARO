@@ -450,7 +450,7 @@ export function CreateVariantMatrix({
                   onClick={() => onSizesChange(p.preset)}
                   style={{
                     padding: '9px 14px',
-                    borderRadius: 10,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: isActive ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                     color: isActive ? 'var(--on-violet)' : 'var(--ink)',
@@ -502,7 +502,7 @@ export function CreateVariantMatrix({
             style={{
               height: 34,
               padding: '0 14px',
-              borderRadius: 10,
+              borderRadius: 999,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
@@ -641,7 +641,7 @@ export function CreateVariantMatrix({
             style={{
               height: 34,
               padding: '0 14px',
-              borderRadius: 10,
+              borderRadius: 999,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
@@ -662,7 +662,7 @@ export function CreateVariantMatrix({
               style={{
                 height: 34,
                 padding: '0 14px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
@@ -685,7 +685,7 @@ export function CreateVariantMatrix({
               style={{
                 height: 34,
                 padding: '0 14px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: '1px solid transparent',
                 background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
@@ -766,7 +766,7 @@ function ColourBlock({
   const chipBtn: CSSProperties = {
     height: 26,
     padding: '0 8px',
-    borderRadius: 7,
+    borderRadius: 999,
     border: '1px solid transparent',
     background: 'var(--dc-btn-fill)',
     color: 'var(--ink)',
@@ -879,7 +879,7 @@ function ColourBlock({
                   style={{
                     width: 32,
                     height: 32,
-                    borderRadius: 7,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -902,7 +902,7 @@ function ColourBlock({
                   style={{
                     width: 32,
                     height: 32,
-                    borderRadius: 7,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',

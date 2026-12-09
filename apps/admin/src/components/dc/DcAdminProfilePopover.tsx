@@ -242,7 +242,7 @@ export function DcAdminProfilePopover({
               placeItems: 'center',
               width: 32,
               height: 32,
-              borderRadius: 7,
+              borderRadius: 999,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
@@ -288,7 +288,7 @@ export function DcAdminProfilePopover({
               onClick={() => void submitName()}
               style={{
                 height: 34,
-                borderRadius: 9,
+                borderRadius: 999,
                 border: 0,
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
@@ -412,7 +412,7 @@ export function DcAdminProfilePopover({
               onClick={() => void submitPassword()}
               style={{
                 height: 34,
-                borderRadius: 9,
+                borderRadius: 999,
                 border: 0,
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
@@ -482,7 +482,7 @@ export function DcAdminProfilePopover({
             style={{
               flex: 1,
               height: 38,
-              borderRadius: 11,
+              borderRadius: 999,
               border: '1px solid transparent',
               background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
@@ -502,7 +502,7 @@ export function DcAdminProfilePopover({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 7,
-              borderRadius: 11,
+              borderRadius: 999,
               border: '1px solid color-mix(in srgb, var(--bad) 35%, var(--line))',
               background: 'var(--surface)',
               color: 'var(--bad)',
@@ -622,8 +622,8 @@ function ProfileInput({
         height: 34,
         padding: '0 11px',
         borderRadius: 9,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
+        border: '1px solid transparent',
+        background: 'var(--dc-field-fill)',
         color: 'var(--ink)',
         font: `500 13px/1 ${FONT}`,
         outline: 'none',

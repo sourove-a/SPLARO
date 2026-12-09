@@ -109,7 +109,7 @@ export function TelegramLinkBanner() {
         style={{
           height: 28,
           padding: '0 12px',
-          borderRadius: 8,
+          borderRadius: 999,
           border: '1px solid var(--info-bd)',
           background: 'transparent',
           color: 'var(--info)',
@@ -130,7 +130,7 @@ export function TelegramLinkBanner() {
           placeItems: 'center',
           width: 26,
           height: 26,
-          borderRadius: 7,
+          borderRadius: 999,
           border: 0,
           background: 'transparent',
           color: 'var(--ink-3)',

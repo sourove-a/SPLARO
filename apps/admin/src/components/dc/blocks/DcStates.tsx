@@ -109,7 +109,7 @@ export function DcEmptyState({ icon, title, body, cta, onCta }: DcEmptyStateProp
           style={{
             height: 34,
             padding: '0 15px',
-            borderRadius: 10,
+            borderRadius: 999,
             border: '1px solid var(--violet-solid)',
             background: 'var(--violet-solid)',
             color: 'var(--on-violet)',

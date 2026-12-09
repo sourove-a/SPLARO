@@ -123,9 +123,9 @@
   align-items: center;
   gap: 5px;
   padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--dc-btn-fill);
+  border: 1px solid transparent;
   font: 600 12px/1 var(--dc-font, inherit);
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -207,9 +207,9 @@
 .dc-mstore__tool {
   height: 28px;
   padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--dc-btn-fill);
   color: var(--ink-2);
   cursor: pointer;
   font: 600 12.5px/1 var(--dc-font, inherit);
@@ -221,7 +221,7 @@
 }
 
 .dc-mstore__tool:hover {
-  border-color: var(--violet-bd);
+  border-color: transparent;
   color: var(--violet);
   background: var(--surface-3);
 }

@@ -134,8 +134,8 @@ const dcInput = {
   marginTop: 6,
   padding: '9px 11px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   font: `500 13px/1.4 ${MONO}`,
 } as const
@@ -986,7 +986,7 @@ export function AiCommandCenterPanel({ embedded = false }: { embedded?: boolean 
                   onClick={() => setClaudeAuthMode(mode)}
                   style={{
                     padding: '7px 12px',
-                    borderRadius: 8,
+                    borderRadius: 999,
                     cursor: 'pointer',
                     font: `700 12px/1 ${FONT}`,
                     border: `1px solid var(${claudeAuthMode === mode ? '--violet-bd' : '--line'})`,

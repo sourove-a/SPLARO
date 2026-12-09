@@ -706,7 +706,7 @@ function SessionsCard({
                   height: 31,
                   padding: '0 11px',
                   border: '1px solid var(--bad-bd)',
-                  borderRadius: 8,
+                  borderRadius: 999,
                   background: 'var(--bad-soft)',
                   color: 'var(--bad)',
                   cursor: busy ? 'not-allowed' : 'pointer',

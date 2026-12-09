@@ -560,8 +560,8 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                   style={{
                     width: '100%',
                     borderRadius: 9,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-field-fill)',
                     padding: '8px 10px',
                     fontSize: 12.5,
                     fontWeight: 700,
@@ -639,8 +639,8 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                   style={{
                     width: '100%',
                     borderRadius: 9,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-field-fill)',
                     padding: '8px 10px',
                     fontSize: 12.5,
                     fontWeight: 600,
@@ -676,8 +676,8 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                     style={{
                       width: '100%',
                       borderRadius: 9,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface-2)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-field-fill)',
                       padding: '8px 10px',
                       fontSize: 12.5,
                       fontWeight: 600,

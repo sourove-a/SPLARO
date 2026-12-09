@@ -50,10 +50,10 @@ const th = {
 const inputStyle = {
   minHeight: 34,
   padding: '6px 10px',
-  border: '1px solid var(--line)',
+  border: '1px solid transparent',
   borderRadius: 8,
   outline: 0,
-  background: 'var(--surface-2)',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   font: `400 12.5px/1.4 ${FONT}`,
 } as const
@@ -525,8 +525,8 @@ function DcCourierBody() {
                             onClick={() => setBulkStatusModal(true)}
                             style={{
                               padding: '6px 10px',
-                              borderRadius: 7,
-                              border: '1px solid var(--violet-bd)',
+                              borderRadius: 999,
+                              border: '1px solid transparent',
                               background: 'var(--violet-soft)',
                               color: 'var(--violet)',
                               font: `600 12px/1 ${FONT}`,
@@ -540,7 +540,7 @@ function DcCourierBody() {
                             onClick={() => setSelectedIds([])}
                             style={{
                               padding: '6px 10px',
-                              borderRadius: 7,
+                              borderRadius: 999,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
                               color: 'var(--ink)',
@@ -728,7 +728,7 @@ function DcCourierBody() {
                                         style={{
                                           height: 34,
                                           padding: '0 15px',
-                                          borderRadius: 10,
+                                          borderRadius: 999,
                                           border: '1px solid var(--violet-solid)',
                                           background: 'var(--violet-solid)',
                                           color: 'var(--on-violet)',
@@ -749,7 +749,7 @@ function DcCourierBody() {
                                         style={{
                                           height: 28,
                                           padding: '0 10px',
-                                          borderRadius: 7,
+                                          borderRadius: 999,
                                           border: '1px solid var(--bad-bd)',
                                           background: 'var(--bad-soft)',
                                           color: 'var(--bad)',
@@ -766,7 +766,7 @@ function DcCourierBody() {
                                         style={{
                                           height: 34,
                                           padding: '0 14px',
-                                          borderRadius: 10,
+                                          borderRadius: 999,
                                           border: '1px solid transparent',
                                           background: 'var(--dc-btn-fill)',
                                           color: 'var(--ink)',
@@ -786,7 +786,7 @@ function DcCourierBody() {
                                       style={{
                                         width: 32,
                                         height: 32,
-                                        borderRadius: 7,
+                                        borderRadius: 999,
                                         border: '1px solid transparent',
                                         background: 'var(--dc-btn-fill)',
                                         color: 'var(--ink)',
@@ -828,9 +828,9 @@ function DcCourierBody() {
                           onClick={() => setPage((p) => Math.max(1, p - 1))}
                           style={{
                             padding: '4px 10px',
-                            borderRadius: 6,
-                            border: '1px solid var(--line)',
-                            background: 'var(--surface-2)',
+                            borderRadius: 999,
+                            border: '1px solid transparent',
+                            background: 'var(--dc-btn-fill)',
                             color: page <= 1 ? 'var(--ink-4)' : 'var(--ink)',
                             cursor: page <= 1 ? 'not-allowed' : 'pointer',
                             font: `600 12px/1 ${FONT}`,
@@ -847,9 +847,9 @@ function DcCourierBody() {
                           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                           style={{
                             padding: '4px 10px',
-                            borderRadius: 6,
-                            border: '1px solid var(--line)',
-                            background: 'var(--surface-2)',
+                            borderRadius: 999,
+                            border: '1px solid transparent',
+                            background: 'var(--dc-btn-fill)',
                             color: page >= totalPages ? 'var(--ink-4)' : 'var(--ink)',
                             cursor: page >= totalPages ? 'not-allowed' : 'pointer',
                             font: `600 12px/1 ${FONT}`,
@@ -953,8 +953,8 @@ function DcCourierBody() {
                           gap: 4,
                           padding: '9px 10px',
                           borderRadius: 9,
-                          border: '1px solid var(--line)',
-                          background: 'var(--surface)',
+                          border: '1px solid transparent',
+                          background: 'var(--surface-3)',
                           cursor: 'pointer',
                           textAlign: 'left',
                         }}
@@ -1119,8 +1119,8 @@ function DcCourierBody() {
                   justifyContent: 'center',
                   gap: 6,
                   height: 34,
-                  borderRadius: 8,
-                  border: '1px solid var(--line)',
+                  borderRadius: 999,
+                  border: '1px solid transparent',
                   background: 'var(--surface-3)',
                   color: 'var(--ink)',
                   font: `600 12.5px/1 ${FONT}`,
@@ -1168,7 +1168,7 @@ function DcCourierBody() {
                 style={{
                   flex: 1,
                   height: 32,
-                  borderRadius: 7,
+                  borderRadius: 999,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
@@ -1190,7 +1190,7 @@ function DcCourierBody() {
                 style={{
                   height: 32,
                   padding: '0 12px',
-                  borderRadius: 7,
+                  borderRadius: 999,
                   border: '1px solid var(--bad-bd)',
                   background: 'var(--bad-soft)',
                   color: 'var(--bad)',

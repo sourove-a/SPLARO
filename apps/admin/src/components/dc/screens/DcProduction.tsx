@@ -190,10 +190,10 @@ function DcProductionBody() {
             setAdjustDelta('10')
           }}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
+            border: '1px solid transparent',
+            borderRadius: 999,
             padding: '4px 8px',
-            background: 'var(--surface)',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
             fontSize: 12,
             cursor: 'pointer',
@@ -238,8 +238,8 @@ function DcProductionBody() {
           type="button"
           onClick={() => void handleAdvanceBatchStatus(b.id, b.status)}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
+            border: '1px solid transparent',
+            borderRadius: 999,
             padding: '4px 8px',
             background: 'var(--violet-soft)',
             color: 'var(--violet)',

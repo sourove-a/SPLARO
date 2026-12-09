@@ -34,8 +34,8 @@ const fieldStyle = {
   marginTop: 6,
   padding: '8px 10px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   font: `500 13px/1.4 ${FONT}`,
 } as const
@@ -240,10 +240,10 @@ function DcCompanyOsBody() {
           type="button"
           onClick={() => void handleToggleTaskStatus(t.id, t.status)}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
+            border: '1px solid transparent',
+            borderRadius: 999,
             padding: '3px 8px',
-            background: 'var(--surface)',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
             fontSize: 12,
             cursor: 'pointer',
@@ -407,7 +407,7 @@ function DcCompanyOsBody() {
                 style={{
                   height: 38,
                   padding: '0 16px',
-                  borderRadius: 9,
+                  borderRadius: 999,
                   border: '1px solid var(--primary-border, rgba(var(--admin-tint),0.4))',
                   background: 'var(--primary, var(--violet-solid))',
                   color: 'var(--on-primary, var(--admin-color-white))',
@@ -519,8 +519,8 @@ function DcCompanyOsBody() {
                 style={{
                   padding: '7px 10px',
                   borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   color: 'var(--ink)',
                   fontSize: 12.5,
                 }}

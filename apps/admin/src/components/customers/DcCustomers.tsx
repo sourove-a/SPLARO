@@ -522,7 +522,6 @@ function DcCustomersBody() {
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                 {SEGMENTS.map((s) => {
                   const on = s === segment
-                  const t = toneStyle('vio')
                   return (
                     <button
                       key={s}
@@ -534,12 +533,12 @@ function DcCustomersBody() {
                         gap: 6,
                         height: 30,
                         padding: '0 11px',
-                        borderRadius: 8,
+                        borderRadius: 999,
                         cursor: 'pointer',
                         font: `600 12.5px/1 ${FONT}`,
-                        border: `1px solid ${on ? t.bd : 'var(--line)'}`,
-                        background: on ? t.bg : 'var(--surface-2)',
-                        color: on ? t.fg : 'var(--ink-2)',
+                        border: '1px solid transparent',
+                        background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: on ? 'var(--on-violet)' : 'var(--ink)',
                       }}
                     >
                       <span>{s}</span>
@@ -564,7 +563,7 @@ function DcCustomersBody() {
                     style={{
                       height: 34,
                       padding: '0 14px',
-                      borderRadius: 10,
+                      borderRadius: 999,
                       border: '1px solid transparent',
                       background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',
@@ -583,7 +582,7 @@ function DcCustomersBody() {
                       style={{
                         height: 34,
                         padding: '0 14px',
-                        borderRadius: 10,
+                        borderRadius: 999,
                         border: '1px solid transparent',
                         background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
@@ -601,7 +600,7 @@ function DcCustomersBody() {
                     style={{
                       height: 34,
                       padding: '0 14px',
-                      borderRadius: 10,
+                      borderRadius: 999,
                       border: '1px solid transparent',
                       background: 'var(--dc-btn-fill)',
                       color: 'var(--ink)',
@@ -620,7 +619,7 @@ function DcCustomersBody() {
                       gap: 6,
                       height: 30,
                       padding: '0 11px',
-                      borderRadius: 8,
+                      borderRadius: 999,
                       border: '1px solid var(--bad-bd)',
                       background: 'var(--bad-soft)',
                       color: 'var(--bad)',
@@ -668,10 +667,10 @@ function DcCustomersBody() {
                 style={{
                   height: 30,
                   padding: '0 11px',
-                  borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: hideStaff ? 'var(--surface-2)' : 'var(--surface)',
-                  color: 'var(--ink-2)',
+                  borderRadius: 999,
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: 'pointer',
                   font: `600 12.5px/1 ${FONT}`,
                 }}
@@ -720,7 +719,7 @@ function DcCustomersBody() {
                   style={{
                     height: 34,
                     padding: '0 14px',
-                    borderRadius: 10,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -954,7 +953,7 @@ function DcCustomersBody() {
                               placeItems: 'center',
                               width: 32,
                               height: 32,
-                              borderRadius: 8,
+                              borderRadius: 999,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
                               color: 'var(--ink)',

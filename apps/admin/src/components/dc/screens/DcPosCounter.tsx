@@ -66,22 +66,23 @@ const input = {
   marginTop: 6,
   padding: '9px 11px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   font: `500 13px/1.4 ${FONT}`,
 } as const
 
 function btn(primary: boolean, disabled = false) {
   return {
-    height: 34,
-    padding: '0 14px',
-    borderRadius: 9,
+    height: 36,
+    padding: '0 16px',
+    borderRadius: 999,
     cursor: disabled ? 'not-allowed' : 'pointer',
-    font: `600 13px/1 ${FONT}`,
-    border: `1px solid var(${primary && !disabled ? '--violet' : '--line'})`,
-    background: primary && !disabled ? 'var(--violet)' : 'var(--surface-2)',
-    color: primary && !disabled ? 'var(--on-violet)' : 'var(--ink-2)',
+    font: `700 13.5px/1 ${FONT}`,
+    border: '1px solid transparent',
+    background: primary && !disabled ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+    color: primary && !disabled ? 'var(--on-violet)' : 'var(--ink)',
+    opacity: disabled ? 0.5 : 1,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -326,7 +327,7 @@ function DcPosCounterBody() {
                       style={{
                         padding: '6px 10px',
                         borderRadius: 99,
-                        border: '1px solid var(--line)',
+                        border: '1px solid transparent',
                         background: v.stock > 0 ? 'var(--surface-2)' : 'var(--surface-3)',
                         color: v.stock > 0 ? 'var(--ink-2)' : 'var(--ink-3)',
                         font: `600 12px/1 ${FONT}`,
@@ -439,12 +440,12 @@ function DcPosCounterBody() {
                     onClick={() => setPayment(p.id)}
                     style={{
                       padding: '7px 13px',
-                      borderRadius: 8,
+                      borderRadius: 999,
                       cursor: 'pointer',
                       font: `700 12px/1 ${FONT}`,
-                      border: `1px solid var(${payment === p.id ? '--violet-bd' : '--line'})`,
-                      background: payment === p.id ? 'var(--violet-soft)' : 'var(--surface-2)',
-                      color: payment === p.id ? 'var(--violet)' : 'var(--ink-2)',
+                      border: '1px solid transparent',
+                      background: payment === p.id ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                      color: payment === p.id ? 'var(--on-violet)' : 'var(--ink)',
                     }}
                   >
                     {p.label}

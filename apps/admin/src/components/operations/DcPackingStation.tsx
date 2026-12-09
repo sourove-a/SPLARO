@@ -652,8 +652,8 @@ function DcPackingBody() {
                   height: 28,
                   padding: '0 8px',
                   borderRadius: 7,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   color: 'var(--ink)',
                   font: `600 13px/1 ${MONO}`,
                 }}
@@ -685,7 +685,7 @@ function DcPackingBody() {
                   gap: 4,
                   padding: '14px 16px',
                   borderRadius: 12,
-                  border: `1px solid ${on ? 'var(--violet-bd)' : 'var(--line)'}`,
+                  border: '1px solid transparent',
                   background: on ? 'var(--violet-soft)' : 'var(--surface)',
                   cursor: 'pointer',
                   textAlign: 'left',
@@ -782,7 +782,7 @@ function DcPackingBody() {
                       gap: 6,
                       height: 28,
                       padding: '0 10px',
-                      borderRadius: 8,
+                      borderRadius: 999,
                       border: `1px solid ${soundMuted ? 'var(--line)' : 'var(--ok-bd)'}`,
                       background: soundMuted ? 'var(--surface-2)' : 'var(--ok-soft)',
                       color: soundMuted ? 'var(--ink-3)' : 'var(--ok)',
@@ -844,7 +844,7 @@ function DcPackingBody() {
                   style={{
                     height: 34,
                     padding: '0 14px',
-                    borderRadius: 10,
+                    borderRadius: 999,
                     border: '1px solid transparent',
                     background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
@@ -958,12 +958,12 @@ function DcPackingBody() {
                     type="button"
                     onClick={exportHistoryCsv}
                     style={{
-                      border: '1px solid var(--line)',
-                      borderRadius: 6,
-                      background: 'var(--surface-2)',
+                      border: '1px solid transparent',
+                      borderRadius: 999,
+                      background: 'var(--dc-btn-fill)',
                       padding: '3px 8px',
                       font: `600 12px/1 ${FONT}`,
-                      color: 'var(--ink-2)',
+                      color: 'var(--ink)',
                       cursor: 'pointer',
                     }}
                   >
@@ -973,12 +973,12 @@ function DcPackingBody() {
                     type="button"
                     onClick={clearHistory}
                     style={{
-                      border: '1px solid var(--line)',
-                      borderRadius: 6,
-                      background: 'var(--surface-2)',
+                      border: '1px solid transparent',
+                      borderRadius: 999,
+                      background: 'var(--dc-btn-fill)',
                       padding: '3px 8px',
                       font: `600 12px/1 ${FONT}`,
-                      color: 'var(--ink-3)',
+                      color: 'var(--ink)',
                       cursor: 'pointer',
                     }}
                   >
@@ -1263,7 +1263,7 @@ function DcPackingBody() {
                   placeItems: 'center',
                   width: 32,
                   height: 32,
-                  borderRadius: 7,
+                  borderRadius: 999,
                   border: '1px solid transparent',
                   background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
@@ -1355,8 +1355,8 @@ function DcPackingBody() {
               minHeight: 36,
               padding: '6px 10px',
               borderRadius: 8,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-field-fill)',
               color: 'var(--ink)',
               font: `400 12.5px/1.4 ${FONT}`,
             }}
@@ -1375,7 +1375,7 @@ function DcPackingBody() {
 const btnPrimary: CSSProperties = {
   height: 32,
   padding: '0 12px',
-  borderRadius: 8,
+  borderRadius: 999,
   border: 0,
   background: 'var(--violet-solid)',
   color: 'var(--on-violet)',
@@ -1386,7 +1386,7 @@ const btnPrimary: CSSProperties = {
 const btnGhost: CSSProperties = {
   height: 32,
   padding: '0 12px',
-  borderRadius: 8,
+  borderRadius: 999,
   border: '1px solid transparent',
   background: 'var(--dc-btn-fill)',
   color: 'var(--ink)',
@@ -1493,7 +1493,7 @@ function ActiveOrderCard({
                 width: '100%',
                 padding: compact ? 9 : 11,
                 borderRadius: 10,
-                border: `1px solid ${on ? 'var(--ok-bd)' : 'var(--line)'}`,
+                border: '1px solid transparent',
                 background: on ? 'var(--ok-soft)' : 'var(--surface-2)',
                 cursor: 'pointer',
                 textAlign: 'left',

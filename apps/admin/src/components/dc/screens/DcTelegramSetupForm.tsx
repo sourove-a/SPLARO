@@ -248,7 +248,7 @@ export function DcTelegramSetupForm() {
             width: 44,
             height: 26,
             borderRadius: 99,
-            border: '1px solid var(--line)',
+            border: '1px solid transparent',
             background: isEnabled ? 'var(--violet-solid, var(--violet))' : 'var(--surface-2)',
             position: 'relative',
             cursor: 'pointer',

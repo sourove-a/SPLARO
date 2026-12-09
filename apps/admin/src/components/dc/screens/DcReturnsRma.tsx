@@ -261,8 +261,8 @@ function DcReturnsRmaBody() {
             height: 36,
             padding: '0 12px',
             borderRadius: 10,
-            border: '1px solid var(--line)',
-            background: 'var(--surface)',
+            border: '1px solid transparent',
+            background: 'var(--dc-field-fill)',
           }}
         >
           <DcIcon name="icon-search" size={14} color="var(--ink-3)" />
@@ -498,7 +498,7 @@ function DcReturnsRmaBody() {
                           style={{
                             height: 34,
                             padding: '0 15px',
-                            borderRadius: 10,
+                            borderRadius: 999,
                             border: '1px solid var(--violet-solid)',
                             background: 'var(--violet-solid)',
                             color: 'var(--on-violet)',
@@ -516,7 +516,7 @@ function DcReturnsRmaBody() {
                             style={{
                               height: 34,
                               padding: '0 14px',
-                              borderRadius: 10,
+                              borderRadius: 999,
                               border: '1px solid transparent',
                               background: 'var(--dc-btn-fill)',
                               color: 'var(--ink)',
@@ -823,8 +823,8 @@ const selectStyle = {
   height: 40,
   padding: '0 10px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   font: `400 13px/1 ${FONT}`,
   outline: 'none',
