@@ -63,12 +63,13 @@ export function DcReadyRing({
 
 const SECTION_OPEN_PREFIX = 'splaro:pform-open'
 
-function readSectionOpen(id?: string): boolean {
-  if (!id || typeof window === 'undefined') return true
+function readSectionOpen(id: string | undefined, fallback: boolean): boolean {
+  if (!id || typeof window === 'undefined') return fallback
   try {
-    return window.localStorage.getItem(`${SECTION_OPEN_PREFIX}:${id}`) !== '0'
+    const stored = window.localStorage.getItem(`${SECTION_OPEN_PREFIX}:${id}`)
+    return stored == null ? fallback : stored !== '0'
   } catch {
-    return true
+    return fallback
   }
 }
 
@@ -89,12 +90,76 @@ function writeSectionOpen(id: string, open: boolean): void {
  * invisible. A collapsed section still force-opens whenever the rail or a
  * readiness blocker jumps to it, so nothing can be required and hidden at once.
  */
+export interface DcFormSection {
+  id: string
+  label: string
+}
+
+/**
+ * Section pills for a long form.
+ *
+ * The product form is six stacked cards and roughly three screens tall, so the
+ * only way to reach Variants was to scroll past Basics and Media every time.
+ * The pills jump, and the active one follows the section you are actually on.
+ */
+export function DcSectionPills({ sections }: { sections: DcFormSection[] }) {
+  const [active, setActive] = useState<string>(sections[0]?.id ?? '')
+
+  useEffect(() => {
+    const nodes = sections
+      .map((section) => document.getElementById(section.id))
+      .filter((node): node is HTMLElement => Boolean(node))
+    if (nodes.length === 0) return
+
+    // Top-weighted band: a section counts as current once its header reaches the
+    // chrome, not when the whole card is in view — the cards are taller than the
+    // viewport, so a centre-weighted rule never fires for them.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const hit = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        if (hit?.target.id) setActive(hit.target.id)
+      },
+      { rootMargin: '-96px 0px -70% 0px', threshold: 0 },
+    )
+    for (const node of nodes) observer.observe(node)
+    return () => observer.disconnect()
+  }, [sections])
+
+  const jump = (id: string) => {
+    const node = document.getElementById(id)
+    if (!node) return
+    setActive(id)
+    node.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  return (
+    <nav className="dc-section-pills" aria-label="Form sections">
+      {sections.map((section) => (
+        <button
+          key={section.id}
+          type="button"
+          className="dc-section-pill"
+          data-on={active === section.id ? 'true' : 'false'}
+          aria-current={active === section.id ? 'true' : undefined}
+          onClick={() => jump(section.id)}
+        >
+          {section.label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 export function DcSectionCard({
   id,
   num,
   title,
-  hint,
+  hint: _hint,
   badge,
+  defaultOpen = true,
+  headless = false,
   children,
 }: {
   id?: string
@@ -102,13 +167,20 @@ export function DcSectionCard({
   title: string
   hint?: string
   badge?: ReactNode
+  /** Sections people rarely need start closed; the choice is remembered. */
+  defaultOpen?: boolean
+  /**
+   * No heading row and never collapsed — Shopify's first product card (title,
+   * description) has no title of its own. `title` still names it for readers.
+   */
+  headless?: boolean
   children: ReactNode
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(defaultOpen)
 
   useEffect(() => {
-    setOpen(readSectionOpen(id))
-  }, [id])
+    setOpen(readSectionOpen(id, defaultOpen))
+  }, [id, defaultOpen])
 
   useEffect(() => {
     if (!id) return
@@ -128,19 +200,26 @@ export function DcSectionCard({
     })
   }
 
+  if (headless) {
+    return (
+      <section id={id} className="dc-pform-card" data-open="true" data-headless="true" aria-label={title}>
+        <div className="dc-pform-card__body">{children}</div>
+      </section>
+    )
+  }
+
   return (
     <div id={id} className="dc-pform-card" data-open={open ? 'true' : 'false'}>
       <div className="dc-pform-card__head">
-        <span className="dc-pform-card__num" style={{ font: `700 11px/1 ${MONO}` }}>
+        <span className="dc-pform-card__num" style={{ font: `700 12px/1 ${MONO}` }}>
           {num}
         </span>
         <span style={{ flex: 1, minWidth: 120, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
+          <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
             {title}
           </span>
-          {hint ? (
-            <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{hint}</span>
-          ) : null}
+          {/* The title says what the card is; a second line under every
+              heading was most of the reading on this page. */}
         </span>
         {badge}
         <button
@@ -160,8 +239,6 @@ export function DcSectionCard({
   )
 }
 
-const BENGALI_LABEL = /[ঀ-৿]/
-
 export function DcField({
   label,
   hint,
@@ -174,10 +251,6 @@ export function DcField({
   tone?: 'warn' | undefined
   children: ReactNode
 }) {
-  // Uppercasing and wide tracking are Latin typographic devices: Bengali has no
-  // case, and the extra letter-spacing pulls conjuncts apart. Bangla labels keep
-  // their natural form.
-  const bengali = BENGALI_LABEL.test(label)
   return (
     <label
       className={`dc-pform-field${tone === 'warn' ? ' dc-pform-field--warn' : ''}`}
@@ -185,19 +258,16 @@ export function DcField({
     >
       <span
         className="dc-pform-label"
-        style={{
-          font: `600 ${bengali ? '11.5px' : '10.5px'}/1.35 ${FONT}`,
-          letterSpacing: bengali ? 'normal' : '.09em',
-          textTransform: bengali ? 'none' : 'uppercase',
-        }}
+        style={{ font: `600 13px/1.35 ${FONT}` }}
       >
         {label}
       </span>
       {children}
-      {hint ? (
+      {/* Only a warning earns a line under a field. */}
+      {hint && tone === 'warn' ? (
         <span
           style={{
-            font: `${tone === 'warn' ? 500 : 400} 11px/1.4 ${FONT}`,
+            font: `${tone === 'warn' ? 500 : 400} 12px/1.4 ${FONT}`,
             color: tone === 'warn' ? 'var(--warn)' : 'var(--ink-3)',
           }}
         >
@@ -229,7 +299,8 @@ export function DcInput({
       className={`dc-pform-input${className ? ` ${className}` : ''}`}
       style={{
         ...inputBase,
-        font: mono ? `600 12.5px/1 ${MONO}` : `500 13px/1 ${FONT}`,
+        // Spec: numbers and codes use the body font, never monospace.
+        font: `500 13px/1 ${FONT}`,
         // Digits in SKU / price / code fields stop reflowing as they are typed.
         ...(mono ? { fontVariantNumeric: 'tabular-nums' } : {}),
         ...style,
@@ -250,7 +321,7 @@ export function DcTextarea({
       style={{
         padding: '10px 12px',
         borderRadius: 10,
-        font: `400 12.5px/1.55 ${FONT}`,
+        font: `400 13px/1.55 ${FONT}`,
         resize: 'vertical',
         width: '100%',
         boxSizing: 'border-box',
@@ -321,9 +392,14 @@ export function DcJumpRail({
             <span className="dc-pform-rail__preview-label">Preview</span>
           </button>
         ) : null}
-        <span className="dc-pform-rail__ready" title={`${doneCount} of ${items.length} sections filled`}>
-          <DcReadyRing pct={readyPct} size={26} fg={readyFg} />
-          <span style={{ font: `700 11.5px/1 ${MONO}`, color: readyFg }}>{Math.round(readyPct)}%</span>
+        {/* Just the number: a ring here crowded the section names off the end
+            of the rail, and the bar at the bottom already draws one. */}
+        <span
+          className="dc-pform-rail__ready"
+          title={`${doneCount} of ${items.length} sections filled`}
+          style={{ font: `700 13px/1 ${FONT}`, color: readyFg }}
+        >
+          {Math.round(readyPct)}%
         </span>
       </div>
     </nav>
@@ -361,6 +437,7 @@ export function DcStickyPublishBar({
   const fg = ready ? 'var(--ok)' : 'var(--violet)'
   return (
     <div
+      className="dc-savebar"
       style={{
         position: 'sticky',
         bottom: 12,
@@ -369,31 +446,32 @@ export function DcStickyPublishBar({
         gap: 10,
         flexWrap: 'wrap',
         alignItems: 'center',
-        padding: '12px 14px',
-        border: '1px solid var(--line-2)',
-        borderRadius: 14,
-        background: 'color-mix(in srgb, var(--surface) 92%, transparent)',
+        padding: '10px 12px 10px 16px',
+        border: 0,
+        borderRadius: 999,
+        background: 'color-mix(in srgb, var(--surface) 95%, transparent)',
         backdropFilter: 'blur(16px)',
+        boxShadow: '0 2px 6px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.08)',
       }}
     >
       <span
+        className="dc-savebar__lead"
         style={{
           flex: 'none',
           display: 'flex',
           alignItems: 'center',
           gap: 10,
-          paddingRight: 14,
-          borderRight: '1px solid var(--line)',
+          paddingRight: 6,
         }}
       >
         <DcReadyRing pct={readyPct} size={34} showNum fg={fg} />
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>
+          <span style={{ font: `700 14px/1.2 ${FONT}`, color: 'var(--ink)' }}>
             {ready
               ? 'Ready to go live'
-              : `${blockers} blocker${blockers === 1 ? '' : 's'} before this can go live`}
+              : `${blockers} thing${blockers === 1 ? '' : 's'} to add before it goes live`}
           </span>
-          <span style={{ font: `400 10.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
             {ready
               ? `${readyDone}/${readyTotal} · ${saveNote}`
               : blockerHint
@@ -408,22 +486,20 @@ export function DcStickyPublishBar({
         type="button"
         data-dc-publish-primary="1"
         onClick={onSave}
-        disabled={saveDisabled || saving}
+        disabled={saving}
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          height: 38,
-          padding: '0 16px',
-          borderRadius: 10,
-          border: saveDisabled && !saving ? '1px solid var(--line-2)' : 0,
-          background: saveDisabled && !saving ? 'var(--surface-2)' : 'var(--violet-solid)',
+          height: 42,
+          padding: '0 20px',
+          borderRadius: 999,
+          border: 0,
+          background: saveDisabled && !saving ? 'var(--dc-btn-fill)' : 'var(--violet-solid)',
           color: saveDisabled && !saving ? 'var(--ink-3)' : 'var(--on-violet)',
-          cursor: saveDisabled || saving ? 'not-allowed' : 'pointer',
+          cursor: saving ? 'not-allowed' : 'pointer',
           opacity: saving ? 0.7 : 1,
-          font: `600 12.5px/1 ${FONT}`,
-          boxShadow: ready && !saving ? '0 2px 8px -2px rgba(124, 58, 237, 0.4)' : 'none',
-          transition: 'all 0.15s ease',
+          font: `700 14px/1 ${FONT}`,
         }}
       >
         <DcIcon name={saveDisabled && !saving ? 'icon-lock' : 'icon-check'} size={14} />
@@ -431,8 +507,8 @@ export function DcStickyPublishBar({
           {saving
             ? 'Publishing…'
             : ready
-              ? saveLabel || 'Publish Product'
-              : `Publish Product · ${blockers} missing`}
+              ? saveLabel || 'Publish'
+              : 'Publish'}
         </span>
       </button>
       <button
@@ -444,35 +520,33 @@ export function DcStickyPublishBar({
           display: 'flex',
           alignItems: 'center',
           gap: 7,
-          height: 38,
-          padding: '0 16px',
-          borderRadius: 10,
-          border: '1px solid var(--line-2)',
-          background: 'var(--surface)',
+          height: 42,
+          padding: '0 18px',
+          borderRadius: 999,
+          border: '1px solid transparent',
+          background: 'var(--dc-btn-fill)',
           color: 'var(--ink)',
           cursor: 'pointer',
-          font: `600 12.5px/1 ${FONT}`,
-          boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-          transition: 'all 0.15s ease',
+          font: `700 14px/1 ${FONT}`,
         }}
       >
         <DcIcon name="icon-file-pen" size={13} />
-        <span>Save as Draft</span>
+        <span>Save as draft</span>
       </button>
       <button
         type="button"
         onClick={onDiscard}
-        className="dc-hover-ink"
+        className="dc-hover-ink dc-savebar__discard"
         style={{
           marginLeft: 'auto',
-          height: 38,
-          padding: '0 12px',
-          borderRadius: 10,
+          height: 42,
+          padding: '0 16px',
+          borderRadius: 999,
           border: 0,
           background: 'transparent',
-          color: 'var(--ink-3)',
+          color: 'var(--ink-2)',
           cursor: 'pointer',
-          font: `600 12.5px/1 ${FONT}`,
+          font: `700 14px/1 ${FONT}`,
         }}
       >
         Discard
@@ -497,22 +571,21 @@ export function DcReadinessList({
     <div className="dc-pform-card">
       <div
         style={{
-          padding: '11px 14px',
-          borderBottom: '1px solid var(--line)',
+          padding: '16px 16px 12px',
           display: 'flex',
           alignItems: 'center',
           gap: 9,
         }}
       >
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Readiness</span>
-          <span style={{ font: `400 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-            {remaining === 0
-              ? 'Everything needed to publish is in place'
-              : `${remaining} left — tap one to jump there`}
+          <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
+            Checklist
+          </span>
+          <span style={{ font: `500 12.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
+            {remaining === 0 ? 'Ready to publish' : `${remaining} left`}
           </span>
         </span>
-        <span style={{ font: `700 12px/1 ${MONO}`, color: fg }}>{Math.round(readyPct)}%</span>
+        <span style={{ font: `700 15px/1 ${FONT}`, color: fg }}>{Math.round(readyPct)}%</span>
       </div>
       <div style={{ height: 3, background: 'var(--surface-2)' }}>
         <div
@@ -543,13 +616,13 @@ export function DcReadinessList({
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <span
               style={{
-                font: `500 12px/1.35 ${FONT}`,
+                font: `500 12.5px/1.35 ${FONT}`,
                 color: r.ok ? 'var(--ink)' : 'var(--ink-2)',
               }}
             >
               {r.label}
             </span>
-            <span style={{ font: `400 10.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{r.sub}</span>
+
           </span>
           {!r.ok && r.jumpTo ? (
             <DcIcon name="icon-chevron-right" size={12} color="var(--ink-3)" />
@@ -620,10 +693,9 @@ export function DcStorefrontPreview({
           gap: 8,
         }}
       >
-        <span style={{ flex: 1, font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>
-          Storefront preview
+        <span style={{ flex: 1, font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
+          How it looks in the shop
         </span>
-        <span style={{ font: `500 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>card</span>
       </div>
       <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 11 }}>
         {/* 4/5 mirrors `.shop-product-card__media` — the crop the shop really renders. */}
@@ -652,10 +724,7 @@ export function DcStorefrontPreview({
               }}
             >
               <DcIcon name="icon-image" size={20} />
-              <span style={{ font: `500 11px/1 ${FONT}` }}>Main photo</span>
-              <span style={{ font: `400 10px/1 ${FONT}`, color: 'var(--ink-3)', opacity: 0.75 }}>
-                First media slot fills this
-              </span>
+              <span style={{ font: `500 12px/1 ${FONT}` }}>Main photo</span>
             </span>
           ) : null}
         </div>
@@ -663,9 +732,7 @@ export function DcStorefrontPreview({
           {dept ? (
             <span
               style={{
-                font: `600 9.5px/1 ${FONT}`,
-                letterSpacing: '.11em',
-                textTransform: 'uppercase',
+                font: `600 11px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -680,7 +747,7 @@ export function DcStorefrontPreview({
             {compareLabel ? (
               <span
                 style={{
-                  font: `400 12px/1 ${MONO}`,
+                  font: `400 12.5px/1 ${MONO}`,
                   color: 'var(--ink-3)',
                   textDecoration: 'line-through',
                 }}
@@ -709,7 +776,7 @@ export function DcStorefrontPreview({
             </span>
           ) : null}
           {meta ? (
-            <span style={{ font: `400 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
+            <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
           ) : null}
           <span
             style={{
@@ -720,7 +787,7 @@ export function DcStorefrontPreview({
               borderRadius: 9,
               border: '1px solid var(--line-2)',
               background: 'var(--surface-2)',
-              font: `600 11.5px/1 ${FONT}`,
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-2)',
             }}
           >
@@ -753,9 +820,9 @@ export function DcChip({
         gap: 7,
         height: 34,
         padding: '0 13px',
-        borderRadius: 9,
+        borderRadius: 999,
         cursor: 'pointer',
-        font: `600 12px/1 ${FONT}`,
+        font: `600 12.5px/1 ${FONT}`,
       }}
     >
       {on ? <DcIcon name="icon-check" size={12} /> : null}
@@ -771,15 +838,81 @@ export function DcPill({ children }: { children: ReactNode }) {
         display: 'inline-flex',
         alignItems: 'center',
         gap: 6,
-        padding: '5px 10px',
-        borderRadius: 7,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
-        font: `600 11.5px/1 ${FONT}`,
+        height: 28,
+        padding: '0 12px',
+        borderRadius: 999,
+        background: 'var(--dc-btn-fill)',
+        font: `600 12.5px/1 ${FONT}`,
         color: 'var(--ink-2)',
+        whiteSpace: 'nowrap',
       }}
     >
       {children}
     </span>
+  )
+}
+
+/**
+ * The add-product form in four steps. Every step stays mounted (only hidden),
+ * so typed values survive moving back and forth.
+ */
+export function DcFormSteps({
+  steps,
+  current,
+  onSelect,
+}: {
+  steps: readonly { label: string; done: boolean }[]
+  current: number
+  onSelect: (index: number) => void
+}) {
+  return (
+    <nav className="dc-steps" aria-label="Form steps">
+      {steps.map((s, i) => (
+        <button
+          key={s.label}
+          type="button"
+          className="dc-steps__tab"
+          data-on={i === current ? 'true' : 'false'}
+          data-done={s.done ? 'true' : 'false'}
+          aria-current={i === current ? 'step' : undefined}
+          onClick={() => onSelect(i)}
+        >
+          <span className="dc-steps__num" aria-hidden>
+            {s.done ? <DcIcon name="icon-check" size={12} /> : i + 1}
+          </span>
+          <span className="dc-steps__label">{s.label}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+export function DcStepFooter({
+  backLabel,
+  nextLabel,
+  onBack,
+  onNext,
+}: {
+  backLabel?: string | undefined
+  nextLabel?: string | undefined
+  onBack?: (() => void) | undefined
+  onNext?: (() => void) | undefined
+}) {
+  return (
+    <div className="dc-step-foot">
+      {onBack && backLabel ? (
+        <button type="button" className="dc-step-foot__back" onClick={onBack}>
+          <DcIcon name="icon-arrow-left" size={15} />
+          {backLabel}
+        </button>
+      ) : null}
+      <span style={{ flex: 1 }} />
+      {onNext && nextLabel ? (
+        <button type="button" className="dc-step-foot__next" onClick={onNext}>
+          {nextLabel}
+          <DcIcon name="icon-arrow-right" size={15} />
+        </button>
+      ) : null}
+    </div>
   )
 }

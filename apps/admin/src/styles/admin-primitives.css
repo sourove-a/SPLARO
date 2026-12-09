@@ -274,10 +274,8 @@ select.admin-input {
 
 .admin-kpi__label,
 .admin-kpi-card__label {
-  font-size: 0.6875rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--admin-foundation-ink-muted);
 }
 
@@ -323,10 +321,8 @@ select.admin-input {
   height: 2.5rem;
   padding: 0 0.85rem;
   text-align: left;
-  font-size: 0.6875rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--admin-foundation-ink-muted);
   background: var(--admin-foundation-canvas-raised);
   border-bottom: 1px solid var(--admin-foundation-border);
@@ -373,9 +369,8 @@ select.admin-input {
   border-radius: 6px;
   border: 1px solid var(--admin-foundation-border);
   background: var(--admin-foundation-canvas-raised);
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: var(--admin-foundation-ink-secondary);
 }
 

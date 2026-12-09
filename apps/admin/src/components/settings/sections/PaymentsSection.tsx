@@ -20,9 +20,7 @@ const card = {
 } as const
 
 const caps = {
-  font: `700 10.5px/1 ${FONT}`,
-  letterSpacing: '0.09em',
-  textTransform: 'uppercase' as const,
+  font: `700 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -66,8 +64,8 @@ function providerStatus(
 }
 
 function keySourceNote(source: string, adminManaged?: boolean): string {
-  if (source === 'database' || adminManaged) return 'Encrypted on the server — .env is ignored'
-  if (source === 'env') return 'Loaded from .env — save once to manage them here'
+  if (source === 'database' || adminManaged) return 'Saved and encrypted'
+  if (source === 'env') return 'Set on the server. Save once to manage them here.'
   return 'No keys stored yet'
 }
 
@@ -84,8 +82,7 @@ function DcChip({ label, tone }: { label: string; tone: DcTone }) {
         border: `1px solid ${t.bd}`,
         background: t.bg,
         color: t.fg,
-        font: `700 10.5px/1 ${FONT}`,
-        letterSpacing: '0.04em',
+        font: `700 11.5px/1 ${FONT}`,
         whiteSpace: 'nowrap',
       }}
     >
@@ -175,7 +172,7 @@ function PaymentProviderCard({
     }
     if (!isDraftComplete(draft, fieldDefs)) {
       setOpen(true)
-      toastFail(`Fill every ${title} API field, then Save keys.`, 'pay-keys-required')
+      toastFail(`Fill every ${title} field, then save.`, 'pay-keys-required')
       return
     }
     setEnabling(true)
@@ -195,7 +192,7 @@ function PaymentProviderCard({
   const handleTest = async () => {
     if (!configured && !isDraftComplete(draft, fieldDefs)) {
       setOpen(true)
-      toastFail('Fill every API field before testing.', 'pay-test-empty')
+      toastFail('Fill in every field first.', 'pay-test-empty')
       return
     }
     if (!configured || draftHasUnsavedKeys(draft, fields, fieldDefs)) {
@@ -210,12 +207,9 @@ function PaymentProviderCard({
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-            <h3 style={{ margin: 0, font: `700 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>{title}</h3>
+            <h3 title={desc} style={{ margin: 0, font: `700 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>{title}</h3>
             <DcChip label={status.label} tone={status.tone} />
           </div>
-          <p style={{ margin: '6px 0 0', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
-            {desc}
-          </p>
         </div>
         <button
           type="button"
@@ -225,13 +219,13 @@ function PaymentProviderCard({
             display: 'inline-flex',
             alignItems: 'center',
             gap: 6,
-            height: 30,
-            padding: '0 11px',
-            borderRadius: 8,
-            border: '1px solid var(--line-2)',
-            background: 'var(--surface-2)',
-            color: 'var(--ink-2)',
-            font: `600 11.5px/1 ${FONT}`,
+            height: 34,
+            padding: '0 14px',
+            borderRadius: 999,
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
+            color: 'var(--ink)',
+            font: `700 13px/1 ${FONT}`,
             cursor: 'pointer',
           }}
         >
@@ -259,7 +253,7 @@ function PaymentProviderCard({
             background: 'var(--surface-2)',
           }}
         >
-          <p style={{ margin: 0, font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: 0, font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             {keySourceNote(source, adminManaged)}
           </p>
           <div
@@ -289,7 +283,7 @@ function PaymentProviderCard({
               Save keys
             </AdminButton>
             <AdminButton variant="ghost" size="sm" loading={testing} onClick={() => void handleTest()}>
-              Test API
+              Test connection
             </AdminButton>
           </div>
         </div>
@@ -300,7 +294,7 @@ function PaymentProviderCard({
         desc={
           configured
             ? `Customers can pay with ${title}.`
-            : 'Save the API keys above before this can be turned on.'
+            : 'Save the keys above first.'
         }
         checked={enabled}
         onChange={() => void handleEnableToggle()}
@@ -316,7 +310,7 @@ function PaymentProviderCard({
             border: '1px solid var(--bad-bd)',
             background: 'var(--bad-soft)',
             color: 'var(--bad)',
-            font: `600 11.5px/1.5 ${FONT}`,
+            font: `600 12px/1.5 ${FONT}`,
           }}
         >
           {title} is switched on but its keys are not verified — checkout will fail. Save and test
@@ -336,7 +330,7 @@ export function PaymentsSection({ draft, setDraft, save, saving, apiOnline }: Se
   const toggle = (key: keyof typeof draft.payments, configured?: boolean, force?: boolean) => {
     const next = !draft.payments[key]
     if (next && !force && configured === false) {
-      toastFail('Save the API keys first, then turn on checkout.', `pay-enable-${key}`)
+      toastFail('Save the keys first, then turn it on.', `pay-enable-${key}`)
       return
     }
     setDraft((p) => ({ ...p, payments: { ...p.payments, [key]: next } }))
@@ -450,7 +444,7 @@ export function PaymentsSection({ draft, setDraft, save, saving, apiOnline }: Se
       <section style={{ ...card, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
           <span style={caps}>At checkout now</span>
-          <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             {liveCount === 0
               ? 'nothing is available — customers cannot pay'
               : `${liveCount} method${liveCount === 1 ? '' : 's'} available`}
@@ -476,9 +470,6 @@ export function PaymentsSection({ draft, setDraft, save, saving, apiOnline }: Se
           <h3 style={{ margin: 0, font: `700 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>
             Cash on delivery
           </h3>
-          <p style={{ margin: '6px 0 0', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
-            No gateway, no API keys — the rider collects on handover.
-          </p>
         </div>
         <Toggle
           label="Show cash on delivery at checkout"

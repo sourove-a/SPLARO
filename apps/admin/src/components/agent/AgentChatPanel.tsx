@@ -128,7 +128,7 @@ function FormattedMessageContent({ text }: { text: string }) {
           <thead>
             <tr className="border-b border-[var(--line)] bg-[var(--surface-3)]">
               {headerCells.map((h, i) => (
-                <th key={i} className="px-3 py-2 font-bold text-[var(--ink)] tracking-wider text-[11px] uppercase">
+                <th key={i} className="px-3 py-2 font-bold text-[var(--ink)] text-[12px] ">
                   {h.replace(/\*\*/g, '')}
                 </th>
               ))}
@@ -142,7 +142,7 @@ function FormattedMessageContent({ text }: { text: string }) {
                     {cell.startsWith('**') && cell.endsWith('**') ? (
                       <strong className="text-[var(--ink)]">{cell.replace(/\*\*/g, '')}</strong>
                     ) : cell.includes('[') && cell.includes(']') ? (
-                      <span className="inline-flex rounded bg-[var(--surface)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--violet)] border border-[var(--line)]">
+                      <span className="inline-flex rounded bg-[var(--surface)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--violet)] border border-[var(--line)]">
                         {cell}
                       </span>
                     ) : (
@@ -260,7 +260,7 @@ function parseCodeInline(text: string): React.ReactNode {
     parts.push(
       <code
         key={`c-${match.index}`}
-        className="rounded px-1.5 py-0.5 font-mono text-[11.5px] font-semibold bg-[var(--surface-2)] text-[var(--violet)] border border-[var(--line)]"
+        className="rounded px-1.5 py-0.5 font-mono text-[12px] font-semibold bg-[var(--surface-2)] text-[var(--violet)] border border-[var(--line)]"
       >
         {match[1]}
       </code>,
@@ -420,10 +420,19 @@ export function AgentChatPanel({
         },
       ])
     } else if (event.type === 'error') {
+      // Keep what already streamed — the router explains a provider fallback in
+      // tokens, and overwriting it left only an unattributed provider error.
       setMessages((prev) =>
         prev.map((m) =>
           m.id === botMsgId
-            ? { ...m, content: event.content ?? 'Error', tone: 'error', pending: false }
+            ? {
+                ...m,
+                content: m.content
+                  ? `${m.content}\n\n${event.content ?? 'Error'}`
+                  : (event.content ?? 'Error'),
+                tone: 'error',
+                pending: false,
+              }
             : m,
         ),
       )
@@ -483,6 +492,23 @@ export function AgentChatPanel({
     }
   }, [seedMessage, open, ready, streaming, sendMessage, onSeedConsumed])
 
+  // Escape closes the floating panel — the tray already closes on a click
+  // outside, and having only one of the two answer the key was its own snag.
+  // The model dropdown gets first refusal so Escape backs out of it instead.
+  useEffect(() => {
+    if (!open || embedded || !onClose) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (modelOpen) {
+        setModelOpen(false)
+        return
+      }
+      onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, embedded, onClose, modelOpen])
+
   const handleModelSwitch = async (next: AgentModelId) => {
     setModelOpen(false)
     try {
@@ -521,12 +547,12 @@ export function AgentChatPanel({
           ? 'admin-agent-chat--embedded relative w-full rounded-[24px]'
           : setupPage
             ? cn(
-                'admin-agent-chat--setup-page fixed bottom-5 right-5 z-[85] rounded-[24px]',
-                expanded ? 'w-[min(680px,calc(100vw-2.5rem))]' : 'w-[min(460px,calc(100vw-2rem))]',
+                'admin-agent-chat--setup-page fixed bottom-5 right-5 z-[85] rounded-[20px]',
+                expanded ? 'w-[min(560px,calc(100vw-2.5rem))]' : 'w-[min(384px,calc(100vw-2rem))]',
               )
             : cn(
-                'fixed bottom-5 right-5 z-[85] rounded-[24px]',
-                expanded ? 'w-[min(720px,calc(100vw-2.5rem))]' : 'w-[min(480px,calc(100vw-2rem))]',
+                'fixed bottom-5 right-5 z-[85] rounded-[20px]',
+                expanded ? 'w-[min(560px,calc(100vw-2.5rem))]' : 'w-[min(384px,calc(100vw-2rem))]',
               ),
       )}
       style={{
@@ -535,39 +561,36 @@ export function AgentChatPanel({
       }}
     >
       {/* HEADER */}
-      <header className="admin-agent-chat__head flex items-center justify-between border-b border-[var(--line)] bg-[var(--surface)] px-4 py-3.5">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="admin-agent-chat__head flex items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-3.5 py-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <AgentChatLauncher online={ready} size="inline" />
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="truncate text-[14px] font-bold text-[var(--ink)]">
-                {embedded ? 'SPLARO Command Brain' : 'SPLARO AI Assistant'}
-              </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--violet-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--violet)]">
-                <Sparkles className="h-2.5 w-2.5" />
-                LIVE
-              </span>
-            </div>
-            <p className="truncate text-[11px] font-medium text-[var(--ink-3)]">
+            {/* The launcher's own dot already says live, and the line below
+                names the model — a LIVE pill on top of both was noise. */}
+            <p className="truncate text-[13px] font-bold text-[var(--ink)]">
+              {embedded ? 'SPLARO Command Brain' : 'SPLARO AI'}
+            </p>
+            <p className="truncate text-[12px] font-medium text-[var(--ink-3)]">
               {!apiOnline
-                ? 'API offline'
+                ? 'Offline'
                 : ready
-                  ? `Active · ${MODEL_LABELS[model]} · Live DB Tools`
-                  : 'API key required in AI Command Brain'}
+                  ? MODEL_LABELS[model]
+                  : 'Needs an API key'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-0.5">
           {/* MODEL PICKER */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setModelOpen((v) => !v)}
-              className="flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--violet)] transition-colors"
+              title={`Model: ${MODEL_LABELS[model]}`}
+              className="flex items-center gap-1 rounded-lg px-1.5 py-1.5 text-[12px] font-semibold text-[var(--ink-3)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] transition-colors"
             >
-              <span className="truncate max-w-[90px]">{MODEL_LABELS[model].split(' ')[0]}</span>
-              <ChevronDown className="h-3 w-3 text-[var(--ink-3)]" />
+              <span className="truncate max-w-[64px]">{MODEL_LABELS[model].split(' ')[0]}</span>
+              <ChevronDown className="h-3 w-3" />
             </button>
             {modelOpen ? (
               <div className="absolute right-0 top-full z-20 mt-1 min-w-[170px] rounded-xl border border-[var(--line)] bg-[var(--surface)] py-1.5 shadow-xl">
@@ -633,7 +656,7 @@ export function AgentChatPanel({
       {!apiOnline ? (
         <div className="flex items-center gap-2 border-b border-[var(--warn-bd)] bg-[var(--warn-soft)] px-4 py-2.5 text-[12px] font-semibold text-[var(--warn)]">
           <WifiOff className="h-4 w-4 shrink-0" />
-          API is offline. Start backend with <code>pnpm dev:api</code> to enable AI replies.
+          The assistant is offline right now. Try again in a moment.
         </div>
       ) : !ready ? (
         <div className="border-b border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 text-[12px] leading-relaxed text-[var(--ink-2)]">
@@ -653,7 +676,7 @@ export function AgentChatPanel({
             <ExternalLink className="h-3 w-3" />
           </Link>
           {configuredModels.length > 0 ? (
-            <p className="mt-2 text-[11px] text-[var(--ink-3)]">
+            <p className="mt-2 text-[12px] text-[var(--ink-3)]">
               Configured providers: {configuredModels.map((id) => MODEL_LABELS[id]).join(', ')}
             </p>
           ) : null}
@@ -666,10 +689,10 @@ export function AgentChatPanel({
           <button
             type="button"
             onClick={() => setQuickOpen((v) => !v)}
-            className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-3)] hover:text-[var(--ink)] transition-colors"
+            className="flex items-center gap-1 text-[12px] font-bold text-[var(--ink-3)] hover:text-[var(--ink)] transition-colors"
           >
             <span>Quick Commands</span>
-            <span className="text-[9px]">{quickOpen ? '▲' : '▼'}</span>
+            <span className="text-[11px]">{quickOpen ? '▲' : '▼'}</span>
           </button>
           {quickOpen ? (
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -679,7 +702,7 @@ export function AgentChatPanel({
                   type="button"
                   disabled={streaming || !ready}
                   onClick={() => void sendMessage(cmd.message)}
-                  className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:border-[var(--violet)] hover:text-[var(--violet)] transition-colors disabled:opacity-40 shadow-xs"
+                  className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--ink)] hover:border-[var(--violet)] hover:text-[var(--violet)] transition-colors disabled:opacity-40 shadow-xs"
                 >
                   {cmd.label}
                 </button>
@@ -692,14 +715,14 @@ export function AgentChatPanel({
       {/* MESSAGES VIEWPORT */}
       <div
         className={cn(
-          'flex min-h-[300px] flex-1 flex-col gap-3 overflow-y-auto px-4 py-4',
+          'flex min-h-[220px] flex-1 flex-col gap-3 overflow-y-auto px-4 py-4',
           expanded
-            ? 'max-h-[min(620px,65vh)]'
+            ? 'max-h-[min(560px,60vh)]'
             : embedded
               ? 'max-h-[min(520px,55vh)]'
               : setupPage
-                ? 'max-h-[min(380px,45vh)]'
-                : 'max-h-[min(480px,55vh)]',
+                ? 'max-h-[min(340px,42vh)]'
+                : 'max-h-[min(400px,48vh)]',
         )}
       >
         {messages.length === 0 ? (
@@ -720,7 +743,7 @@ export function AgentChatPanel({
                   type="button"
                   disabled={streaming || !ready}
                   onClick={() => void sendMessage(hint)}
-                  className="rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-3 py-1 text-[11.5px] font-semibold text-[var(--ink)] hover:border-[var(--violet)] hover:text-[var(--violet)] transition-all disabled:opacity-40"
+                  className="rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-3 py-1 text-[12px] font-semibold text-[var(--ink)] hover:border-[var(--violet)] hover:text-[var(--violet)] transition-all disabled:opacity-40"
                 >
                   {hint}
                 </button>
@@ -742,7 +765,7 @@ export function AgentChatPanel({
                       : 'border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink-2)]',
                   )}
                 >
-                  {msg.pending ? <Loader2 className="h-3 w-3 animate-spin text-[var(--violet)]" /> : warn ? '⚠ ' : '⚡ '}
+                  {msg.pending ? <Loader2 className="h-3 w-3 animate-spin text-[var(--violet)]" /> : null}
                   {msg.toolName?.replace(/_/g, ' ')}
                 </span>
                 {!msg.pending && msg.content ? (
@@ -774,7 +797,7 @@ export function AgentChatPanel({
                     type="button"
                     disabled={streaming}
                     onClick={() => void sendMessage('confirm')}
-                    className="rounded-lg bg-[var(--ok)] px-3.5 py-1.5 text-[11.5px] font-bold text-[var(--on-primary,var(--admin-color-white))] hover:opacity-90 transition-opacity disabled:opacity-40"
+                    className="rounded-lg bg-[var(--ok)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--on-primary,var(--admin-color-white))] hover:opacity-90 transition-opacity disabled:opacity-40"
                   >
                     Confirm Action
                   </button>
@@ -782,7 +805,7 @@ export function AgentChatPanel({
                     type="button"
                     disabled={streaming}
                     onClick={() => void sendMessage('cancel')}
-                    className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[11.5px] font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors disabled:opacity-40"
+                    className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[12px] font-bold text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors disabled:opacity-40"
                   >
                     Cancel
                   </button>
@@ -809,7 +832,7 @@ export function AgentChatPanel({
                   <FormattedMessageContent text={msg.content} />
                   {msg.pending ? <Loader2 className="h-4 w-4 animate-spin opacity-60 mt-1 text-[var(--violet)]" /> : null}
                   {msg.costLabel ? (
-                    <p className="mt-2 text-[10.5px] font-medium text-[var(--ink-3)] border-t border-[var(--line)] pt-1">
+                    <p className="mt-2 text-[11.5px] font-medium text-[var(--ink-3)] border-t border-[var(--line)] pt-1">
                       {msg.costLabel}
                     </p>
                   ) : null}
@@ -821,7 +844,7 @@ export function AgentChatPanel({
 
         {activeTool ? (
           <div className="flex justify-center my-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[var(--violet-bd)] bg-[var(--violet-soft)] px-3 py-1 text-[11px] font-bold text-[var(--violet)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[var(--violet-bd)] bg-[var(--violet-soft)] px-3 py-1 text-[12px] font-bold text-[var(--violet)]">
               <Loader2 className="h-3 w-3 animate-spin" />
               Running {activeTool.replace(/_/g, ' ')}…
             </span>
@@ -864,10 +887,10 @@ export function AgentChatFab({ onClick, online }: { onClick: () => void; online?
       onClick={onClick}
       title="Open SPLARO AI Assistant"
       aria-label="Open SPLARO AI chat"
-      className="admin-agent-fab group fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 shadow-2xl hover:border-[var(--violet)] hover:shadow-[0_8px_30px_rgba(113,46,255,0.3)] transition-all"
+      className="admin-agent-fab group fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 shadow-2xl hover:border-[var(--violet)] hover:shadow-[0_8px_30px_rgba(var(--admin-tint),0.3)] transition-all"
     >
       <AgentChatLauncher online={online !== false} size="inline" />
-      <span className="font-bold text-[12.5px] text-[var(--ink)] tracking-wide">
+      <span className="font-bold text-[12.5px] text-[var(--ink)] ">
         Ask SPLARO
       </span>
     </button>

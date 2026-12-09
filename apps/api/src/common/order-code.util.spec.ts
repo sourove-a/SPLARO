@@ -1,75 +1,77 @@
-import { generateOrderCode } from './order-code.util'
+import { generateOrderCode, randomOrderCodeNumber } from './order-code.util'
 
-type QueryRawMock = jest.Mock
-
-function txWithOrderSequence(initialMax: number | null) {
-  let stored: bigint | null = null
-  let orderMax: number | null = initialMax
-
-  const $queryRaw = jest.fn(async (strings: TemplateStringsArray, ...params: unknown[]) => {
-    const sql = strings.join(' ')
-    if (sql.includes('MAX(')) {
-      return [{ max: orderMax }]
-    }
-    if (sql.includes('UPDATE') && sql.includes('"CodeSequence"')) {
-      const seed = typeof params[0] === 'bigint' ? params[0] : BigInt(Number(params[0]))
-      if (stored === null) stored = seed
-      const greatest = stored > seed ? stored : seed
-      stored = greatest + 1n
-      return [{ nextValue: stored }]
-    }
-    return []
-  }) as unknown as QueryRawMock
-
-  const $executeRaw = jest.fn(async (strings: TemplateStringsArray, ...params: unknown[]) => {
-    if (stored === null && typeof params[1] === 'bigint') stored = params[1]
-    return 1
-  })
-
+/** A transaction double: `taken` codes belong to existing orders, `reserved` to the CodeSequence table. */
+function fakeTx(taken: string[] = [], reserved: string[] = []) {
+  const reservedKeys = new Set(reserved.map((code) => `order:code:${code}`))
   return {
-    $queryRaw,
-    $executeRaw,
-    order: { findMany: jest.fn(async () => []) },
-    dropMaxTo(value: number | null) {
-      orderMax = value
+    order: {
+      findFirst: jest.fn(async ({ where }: { where: { invoiceNumber: string } }) =>
+        taken.includes(where.invoiceNumber) ? { id: 'existing' } : null,
+      ),
     },
+    $queryRaw: jest.fn(async (strings: TemplateStringsArray, ...params: unknown[]) => {
+      const sql = strings.join(' ')
+      if (!sql.includes('INSERT INTO "CodeSequence"')) return []
+      const key = String(params[0])
+      if (reservedKeys.has(key)) return []
+      reservedKeys.add(key)
+      return [{ key }]
+    }),
+    reservedKeys,
   }
 }
 
+/** Hands out the given numbers in order, one per call. */
+function sequence(...numbers: number[]) {
+  let i = 0
+  return jest.fn((_digits: number) => numbers[Math.min(i++, numbers.length - 1)] as number)
+}
+
+describe('randomOrderCodeNumber', () => {
+  it('always has exactly four digits', () => {
+    for (let i = 0; i < 2000; i++) {
+      const n = randomOrderCodeNumber(4)
+      expect(n).toBeGreaterThanOrEqual(1000)
+      expect(n).toBeLessThanOrEqual(9999)
+    }
+  })
+})
+
 describe('generateOrderCode', () => {
-  it('starts at SPL-1001 when the store has no orders', async () => {
-    const tx = txWithOrderSequence(null)
-    await expect(generateOrderCode(tx as never, 'store-1')).resolves.toBe('SPL-1001')
+  it('returns SPL- and four digits', async () => {
+    const tx = fakeTx()
+    await expect(generateOrderCode(tx as never, 'store-1')).resolves.toMatch(/^SPL-\d{4}$/)
   })
 
-  it('continues from MAX(invoiceNumber) + 1 when orders already exist', async () => {
-    const tx = txWithOrderSequence(1042)
-    await expect(generateOrderCode(tx as never, 'store-1')).resolves.toBe('SPL-1043')
+  it('reserves the code so nobody else gets it', async () => {
+    const tx = fakeTx()
+    const code = await generateOrderCode(tx as never, 'store-1', sequence(4827))
+    expect(code).toBe('SPL-4827')
+    expect(tx.reservedKeys.has('order:code:SPL-4827')).toBe(true)
   })
 
-  it('does not reuse a number after MAX drops (hard-delete)', async () => {
-    const tx = txWithOrderSequence(null)
-    await expect(generateOrderCode(tx as never, 'store-1')).resolves.toBe('SPL-1001')
-    tx.dropMaxTo(null)
-    await expect(generateOrderCode(tx as never, 'store-1')).resolves.toBe('SPL-1002')
+  it('skips a code an existing order already shows', async () => {
+    const tx = fakeTx(['SPL-1043'])
+    await expect(generateOrderCode(tx as never, 'store-1', sequence(1043, 5120))).resolves.toBe('SPL-5120')
   })
 
-  it('hands consecutive codes to sequential callers', async () => {
-    const tx = txWithOrderSequence(1001)
-    const first = await generateOrderCode(tx as never, 'store-1')
-    const second = await generateOrderCode(tx as never, 'store-1')
-    expect(first).toBe('SPL-1002')
-    expect(second).toBe('SPL-1003')
+  it('skips a code already reserved, even if its order was deleted', async () => {
+    const tx = fakeTx([], ['SPL-7001'])
+    await expect(generateOrderCode(tx as never, 'store-1', sequence(7001, 7002))).resolves.toBe('SPL-7002')
   })
 
-  it('advances CodeSequence with GREATEST so the counter cannot rewind', async () => {
-    const tx = txWithOrderSequence(1001)
-    await generateOrderCode(tx as never, 'store-1')
-    const sql = (tx.$queryRaw as jest.Mock).mock.calls
-      .map((call) => (call[0] as TemplateStringsArray).join(' '))
-      .join('\n')
-    expect(sql).toContain('UPDATE "CodeSequence"')
-    expect(sql).toContain('GREATEST')
-    expect(sql).toContain('RETURNING "nextValue"')
+  it('never hands the same code to two orders', async () => {
+    const tx = fakeTx()
+    const pick = sequence(3333, 3333, 4444)
+    const first = await generateOrderCode(tx as never, 'store-1', pick)
+    const second = await generateOrderCode(tx as never, 'store-1', pick)
+    expect(first).toBe('SPL-3333')
+    expect(second).toBe('SPL-4444')
+  })
+
+  it('grows to five digits when four-digit codes keep colliding', async () => {
+    const tx = fakeTx(['SPL-1111'])
+    const pick = jest.fn((digits: number) => (digits === 4 ? 1111 : 22222))
+    await expect(generateOrderCode(tx as never, 'store-1', pick)).resolves.toBe('SPL-22222')
   })
 })

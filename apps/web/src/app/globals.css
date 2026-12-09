@@ -147,19 +147,33 @@
   --dur-fast: var(--duration-fast);
   --dur-base: var(--duration-base);
 
-  /* Soft press — opacity-only elsewhere; CSS scale token must stay 1 (no jump). */
-  --press-release-duration: var(--duration-press);
-  --press-release-ease: var(--ease-luxury);
-  --press-down-duration: var(--duration-press);
-  --press-down-ease: var(--ease-luxury);
+  /*
+   * Visual haptics — a press should read like a cushion taking weight, not a
+   * switch clicking. Asymmetric on purpose: the finger-down is quick (the
+   * surface answers instantly) and the release settles slowly, the way damped
+   * foam returns. A symmetric 300ms press-in just feels like lag.
+   * translate-y stays 0 — depth comes from scale + opacity, never layout.
+   *
+   * The scale half is owned by `GlobalPressFeedback` (lib/motion/press.ts):
+   * it sizes the dip per control and animates the `scale` property on the
+   * compositor. --press-scale stays 1 so the older `transform: scale(...)`
+   * :active rules do not shrink a control twice; their opacity still applies.
+   */
+  --press-release-duration: 320ms;
+  --press-release-ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --press-down-duration: 130ms;
+  --press-down-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --press-scale: 1;
+  --press-opacity: 0.92;
   --press-translate-y: 0px;
 
   /* Luxury micro-interactions — aliases onto the shared scale */
   --lux-hover-duration: var(--duration-luxury);
   --lux-hover-ease: var(--ease-luxury);
-  --lux-img-scale: 1.02;
+  /* Cinematic media zoom — slow enough to read as a camera push, not a hover. */
+  --lux-img-scale: 1.045;
   --lux-img-duration: var(--duration-media);
+  --lux-img-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --lux-lift: -2px;
   --lux-icon-opacity: 0.72;
 }
@@ -451,19 +465,16 @@ html.lenis.lenis-smooth body {
 }
 
 /* Native phone/tablet / Windows scroll */
-html[data-scroll-engine='native'] {
-  scroll-behavior: auto;
+html[data-scroll-engine='native'],
+html[data-scroll-engine='native'][data-splaro-booted='1'] {
+  scroll-behavior: auto !important;
   overflow-anchor: none;
   overflow-x: clip !important;
   overflow-y: auto !important;
 }
 
-html[data-scroll-engine='native'][data-splaro-booted='1'] {
-  scroll-behavior: smooth;
-}
-
 html[data-scroll-engine='native'] body {
-  overscroll-behavior-y: none;
+  overscroll-behavior-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -534,11 +545,6 @@ html.lenis.lenis-autoToggle {
 
 html.lenis.lenis-smooth iframe {
   pointer-events: none;
-}
-
-/* Google Identity Services must receive real clicks (auth pages). */
-html.lenis.lenis-smooth body.auth-page .auth-google-glass__native iframe {
-  pointer-events: auto;
 }
 
 html[data-scroll-profile='mobile'].lenis {
@@ -1295,6 +1301,17 @@ html[data-os='windows'] .cart-drawer__backdrop {
   .main-with-mobile-nav {
     padding-bottom: var(--mobile-nav-total);
   }
+
+  /*
+   * The bottom nav is fixed to the viewport, so the page only has to reserve
+   * room for it once, at its true end. On a page that has a footer that is the
+   * footer's job (.site-footer carries the same padding) — reserving it here as
+   * well printed a second 76px band in the main element's white, which read as
+   * a gap torn between the last section and the footer.
+   */
+  .main-with-mobile-nav.main-with-footer {
+    padding-bottom: 0;
+  }
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -1392,11 +1409,11 @@ body[data-hide-productDetail][data-section="productDetail"]{ display: none; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.28rem;
+  gap: 0.2rem;
   width: 100%;
   min-width: 0;
   min-height: 2.5rem;
-  padding: 0.25rem 0.2rem 0.15rem;
+  padding: 0.35rem 0.2rem 0.15rem;
   border: none;
   border-radius: 1.15rem;
   background: transparent;
@@ -1404,7 +1421,14 @@ body[data-hide-productDetail][data-section="productDetail"]{ display: none; }
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   outline: none;
-  transition: color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color var(--mobile-nav-settle) var(--mobile-nav-ease);
+}
+
+.mobile-bottom-nav {
+  /* One beat for everything that changes when a tab is chosen — capsule,
+     icon lift, label and colour arrive together instead of in three waves. */
+  --mobile-nav-settle: 460ms;
+  --mobile-nav-ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .mobile-bottom-nav__item::after {
@@ -1430,6 +1454,42 @@ body[data-hide-productDetail][data-section="productDetail"]{ display: none; }
   color: #111111;
 }
 
+/* Sits exactly over the four grid cells (the inner's padding box), so a slot
+   a quarter wide lines up with one tab. Bottom matches the inner's
+   safe-area padding. */
+.mobile-bottom-nav__track {
+  position: absolute;
+  z-index: 0;
+  top: 0.3rem;
+  right: 0.2rem;
+  bottom: max(env(safe-area-inset-bottom, 0px), 10px);
+  left: 0.2rem;
+  pointer-events: none;
+}
+
+.mobile-bottom-nav__slot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 25%;
+  transform: translate3d(calc(var(--nav-index, 0) * 100%), 0, 0);
+  transition: transform var(--mobile-nav-settle) var(--mobile-nav-ease);
+  will-change: transform;
+  animation: mobile-nav-capsule-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mobile-nav-capsule-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
 .mobile-bottom-nav__capsule {
   position: absolute;
   inset: 0.18rem 0.28rem;
@@ -1452,13 +1512,21 @@ body[data-hide-productDetail][data-section="productDetail"]{ display: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: auto;
-  min-width: 1.85rem;
-  height: auto;
-  min-height: 1.85rem;
+  width: 3.5rem;
+  height: 1.875rem;
+  border-radius: 999px;
+  background: transparent;
   overflow: visible;
-  transform: translateZ(0);
-  will-change: transform;
+  transition: background-color 220ms var(--mobile-nav-ease);
+}
+
+/* Active tab: a soft grey pill behind the icon — no white disks. */
+.mobile-bottom-nav__item--active .mobile-bottom-nav__icon-wrap {
+  background: rgba(16, 17, 20, 0.07);
+}
+
+.mobile-bottom-nav__item:active .mobile-bottom-nav__icon-wrap {
+  background: rgba(16, 17, 20, 0.1);
 }
 
 .mobile-bottom-nav__icon-wrap .premium-icon--sm {
@@ -1467,8 +1535,8 @@ body[data-hide-productDetail][data-section="productDetail"]{ display: none; }
 }
 
 .mobile-bottom-nav__icon {
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 1.375rem;
+  height: 1.375rem;
   display: block;
   color: inherit;
 }
@@ -1479,8 +1547,8 @@ body[data-hide-productDetail][data-section="productDetail"]{ display: none; }
 
 .mobile-bottom-nav__badge {
   position: absolute;
-  top: -0.35rem;
-  right: -0.45rem;
+  top: -0.2rem;
+  right: 0.55rem;
   z-index: 3;
   min-width: 1.15rem;
   height: 1.15rem;
@@ -1520,11 +1588,24 @@ body[data-hide-productDetail][data-section="productDetail"]{ display: none; }
   white-space: nowrap;
   text-transform: none;
   color: inherit;
+  opacity: 1;
+  transition: color var(--mobile-nav-settle) var(--mobile-nav-ease);
 }
 
 .mobile-bottom-nav__item--active .mobile-bottom-nav__label {
   color: #111111;
   font-weight: 600;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-bottom-nav__slot,
+  .mobile-bottom-nav__icon-wrap,
+  .mobile-bottom-nav__label,
+  .mobile-bottom-nav__item {
+    transition: none;
+    animation: none;
+  }
 }
 
 html[data-perf='lite'] .mobile-bottom-nav__inner,
@@ -2564,6 +2645,18 @@ html[data-os='windows'] .mobile-bottom-nav__capsule {
   .footer-lux__contact-block,
   .footer-lux__social-block {
     text-align: center;
+  }
+
+  /*
+   * 0.54rem is 8.6px on a phone, and the 0.18em tracking spreads it
+   * further — "Follow SPLARO" and the store label read as a grey smudge
+   * rather than as words. 0.64rem (10.2px) keeps them quiet and subordinate
+   * to everything around them while still being readable. Phones only.
+   */
+  .footer-lux__micro-label,
+  .footer-lux__store-label {
+    font-size: 0.64rem;
+    letter-spacing: 0.16em;
   }
 
   .footer-lux__micro-label {
@@ -3795,9 +3888,10 @@ html[data-perf='lite'] .support-live-bubble__dot:nth-child(3) {
   margin: 0;
   cursor: default;
   -webkit-tap-highlight-color: transparent;
-  background: rgba(8, 8, 10, 0.4);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  background: rgba(8, 8, 10, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  will-change: opacity;
 }
 
 .mm-drawer {
@@ -3931,7 +4025,7 @@ html[data-perf='lite'] .support-live-bubble__dot:nth-child(3) {
   z-index: 1;
   margin: 0;
   padding: 0.1rem 0.95rem 0.45rem;
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -3998,23 +4092,76 @@ html[data-perf='lite'] .support-live-bubble__dot:nth-child(3) {
   z-index: 1;
 }
 
+/* A row that opens a sub-menu is a <button>, but it must read as the same row:
+   `font: inherit` used to reset it to the body's 16px/400 and a white border
+   replaced the hairline, so "Women" looked lighter than its neighbours. */
 .mm-drawer__glass--btn {
-  border: 1px solid rgba(255, 255, 255, 0.86);
+  border: none;
+  border-bottom: 1px solid rgba(16, 17, 20, 0.08);
   cursor: pointer;
   text-align: left;
-  font: inherit;
+  font-family: inherit;
 }
 
-.mm-drawer__glass:hover,
+/* Rows do not lift — a list should not bounce under the thumb. Hover only where
+   there is a pointer: on a phone it stuck after the tap and left the row grey. */
+@media (hover: hover) {
+  .mm-drawer__glass:hover,
+  .mm-drawer__glass--btn:hover {
+    color: rgba(16, 17, 20, 0.62);
+  }
+}
+
 .mm-drawer__glass:focus-visible,
-.mm-drawer__glass--btn:hover,
 .mm-drawer__glass--btn:focus-visible {
-  /* Rows do not lift — a list should not bounce under the thumb. */
   color: rgba(16, 17, 20, 0.62);
+}
+
+.mm-drawer__row-icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: rgba(16, 17, 20, 0.55);
+}
+
+/* Account, orders, help — below the shop list, quieter and without rules. */
+.mm-drawer__list--secondary {
+  margin-top: 1.25rem;
+}
+
+.mm-drawer__glass--secondary {
+  min-height: 2.9rem;
+  border-bottom: none;
+  font-size: 0.9375rem;
+  color: rgba(16, 17, 20, 0.72);
+}
+
+/* Departments carry the brand's editorial serif (same Cormorant as the site's
+   headings) so the menu reads as SPLARO, not a settings list. Search, the
+   sub-menu and account rows stay in Inter underneath it. Cormorant sits small
+   on the line, so it needs the larger size to match Inter's visual weight. */
+.mm-drawer__glass--dept {
+  min-height: 3.35rem;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+}
+
+.mm-drawer__glass--dept.mm-drawer__glass--active .mm-drawer__glass-label {
+  /* Cormorant ships 400–600; 650 would be faux-bolded. */
+  font-weight: 600;
 }
 
 .mm-drawer__glass--open {
   color: #101114;
+}
+
+/* An open department and its sub-list read as one group: the rule moves from
+   under the department to under the whole group. */
+.mm-drawer__glass--btn.mm-drawer__glass--open {
+  border-bottom-color: transparent;
 }
 
 .mm-drawer__glass--active {
@@ -4024,12 +4171,6 @@ html[data-perf='lite'] .support-live-bubble__dot:nth-child(3) {
 .mm-drawer__glass--active .mm-drawer__glass-label {
   color: #101114;
   font-weight: 650;
-}
-
-.mm-drawer__sub-link--active {
-  color: #101114;
-  font-weight: 750;
-  background: rgba(16, 17, 20, 0.05);
 }
 
 .mm-drawer__glass-icon {
@@ -4065,27 +4206,35 @@ html[data-perf='lite'] .support-live-bubble__dot:nth-child(3) {
 
 .mm-drawer__sub-wrap {
   overflow: hidden;
+  border-bottom: 1px solid rgba(16, 17, 20, 0.08);
 }
 
+/* Flat, like the list it opens from: no card, no fill. The sub-list hangs off
+   a thin rule under the department's first letter. It used to sit in a grey
+   rounded card — a second visual language inside one menu. */
 .mm-drawer__sub {
-  margin-top: 0.32rem;
-  padding: 0.24rem 0.38rem 0.38rem;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.48);
-  backdrop-filter: blur(18px) saturate(1.25);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  margin: 0 0 0.75rem 0.35rem;
+  padding: 0;
+  border: none;
+  border-left: 1px solid rgba(16, 17, 20, 0.12);
+  border-radius: 0;
+  background: none;
 }
 
-/* Accordion sub-links (mega categories). */
+/* Accordion sub-links (mega categories). Phone-sized: readable type and a
+   44px target — they were 9–11px text on 27–31px rows. */
 .mm-drawer__sub-link {
-  display: block;
-  padding: 0.38rem 0.65rem 0.38rem 0.85rem;
-  border-radius: 8px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: rgba(16, 17, 20, 0.72);
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  /* Pull the 2px marker over the 1px rule so the current page reads on it. */
+  margin-left: -1px;
+  padding: 0 0.85rem 0 1rem;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: rgba(16, 17, 20, 0.7);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -4094,19 +4243,35 @@ html[data-perf='lite'] .support-live-bubble__dot:nth-child(3) {
     transform 120ms var(--transition-expo);
 }
 
-.mm-drawer__sub-link:hover,
+@media (hover: hover) {
+  .mm-drawer__sub-link:hover {
+    color: #101114;
+  }
+}
+
 .mm-drawer__sub-link:focus-visible {
   color: #101114;
-  background: rgba(255, 255, 255, 0.55);
-  outline: none;
+  outline: 2px solid rgba(16, 17, 20, 0.35);
+  outline-offset: -2px;
 }
 
 .mm-drawer__sub-link--all {
-  font-weight: 800;
   color: #101114;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.58rem;
+}
+
+.mm-drawer__sub-link--child {
+  min-height: 2.5rem;
+  padding-left: 1.75rem;
+  font-size: 0.875rem;
+  color: rgba(16, 17, 20, 0.56);
+}
+
+/* Current page: dark marker on the rule plus weight — no grey fill, which
+   vanished inside the old grey card. Declared after the base rule so it wins. */
+.mm-drawer__sub-link.mm-drawer__sub-link--active {
+  border-left-color: #101114;
+  color: #101114;
+  font-weight: 650;
 }
 
 .mm-drawer__foot {
@@ -4242,8 +4407,7 @@ html[data-perf='lite'] .support-live-bubble__dot:nth-child(3) {
   }
 
   .mm-drawer__glass,
-  .mm-drawer__foot-glass,
-  .mm-drawer__sub {
+  .mm-drawer__foot-glass {
     backdrop-filter: blur(12px) saturate(1.15);
     -webkit-backdrop-filter: blur(12px) saturate(1.15);
   }
@@ -4488,9 +4652,33 @@ body.product-lightbox-open [data-floating-system] {
   display: none !important;
 }
 
+/* The filter sheet slides over this chrome, so `display: none` made the dock
+   vanish instantly on open and snap back under the still-exiting sheet on
+   close — read as a flash at the bottom edge. Fade it on the same beat. */
+[data-mobile-bottom-nav],
+[data-floating-system] {
+  transition:
+    opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0s;
+}
+
 body[data-filter-open='true'] [data-mobile-bottom-nav],
 body[data-filter-open='true'] [data-floating-system] {
-  display: none !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none !important;
+  transition:
+    opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0.22s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mobile-bottom-nav],
+  [data-floating-system],
+  body[data-filter-open='true'] [data-mobile-bottom-nav],
+  body[data-filter-open='true'] [data-floating-system] {
+    transition: none;
+  }
 }
 
 /* ─── SPLARO polish pass: white liquid glass, mobile density, solid neutrals ─── */
@@ -8045,6 +8233,7 @@ html[data-chrome-pin='1'] .site-header-glass {
 
   .site-header-glass__menu-btn {
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
     transition: opacity 120ms ease;
   }
 

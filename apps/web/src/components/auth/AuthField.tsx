@@ -1,69 +1,59 @@
 'use client'
 
-import { useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useId, useState, type InputHTMLAttributes, type Ref } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
-import { isValidBdMobile } from '@/lib/checkout/phone'
 
-interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
-  label?: string
-  trailing?: ReactNode
-  /** Force red icon state (form validation error). */
-  invalid?: boolean
-  /** Optional ref to the underlying input (phone step soft-focus). */
+interface AuthFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'prefix'> {
+  label: string
+  /** Keep the label for assistive tech only — the step's heading already asks the question. */
+  hideLabel?: boolean
+  /** Fixed lead-in shown inside the field, e.g. the +88 dialling code. */
+  lead?: string
+  /** Quiet guidance under the field, e.g. password rules. */
+  hint?: string
+  /** Validation message. Turns the field red and replaces the hint. */
+  error?: string
   inputRef?: Ref<HTMLInputElement>
-}
-
-function isAuthValueValid(type: string | undefined, value: string): boolean {
-  const trimmed = value.trim()
-  if (!trimmed) return false
-  if (type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)
-  if (type === 'password') return trimmed.length >= 8
-  if (type === 'tel') return isValidBdMobile(trimmed)
-  return trimmed.length >= 2
 }
 
 export function AuthField({
   label,
-  trailing,
+  hideLabel = false,
+  lead,
+  hint,
+  error,
   className,
   type,
-  invalid = false,
-  value,
-  defaultValue,
   inputRef,
   ...props
 }: AuthFieldProps) {
+  const id = useId()
+  const noteId = `${id}-note`
   const [visible, setVisible] = useState(false)
   const isPassword = type === 'password'
-  const inputType = isPassword && visible ? 'text' : type
-  const hasTrailing = isPassword || Boolean(trailing)
-  const rawValue = value ?? defaultValue ?? ''
-  const stringValue = typeof rawValue === 'string' ? rawValue : String(rawValue)
-  const valid = !invalid && isAuthValueValid(type, stringValue)
+  const note = error || hint
 
   return (
-    <label
-      className={cn(
-        'auth-field',
-        valid && 'auth-field--valid',
-        invalid && 'auth-field--invalid',
-      )}
-    >
-      {label ? <span className="auth-field__label">{label}</span> : null}
-      <span className="auth-field__wrap">
+    <div className={cn('auth-field', error && 'auth-field--invalid')}>
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'auth-field__label'}>
+        {label}
+      </label>
+
+      <div className="auth-field__box">
+        {lead ? (
+          <span className="auth-field__lead" aria-hidden>
+            {lead}
+          </span>
+        ) : null}
         <input
           {...props}
+          id={id}
           ref={inputRef}
-          value={value}
-          defaultValue={defaultValue}
-          type={inputType}
-          aria-invalid={invalid || undefined}
-          className={cn(
-            'auth-field__input',
-            !hasTrailing && 'auth-field__input--plain',
-            className,
-          )}
+          type={isPassword && visible ? 'text' : type}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={note ? noteId : undefined}
+          className={cn('auth-field__input', className)}
         />
         {isPassword ? (
           <button
@@ -71,25 +61,28 @@ export function AuthField({
             className="auth-field__icon-btn"
             // Keep input focus — avoids scroll/layout jump when toggling visibility.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={(event) => {
-              event.preventDefault()
-              setVisible((next) => !next)
-            }}
+            onClick={() => setVisible((next) => !next)}
             aria-label={visible ? 'Hide password' : 'Show password'}
             aria-pressed={visible}
           >
-            <span className="auth-field__icon-chip" aria-hidden>
-              {visible ? (
-                <EyeOff className="h-4 w-4" strokeWidth={2.1} />
-              ) : (
-                <Eye className="h-4 w-4" strokeWidth={2.1} />
-              )}
-            </span>
+            {visible ? (
+              <EyeOff className="h-5 w-5" strokeWidth={2} aria-hidden />
+            ) : (
+              <Eye className="h-5 w-5" strokeWidth={2} aria-hidden />
+            )}
           </button>
-        ) : trailing ? (
-          <span className="auth-field__icon">{trailing}</span>
         ) : null}
-      </span>
-    </label>
+      </div>
+
+      {note ? (
+        <p
+          id={noteId}
+          className={error ? 'auth-field__error' : 'auth-field__hint'}
+          role={error ? 'alert' : undefined}
+        >
+          {note}
+        </p>
+      ) : null}
+    </div>
   )
 }

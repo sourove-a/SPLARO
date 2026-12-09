@@ -2,6 +2,8 @@
 
 import { type ChangeEvent, type FormEvent, useRef, useState } from 'react'
 import { Check, ImagePlus, Loader2, X } from 'lucide-react'
+import { useStorefrontSettings } from '@/components/providers/StorefrontSettingsProvider'
+import { resolveWhatsAppNumber, whatsAppHref } from '@/lib/storefront/contact'
 
 /** Kept in one place so the admin list and the form speak the same language. */
 const INDUSTRIES = [
@@ -26,17 +28,34 @@ const CATEGORIES = [
   'Mixed / custom selection',
 ] as const
 
-/** Order volume bands — clearer than vague “monthly” for wholesale quoting. */
+/**
+ * Order volume bands — clearer than a vague “monthly” for wholesale quoting.
+ *
+ * Each band carries the number the pipeline totals on. That number is the band's
+ * *lower* bound on purpose: a forecast built from a range should under-promise,
+ * and "500 – 2,000" counted as 2,000 would inflate the whole pipeline. The label
+ * is still what the buyer picked and is stored verbatim beside it.
+ */
 const QUANTITIES = [
-  'Sample / trial (under 50 pcs)',
-  '50 – 200 pcs per order',
-  '200 – 500 pcs per order',
-  '500 – 2,000 pcs per order',
-  '2,000 – 10,000 pcs per order',
-  '10,000+ pcs per order',
+  { label: 'Sample / trial (under 50 pcs)', units: 25 },
+  { label: '50 – 200 pcs per order', units: 50 },
+  { label: '200 – 500 pcs per order', units: 200 },
+  { label: '500 – 2,000 pcs per order', units: 500 },
+  { label: '2,000 – 10,000 pcs per order', units: 2000 },
+  { label: '10,000+ pcs per order', units: 10000 },
 ] as const
 
+export function unitsForQuantityBand(label: string): number | undefined {
+  return QUANTITIES.find((band) => band.label === label)?.units
+}
+
 const MAX_IMAGES = 4
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function localDateInputValue(date = new Date()): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return localDate.toISOString().slice(0, 10)
+}
 
 interface FormState {
   fullName: string
@@ -47,6 +66,8 @@ interface FormState {
   email: string
   productInterest: string
   monthlyQuantity: string
+  tierSlug: string
+  targetLaunch: string
   message: string
 }
 
@@ -59,16 +80,30 @@ const EMPTY: FormState = {
   email: '',
   productInterest: '',
   monthlyQuantity: '',
+  tierSlug: '',
+  targetLaunch: '',
   message: '',
 }
 
-export function WholesaleForm() {
+export interface WholesaleFormTier {
+  slug: string
+  name: string
+  minUnits: number
+}
+
+export function WholesaleForm({ tiers = [] }: { tiers?: WholesaleFormTier[] }) {
+  const settings = useStorefrontSettings()
+  const whatsapp = whatsAppHref(
+    resolveWhatsAppNumber(settings),
+    'Hello SPLARO — I have a wholesale / export enquiry.',
+  )
   const [form, setForm] = useState<FormState>(EMPTY)
   const [imageUrls, setImageUrls] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [sent, setSent] = useState(false)
+  const [sent, setSent] = useState<'new' | 'duplicate' | null>(null)
+  const [reference, setReference] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const set = (key: keyof FormState) => (value: string) =>
@@ -117,6 +152,29 @@ export function WholesaleForm() {
     event.preventDefault()
     if (loading || uploading) return
 
+    const cleaned = {
+      ...form,
+      fullName: form.fullName.trim(),
+      companyName: form.companyName.trim(),
+      industry: form.industry.trim(),
+      country: form.country.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim(),
+      productInterest: form.productInterest.trim(),
+      monthlyQuantity: form.monthlyQuantity.trim(),
+      tierSlug: form.tierSlug.trim(),
+      targetLaunch: form.targetLaunch.trim(),
+      message: form.message.trim(),
+    }
+    if (!cleaned.fullName || !cleaned.industry || !cleaned.country || !cleaned.phone) {
+      setError('Please complete your name, business type, country and phone number.')
+      return
+    }
+    if (cleaned.email && !EMAIL_PATTERN.test(cleaned.email)) {
+      setError('Please enter a valid business email address or leave it blank.')
+      return
+    }
+
     setError('')
     setLoading(true)
     try {
@@ -124,7 +182,11 @@ export function WholesaleForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...form,
+          ...cleaned,
+          // The band the buyer picked, as a number the pipeline can total.
+          ...(unitsForQuantityBand(cleaned.monthlyQuantity)
+            ? { monthlyUnits: unitsForQuantityBand(cleaned.monthlyQuantity) }
+            : {}),
           imageUrls,
           sourcePath: typeof window !== 'undefined' ? window.location.pathname : '/wholesale',
         }),
@@ -132,6 +194,8 @@ export function WholesaleForm() {
       const payload = (await response.json().catch(() => ({}))) as {
         ok?: boolean
         error?: string
+        duplicate?: boolean
+        referenceCode?: string | null
       }
 
       if (!response.ok || !payload.ok) {
@@ -139,7 +203,8 @@ export function WholesaleForm() {
         return
       }
 
-      setSent(true)
+      setReference(payload.referenceCode ?? null)
+      setSent(payload.duplicate ? 'duplicate' : 'new')
       setForm(EMPTY)
       setImageUrls([])
     } catch {
@@ -150,17 +215,33 @@ export function WholesaleForm() {
   }
 
   if (sent) {
+    const duplicate = sent === 'duplicate'
     return (
       <div className="wholesale-form__done" role="status">
-        <span className="wholesale-form__done-icon" aria-hidden="true">
-          <Check className="h-5 w-5" strokeWidth={2.4} />
-        </span>
-        <h2 className="wholesale-form__done-title">Enquiry received</h2>
+        {duplicate ? null : (
+          <span className="wholesale-form__done-icon" aria-hidden="true">
+            <Check className="h-5 w-5" strokeWidth={2.4} />
+          </span>
+        )}
+        <h2 className="wholesale-form__done-title">
+          {duplicate ? 'Already received' : 'Enquiry received'}
+        </h2>
+        {reference ? (
+          <p className="wholesale-form__done-ref">
+            <span className="wholesale-form__done-ref-label">Your reference</span>
+            <span className="wholesale-form__done-ref-code">{reference}</span>
+          </p>
+        ) : null}
         <p className="wholesale-form__done-text">
-          Our wholesale team will contact you on the number you shared. For anything urgent,
-          message us on WhatsApp.
+          {duplicate
+            ? 'We already have a recent enquiry from this number, so we did not create a second one. Our wholesale team will still contact you. For anything urgent, '
+            : 'Our wholesale team will contact you on the number you shared. For anything urgent, '}
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+            message us on WhatsApp
+          </a>
+          .
         </p>
-        <button type="button" className="wholesale-form__reset" onClick={() => setSent(false)}>
+        <button type="button" className="wholesale-form__reset" onClick={() => setSent(null)}>
           Send another enquiry
         </button>
       </div>
@@ -168,7 +249,12 @@ export function WholesaleForm() {
   }
 
   return (
-    <form className="wholesale-form" onSubmit={handleSubmit} noValidate={false}>
+    <form
+      className="wholesale-form"
+      onSubmit={handleSubmit}
+      noValidate
+      aria-describedby={error ? 'wholesale-form-error' : undefined}
+    >
       <div className="wholesale-form__grid">
         <label className="wholesale-field">
           <span className="wholesale-field__label">
@@ -288,11 +374,44 @@ export function WholesaleForm() {
           >
             <option value="">Select volume</option>
             {QUANTITIES.map((option) => (
-              <option key={option} value={option}>
-                {option}
+              <option key={option.label} value={option.label}>
+                {option.label}
               </option>
             ))}
           </select>
+        </label>
+
+        {tiers.length > 0 ? (
+          <label className="wholesale-field">
+            <span className="wholesale-field__label">Programme</span>
+            <select
+              value={form.tierSlug}
+              onChange={(event) => set('tierSlug')(event.target.value)}
+              className="wholesale-field__input wholesale-field__select"
+            >
+              <option value="">Not sure yet — advise me</option>
+              {tiers.map((tier) => (
+                <option key={tier.slug} value={tier.slug}>
+                  {tier.name}
+                  {tier.minUnits > 0 ? ` · from ${tier.minUnits.toLocaleString('en-US')} pcs` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        <label className="wholesale-field">
+          <span className="wholesale-field__label">Target launch</span>
+          <input
+            type="date"
+            value={form.targetLaunch}
+            onChange={(event) => set('targetLaunch')(event.target.value)}
+            className="wholesale-field__input"
+            min={localDateInputValue()}
+          />
+          <span className="wholesale-field__hint">
+            When you would want stock in hand. Helps us answer with real lead times.
+          </span>
         </label>
       </div>
 
@@ -358,7 +477,7 @@ export function WholesaleForm() {
       </label>
 
       {error ? (
-        <p className="wholesale-form__error" role="alert">
+        <p id="wholesale-form-error" className="wholesale-form__error" role="alert">
           {error}
         </p>
       ) : null}

@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { dcPageStatus } from '@/components/dc/page-status'
@@ -10,9 +10,10 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
-import { verifyPersisted } from '@/lib/admin/mutation-verify'
+import { verifyPersisted, verifyStringEquals } from '@/lib/admin/mutation-verify'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import {
   deleteWholesaleInquiry,
@@ -24,19 +25,45 @@ import {
 } from '@/lib/api/wholesale'
 import { telHref, whatsappHref } from '@/lib/format/bd-phone'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
+import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { resolveMediaUrl } from '@/lib/media-url'
+import { DcDatePicker } from '@/components/dc/primitives/DcDatePicker'
+
+/** 12,500 reads as 12.5k in a tile — the exact figure lives in the row. */
+function compactUnits(units: number): string {
+  if (!Number.isFinite(units) || units <= 0) return '0'
+  if (units >= 1_000_000) return `${(units / 1_000_000).toFixed(units >= 10_000_000 ? 0 : 1)}M`
+  if (units >= 1_000) return `${(units / 1_000).toFixed(units >= 10_000 ? 0 : 1)}k`
+  return String(units)
+}
+
+/** A live lead past its reminder date. Decided leads have no reminder left. */
+function isOverdue(lead: ApiWholesaleInquiry): boolean {
+  if (!lead.nextFollowUpAt) return false
+  if (lead.status === 'WON' || lead.status === 'LOST') return false
+  return new Date(lead.nextFollowUpAt).getTime() < Date.now()
+}
+
+function followUpLabel(lead: ApiWholesaleInquiry): string | null {
+  if (!lead.nextFollowUpAt) return null
+  if (lead.status === 'WON' || lead.status === 'LOST') return null
+  const due = new Date(lead.nextFollowUpAt)
+  if (Number.isNaN(due.getTime())) return null
+  const days = Math.round((due.getTime() - Date.now()) / 86_400_000)
+  if (days < 0) return `Overdue ${Math.abs(days)}d`
+  if (days === 0) return 'Follow up today'
+  return `Follow up in ${days}d`
+}
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -84,18 +111,29 @@ function DcWholesaleLeadsBody() {
   const qc = useQueryClient()
   const [statusFilter, setStatusFilter] = useState<WholesaleStatus | 'ALL'>('ALL')
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
   const [open, setOpen] = useState<ApiWholesaleInquiry | null>(null)
   const [deleting, setDeleting] = useState<ApiWholesaleInquiry | null>(null)
   const [notes, setNotes] = useState('')
+  const [followUp, setFollowUp] = useState('')
+  const [sort, setSort] = useState<'recent' | 'volume' | 'followup'>('recent')
   const [busy, setBusy] = useState(false)
+  const debouncedSearch = useDebouncedValue(search, 300)
+  const pageSize = 25
+
+  useEffect(() => {
+    setPage(1)
+  }, [statusFilter, debouncedSearch, sort])
 
   const leads = useQuery({
-    queryKey: ['wholesale-inquiries', statusFilter, search],
+    queryKey: ['wholesale-inquiries', statusFilter, debouncedSearch, page, sort],
     queryFn: () =>
       fetchWholesaleInquiries({
         ...(statusFilter === 'ALL' ? {} : { status: statusFilter }),
-        ...(search.trim() ? { search: search.trim() } : {}),
-        limit: 100,
+        ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+        ...(sort !== 'recent' ? { sort } : {}),
+        page,
+        limit: pageSize,
       }),
     staleTime: 30_000,
   })
@@ -143,10 +181,15 @@ function DcWholesaleLeadsBody() {
   const saveNotes = async (row: ApiWholesaleInquiry) => {
     setBusy(true)
     try {
-      const updated = await updateWholesaleInquiry(row.id, { adminNotes: notes })
+      const updated = await updateWholesaleInquiry(row.id, {
+        adminNotes: notes,
+        nextFollowUpAt: followUp ? new Date(followUp).toISOString() : null,
+      })
+      if (!verifyStringEquals(updated.adminNotes ?? '', notes.trim(), 'Note')) return
       afterWrite()
       setOpen(updated)
-      toastApiSaved('Note saved')
+      setFollowUp(updated.nextFollowUpAt ? updated.nextFollowUpAt.slice(0, 10) : '')
+      toastApiSaved(followUp ? 'Note and follow-up saved' : 'Note saved')
     } catch (err) {
       toastFail(err instanceof Error ? err.message : 'Could not save the note')
     } finally {
@@ -173,6 +216,7 @@ function DcWholesaleLeadsBody() {
     { t: 'kpis' } as DcBlock,
     { t: 'list', title: '', items: [] } as DcBlock,
   ]
+  const funnel = leads.data?.funnel
   const pageStatus = dcPageStatus([leads], api.pulse)
 
   const exportCsv = () => {
@@ -180,7 +224,12 @@ function DcWholesaleLeadsBody() {
       toastWarn('No wholesale leads to export')
       return
     }
+    const total = leads.data?.total ?? rows.length
+    if (total > rows.length) {
+      toastWarn(`Exporting this page only — ${rows.length} of ${total} matching the filter.`)
+    }
     const headers = [
+      'Reference',
       'Company',
       'Contact Name',
       'Industry',
@@ -189,6 +238,9 @@ function DcWholesaleLeadsBody() {
       'Country',
       'Product Interest',
       'Monthly Quantity',
+      'Monthly Units',
+      'Programme',
+      'Follow Up',
       'Message',
       'Status',
       'Created Date',
@@ -197,6 +249,7 @@ function DcWholesaleLeadsBody() {
     const csvRows = [
       headers,
       ...rows.map((row) => [
+        row.referenceCode || '—',
         row.companyName || '—',
         row.fullName,
         row.industry || '—',
@@ -205,6 +258,9 @@ function DcWholesaleLeadsBody() {
         row.country,
         row.productInterest || '—',
         row.monthlyQuantity || '—',
+        row.monthlyUnits ? String(row.monthlyUnits) : '',
+        row.tier?.name || '—',
+        row.nextFollowUpAt ? row.nextFollowUpAt.slice(0, 10) : '',
         row.message || '',
         row.status,
         new Date(row.createdAt).toISOString().slice(0, 10),
@@ -212,7 +268,11 @@ function DcWholesaleLeadsBody() {
       ]),
     ]
     downloadCsv(`splaro-wholesale-leads-${new Date().toISOString().slice(0, 10)}.csv`, csvRows)
-    toastOk(`Exported ${rows.length} wholesale lead${rows.length === 1 ? '' : 's'}.`)
+    toastOk(
+      `Exported ${rows.length} wholesale lead${rows.length === 1 ? '' : 's'}${
+        total > rows.length ? ' on this page' : ''
+      }.`,
+    )
   }
 
   return (
@@ -223,7 +283,9 @@ function DcWholesaleLeadsBody() {
         statusLabel={pageStatus.label}
         statusTone={pageStatus.tone}
         syncLabel={
-          leads.isFetching ? 'syncing…' : `${rows.length} enquir${rows.length === 1 ? 'y' : 'ies'}`
+          leads.isFetching
+            ? 'syncing…'
+            : `${leads.data?.total ?? rows.length} enquir${(leads.data?.total ?? rows.length) === 1 ? 'y' : 'ies'}`
         }
         syncing={leads.isFetching}
         onSync={() => void leads.refetch()}
@@ -255,7 +317,7 @@ function DcWholesaleLeadsBody() {
           >
             <Kpi
               label="Waiting for a call"
-              value={String(newCount)}
+              value={formatCount(newCount)}
               sub={
                 oldestWaiting
                   ? `oldest waiting ${waitedLabel(oldestWaiting.createdAt)}`
@@ -263,42 +325,87 @@ function DcWholesaleLeadsBody() {
               }
               color={newCount > 0 ? 'var(--warn)' : 'var(--ink)'}
             />
-            <Kpi label="In conversation" value={String(counts?.CONTACTED ?? 0)} sub="contacted, awaiting reply" />
+            <Kpi
+              label="Overdue follow-ups"
+              value={formatCount(funnel?.overdueFollowUps ?? 0)}
+              sub={
+                (funnel?.overdueFollowUps ?? 0) > 0
+                  ? 'past their reminder date'
+                  : 'nothing overdue'
+              }
+              color={(funnel?.overdueFollowUps ?? 0) > 0 ? 'var(--bad)' : 'var(--ink)'}
+            />
+            <Kpi
+              label="Pipeline"
+              value={compactUnits(funnel?.pipelineUnits ?? 0)}
+              sub={`pcs/mo still winnable · ${counts?.CONTACTED ?? 0} in conversation`}
+            />
             <Kpi
               label="Won"
-              value={String(counts?.WON ?? 0)}
-              sub={`${counts?.QUALIFIED ?? 0} qualified in pipeline`}
+              value={formatCount(counts?.WON ?? 0)}
+              sub={
+                funnel?.winRate == null
+                  ? `${counts?.QUALIFIED ?? 0} qualified · nothing decided yet`
+                  : `${funnel.winRate}% of decided · ${compactUnits(funnel.wonUnits)} pcs/mo`
+              }
               color={(counts?.WON ?? 0) > 0 ? 'var(--ok)' : 'var(--ink)'}
             />
-            <Kpi label="Export countries" value={String(exportCountries)} sub="outside Bangladesh" />
+            <Kpi label="Export countries" value={formatCount(exportCountries)} sub="outside Bangladesh" />
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             <FilterChip
               label={`All (${leads.data?.total ?? 0})`}
               active={statusFilter === 'ALL'}
-              onClick={() => setStatusFilter('ALL')}
+              onClick={() => {
+                setStatusFilter('ALL')
+                setPage(1)
+              }}
             />
             {WHOLESALE_STATUSES.map((status) => (
               <FilterChip
                 key={status}
                 label={`${status.charAt(0)}${status.slice(1).toLowerCase()} (${counts?.[status] ?? 0})`}
                 active={statusFilter === status}
-                onClick={() => setStatusFilter(status)}
+                onClick={() => {
+                  setStatusFilter(status)
+                  setPage(1)
+                }}
               />
             ))}
+            <select
+              value={sort}
+              onChange={(event) =>
+                setSort(event.target.value as 'recent' | 'volume' | 'followup')
+              }
+              aria-label="Sort leads"
+              style={{
+                height: 32,
+                padding: '0 9px',
+                borderRadius: 8,
+                border: '1px solid transparent',
+                background: 'var(--dc-field-fill)',
+                color: 'var(--ink-2)',
+                font: `600 12.5px/1 ${FONT}`,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="recent">Newest first</option>
+              <option value="volume">Biggest volume</option>
+              <option value="followup">Follow-up due</option>
+            </select>
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search name, company, phone, country"
+              placeholder="Search reference, name, company, phone"
               style={{
                 marginLeft: 'auto',
                 minWidth: 240,
-                border: '1px solid var(--line)',
+                border: '1px solid transparent',
                 borderRadius: 10,
-                background: 'var(--surface)',
+                background: 'var(--dc-field-fill)',
                 padding: '8px 11px',
-                font: `400 12.5px/1 ${FONT}`,
+                font: `400 13px/1 ${FONT}`,
                 color: 'var(--ink)',
               }}
             />
@@ -311,6 +418,7 @@ function DcWholesaleLeadsBody() {
               body="Buyers reach this list from the storefront footer — Company → Wholesale & Export."
             />
           ) : (
+            <>
             <div
               style={{
                 display: 'grid',
@@ -326,11 +434,36 @@ function DcWholesaleLeadsBody() {
                   onOpen={() => {
                     setOpen(row)
                     setNotes(row.adminNotes ?? '')
+                    setFollowUp(row.nextFollowUpAt ? row.nextFollowUpAt.slice(0, 10) : '')
                   }}
                   onStatus={(next) => void setStatus(row, next)}
                 />
               ))}
             </div>
+            {(leads.data?.pages ?? 1) > 1 ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                <button
+                  type="button"
+                  disabled={busy || page <= 1}
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  style={chipButton}
+                >
+                  Previous
+                </button>
+                <span style={{ font: `400 13px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  Page {leads.data?.page ?? page} of {leads.data?.pages ?? 1}
+                </span>
+                <button
+                  type="button"
+                  disabled={busy || page >= (leads.data?.pages ?? 1)}
+                  onClick={() => setPage((current) => current + 1)}
+                  style={chipButton}
+                >
+                  Next
+                </button>
+              </div>
+            ) : null}
+            </>
           )}
         </>
       )}
@@ -347,18 +480,64 @@ function DcWholesaleLeadsBody() {
           onConfirm={() => void saveNotes(open)}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {open.referenceCode ? (
+              <DetailRow label="Reference" value={open.referenceCode} mono />
+            ) : null}
             <DetailRow label="Contact" value={open.fullName} />
             {open.companyName ? <DetailRow label="Company" value={open.companyName} /> : null}
             <DetailRow label="Business type" value={open.industry} />
             <DetailRow label="Country" value={open.country} />
             <DetailRow label="Phone" value={open.phone} mono />
-            {open.email ? <DetailRow label="Email" value={open.email} mono /> : null}
+            {open.email ? (
+              <DetailRow
+                label="Email"
+                value={open.email}
+                mono
+                href={`mailto:${open.email}`}
+              />
+            ) : null}
             {open.productInterest ? (
               <DetailRow label="Products" value={open.productInterest} />
             ) : null}
-            {open.monthlyQuantity ? (
-              <DetailRow label="Monthly quantity" value={open.monthlyQuantity} />
+            {open.tier ? <DetailRow label="Programme" value={open.tier.name} /> : null}
+            {open.monthlyQuantity || open.monthlyUnits ? (
+              <DetailRow
+                label="Monthly quantity"
+                value={
+                  open.monthlyUnits
+                    ? `${formatCount(open.monthlyUnits)} pcs/mo${
+                        open.monthlyQuantity ? ` · picked "${open.monthlyQuantity}"` : ''
+                      }`
+                    : open.monthlyQuantity!
+                }
+              />
             ) : null}
+            {open.targetLaunch ? (
+              <DetailRow
+                label="Target launch"
+                value={new Date(open.targetLaunch).toLocaleDateString('en-GB', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              />
+            ) : null}
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span style={capsLabel}>Follow up on</span>
+              <DcDatePicker
+                value={followUp}
+                min={new Date().toISOString().slice(0, 10)}
+                onChange={setFollowUp}
+                disabled={open.status === 'WON' || open.status === 'LOST'}
+                ariaLabel="Follow up on"
+              />
+              <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+                {open.status === 'WON' || open.status === 'LOST'
+                  ? 'Decided leads carry no reminder.'
+                  : 'Saved with the note. Overdue leads are counted at the top of this page.'}
+              </span>
+            </label>
             {open.message ? <DetailRow label="Message" value={open.message} /> : null}
             {(open.imageUrls?.length ?? 0) > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -394,6 +573,9 @@ function DcWholesaleLeadsBody() {
               </div>
             ) : null}
             <DetailRow label="Received" value={`${waitedLabel(open.createdAt)} · ${open.sourcePath ?? '/wholesale'}`} />
+            {open.handledAt && open.status !== 'NEW' ? (
+              <DetailRow label="First handled" value={waitedLabel(open.handledAt)} />
+            ) : null}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
               <span style={capsLabel}>Internal note</span>
@@ -403,11 +585,11 @@ function DcWholesaleLeadsBody() {
                 rows={3}
                 placeholder="What was agreed on the call, pricing quoted, next step…"
                 style={{
-                  border: '1px solid var(--line)',
+                  border: '1px solid transparent',
                   borderRadius: 10,
-                  background: 'var(--surface)',
+                  background: 'var(--dc-field-fill)',
                   padding: '9px 11px',
-                  font: `400 12.5px/1.5 ${FONT}`,
+                  font: `400 13px/1.5 ${FONT}`,
                   color: 'var(--ink)',
                   resize: 'vertical',
                 }}
@@ -460,7 +642,7 @@ function DcWholesaleLeadsBody() {
           onClose={() => setDeleting(null)}
           onConfirm={() => void runDelete(deleting)}
         >
-          <span style={{ font: `400 12.5px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
+          <span style={{ font: `400 13px/1.6 ${FONT}`, color: 'var(--ink-2)' }}>
             {deleting.fullName} · {deleting.phone} will be removed from this list. This cannot be
             undone.
           </span>
@@ -471,12 +653,12 @@ function DcWholesaleLeadsBody() {
 }
 
 const chipButton = {
-  border: '1px solid var(--line)',
+  border: '1px solid transparent',
   borderRadius: 999,
-  background: 'var(--surface)',
+  background: 'var(--surface-3)',
   color: 'var(--ink)',
   padding: '7px 12px',
-  font: `600 12px/1 ${FONT}`,
+  font: `700 12.5px/1 ${FONT}`,
   cursor: 'pointer',
 } as const
 
@@ -504,44 +686,42 @@ function FilterChip({
   )
 }
 
-function DetailRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function DetailRow({
+  label,
+  value,
+  mono,
+  href,
+}: {
+  label: string
+  value: string
+  mono?: boolean
+  href?: string
+}) {
+  const text = (
+    <span
+      style={{
+        font: mono ? `500 12.5px/1.5 ${MONO}` : `400 13px/1.55 ${FONT}`,
+        color: 'var(--ink)',
+        whiteSpace: 'pre-wrap',
+      }}
+    >
+      {value}
+    </span>
+  )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <span style={capsLabel}>{label}</span>
-      <span
-        style={{
-          font: mono ? `500 12.5px/1.5 ${MONO}` : `400 13px/1.55 ${FONT}`,
-          color: 'var(--ink)',
-          whiteSpace: 'pre-wrap',
-        }}
-      >
-        {value}
-      </span>
+      {href ? (
+        <a href={href} style={{ color: 'inherit', textDecoration: 'underline' }}>
+          {text}
+        </a>
+      ) : (
+        text
+      )}
     </div>
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div style={{ ...card, padding: '14px 15px' }}>
-      <span style={capsLabel}>{label}</span>
-      <div style={{ font: `600 24px/1.1 ${FONT}`, color: color ?? 'var(--ink)', margin: '7px 0 3px' }}>
-        {value}
-      </div>
-      <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}
 
 function LeadCard({
   lead,
@@ -557,12 +737,20 @@ function LeadCard({
   return (
     <div style={{ ...card, padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ font: `600 14px/1.3 ${FONT}`, color: 'var(--ink)' }}>
-            {lead.companyName || lead.fullName}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+            <span style={{ font: `600 14px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+              {lead.companyName || lead.fullName}
+            </span>
+            {lead.referenceCode ? (
+              <span style={{ font: `600 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                {lead.referenceCode}
+              </span>
+            ) : null}
           </span>
-          <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             {lead.industry} · {lead.country}
+            {lead.tier ? ` · ${lead.tier.name}` : ''}
           </span>
         </div>
         <span style={{ ...toneStyle(STATUS_TONE[lead.status]), whiteSpace: 'nowrap' }}>
@@ -572,13 +760,30 @@ function LeadCard({
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <span style={{ font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>{lead.phone}</span>
-        {lead.monthlyQuantity ? (
-          <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+        <span style={{ font: `500 13px/1 ${MONO}`, color: 'var(--ink-2)' }}>{lead.phone}</span>
+        {lead.monthlyUnits ? (
+          <span
+            title={lead.monthlyQuantity ?? undefined}
+            style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}
+          >
+            {formatCount(lead.monthlyUnits)} pcs/mo
+          </span>
+        ) : lead.monthlyQuantity ? (
+          <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             {lead.monthlyQuantity}
           </span>
         ) : null}
-        <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', marginLeft: 'auto' }}>
+        {followUpLabel(lead) ? (
+          <span
+            style={{
+              font: `600 12.5px/1 ${FONT}`,
+              color: isOverdue(lead) ? 'var(--bad)' : 'var(--ink-3)',
+            }}
+          >
+            {followUpLabel(lead)}
+          </span>
+        ) : null}
+        <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)', marginLeft: 'auto' }}>
           {waitedLabel(lead.createdAt)}
         </span>
       </div>
@@ -595,6 +800,11 @@ function LeadCard({
         >
           WhatsApp
         </a>
+        {lead.email ? (
+          <a href={`mailto:${lead.email}`} style={{ ...chipButton, textDecoration: 'none' }}>
+            Email
+          </a>
+        ) : null}
         {lead.status === 'NEW' ? (
           <button
             type="button"

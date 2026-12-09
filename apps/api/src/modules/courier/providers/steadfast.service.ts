@@ -41,6 +41,83 @@ type SteadfastRuntime = Awaited<
   ReturnType<InfrastructureIntegrationService['resolveRuntimeCredentials']>
 >
 
+/**
+ * Steadfast rewrites what we send before storing it, so we do the same first —
+ * otherwise our copy of an address and theirs quietly disagree.
+ *
+ * They replace each of { } ; < > $ with a space, and truncate over-long values
+ * rather than refusing them. Doing it here means what we show an operator is
+ * what the rider will actually read.
+ */
+const STEADFAST_FIELD_LIMITS = {
+  invoice: 100,
+  recipient_name: 100,
+  recipient_phone: 40,
+  recipient_address: 490,
+  note: 480,
+} as const
+
+export function sanitiseForSteadfast(value: string | undefined | null, limit: number): string {
+  if (!value) return ''
+  return value.replace(/[{};<>$]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit)
+}
+
+/**
+ * The eleven-digit local number Steadfast expects (`01XXXXXXXXX`).
+ *
+ * Callers hold a phone three ways — `+8801…`, `01…`, and the bare ten digits
+ * the Telegram customer search keys on, which lost its leading zero.
+ */
+export function steadfastPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '')
+  if (digits.startsWith('880')) return digits.slice(2)
+  if (digits.length === 10 && digits.startsWith('1')) return `0${digits}`
+  return digits
+}
+
+/** Read a fraud-check answer, or null when it is not one we understand. */
+export function parseSteadfastFraud(raw: unknown): {
+  totalParcels: number
+  delivered: number
+  cancelled: number
+  successRate: number
+} | null {
+  if (!raw || typeof raw !== 'object') return null
+  const outer = raw as Record<string, unknown>
+  const body =
+    outer.data && typeof outer.data === 'object' && !Array.isArray(outer.data)
+      ? (outer.data as Record<string, unknown>)
+      : outer
+
+  const pick = (...keys: string[]): number | null => {
+    for (const key of keys) {
+      const value = body[key]
+      if (value === undefined || value === null || value === '') continue
+      const n = Number(value)
+      if (Number.isFinite(n)) return n
+    }
+    return null
+  }
+
+  const delivered = pick('total_delivered', 'delivered')
+  const cancelled = pick('total_cancelled', 'cancelled', 'total_return')
+  const total =
+    pick('total_parcels', 'total_parcel', 'total') ??
+    (delivered !== null && cancelled !== null ? delivered + cancelled : null)
+  if (total === null) return null
+
+  // Without a delivered count the rate would read 0% — a customer branded a
+  // refuser because a field was missing. Better to say nothing.
+  if (delivered === null && total > 0) return null
+
+  return {
+    totalParcels: total,
+    delivered: delivered ?? 0,
+    cancelled: cancelled ?? 0,
+    successRate: total > 0 ? Math.round(((delivered ?? 0) / total) * 100) : 0,
+  }
+}
+
 @Injectable()
 export class SteadfastService {
   private readonly logger = new Logger(SteadfastService.name)
@@ -92,12 +169,21 @@ export class SteadfastService {
       const response = await axios.post(
         `${creds.baseUrl}/create_order`,
         {
-          invoice: payload.invoiceNumber,
-          recipient_name: payload.recipientName,
-          recipient_phone: payload.recipientPhone,
-          recipient_address: payload.recipientAddress,
+          invoice: sanitiseForSteadfast(payload.invoiceNumber, STEADFAST_FIELD_LIMITS.invoice),
+          recipient_name: sanitiseForSteadfast(
+            payload.recipientName,
+            STEADFAST_FIELD_LIMITS.recipient_name,
+          ),
+          recipient_phone: sanitiseForSteadfast(
+            payload.recipientPhone,
+            STEADFAST_FIELD_LIMITS.recipient_phone,
+          ),
+          recipient_address: sanitiseForSteadfast(
+            payload.recipientAddress,
+            STEADFAST_FIELD_LIMITS.recipient_address,
+          ),
           cod_amount: payload.codAmount,
-          note: payload.note,
+          note: sanitiseForSteadfast(payload.note, STEADFAST_FIELD_LIMITS.note),
         },
         {
           headers: {
@@ -127,8 +213,13 @@ export class SteadfastService {
       return { success: false, error: data.message ?? 'Steadfast booking failed' }
     } catch (err) {
       const message = axiosErrorMessage(err)
-      this.logger.error(`Steadfast createParcel failed: ${message}`)
-      return { success: false, error: message }
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined
+      // 401/403 is the keys, 422 is the payload, 429 is already a lockout.
+      // None of them get better by asking again, and asking again is what
+      // turns a wrong key into an hour of refusals for the right one.
+      const retryable = !(status === 401 || status === 403 || status === 422 || status === 429)
+      this.logger.error(`Steadfast createParcel failed${status ? ` (${status})` : ''}: ${message}`)
+      return { success: false, error: message, retryable }
     }
   }
 
@@ -162,6 +253,11 @@ export class SteadfastService {
   /**
    * Check customer delivery history / fraud rating across Steadfast network.
    * Returns total parcels, delivered count, return count, and success rate percentage.
+   *
+   * Steadfast's guide lists `/fraud_check/score/{phone}`; `/fraud_check/{phone}`
+   * is the older address this used to call. The guide publishes no response
+   * body, so the new address is tried first and the old one answers whenever
+   * the new one is missing or says nothing we can read.
    */
   async checkCustomerFraud(
     storeId: string,
@@ -175,38 +271,34 @@ export class SteadfastService {
     const creds = await this.getCredentials(storeId)
     if (this.shouldUseDevStub(creds)) return null
 
-    const cleanPhone = phone.replace(/\D/g, '')
-    if (!cleanPhone) return null
-    const phoneParam = cleanPhone.startsWith('880') ? cleanPhone.slice(2) : cleanPhone
+    const phoneParam = steadfastPhone(phone)
+    if (!phoneParam) return null
 
-    try {
-      const response = await axios.get(`${creds.baseUrl}/fraud_check/${encodeURIComponent(phoneParam)}`, {
-        headers: {
-          'Api-Key': creds.apiKey,
-          'Secret-Key': creds.secretKey,
-          'Content-Type': 'application/json',
-        },
-        timeout: 4000,
-      })
-
-      const data = (response.data ?? {}) as Record<string, unknown>
-      const total = Number(data.total_parcels ?? data.total_parcel ?? data.total ?? 0)
-      const delivered = Number(data.total_delivered ?? data.delivered ?? 0)
-      const cancelled = Number(data.total_cancelled ?? data.cancelled ?? data.total_return ?? 0)
-
-      if (total > 0) {
-        const rate = Math.round((delivered / total) * 100)
-        return {
-          totalParcels: total,
-          delivered,
-          cancelled,
-          successRate: rate,
+    for (const path of ['fraud_check/score', 'fraud_check']) {
+      try {
+        const response = await axios.get(`${creds.baseUrl}/${path}/${encodeURIComponent(phoneParam)}`, {
+          headers: {
+            'Api-Key': creds.apiKey,
+            'Secret-Key': creds.secretKey,
+            'Content-Type': 'application/json',
+          },
+          timeout: 4000,
+        })
+        const record = parseSteadfastFraud(response.data)
+        if (record) return record.totalParcels > 0 ? record : null
+        this.logger.warn(`Steadfast /${path} answered in a shape we do not recognise`)
+      } catch (err) {
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined
+        // The keys or the rate limit, not the address. A second call with the
+        // same keys only moves the account closer to Steadfast's lockout.
+        if (status === 401 || status === 403 || status === 429) {
+          this.logger.warn(`Steadfast fraud check refused (${status})`)
+          return null
         }
+        // No answer at all: the other address would only time out as well.
+        if (status === undefined) return null
       }
-      return null
-    } catch {
-      return null
     }
+    return null
   }
 }
-

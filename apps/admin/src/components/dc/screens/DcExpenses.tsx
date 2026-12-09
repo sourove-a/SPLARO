@@ -10,7 +10,7 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatTaka, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import {
@@ -29,10 +29,12 @@ import {
   financePeriodPill,
   financePrimaryBtn,
 } from '@/components/dc/screens/finance-ui'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
+import { DcDatePicker } from '@/components/dc/primitives/DcDatePicker'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -83,6 +85,11 @@ const RECEIPT_TYPES = new Set([
 const DEFAULT_CATEGORIES = Object.keys(CATEGORY_LABELS)
 const DEFAULT_METHODS = Object.keys(PAYMENT_LABELS)
 
+function localDateInputValue(date = new Date()): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return localDate.toISOString().slice(0, 10)
+}
+
 type Draft = {
   category: string
   amount: string
@@ -97,7 +104,7 @@ type Draft = {
 const emptyDraft = (): Draft => ({
   category: 'MISC',
   amount: '',
-  expenseDate: new Date().toISOString().slice(0, 10),
+  expenseDate: localDateInputValue(),
   vendor: '',
   paymentMethod: 'CASH',
   note: '',
@@ -295,7 +302,7 @@ function DcExpensesBody() {
         r.recurring ? 'Yes' : 'No',
       ]),
     ]
-    downloadCsv(`splaro-expenses-${new Date().toISOString().slice(0, 10)}.csv`, csvRows)
+    downloadCsv(`splaro-expenses-${localDateInputValue()}.csv`, csvRows)
     toastOk(`Exported ${rows.length} expense records`)
   }
 
@@ -333,39 +340,39 @@ function DcExpensesBody() {
           }}
         >
           <div style={{ ...card, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               Approved Expenses
             </span>
             <span style={{ font: `700 21px/1 ${MONO}`, color: 'var(--ink)' }}>
               {formatTaka(approvedTotal)}
             </span>
-            <span style={{ font: `400 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>hitting current accounts</span>
+            <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>hitting current accounts</span>
           </div>
 
           <div style={{ ...card, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               Pending Approval
             </span>
             <span style={{ font: `700 21px/1 ${MONO}`, color: pendingTotal > 0 ? 'var(--warn)' : 'var(--ink)' }}>
               {formatTaka(pendingTotal)}
             </span>
-            <span style={{ font: `400 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>awaiting owner sign-off</span>
+            <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>awaiting owner sign-off</span>
           </div>
 
           <div style={{ ...card, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               Total Records
             </span>
             <span style={{ font: `700 21px/1 ${MONO}`, color: 'var(--ink)' }}>
               {list.data?.total ?? 0}
             </span>
-            <span style={{ font: `400 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>all recorded entries</span>
+            <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>all recorded entries</span>
           </div>
         </div>
       ) : null}
 
       <div style={{ ...card, padding: 16, marginBottom: 16 }}>
-        <div style={{ font: `600 13.5px/1 ${FONT}`, marginBottom: 12 }}>
+        <div style={{ font: `700 15px/1.25 ${FONT}`, marginBottom: 12 }}>
           {editingId ? 'Edit pending expense' : 'New expense'}
         </div>
         <div
@@ -399,11 +406,11 @@ function DcExpensesBody() {
             />
           </Field>
           <Field label="Date">
-            <input
-              className="admin-input"
-              type="date"
+            <DcDatePicker
               value={draft.expenseDate}
-              onChange={(e) => setDraft((d) => ({ ...d, expenseDate: e.target.value }))}
+              onChange={(v) => setDraft((d) => ({ ...d, expenseDate: v }))}
+              clearable={false}
+              ariaLabel="Date"
             />
           </Field>
           <Field label="Vendor">
@@ -427,7 +434,7 @@ function DcExpensesBody() {
             </select>
           </Field>
           <div style={{ display: 'grid', gap: 6, gridColumn: '1 / -1' }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>Receipt</span>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Receipt</span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
               <button
                 type="button"
@@ -454,7 +461,7 @@ function DcExpensesBody() {
                     href={draft.attachmentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--violet)' }}
+                    style={{ font: `600 13px/1 ${FONT}`, color: 'var(--violet)' }}
                   >
                     View receipt
                   </a>
@@ -484,11 +491,7 @@ function DcExpensesBody() {
           />
         </Field>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, font: `500 13px/1 ${FONT}` }}>
-          <input
-            type="checkbox"
-            checked={draft.recurring}
-            onChange={(e) => setDraft((d) => ({ ...d, recurring: e.target.checked }))}
-          />
+          <DcSwitch checked={draft.recurring} onChange={() => setDraft((d) => ({ ...d, recurring: !d.recurring }))} label="Recurring" />
           Recurring
         </label>
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
@@ -528,7 +531,7 @@ function DcExpensesBody() {
               }}
               style={financePeriodPill(active)}
             >
-              {s || 'All'}
+              {s ? sentenceCase(s) : 'All'}
             </button>
           )
         })}
@@ -537,7 +540,7 @@ function DcExpensesBody() {
       {list.error ? (
         <DcErrorState
           error={`GET /expenses → ${list.error instanceof Error ? list.error.message : 'failed'}`}
-          hint="Nothing was saved. Retry when the API is up."
+          hint="Nothing was saved. Try again in a moment."
           onRetry={() => void list.refetch()}
         />
       ) : list.isLoading ? (
@@ -603,9 +606,7 @@ function DcExpensesBody() {
                         style={{
                           textAlign: 'left',
                           padding: '9px 12px',
-                          font: `600 10.5px/1 ${FONT}`,
-                          letterSpacing: '.09em',
-                          textTransform: 'uppercase',
+                          font: `600 11.5px/1 ${FONT}`,
                           color: 'var(--ink-3)',
                           borderBottom: '1px solid var(--line)',
                         }}
@@ -634,10 +635,10 @@ function DcExpensesBody() {
                             ...toneStyle(STATUS_TONE[row.status] ?? 'mute'),
                             borderRadius: 999,
                             padding: '4px 8px',
-                            font: `600 11px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                           }}
                         >
-                          {row.status}
+                          {sentenceCase(row.status)}
                         </span>
                       </td>
                       <td style={cell}>
@@ -718,7 +719,7 @@ function ExpensePagination({
       <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} style={financePagerBtn(page <= 1)}>
         Prev
       </button>
-      <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+      <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
         {page} / {totalPages}
       </span>
       <button
@@ -743,7 +744,7 @@ function Field({
   style?: CSSProperties
 }) {
   return (
-    <label style={{ display: 'grid', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', ...style }}>
+    <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)', ...style }}>
       {label}
       {children}
     </label>

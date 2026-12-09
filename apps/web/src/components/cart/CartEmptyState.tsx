@@ -1,6 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
-
+import { ArrowRight, ChevronRight } from 'lucide-react'
 import { BagIcon } from '@/components/product/AddToBagIcon'
 
 interface CartEmptyStateProps {
@@ -19,48 +18,39 @@ export function CartEmptyState({ onClose }: CartEmptyStateProps) {
 
   return (
     <section className="cart-empty-state" aria-labelledby="empty-bag-title">
-      <div className="cart-empty-state__seal" aria-hidden>
-        <span className="cart-empty-state__seal-line" />
-        <BagIcon size={34} strokeWidth={1.15} />
-        <span className="cart-empty-state__zero">0</span>
-      </div>
+      <span className="cart-empty-state__icon" aria-hidden>
+        <BagIcon size={24} strokeWidth={1.5} />
+      </span>
 
-      <div className="cart-empty-state__copy">
-        <p className="cart-empty-state__kicker">Your edit · 0 pieces</p>
-        <h2 id="empty-bag-title" className="cart-empty-state__title">
-          Your bag is waiting.
-        </h2>
-        <p className="cart-empty-state__description">
-          Start with considered pieces made for everyday Bangladesh.
-        </p>
-      </div>
+      <h2 id="empty-bag-title" className="cart-empty-state__title">
+        Your bag is empty
+      </h2>
+      <p className="cart-empty-state__description">
+        Clothing, handcrafted footwear and accessories — all in one place.
+      </p>
 
       <div className="cart-empty-state__actions">
         <Link href="/shop" {...closeProps} className="cart-empty-state__primary">
-          Explore collection
-          <ArrowRight size={15} strokeWidth={1.7} aria-hidden />
+          Start shopping
         </Link>
         <Link href="/new-arrivals" {...closeProps} className="cart-empty-state__secondary">
-          View new arrivals
-          <ArrowRight size={13} strokeWidth={1.7} aria-hidden />
+          <span>New arrivals</span>
+          <ArrowRight size={14} strokeWidth={1.9} aria-hidden />
         </Link>
       </div>
 
-      <nav className="cart-empty-state__departments" aria-label="Shop by department">
-        <p className="cart-empty-state__department-label">Shop by department</p>
-        <div className="cart-empty-state__department-grid">
+      <nav className="cart-empty-state__departments" aria-label="Shop by category">
+        <p className="cart-empty-state__department-label">Shop by category</p>
+        <ul className="cart-empty-state__department-list">
           {DEPARTMENT_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              {...closeProps}
-              className="cart-empty-state__department"
-            >
-              <span>{link.label}</span>
-              <ArrowRight size={12} strokeWidth={1.6} aria-hidden />
-            </Link>
+            <li key={link.href}>
+              <Link href={link.href} {...closeProps} className="cart-empty-state__department">
+                <span>{link.label}</span>
+                <ChevronRight size={16} strokeWidth={1.7} className="cart-empty-state__dept-arrow" aria-hidden />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </nav>
     </section>
   )

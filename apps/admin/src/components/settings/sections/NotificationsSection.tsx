@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { CheckCircle2, Mail, Plus, Power, Server, Trash2, XCircle } from 'lucide-react'
 import { sendSmtpTestEmail, verifySmtpConnection } from '@/lib/api/settings'
 import { toastFail, toastOk } from '@/lib/admin/feedback'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import { SectionCard, SectionPageHeader, FieldGrid, Field, Toggle, SaveBar, type SectionProps } from './shared'
 
 const HOSTINGER_SMTP = {
@@ -35,6 +36,7 @@ interface Props extends SectionProps {
 export function NotificationsSection({ draft, setDraft, save, saving, apiOnline, subscriberData, onRefreshSubscribers }: Props) {
   const [showPass, setShowPass] = useState(false)
   const [testing, setTesting] = useState<'verify' | 'send' | null>(null)
+  const { confirm, confirmDialog } = useDcConfirm()
   const [testEmailTo, setTestEmailTo] = useState('')
   const [accountHealth, setAccountHealth] = useState<Record<string, { ok: boolean; message: string }>>({})
 
@@ -170,18 +172,16 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
             <div>
               <p className="smtp-pool__title">SMTP delivery pool</p>
               <p className="smtp-pool__meta">
-                {draft.smtpAccounts.length} saved account{draft.smtpAccounts.length === 1 ? '' : 's'} · campaigns and
-                failover use this list
+                {draft.smtpAccounts.length} mailbox{draft.smtpAccounts.length === 1 ? '' : 'es'}
               </p>
             </div>
-            <button type="button" className="admin-btn admin-btn--dark smtp-pool__add" onClick={addSmtpAccount} disabled={saving || !apiOnline}>
-              <Plus size={14} strokeWidth={1.75} /> Add failover SMTP
+            <button type="button" className="settings-add-btn smtp-pool__add" onClick={addSmtpAccount} disabled={saving || !apiOnline}>
+              <Plus size={14} strokeWidth={1.75} /> Add mailbox
             </button>
           </div>
           {draft.smtpAccounts.length === 0 ? (
             <div className="smtp-pool__empty">
-              Primary mailbox is added to this pool when you click <strong>Save email settings</strong> below (password
-              must already be stored). Add failover SMTP only for a second mailbox.
+              No backup mailbox yet.
             </div>
           ) : (
             <div className="smtp-pool__list">
@@ -219,19 +219,22 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
                           className="smtp-account__delete"
                           onClick={() => {
                             const label = account.label || account.fromEmail || 'this account'
-                            if (
-                              !window.confirm(
-                                `Remove SMTP account "${label}"? This saves immediately.`,
+                            void (async () => {
+                              const ok = await confirm({
+                                title: `Remove SMTP account "${label}"?`,
+                                subtitle:
+                                  'This saves immediately — mail stops going out through this account.',
+                                confirmLabel: 'Remove account',
+                                danger: true,
+                              })
+                              if (!ok) return
+                              updateSmtpAccounts(
+                                draft.smtpAccounts
+                                  .filter((item) => item.id !== account.id)
+                                  .map((item, i) => ({ ...item, priority: i + 1 })),
+                                'SMTP account removed',
                               )
-                            ) {
-                              return
-                            }
-                            updateSmtpAccounts(
-                              draft.smtpAccounts
-                                .filter((item) => item.id !== account.id)
-                                .map((item, i) => ({ ...item, priority: i + 1 })),
-                              'SMTP account removed',
-                            )
+                            })()
                           }}
                         >
                           <Trash2 size={14} strokeWidth={1.75} />
@@ -247,15 +250,14 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
-          <button type="button" className="settings-text-link" style={{ fontSize: '0.8125rem' }} onClick={applyHostingerPreset}>
-            Apply Hostinger preset
+          <button type="button" className="settings-add-btn" onClick={applyHostingerPreset}>
+            Use Hostinger mailbox
           </button>
           {EMAIL_ALIASES.map((alias) => (
             <button
               key={alias.email}
               type="button"
-              className="settings-text-link"
-              style={{ fontSize: '0.75rem', opacity: 0.85 }}
+              className="settings-add-btn"
               title={alias.role}
               onClick={() => applyAlias(alias.email, alias.label === 'support' ? 'reply' : 'from')}
             >
@@ -393,11 +395,8 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
         title="Telegram Bot"
         subtitle="Ops alerts, OTP login, and bot token live on the dedicated Telegram screen."
       >
-        <p style={{ margin: '0 0 12px', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--ink-2)' }}>
-          Token, chat ID, admin linking, and alert toggles are verified there — not duplicated in Settings.
-        </p>
-        <Link href="/dashboard/telegram-bot" className="settings-text-link">
-          Open Telegram Bot screen →
+        <Link href="/dashboard/telegram-bot" className="settings-add-btn">
+          Open Telegram bot →
         </Link>
       </SectionCard>
 
@@ -435,6 +434,7 @@ export function NotificationsSection({ draft, setDraft, save, saving, apiOnline,
           <p style={{ fontSize: '0.875rem', color: 'var(--admin-text-muted)', textAlign: 'center', padding: '1.5rem 0' }}>No subscribers yet.</p>
         )}
       </SectionCard>
+      {confirmDialog}
     </div>
   )
 }

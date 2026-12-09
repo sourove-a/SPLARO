@@ -139,25 +139,100 @@ export function createAffiliate(data: { name: string; email?: string; code: stri
   return apiFetch('/admin/hub/marketing/affiliates', { method: 'POST', body: JSON.stringify(data) })
 }
 
-export function createSupplier(data: { name: string; phone?: string; email?: string; address?: string }) {
+/**
+ * Whether a procurement write reached the supplier's inbox.
+ *
+ * `detail` is written by the API to be shown as-is: "no address on file" and
+ * "SMTP rejected it" need different actions from the operator, and a boolean
+ * cannot tell them apart.
+ */
+export interface SupplierMailResult {
+  emailed: boolean
+  reason: 'sent' | 'no-address' | 'skipped' | 'failed'
+  detail: string
+  to?: string
+}
+
+export function createSupplier(data: {
+  name: string
+  phone?: string
+  email?: string
+  address?: string
+  leadTimeDays?: number | null
+}) {
   return apiFetch('/admin/hub/procurement/suppliers', { method: 'POST', body: JSON.stringify(data) })
+}
+
+/** Only succeeds for a supplier with no purchase orders and no payments. */
+export function deleteSupplier(id: string) {
+  return apiFetch<{ deleted: true; id: string; name: string }>(
+    `/admin/hub/procurement/suppliers/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  )
 }
 
 export function createPurchaseOrder(data: {
   supplierId: string
   notes?: string
+  expectedAt?: string | null
+  emailSupplier?: boolean
   items: { productName: string; sku?: string; quantity: number; unitCost: number }[]
 }) {
-  return apiFetch<{ id: string; poNumber: string }>('/admin/hub/procurement/purchase-orders', {
-    method: 'POST',
-    body: JSON.stringify(data),
+  return apiFetch<{ id: string; poNumber: string; supplierEmail: SupplierMailResult }>(
+    '/admin/hub/procurement/purchase-orders',
+    { method: 'POST', body: JSON.stringify(data) },
+  )
+}
+
+/** Resend the order to the supplier — after adding their address, typically. */
+export function emailPurchaseOrder(data: { id: string }) {
+  return apiFetch<{ poNumber: string; supplierEmail: SupplierMailResult }>(
+    `/admin/hub/procurement/purchase-orders/${encodeURIComponent(data.id)}/email`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+}
+
+/** Move the expected delivery date. `null` clears it. */
+export function updatePurchaseOrderEta(data: { id: string; expectedAt: string | null }) {
+  return apiFetch<{
+    purchaseOrder: { id: string; poNumber: string; status: string; expectedAt: string | null }
+    previousExpectedAt: string | null
+    eta: { state: 'none' | 'due' | 'today' | 'late'; days: number }
+  }>(`/admin/hub/procurement/purchase-orders/${encodeURIComponent(data.id)}/eta`, {
+    method: 'PATCH',
+    body: JSON.stringify({ expectedAt: data.expectedAt }),
   })
 }
 
-export function receiveGoodsGrn(data: { purchaseOrderId: string; notes?: string }) {
+/**
+ * Delete a PO raised by mistake. The API reverses the stock it added, the
+ * payments booked against it, and the supplier balance — the counts come back
+ * so the toast can state what actually moved.
+ */
+export function deletePurchaseOrder(data: { id: string }) {
   return apiFetch<{
-    grn: GoodsReceivedNoteRow
+    deleted: true
+    poNumber: string
+    supplier: { id: string; name: string; dueAmount: number; paidAmount: number }
+    reversedStockLines: number
+    unreturnedUnits: number
+    deletedPayments: number
+    deletedGrns: number
+    supplierEmail: SupplierMailResult
+  }>(`/admin/hub/procurement/purchase-orders/${encodeURIComponent(data.id)}`, { method: 'DELETE' })
+}
+
+export function receiveGoodsGrn(data: {
+  purchaseOrderId: string
+  notes?: string
+  emailSupplier?: boolean
+}) {
+  return apiFetch<{
+    /** Absent when the PO was already received — the API files no second GRN. */
+    grn?: GoodsReceivedNoteRow
+    alreadyReceived?: boolean
     purchaseOrder: { id: string; poNumber: string; status: string }
+    supplierEmail: SupplierMailResult
   }>('/admin/hub/procurement/goods-received', {
     method: 'POST',
     body: JSON.stringify(data),

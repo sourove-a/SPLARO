@@ -1,5 +1,6 @@
 'use client'
 
+import { sentenceCase } from '@/components/dc/tokens'
 import { useRouter } from 'next/navigation'
 import { useCallback, useMemo, useState } from 'react'
 
@@ -189,12 +190,12 @@ function DcProductionBody() {
             setAdjustDelta('10')
           }}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
+            border: '1px solid transparent',
+            borderRadius: 999,
             padding: '4px 8px',
-            background: 'var(--surface)',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
-            fontSize: 11,
+            fontSize: 12,
             cursor: 'pointer',
           }}
         >
@@ -212,7 +213,7 @@ function DcProductionBody() {
           display: 'inline-flex',
           padding: '2px 8px',
           borderRadius: 6,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 600,
           background:
             b.status === 'READY'
@@ -228,7 +229,7 @@ function DcProductionBody() {
                 : 'var(--ink-2)',
         }}
       >
-        {b.status}
+        {sentenceCase(b.status)}
       </span>,
       b.createdAt ? new Date(b.createdAt).toLocaleDateString() : '—',
       b.status !== 'READY' && b.status !== 'CANCELLED' ? (
@@ -237,12 +238,12 @@ function DcProductionBody() {
           type="button"
           onClick={() => void handleAdvanceBatchStatus(b.id, b.status)}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
+            border: '1px solid transparent',
+            borderRadius: 999,
             padding: '4px 8px',
             background: 'var(--violet-soft)',
             color: 'var(--violet)',
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             cursor: 'pointer',
           }}

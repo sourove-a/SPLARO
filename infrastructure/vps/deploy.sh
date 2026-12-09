@@ -238,6 +238,24 @@ if [ -n "$DEPLOY_SHA" ]; then
   git cat-file -e "${DEPLOY_SHA}^{commit}" 2>/dev/null || die "CI-approved commit not found: $DEPLOY_SHA"
   git merge-base --is-ancestor "$DEPLOY_SHA" "origin/$BRANCH" \
     || die "Refusing deploy: $DEPLOY_SHA is not on origin/$BRANCH"
+
+  # Never move production backwards.
+  #
+  # Two commits landing on main within a minute start two CI runs, each of
+  # which triggers its own deploy pinned to its own SHA. The deploy concurrency
+  # group serialises them but does not order them, so the older run finishing
+  # last would `git reset --hard` the live server onto the older commit and
+  # silently un-ship whatever landed after it. HEAD here is the commit the last
+  # deploy pinned, i.e. what is actually live.
+  LIVE_SHA="$(git rev-parse --verify --quiet HEAD || true)"
+  TARGET_SHA="$(git rev-parse --verify "${DEPLOY_SHA}^{commit}")"
+  if [ -n "$LIVE_SHA" ] && [ "$LIVE_SHA" != "$TARGET_SHA" ] \
+     && git merge-base --is-ancestor "$TARGET_SHA" "$LIVE_SHA"; then
+    log "Superseded: $DEPLOY_SHA is behind the live commit $LIVE_SHA — nothing to do."
+    log "A newer commit is already deployed; its own run shipped it."
+    exit 0
+  fi
+
   git reset --hard "$DEPLOY_SHA"
   log "Pinned to CI-approved commit $DEPLOY_SHA"
 else
@@ -401,6 +419,10 @@ else
 
   PM2_CONFIG="$APP_DIR/infrastructure/pm2/ecosystem.config.js"
   [ -f "$PM2_CONFIG" ] || PM2_CONFIG="$APP_DIR/infrastructure/pm2/ecosystem.hostinger.config.js"
+  # PM2 keeps each app's log paths from when it was first started. Apps started
+  # without SPLARO_LOG_DIR log to $APP_DIR/logs, which a fresh release lacks:
+  # PM2 then fails to open the files and the apps never come up (2026-12-09).
+  install -d -m 0755 "$APP_DIR/logs" "$SPLARO_LOG_DIR"
   log "PM2 rolling reload…"
   pm2 startOrReload "$PM2_CONFIG" --update-env
   pm2 save
@@ -437,6 +459,7 @@ fi
 backup_nginx_config
 install -d -m 0755 /etc/nginx/snippets
 install -m 0644 infrastructure/nginx/snippets/splaro-uploads.conf /etc/nginx/snippets/splaro-uploads.conf
+install -m 0644 infrastructure/nginx/snippets/splaro-r2-fallback.conf /etc/nginx/snippets/splaro-r2-fallback.conf
 if [ -f infrastructure/vps/setup-meilisearch.sh ]; then
   bash infrastructure/vps/setup-meilisearch.sh || log "WARN: Meilisearch setup skipped"
 fi

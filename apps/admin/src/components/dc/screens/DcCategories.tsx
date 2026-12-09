@@ -1,6 +1,6 @@
 'use client'
 
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 
@@ -13,7 +13,7 @@ import { DcField, DcModal } from '@/components/dc/DcModal'
 import { DcCard, DcCardHead } from '@/components/dc/primitives/DcCard'
 import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
 import {
   confirmCategoriesReordered,
   confirmCategoryDeleted,
@@ -21,34 +21,25 @@ import {
   confirmCategoryUpdated,
 } from '@/lib/admin/catalog-save'
 import { downloadCsv } from '@/lib/admin/admin-actions'
+import {
+  categoryParentOptions,
+  flattenCategoryTree,
+  MAX_CATEGORY_DEPTH,
+  type FlatCategoryNode,
+} from '@/lib/admin/category-parent-options'
 import { categoryTreeRoots } from '@/lib/admin/category-tree-roots'
+import { slugify } from '@/lib/admin/slugify'
+import { getStorefrontOrigin } from '@/lib/storefront-origin'
 import {
   createCategory,
   deleteCategory,
-  fetchCategoryTree,
   reorderCategories,
   updateCategory,
   type CategoryTreeNode,
 } from '@/lib/api/categories'
+import { CATEGORY_WEB_TAGS, useCategoryTree } from '@/lib/api/hooks'
 import { revalidateWebCache } from '@/lib/api/revalidate'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
-
-interface FlatNode {
-  node: CategoryTreeNode
-  depth: number
-  path: string
-}
-
-/** Depth-first walk so children render directly under their parent, indented. */
-function flatten(nodes: CategoryTreeNode[], depth = 0, prefix = ''): FlatNode[] {
-  return nodes.flatMap((node) => {
-    const path = `${prefix}/${node.slug}`
-    return [
-      { node, depth, path },
-      ...flatten(node.children ?? [], depth + 1, path),
-    ]
-  })
-}
 
 export function DcCategories() {
   const router = useRouter()
@@ -63,20 +54,27 @@ function DcCategoriesBody() {
   const { toast } = useDcScreen()
   const qc = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
+  const [editing, setEditing] = useState<CategoryTreeNode | null>(null)
   const [removing, setRemoving] = useState<CategoryTreeNode | null>(null)
-  const [form, setForm] = useState({ name: '', description: '', parentId: '' })
-  const [busy, setBusy] = useState<'create' | 'toggle' | 'delete' | 'reorder' | null>(null)
+  const [form, setForm] = useState({ name: '', slug: '', description: '', parentId: '' })
+  const [editForm, setEditForm] = useState({ name: '', slug: '', description: '', parentId: '' })
+  const [createSlugTouched, setCreateSlugTouched] = useState(false)
+  const [editSlugTouched, setEditSlugTouched] = useState(false)
+  const [busy, setBusy] = useState<'create' | 'edit' | 'toggle' | 'delete' | 'reorder' | null>(null)
 
-  const tree = useQuery({
-    queryKey: ['category-tree'],
-    queryFn: fetchCategoryTree,
-    staleTime: 30_000,
-  })
+  // Same query key the product form reads (`useCategoryTree`) — a separate key
+  // here meant a category created on this screen never reached "Add product".
+  const tree = useCategoryTree()
   const { api } = useAdminConnection(25_000)
 
   const roots = useMemo(() => categoryTreeRoots(tree.data), [tree.data])
 
-  const rows = useMemo(() => flatten(roots), [roots])
+  const rows = useMemo(() => flattenCategoryTree(roots), [roots])
+  /** Just the host, so the column reads as an address without repeating https://. */
+  const storefrontHost = useMemo(
+    () => getStorefrontOrigin().replace(/^https?:\/\//, '').replace(/\/$/, ''),
+    [],
+  )
 
   const maxDepth = useMemo(
     () => rows.reduce((deep, r) => Math.max(deep, r.depth + 1), 0),
@@ -84,11 +82,16 @@ function DcCategoriesBody() {
   )
   const hidden = rows.filter((r) => r.node.isActive === false).length
   const emptyCats = rows.filter((r) => (r.node._count?.products ?? 0) === 0).length
-  const totalProducts = rows.reduce((sum, r) => sum + (r.node._count?.products ?? 0), 0)
+  const totalProducts = rows.reduce(
+    (sum, r) => sum + (r.node.totalProducts ?? r.node._count?.products ?? 0),
+    0,
+  )
 
+  // `['categories']` is the prefix of both the flat list and the tree, so one
+  // call refreshes every screen that reads categories, this one included.
   const afterCatalogWrite = () => {
-    void qc.invalidateQueries({ queryKey: ['category-tree'] })
-    void revalidateWebCache(['storefront-products', 'storefront-settings'])
+    void qc.invalidateQueries({ queryKey: ['categories'] })
+    void revalidateWebCache(CATEGORY_WEB_TAGS)
   }
 
   const runToggle = async (id: string, isActive: boolean) => {
@@ -106,12 +109,19 @@ function DcCategoriesBody() {
     }
   }
 
+  const getParentPath = (parentId: string) => {
+    if (!parentId) return ''
+    const found = rows.find((r) => r.node.id === parentId)
+    return found ? found.path : ''
+  }
+
   const runCreate = async () => {
     const name = form.name.trim()
     if (!name) {
       toast('warn', 'Name is required', 'A category needs a name before it can be saved.')
       return
     }
+    const cleanSlug = slugify(form.slug.trim() || name)
     setBusy('create')
     try {
       const id = await confirmCategorySaved(
@@ -119,6 +129,7 @@ function DcCategoriesBody() {
         () =>
           createCategory({
             name,
+            slug: cleanSlug,
             ...(form.description.trim() ? { description: form.description.trim() } : {}),
             ...(form.parentId ? { parentId: form.parentId } : {}),
           }),
@@ -126,7 +137,50 @@ function DcCategoriesBody() {
       )
       if (id) {
         setCreateOpen(false)
-        setForm({ name: '', description: '', parentId: '' })
+        setForm({ name: '', slug: '', description: '', parentId: '' })
+        setCreateSlugTouched(false)
+        afterCatalogWrite()
+      }
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const openEdit = (node: CategoryTreeNode) => {
+    setEditForm({
+      name: node.name,
+      slug: node.slug,
+      description: node.description ?? '',
+      parentId: node.parentId ?? '',
+    })
+    setEditSlugTouched(false)
+    setEditing(node)
+  }
+
+  const runEdit = async () => {
+    if (!editing) return
+    const name = editForm.name.trim()
+    if (!name) {
+      toast('warn', 'Name is required', 'A category needs a name before it can be saved.')
+      return
+    }
+    const cleanSlug = slugify(editForm.slug.trim() || name)
+    const patch = {
+      name,
+      slug: cleanSlug,
+      description: editForm.description.trim(),
+      parentId: editForm.parentId || null,
+    }
+    setBusy('edit')
+    try {
+      const ok = await confirmCategoryUpdated(
+        editing.id,
+        { name, slug: cleanSlug },
+        () => updateCategory(editing.id, patch),
+        'Category updated',
+      )
+      if (ok) {
+        setEditing(null)
         afterCatalogWrite()
       }
     } finally {
@@ -191,21 +245,26 @@ function DcCategoriesBody() {
       'Slug',
       'Level Depth',
       'URL Path',
-      'Products Count',
+      'Products Total',
+      'Products Live',
       'Storefront Visibility',
       'Description',
     ]
     const csvRows = [
       headers,
-      ...rows.map(({ node, depth, path }) => [
-        node.name,
-        node.slug,
-        String(depth + 1),
-        path,
-        String(node._count?.products ?? 0),
-        node.isActive !== false ? 'Visible' : 'Hidden',
-        node.description || '',
-      ]),
+      ...rows.map(({ node, depth, path }) => {
+        const live = node._count?.products ?? 0
+        return [
+          node.name,
+          node.slug,
+          String(depth + 1),
+          path,
+          String(node.totalProducts ?? live),
+          String(live),
+          node.isActive !== false ? 'Visible' : 'Hidden',
+          node.description || '',
+        ]
+      }),
     ]
     downloadCsv(`splaro-categories-${new Date().toISOString().slice(0, 10)}.csv`, csvRows)
     toast('ok', 'Categories exported', `Exported ${rows.length} categories to CSV.`)
@@ -229,7 +288,8 @@ function DcCategoriesBody() {
             icon: 'icon-plus',
             variant: 'primary',
             onClick: () => {
-              setForm({ name: '', description: '', parentId: '' })
+              setForm({ name: '', slug: '', description: '', parentId: '' })
+              setCreateSlugTouched(false)
               setCreateOpen(true)
             },
           },
@@ -256,7 +316,8 @@ function DcCategoriesBody() {
           body="Categories drive the storefront menu, search facets and product URLs. Build the top level first, then one level of children."
           cta="New category"
           onCta={() => {
-            setForm({ name: '', description: '', parentId: '' })
+            setForm({ name: '', slug: '', description: '', parentId: '' })
+            setCreateSlugTouched(false)
             setCreateOpen(true)
           }}
         />
@@ -282,7 +343,11 @@ function DcCategoriesBody() {
                 <tbody>
                   {rows.map(({ node, depth, path }) => {
                     const visible = node.isActive !== false
-                    const empty = (node._count?.products ?? 0) === 0
+                    const live = node._count?.products ?? 0
+                    // Drafts and archived products still block a delete, so the
+                    // column shows the real total, not just what the site shows.
+                    const total = node.totalProducts ?? live
+                    const empty = live === 0
                     const tone = toneStyle(!visible ? 'mute' : empty ? 'warn' : 'ok')
                     return (
                       <tr key={node.id}>
@@ -300,6 +365,7 @@ function DcCategoriesBody() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 6,
+                                whiteSpace: 'nowrap',
                                 color: visible ? 'var(--ink)' : 'var(--ink-3)',
                               }}
                             >
@@ -310,34 +376,53 @@ function DcCategoriesBody() {
                             </span>
                             {node.description ? (
                               <span
-                                style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}
+                                style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}
                               >
                                 {node.description}
                               </span>
                             ) : null}
                           </span>
                         </td>
-                        <td className="is-mono" style={{ color: 'var(--ink-2)' }}>
-                          {path}
+                        <td>
+                          {/* This column used to print the raw slug path in a
+                              monospace face, which reads as code rather than as
+                              "the page on your shop". It is the storefront
+                              address, so it behaves like one. */}
+                          <a
+                            href={`${getStorefrontOrigin()}${path}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="dc-store-link"
+                            title={`Open ${storefrontHost}${path}`}
+                          >
+                            <span>{path}</span>
+                            <DcIcon name="icon-arrow-up-right" size={11} />
+                          </a>
                         </td>
                         <td
                           className="is-num"
-                          style={{
-                            color: (node._count?.products ?? 0) === 0 ? 'var(--ink-3)' : 'var(--ink)',
-                          }}
+                          style={{ color: total === 0 ? 'var(--ink-3)' : 'var(--ink)' }}
+                          title={total !== live ? `${live} live · ${total - live} draft or archived` : undefined}
                         >
-                          {node._count?.products ?? 0}
+                          {total}
                         </td>
                         <td>
                           <span
+                            title={
+                              !visible
+                                ? 'Turned off — not shown on the site'
+                                : empty
+                                  ? 'No products yet, so the site hides it'
+                                  : 'Shown on the site'
+                            }
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '3px 8px',
-                              borderRadius: 6,
-                              font: `600 11px/1 ${FONT}`,
-                              border: `1px solid ${tone.bd}`,
+                              padding: '4px 8px',
+                              borderRadius: 8,
+                              font: `600 12px/1 ${FONT}`,
+                              border: 0,
                               background: tone.bg,
                               color: tone.fg,
                               whiteSpace: 'nowrap',
@@ -351,7 +436,7 @@ function DcCategoriesBody() {
                                 background: 'currentColor',
                               }}
                             />
-                            {!visible ? 'Hidden' : empty ? 'Empty — hidden on site' : 'Visible'}
+                            {!visible ? 'Hidden' : empty ? 'Empty' : 'Visible'}
                           </span>
                         </td>
                         <td>
@@ -379,12 +464,12 @@ function DcCategoriesBody() {
                                 gap: 6,
                                 height: 28,
                                 padding: '0 10px',
-                                borderRadius: 8,
-                                border: `1px solid ${visible ? 'var(--line)' : 'var(--violet-solid)'}`,
-                                background: visible ? 'var(--surface-2)' : 'var(--violet-solid)',
+                                borderRadius: 999,
+                                border: '1px solid transparent',
+                                background: visible ? 'var(--dc-btn-fill)' : 'var(--violet-solid)',
                                 color: visible ? 'var(--ink-2)' : 'var(--on-violet)',
                                 cursor: busy !== null ? 'not-allowed' : 'pointer',
-                                font: `600 11.5px/1 ${FONT}`,
+                                font: `600 12px/1 ${FONT}`,
                                 whiteSpace: 'nowrap',
                               }}
                             >
@@ -392,10 +477,20 @@ function DcCategoriesBody() {
                               {visible ? 'Hide' : 'Show'}
                             </button>
                             <IconBtn
-                              icon="icon-trash-2"
-                              title="Delete category"
-                              danger
+                              icon="icon-pencil"
+                              title="Edit category"
                               disabled={busy !== null}
+                              onClick={() => openEdit(node)}
+                            />
+                            <IconBtn
+                              icon="icon-trash-2"
+                              title={
+                                total > 0
+                                  ? `${total} product(s) are still here — move them first`
+                                  : 'Delete category'
+                              }
+                              danger
+                              disabled={busy !== null || total > 0}
                               onClick={() => setRemoving(node)}
                             />
                           </span>
@@ -411,37 +506,37 @@ function DcCategoriesBody() {
           <div className="dc-split__rail">
             <DcCard style={{ padding: '6px 16px 12px' }}>
               <div
-                style={{ padding: '12px 0 10px', font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}
+                style={{ padding: '12px 0 10px', font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
               >
-                What this tree drives
+                Overview
               </div>
               <Fact
                 icon="icon-folder-tree"
                 tone="info"
                 title="Depth in use"
-                sub="how deep the storefront menu has to render"
+                sub="levels in the shop menu"
                 value={`${maxDepth} level${maxDepth === 1 ? '' : 's'}`}
               />
               <Fact
                 icon="icon-package"
                 tone="ok"
                 title="Products categorised"
-                sub="summed across every node"
-                value={String(totalProducts)}
+                sub="across all categories"
+                value={formatCount(totalProducts)}
               />
               <Fact
                 icon="icon-eye-off"
                 tone={hidden > 0 ? 'warn' : 'mute'}
                 title="Hidden from browse"
-                sub="still reachable by direct link — hidden is not unpublished"
-                value={String(hidden)}
+                sub="turned off, still open by link"
+                value={formatCount(hidden)}
               />
               <Fact
                 icon="icon-circle-alert"
                 tone={emptyCats > 0 ? 'warn' : 'mute'}
                 title="Empty categories"
-                sub="render as a dead end on the storefront"
-                value={String(emptyCats)}
+                sub="no products yet"
+                value={formatCount(emptyCats)}
               />
             </DcCard>
           </div>
@@ -459,8 +554,27 @@ function DcCategoriesBody() {
         <DcField
           label="Name"
           value={form.name}
-          onChange={(v) => setForm((f) => ({ ...f, name: v }))}
+          onChange={(v) =>
+            setForm((f) => ({
+              ...f,
+              name: v,
+              slug: createSlugTouched ? f.slug : slugify(v),
+            }))
+          }
           placeholder="Abaya"
+        />
+        <SlugField
+          value={form.slug}
+          name={form.name}
+          parentPath={getParentPath(form.parentId)}
+          onChange={(slug) => {
+            setCreateSlugTouched(true)
+            setForm((f) => ({ ...f, slug }))
+          }}
+          onSyncFromName={() => {
+            setForm((f) => ({ ...f, slug: slugify(f.name) }))
+            setCreateSlugTouched(false)
+          }}
         />
         <DcField
           label="Description"
@@ -469,43 +583,59 @@ function DcCategoriesBody() {
           placeholder="Signature and everyday abaya"
           area
         />
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span
-            style={{
-              font: `600 11px/1 ${FONT}`,
-              letterSpacing: '.07em',
-              textTransform: 'uppercase',
-              color: 'var(--ink-3)',
-            }}
-          >
-            Parent
-          </span>
-          <select
-            value={form.parentId}
-            onChange={(e) => setForm((f) => ({ ...f, parentId: e.target.value }))}
-            style={{
-              height: 40,
-              padding: '0 10px',
-              borderRadius: 9,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
-              color: 'var(--ink)',
-              font: `400 12.5px/1 ${FONT}`,
-              outline: 'none',
-            }}
-          >
-            <option value="">Top level</option>
-            {roots.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-          <span style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-            Only top-level categories are offered as parents — the storefront menu renders two
-            levels.
-          </span>
-        </label>
+        <ParentSelect
+          value={form.parentId}
+          options={categoryParentOptions(rows, null)}
+          onChange={(parentId) => setForm((f) => ({ ...f, parentId }))}
+        />
+      </DcModal>
+
+      <DcModal
+        open={editing !== null}
+        title={editing ? `Edit ${editing.name}` : 'Edit category'}
+        subtitle="Rename, update URL slug, description or parent placement."
+        confirmLabel="Save category"
+        busy={busy === 'edit'}
+        onClose={() => setEditing(null)}
+        onConfirm={() => void runEdit()}
+      >
+        <DcField
+          label="Name"
+          value={editForm.name}
+          onChange={(v) =>
+            setEditForm((f) => ({
+              ...f,
+              name: v,
+              slug: editSlugTouched ? f.slug : slugify(v),
+            }))
+          }
+          placeholder="Abaya"
+        />
+        <SlugField
+          value={editForm.slug}
+          name={editForm.name}
+          parentPath={getParentPath(editForm.parentId)}
+          onChange={(slug) => {
+            setEditSlugTouched(true)
+            setEditForm((f) => ({ ...f, slug }))
+          }}
+          onSyncFromName={() => {
+            setEditForm((f) => ({ ...f, slug: slugify(f.name) }))
+            setEditSlugTouched(false)
+          }}
+        />
+        <DcField
+          label="Description"
+          value={editForm.description}
+          onChange={(v) => setEditForm((f) => ({ ...f, description: v }))}
+          placeholder="Signature and everyday abaya"
+          area
+        />
+        <ParentSelect
+          value={editForm.parentId}
+          options={categoryParentOptions(rows, editing)}
+          onChange={(parentId) => setEditForm((f) => ({ ...f, parentId }))}
+        />
       </DcModal>
 
       <DcModal
@@ -513,7 +643,11 @@ function DcCategoriesBody() {
         title={removing ? `Delete ${removing.name}?` : 'Delete category'}
         subtitle={
           removing
-            ? `${removing._count?.products ?? 0} product(s) will be left uncategorised. This cannot be undone.`
+            ? (removing.totalProducts ?? removing._count?.products ?? 0) > 0
+              ? `${removing.totalProducts ?? removing._count?.products} product(s) still sit here — move them to another category first.`
+              : (removing.children?.length ?? 0) > 0
+                ? `Its ${removing.children?.length} subcategor${(removing.children?.length ?? 0) === 1 ? 'y' : 'ies'} become top-level categories. This cannot be undone.`
+                : 'This cannot be undone.'
             : undefined
         }
         confirmLabel="Delete category"
@@ -523,6 +657,151 @@ function DcCategoriesBody() {
         onConfirm={() => removing && void runDelete(removing.id)}
       />
     </>
+  )
+}
+
+function ParentSelect({
+  value,
+  options,
+  onChange,
+}: {
+  value: string
+  options: FlatCategoryNode[]
+  onChange: (parentId: string) => void
+}) {
+  return (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span
+        style={{
+          font: `600 12px/1 ${FONT}`,
+          color: 'var(--ink-3)',
+        }}
+      >
+        Parent
+      </span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        style={{
+          height: 40,
+          padding: '0 10px',
+          borderRadius: 9,
+          border: '1px solid transparent',
+          background: 'var(--dc-field-fill)',
+          color: 'var(--ink)',
+          font: `400 13px/1 ${FONT}`,
+          outline: 'none',
+        }}
+      >
+        <option value="">Top level</option>
+        {options.map(({ node, depth }) => (
+          <option key={node.id} value={node.id}>
+            {`${'— '.repeat(depth)}${node.name}`}
+          </option>
+        ))}
+      </select>
+      <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        The storefront menu renders {MAX_CATEGORY_DEPTH} levels, so a category that would push the branch
+        deeper is not offered here — nor is the category itself or anything under it.
+      </span>
+    </label>
+  )
+}
+
+function SlugField({
+  value,
+  name,
+  parentPath,
+  onChange,
+  onSyncFromName,
+}: {
+  value: string
+  name: string
+  parentPath: string
+  onChange: (slug: string) => void
+  onSyncFromName: () => void
+}) {
+  const targetSlug = slugify(name)
+  const currentSlug = value.trim() || targetSlug
+  const showSync = Boolean(targetSlug && value !== targetSlug)
+  const previewPath = `${parentPath}/${currentSlug || '…'}`
+
+  return (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span
+          style={{
+            font: `600 12px/1 ${FONT}`,
+            color: 'var(--ink-3)',
+          }}
+        >
+          URL Slug
+        </span>
+        {showSync ? (
+          <button
+            type="button"
+            onClick={onSyncFromName}
+            className="dc-hover-ink"
+            style={{
+              border: 'none',
+              background: 'none',
+              color: 'var(--violet-solid)',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              padding: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            <DcIcon name="icon-refresh-cw" size={11} />
+            Sync from name ({targetSlug})
+          </button>
+        ) : null}
+      </div>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(slugify(e.target.value))}
+        placeholder={targetSlug || 'category-slug'}
+        style={{
+          height: 40,
+          padding: '0 12px',
+          borderRadius: 9,
+          border: '1px solid transparent',
+          background: 'var(--dc-field-fill)',
+          color: 'var(--ink)',
+          font: `400 13px/1.5 ${FONT}`,
+          outline: 'none',
+        }}
+      />
+      <span
+        style={{
+          font: `400 12px/1.45 ${FONT}`,
+          color: 'var(--ink-3)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          flexWrap: 'wrap',
+        }}
+      >
+        <span>Storefront URL:</span>
+        <code
+          style={{
+            fontFamily: FONT,
+            fontSize: '12px',
+            color: 'var(--ink)',
+            background: 'var(--surface-2)',
+            border: '1px solid var(--line)',
+            padding: '2px 6px',
+            borderRadius: 5,
+          }}
+        >
+          {previewPath}
+        </code>
+      </span>
+    </label>
   )
 }
 
@@ -553,8 +832,8 @@ function IconBtn({
         width: 28,
         height: 28,
         flex: 'none',
-        borderRadius: 8,
-        border: `1px solid ${danger ? 'var(--bad-bd)' : 'var(--line)'}`,
+        borderRadius: 999,
+        border: '1px solid transparent',
         background: danger ? 'var(--bad-soft)' : 'var(--surface-2)',
         color: danger ? 'var(--bad)' : 'var(--ink-3)',
         cursor: disabled ? 'not-allowed' : 'pointer',
@@ -605,9 +884,9 @@ function Fact({
         <DcIcon name={icon} size={13} />
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
+        <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
         <span
-          style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+          style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
         >
           {sub}
         </span>
@@ -615,7 +894,7 @@ function Fact({
       <span
         style={{
           flex: 'none',
-          font: `600 12.5px/1 ${MONO}`,
+          font: `600 13px/1 ${FONT}`,
           color: 'var(--ink)',
           whiteSpace: 'nowrap',
         }}

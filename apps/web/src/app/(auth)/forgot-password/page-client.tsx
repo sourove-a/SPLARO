@@ -3,23 +3,11 @@
 import { type FormEvent, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Check, Mail } from 'lucide-react'
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from '@/lib/motion/react'
+import { Check } from 'lucide-react'
 import { AuthField } from '@/components/auth/AuthField'
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
-import {
-  authFadeSlide,
-  authFormMotion,
-  authMotionTransition,
-} from '@/lib/auth/auth-motion'
 
 export default function ForgotPasswordPageClient() {
-  const reduceMotion = useReducedMotion()
-  const fadeSlide = authFadeSlide(reduceMotion)
-  const formMotion = authFormMotion(reduceMotion)
-  const motionTransition = authMotionTransition(reduceMotion)
-  const formTransition = authMotionTransition(reduceMotion, 0.24)
-
   const searchParams = useSearchParams()
   // Signup phone step sends ?identifier=; older links may still use ?email=.
   const [email, setEmail] = useState(
@@ -64,87 +52,47 @@ export default function ForgotPasswordPageClient() {
   }
 
   return (
-    <LayoutGroup id="auth-forgot">
-      <div className="auth-card auth-card--recover">
-        <motion.div layout className="auth-card__heading" aria-live="polite">
-          <motion.div {...fadeSlide} transition={motionTransition} className="auth-recover__intro">
-            <span className="auth-recover__seal" aria-hidden>
-              <Mail className="auth-recover__seal-icon" strokeWidth={1.55} />
-            </span>
-            <h1 className="auth-card__title">Forgot your password?</h1>
-            <p className="auth-card__subtitle">Enter your phone or email.</p>
-          </motion.div>
-        </motion.div>
+    <div className="auth-card">
+      <div className="auth-step">
+        <h1 className="auth-card__title">Forgot your password?</h1>
+        <p className="auth-card__subtitle">We&apos;ll email you a link to choose a new one.</p>
 
-        <div className="auth-card__body">
-          <motion.form
-            layout
-            onSubmit={handleSubmit}
-            className="auth-form auth-recover__form"
-            {...formMotion}
-            transition={formTransition}
-          >
-            <AuthField
-              required
-              type="text"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="Email or phone number"
-              autoComplete="username"
-              trailing={
-                <span className="auth-field__icon-chip">
-                  <Mail className="h-4 w-4" strokeWidth={2.1} />
-                </span>
-              }
-            />
+        <form onSubmit={handleSubmit} className="auth-form">
+          <AuthField
+            required
+            hideLabel
+            type="text"
+            name="username"
+            label="Phone number or email"
+            placeholder="Enter phone number or email"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              if (error) setError('')
+            }}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="send"
+            {...(error ? { error } : {})}
+          />
 
-            <AnimatePresence mode="wait">
-              {error ? (
-                <motion.p
-                  key="error"
-                  className="auth-form__error"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.18 }}
-                >
-                  {error}
-                </motion.p>
-              ) : null}
-            </AnimatePresence>
+          {message ? (
+            <div className="auth-form__sent" role="status">
+              <Check className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+              <p>{message}</p>
+            </div>
+          ) : null}
 
-            <AnimatePresence mode="wait">
-              {message ? (
-                <motion.div
-                  key="success"
-                  className="auth-recover__sent"
-                  role="status"
-                  initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: reduceMotion ? 0 : -4 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.22 }}
-                >
-                  <span className="auth-recover__sent-icon" aria-hidden>
-                    <Check className="h-4 w-4" strokeWidth={2.4} />
-                  </span>
-                  <p className="auth-recover__sent-text">{message}</p>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-
-            <AuthSubmitButton loading={loading} loadingLabel="Sending...">
-              {sent ? 'Resend link' : 'Send reset link'}
-            </AuthSubmitButton>
-          </motion.form>
-        </div>
-
-        <motion.p layout className="auth-card__legal" transition={motionTransition}>
-          Remember your password?{' '}
-          <Link href="/login" className="auth-link">
-            Sign in
+          <AuthSubmitButton loading={loading} loadingLabel="Sending…">
+            {sent ? 'Resend link' : 'Send reset link'}
+          </AuthSubmitButton>
+          <Link href="/login" className="auth-secondary">
+            Back to sign in
           </Link>
-        </motion.p>
+        </form>
       </div>
-    </LayoutGroup>
+    </div>
   )
 }

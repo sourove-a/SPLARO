@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcHubFrame, HubKpis, HubTable, HubTabs } from '@/components/dc/screens/DcHubKit'
-import { FONT, MONO } from '@/components/dc/tokens'
+import { FONT, MONO, sentenceCase } from '@/components/dc/tokens'
 import { fetchCommerceSubscriptions } from '@/lib/api/admin-hub'
 import { fetchInvoiceStats } from '@/lib/api/commerce-finance'
 import { useInvoices, useTransactions } from '@/lib/api/hooks'
@@ -130,7 +130,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background:
               row.status === 'paid'
@@ -146,7 +146,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
                   : 'var(--warn)',
           }}
         >
-          {row.status}
+          {sentenceCase(row.status)}
         </span>,
         row.issued,
         <button
@@ -154,12 +154,12 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
           type="button"
           onClick={() => handlePrintInvoice(row.id, row.invoiceNumber)}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
+            border: '1px solid transparent',
+            borderRadius: 999,
             padding: '4px 8px',
-            background: 'var(--surface)',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
-            fontSize: 11,
+            fontSize: 12,
             cursor: 'pointer',
           }}
         >
@@ -184,7 +184,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
       }
 
       return list.slice(0, 40).map((row) => [
-        <span key={`tx-${row.id}`} style={{ font: `600 12.5px/1.2 ${MONO}`, color: 'var(--ink)' }}>
+        <span key={`tx-${row.id}`} style={{ font: `600 13px/1.2 ${MONO}`, color: 'var(--ink)' }}>
           {row.paymentNumber ?? row.id.slice(0, 8)}
         </span>,
         row.orderNumber,
@@ -195,7 +195,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             padding: '2px 6px',
             borderRadius: 4,
             background: 'var(--surface-2)',
-            fontSize: 11,
+            fontSize: 12,
             fontFamily: MONO,
           }}
         >
@@ -208,13 +208,13 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background: row.status === 'success' ? 'var(--ok-soft)' : 'var(--warn-soft)',
             color: row.status === 'success' ? 'var(--ok)' : 'var(--warn)',
           }}
         >
-          {row.status}
+          {sentenceCase(row.status)}
         </span>,
       ])
     }
@@ -230,7 +230,7 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
           display: 'inline-flex',
           padding: '2px 8px',
           borderRadius: 6,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 600,
           background: row.status === 'ACTIVE' ? 'var(--ok-soft)' : 'var(--surface-2)',
           color: row.status === 'ACTIVE' ? 'var(--ok)' : 'var(--ink-2)',
@@ -318,10 +318,10 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             style={{
               padding: '7px 12px',
               borderRadius: 8,
-              border: '1px solid var(--line)',
-              background: 'var(--surface)',
+              border: '1px solid transparent',
+              background: 'var(--dc-field-fill)',
               color: 'var(--ink)',
-              fontSize: 12,
+              fontSize: 12.5,
               minWidth: 240,
               fontFamily: FONT,
             }}
@@ -333,10 +333,10 @@ function DcCommerceExtrasBody({ initial }: { initial: CommerceExtrasTab }) {
             style={{
               padding: '7px 12px',
               borderRadius: 8,
-              border: '1px solid var(--line)',
-              background: 'var(--surface)',
+              border: '1px solid transparent',
+              background: 'var(--dc-field-fill)',
               color: 'var(--ink)',
-              fontSize: 12,
+              fontSize: 12.5,
               fontFamily: FONT,
             }}
           >

@@ -9,7 +9,10 @@ export interface CategoryRow {
   sortOrder?: number
   isActive?: boolean
   description?: string | null
+  /** Live products only — this is what the storefront shows. */
   _count?: { products: number }
+  /** Every product filed here, draft and archived included. Blocks a delete. */
+  totalProducts?: number
 }
 
 export interface CategoryTreeNode extends CategoryRow {
@@ -35,6 +38,7 @@ export function seedDefaultCategories() {
 
 export function createCategory(data: {
   name: string
+  slug?: string
   description?: string
   parentId?: string
   sortOrder?: number
@@ -50,6 +54,7 @@ export function updateCategory(
   id: string,
   data: Partial<{
     name: string
+    slug: string
     description: string
     isActive: boolean
     image: string | null

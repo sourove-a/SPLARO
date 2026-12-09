@@ -77,7 +77,7 @@ export function DcIcon({ name, size = 14, color, style, className }: DcIconProps
     <Cmp
       size={size}
       color={color ?? 'currentColor'}
-      strokeWidth={2}
+      strokeWidth={1.75}
       aria-hidden
       className={className}
       style={{ flex: 'none', ...style }}

@@ -5,15 +5,22 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { DcHomepageCatalogPanel } from '@/components/dc/screens/DcHomepageCatalogPanel'
 import { DcIcon } from '@/components/dc/DcIcon'
+import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcCard } from '@/components/dc/primitives/DcCard'
 import { DcPager } from '@/components/dc/primitives/DcPager'
+import {
+  DcBulkBar,
+  DcBulkButton,
+  DcBulkIconButton,
+} from '@/components/dc/primitives/DcBulkBar'
 import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastFail, toastOk } from '@/lib/admin/feedback'
 import {
   BULK_CSV_OPEN_LABEL,
@@ -21,10 +28,13 @@ import {
   formatCatalogProductsSyncLabel,
   formatCatalogPublishedSub,
 } from '@/lib/admin/catalog-import-export-meta'
+import { downloadFacebookCatalogCsv } from '@/lib/admin/facebook-catalog-export'
+import { fetchAllProductsForCatalog } from '@/lib/admin/product-catalog-sheet'
 import { verifyProductArchived } from '@/lib/admin/catalog-mutation-verify'
 import { verifyDeleteSuccess, verifyPersisted } from '@/lib/admin/mutation-verify'
 import { ApiError } from '@/lib/api/client'
-import { useProducts, useProductStats } from '@/lib/api/hooks'
+import { useCategoryTree, useProducts, useProductStats, useZeroProductStock, useZeroProductStockByCode } from '@/lib/api/hooks'
+import { buildCategoryPicker } from '@/lib/admin/category-picker'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { useListQueryState } from '@/lib/hooks/use-list-query-state'
 import {
@@ -33,6 +43,7 @@ import {
   permanentlyDeleteProduct,
   productActiveVariantCount,
   productStock,
+  lookupProductByCode,
   type ApiProduct,
   type ProductListStatus,
 } from '@/lib/api/products'
@@ -159,11 +170,95 @@ function DcProductsBody() {
   const [removeTarget, setRemoveTarget] = useState<ApiProduct | null>(null)
   const [removing, setRemoving] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [exportingMeta, setExportingMeta] = useState(false)
+  const [zeroStockTarget, setZeroStockTarget] = useState<ApiProduct | null>(null)
+  const [zeroingStock, setZeroingStock] = useState(false)
+  const [codeModalOpen, setCodeModalOpen] = useState(false)
+  const zeroStockMutation = useZeroProductStock()
 
-  const list = useListQueryState({ tab: 'All', sort: 'newest' })
+  const handleExportMetaCsv = async () => {
+    if (exportingMeta) return
+    setExportingMeta(true)
+    try {
+      const all = await fetchAllProductsForCatalog()
+      if (!all.length) {
+        toastFail('No products found to export.')
+        return
+      }
+      downloadFacebookCatalogCsv(all)
+      toastOk(`Exported ${all.length} products to Facebook / Meta Catalog CSV.`)
+    } catch (e) {
+      toastFail(e instanceof Error ? e.message : 'Could not export Facebook Catalog CSV.')
+    } finally {
+      setExportingMeta(false)
+    }
+  }
+
+  const runZeroStock = async (p: ApiProduct) => {
+    setZeroingStock(true)
+    try {
+      const res = await zeroStockMutation.mutateAsync({
+        idOrCode: p.id,
+        reason: 'Physical shop stock out (1-click zero stock)',
+      })
+      toastOk(`“${res.productName}” এর স্টক সফলভাবে ০ করা হয়েছে (Out of stock)`)
+      setZeroStockTarget(null)
+      void products.refetch()
+      void stats.refetch()
+    } catch (err) {
+      toastFail(err instanceof Error ? err.message : 'Could not zero stock')
+    } finally {
+      setZeroingStock(false)
+    }
+  }
+
+  const [bulkZeroConfirmOpen, setBulkZeroConfirmOpen] = useState(false)
+  const [bulkZeroBusy, setBulkZeroBusy] = useState(false)
+
+  const handleZeroSelected = () => {
+    if (selected.size === 0) return
+    setBulkZeroConfirmOpen(true)
+  }
+
+  const runZeroSelected = async () => {
+    if (selected.size === 0) return
+    setBulkZeroBusy(true)
+    try {
+      await Promise.all(
+        Array.from(selected).map((id) =>
+          zeroStockMutation.mutateAsync({
+            idOrCode: id,
+            reason: 'Physical shop stock out (bulk zero stock)',
+          }),
+        ),
+      )
+      toastOk(`সিলেক্ট করা ${selected.size} টি প্রোডাক্টের স্টক ০ করা হয়েছে।`)
+      setSelected(new Set())
+      setBulkZeroConfirmOpen(false)
+      void products.refetch()
+      void stats.refetch()
+    } catch (e) {
+      toastFail(e instanceof Error ? e.message : 'Could not zero selected products')
+    } finally {
+      setBulkZeroBusy(false)
+    }
+  }
+
+  const list = useListQueryState({ tab: 'All', sort: 'newest', category: '' })
   const tab = (TABS.find((t) => t === list.filters.tab) ?? 'All') as Tab
   const sort = list.filters.sort as SortKey
+  const category = list.filters.category ?? ''
   const setTab = (next: Tab) => list.setFilter('tab', next)
+
+  const { data: categoryTreeData } = useCategoryTree()
+  const categories = useMemo(
+    () => categoryTreeData?.categories ?? [],
+    [categoryTreeData?.categories],
+  )
+  const categoryPicker = useMemo(
+    () => buildCategoryPicker(categories, categoryTreeData?.tree),
+    [categories, categoryTreeData?.tree],
+  )
 
   useEffect(() => {
     const sync = () => setView(isHomepageTilesLocation() ? 'homepage' : 'list')
@@ -196,13 +291,15 @@ function DcProductsBody() {
   const products = useProducts({
     ...(status ? { status } : {}),
     ...(list.debouncedSearch.trim() ? { search: list.debouncedSearch.trim() } : {}),
+    ...(category ? { categoryId: category } : {}),
     sort,
     page: list.page,
     limit: PAGE_SIZE,
   })
-  const stats = useProductStats(
-    list.debouncedSearch.trim() ? { search: list.debouncedSearch.trim() } : {},
-  )
+  const stats = useProductStats({
+    ...(list.debouncedSearch.trim() ? { search: list.debouncedSearch.trim() } : {}),
+    ...(category ? { categoryId: category } : {}),
+  })
   const { api } = useAdminConnection(25_000)
   const pageStatus = dcPageStatus([products], api.pulse)
   const rows = useMemo(() => products.data?.products ?? [], [products.data])
@@ -288,9 +385,19 @@ function DcProductsBody() {
         onSync={() => void products.refetch()}
         actions={[
           {
+            label: exportingMeta ? 'Preparing…' : 'Facebook catalogue',
+            icon: 'icon-download',
+            onClick: () => void handleExportMetaCsv(),
+          },
+          {
             label: BULK_CSV_WORKSPACE_LABEL,
             icon: 'icon-upload',
             onClick: () => router.push('/dashboard/bulk'),
+          },
+          {
+            label: 'Mark sold out',
+            icon: 'icon-zap',
+            onClick: () => setCodeModalOpen(true),
           },
           {
             label: 'Add product',
@@ -317,8 +424,8 @@ function DcProductsBody() {
               gap: 6,
               padding: 4,
               borderRadius: 12,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
+              border: 0,
+              background: 'var(--dc-btn-fill)',
               alignSelf: 'flex-start',
             }}
           >
@@ -340,13 +447,13 @@ function DcProductsBody() {
                     gap: 7,
                     height: 34,
                     padding: '0 12px',
-                    borderRadius: 9,
+                    borderRadius: 999,
                     border: 0,
                     background: on ? 'var(--surface)' : 'transparent',
                     color: on ? 'var(--ink)' : 'var(--ink-3)',
                     cursor: 'pointer',
-                    font: `600 12.5px/1 ${FONT}`,
-                    boxShadow: on ? '0 0 0 1px var(--line)' : 'none',
+                    font: `600 13px/1 ${FONT}`,
+                    boxShadow: on ? '0 1px 3px rgba(var(--admin-tint), 0.14)' : 'none',
                   }}
                 >
                   <DcIcon name={icon} size={14} />
@@ -418,7 +525,7 @@ function DcProductsBody() {
                     style={{
                       padding: '1px 6px',
                       borderRadius: 99,
-                      font: `600 10.5px/1.5 ${FONT}`,
+                      font: `600 11.5px/1.5 ${FONT}`,
                       background: 'var(--surface-2)',
                       color: 'var(--ink-3)',
                     }}
@@ -462,25 +569,8 @@ function DcProductsBody() {
           </div>
 
           <DcCard clip>
-            {selected.size > 0 ? (
-              <div className="dc-bulkbar">
-                <span className="dc-bulkbar__count">
-                  {selected.size} product{selected.size === 1 ? '' : 's'} selected
-                </span>
-                <button type="button" className="dc-toolbar__tool" onClick={printSelectedStickers}>
-                  <DcIcon name="icon-printer" size={13} /> Print stickers
-                </button>
-                <button
-                  type="button"
-                  className="dc-toolbar__tool"
-                  onClick={() => setSelected(new Set())}
-                >
-                  Clear
-                </button>
-              </div>
-            ) : null}
             <div className="dc-card__head dc-toolbar">
-              <label className="dc-toolbar__search">
+              <label className="dc-toolbar__search" style={{ flex: '0 1 280px', maxWidth: 280 }}>
                 <DcIcon name="icon-search" size={14} color="var(--ink-3)" />
                 <input
                   value={list.search}
@@ -489,6 +579,49 @@ function DcProductsBody() {
                   aria-label="Search products"
                 />
               </label>
+
+              <select
+                className="dc-toolbar__select"
+                aria-label="Filter by category"
+                value={category}
+                onChange={(e) => list.setFilter('category', e.target.value)}
+                style={{ maxWidth: 220 }}
+              >
+                <option value="">All categories</option>
+                {categoryPicker.departments.length > 0 ? (
+                  categoryPicker.departments.map((dept) => {
+                    const subs = categoryPicker
+                      .subcategoriesForDepartment(dept.id)
+                      .filter((s) => s.id !== dept.id)
+                    if (!subs.length) {
+                      return (
+                        <option key={dept.id} value={dept.id}>
+                          {dept.name}
+                        </option>
+                      )
+                    }
+                    return (
+                      <optgroup key={dept.id} label={dept.name}>
+                        <option value={dept.id}>All {dept.name}</option>
+                        {subs.map((sub) => (
+                          <option key={sub.id} value={sub.id}>
+                            {sub.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  })
+                ) : (
+                  <>
+                    <option value="men">Men</option>
+                    <option value="women">Women</option>
+                    <option value="kids">Kids</option>
+                    <option value="footwear">Footwear</option>
+                    <option value="accessories">Accessories</option>
+                  </>
+                )}
+                <option value="uncategorized">Uncategorised</option>
+              </select>
 
               <select
                 className="dc-toolbar__select"
@@ -508,17 +641,10 @@ function DcProductsBody() {
                   Clear filters
                 </button>
               ) : null}
-
-              <button
-                type="button"
-                className="dc-toolbar__tool"
-                onClick={() => router.push('/dashboard/bulk')}
-              >
-                <DcIcon name="icon-list-checks" size={13} /> Bulk edit
-              </button>
             </div>
 
-            <DcTable minWidth={900} sticky>
+            <div className="dc-list-scroll">
+              <DcTable minWidth={900} sticky>
               <thead>
                 <tr>
                   <th className="is-check">
@@ -536,7 +662,7 @@ function DcProductsBody() {
                     />
                   </th>
                   <th>Product</th>
-                  <th>Product Code</th>
+                  <th>Code</th>
                   <th className="is-num">Variants</th>
                   <th className="is-num">Stock</th>
                   <th className="is-num">Price</th>
@@ -582,14 +708,13 @@ function DcProductsBody() {
                             style={{
                               display: 'grid',
                               placeItems: 'center',
-                              width: 38,
-                              height: 46,
+                              width: 46,
+                              height: 56,
                               flex: 'none',
-                              borderRadius: 7,
-                              border: '1px solid var(--line)',
+                              borderRadius: 10,
                               background: thumb
                                 ? 'var(--surface-2)'
-                                : 'repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 5px, var(--surface-3) 5px, var(--surface-3) 10px)',
+                                : 'var(--surface-3)',
                               color: 'var(--ink-3)',
                               overflow: 'hidden',
                             }}
@@ -608,17 +733,38 @@ function DcProductsBody() {
                             )}
                           </span>
                           <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                            <span style={{ font: `500 13px/1.25 ${FONT}`, color: 'var(--ink)' }}>
+                            <span style={{ font: `600 14px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                               {p.name}
                             </span>
-                            <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                              {p.category?.name ?? 'Uncategorised'}
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                                {p.category?.name ?? 'Uncategorised'}
+                              </span>
+                              <span className="dc-mini-stat" title="Views on the store">
+                                <DcIcon name="icon-eye" size={13} />
+                                {formatCount(p.viewCount ?? 0)}
+                              </span>
+                              <span className="dc-mini-stat" title="Times added to bag">
+                                <DcIcon name="icon-shopping-bag" size={13} />
+                                {formatCount(p.bagCount ?? 0)}
+                              </span>
+                              {(p.viewCount ?? 0) > 0 && (p.bagCount ?? 0) > 0 ? (
+                                <span
+                                  title="Add-to-bag rate"
+                                  style={{
+                                    font: `500 11.5px/1 ${FONT}`,
+                                    color: 'var(--ok)',
+                                  }}
+                                >
+                                  ({Math.min(100, Math.round(((p.bagCount ?? 0) / (p.viewCount ?? 1)) * 100))}%)
+                                </span>
+                              ) : null}
                             </span>
                           </span>
                         </div>
                       </td>
                       <td
-                        style={{ padding: '10px 14px', font: `500 12px/1 ${MONO}`, color: 'var(--ink-2)' }}
+                        style={{ padding: '10px 14px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}
                         onClick={(e) => e.stopPropagation()}
                       >
                         {p.productCode ? (
@@ -627,7 +773,7 @@ function DcProductsBody() {
                               <CopyableCode label="Product Code" value={p.productCode} />
                             </span>
                             {p.sku ? (
-                              <span style={{ font: `400 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                              <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                                 <CopyableCode label="SKU" value={p.sku} />
                               </span>
                             ) : null}
@@ -638,36 +784,32 @@ function DcProductsBody() {
                           '—'
                         )}
                       </td>
-                      <td
-                        style={{
-                          padding: '10px 14px',
-                          font: `500 12.5px/1 ${FONT}`,
-                          color: 'var(--ink-2)',
-                        }}
-                      >
+                      <td className="is-num">
                         <span style={{ display: 'grid', gap: 2 }}>
                           <span>{variants}</span>
                           {sizeHint ? (
-                            <span style={{ font: `400 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                               {sizeHint}
                             </span>
                           ) : null}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 14px' }}>
-                        <span
-                          style={{
-                            font: `600 12.5px/1 ${MONO}`,
-                            color:
-                              stock === 0
-                                ? 'var(--bad)'
-                                : stock <= (p.lowStockThreshold ?? 5)
-                                  ? 'var(--warn)'
-                                  : 'var(--ink-2)',
-                          }}
-                        >
-                          {stock === 0 ? 'None' : `${stock} units`}
-                        </span>
+                      <td className="is-num">
+                        <div>
+                          <span
+                            style={{
+                              font: `600 13px/1 ${MONO}`,
+                              color:
+                                stock === 0
+                                  ? 'var(--bad)'
+                                  : stock <= (p.lowStockThreshold ?? 5)
+                                    ? 'var(--warn)'
+                                    : 'var(--ink-2)',
+                            }}
+                          >
+                            {stock === 0 ? 'Sold out' : formatCount(stock)}
+                          </span>
+                        </div>
                       </td>
                       <td
                         style={{
@@ -685,9 +827,9 @@ function DcProductsBody() {
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 5,
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                            font: `600 11px/1 ${FONT}`,
+                            padding: '4px 10px',
+                            borderRadius: 99,
+                            font: `600 12px/1 ${FONT}`,
                             border: `1px solid ${tone.bd}`,
                             background: tone.bg,
                             color: tone.fg,
@@ -706,35 +848,63 @@ function DcProductsBody() {
                         </span>
                       </td>
                       <td style={{ padding: '10px 14px', textAlign: 'right' }}>
-                        <button
-                          type="button"
-                          title={`Remove ${p.name}`}
-                          aria-label={`Remove ${p.name}`}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setRemoveTarget(p)
-                          }}
-                          className="dc-hover-line"
-                          style={{
-                            display: 'grid',
-                            placeItems: 'center',
-                            width: 28,
-                            height: 28,
-                            borderRadius: 8,
-                            border: '1px solid var(--line)',
-                            background: 'var(--surface-2)',
-                            color: 'var(--ink-3)',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <DcIcon name="icon-trash-2" size={13} />
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          {stock > 0 ? (
+                            <button
+                              type="button"
+                              title="দোকানে স্টক শেষ? স্টক ০ করুন (Out of stock)"
+                              aria-label={`Zero out stock for ${p.name}`}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setZeroStockTarget(p)
+                              }}
+                              className="dc-hover-line"
+                              style={{
+                                display: 'grid',
+                                placeItems: 'center',
+                                width: 32,
+                                height: 32,
+                                borderRadius: 999,
+                                border: '1px solid transparent',
+                                background: 'var(--dc-btn-fill)',
+                                color: 'var(--warn, var(--ink-2))',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <DcIcon name="icon-zap" size={13} />
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            title={`Remove ${p.name}`}
+                            aria-label={`Remove ${p.name}`}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setRemoveTarget(p)
+                            }}
+                            className="dc-hover-line"
+                            style={{
+                              display: 'grid',
+                              placeItems: 'center',
+                              width: 32,
+                              height: 32,
+                              borderRadius: 999,
+                              border: '1px solid transparent',
+                              background: 'var(--dc-btn-fill)',
+                              color: 'var(--ink)',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <DcIcon name="icon-trash-2" size={13} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
                 })}
-              </tbody>
-            </DcTable>
+                </tbody>
+              </DcTable>
+            </div>
 
             <DcPager
               page={list.page}
@@ -806,9 +976,9 @@ function DcProductsBody() {
                 className="admin-btn"
                 disabled={removing}
                 style={{
-                  border: '1px solid var(--bad-bd)',
-                  background: 'var(--bad-soft)',
-                  color: 'var(--bad)',
+                  border: '1px solid var(--bad)',
+                  background: 'var(--bad)',
+                  color: 'var(--on-bad)',
                 }}
                 onClick={() => void runRemove('permanent')}
               >
@@ -818,6 +988,129 @@ function DcProductsBody() {
           </div>
         </div>
       ) : null}
+
+      <DcBulkBar count={selected.size} noun="product">
+        <DcBulkButton
+          label="Print stickers"
+          icon="icon-printer"
+          onClick={printSelectedStickers}
+        />
+        <DcBulkButton
+          label="Zero stock"
+          icon="icon-zap"
+          primary
+          disabled={bulkZeroBusy}
+          onClick={handleZeroSelected}
+        />
+        <DcBulkIconButton
+          icon="icon-x"
+          label="Clear selection"
+          tone="quiet"
+          onClick={() => setSelected(new Set())}
+        />
+      </DcBulkBar>
+
+      <DcModal
+        open={bulkZeroConfirmOpen}
+        title={`সিলেক্ট করা ${selected.size} টি প্রোডাক্টের স্টক ০ করবেন?`}
+        subtitle="সব সিলেক্ট করা প্রোডাক্টের স্টক ওয়েবসাইট থেকেও ০ (Out of stock) হয়ে যাবে।"
+        confirmLabel="হ্যাঁ, স্টক ০ করুন"
+        danger
+        busy={bulkZeroBusy}
+        busyLabel="স্টক ০ হচ্ছে…"
+        onClose={() => (bulkZeroBusy ? undefined : setBulkZeroConfirmOpen(false))}
+        onConfirm={() => void runZeroSelected()}
+      />
+
+      {zeroStockTarget ? (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Zero product stock"
+          onClick={() => (zeroingStock ? undefined : setZeroStockTarget(null))}
+        >
+          <div
+            className="admin-modal w-full max-w-md"
+            style={{ background: 'var(--surface)', border: '1px solid var(--line)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="admin-modal__header">
+              <h2 className="text-base font-bold" style={{ color: 'var(--ink)' }}>
+                দোকানে স্টক কি শেষ? (Out of stock)
+              </h2>
+              <p className="mt-1 text-xs" style={{ color: 'var(--ink-3)' }}>
+                ওয়েবসাইট থেকে ১-ক্লিকে স্টক ০ করে দেওয়া হবে।
+              </p>
+            </div>
+            <div className="admin-modal__body space-y-3">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '10px 12px',
+                  borderRadius: 8,
+                  background: 'var(--surface-2)',
+                  border: '1px solid var(--line)',
+                }}
+              >
+                {productThumbUrl(zeroStockTarget) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={productThumbUrl(zeroStockTarget)!}
+                    alt=""
+                    style={{ width: 36, height: 44, borderRadius: 6, objectFit: 'cover' }}
+                  />
+                ) : null}
+                <div style={{ display: 'grid', gap: 2 }}>
+                  <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                    {zeroStockTarget.name}
+                  </span>
+                  <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                    Code: {zeroStockTarget.productCode ?? '—'} · Current: {stockOf(zeroStockTarget)} units
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs" style={{ color: 'var(--ink-2)', lineHeight: 1.6 }}>
+                কনফার্ম করলে এই প্রোডাক্টের সব ভ্যারিয়েন্টের ওয়েবসাইট স্টক সাথে সাথে <strong style={{ color: 'var(--bad)' }}>০ (Zero)</strong> হয়ে যাবে এবং কাস্টমাররা এটি <em>Out of stock</em> দেখতে পাবে।
+              </p>
+            </div>
+            <div className="admin-modal__footer flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                className="admin-btn admin-btn--ghost"
+                disabled={zeroingStock}
+                onClick={() => setZeroStockTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="admin-btn"
+                disabled={zeroingStock}
+                style={{
+                  border: '1px solid var(--bad)',
+                  background: 'var(--bad)',
+                  color: 'var(--on-bad)',
+                }}
+                onClick={() => void runZeroStock(zeroStockTarget)}
+              >
+                {zeroingStock ? 'স্টক ০ হচ্ছে…' : 'হ্যাঁ, স্টক ০ করুন'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <ZeroStockByCodeModal
+        open={codeModalOpen}
+        onClose={() => setCodeModalOpen(false)}
+        onSuccess={() => {
+          void products.refetch()
+          void stats.refetch()
+        }}
+      />
     </>
   )
 }
@@ -880,7 +1173,7 @@ function MobileProductsList({
             background: 'var(--surface)',
             color: 'var(--ink-3)',
             textAlign: 'center',
-            font: `500 12.5px/1.5 ${FONT}`,
+            font: `500 13px/1.5 ${FONT}`,
           }}
         >
           No products match current filters.
@@ -920,47 +1213,244 @@ function MobileProductsList({
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
+
+function ZeroStockByCodeModal({
+  open,
+  onClose,
+  onSuccess,
 }: {
-  label: string
-  value: string
-  sub: string
-  color?: string
+  open: boolean
+  onClose: () => void
+  onSuccess: () => void
 }) {
+  const [code, setCode] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [matched, setMatched] = useState<ApiProduct | null>(null)
+  const [errorMsg, setErrorMsg] = useState('')
+  const zeroStockMutation = useZeroProductStockByCode()
+
+  useEffect(() => {
+    if (open) {
+      setCode('')
+      setMatched(null)
+      setErrorMsg('')
+      setLoading(false)
+      setSearching(false)
+    }
+  }, [open])
+
+  const handleLookup = async (lookupCode: string) => {
+    const raw = lookupCode.trim()
+    if (!raw) {
+      setMatched(null)
+      setErrorMsg('')
+      return
+    }
+    setSearching(true)
+    setErrorMsg('')
+    try {
+      const res = await lookupProductByCode(raw)
+      setMatched(res)
+    } catch (err) {
+      setMatched(null)
+      setErrorMsg(err instanceof Error ? err.message : 'No product found with this code')
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  const handleApplyZero = async () => {
+    const raw = code.trim()
+    if (!raw) {
+      setErrorMsg('প্রোডাক্ট কোড লিখুন')
+      return
+    }
+    setLoading(true)
+    setErrorMsg('')
+    try {
+      const res = await zeroStockMutation.mutateAsync({
+        code: raw,
+        reason: 'Physical shop stock out (code lookup zero stock)',
+      })
+      toastOk(`“${res.productName}” (${res.productCode}) এর স্টক সফলভাবে ০ করা হয়েছে!`)
+      onSuccess()
+      onClose()
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not zero stock')
+      toastFail(err instanceof Error ? err.message : 'Could not zero stock')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (!open) return null
+
   return (
     <div
-      className="dc-card"
-      style={{
-        padding: '13px 15px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 7,
-      }}
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
+      role="dialog"
+      aria-modal="true"
+      onClick={() => (loading ? undefined : onClose())}
     >
-      <span
-        style={{
-          font: `600 11px/1 ${FONT}`,
-          letterSpacing: '.09em',
-          textTransform: 'uppercase',
-          color: 'var(--ink-3)',
-        }}
+      <div
+        className="admin-modal w-full max-w-md"
+        style={{ background: 'var(--surface)', border: '1px solid var(--line)' }}
+        onClick={(e) => e.stopPropagation()}
       >
-        {label}
-      </span>
-      <span
-        style={{
-          font: `700 23px/1 ${FONT}`,
-          letterSpacing: '-.025em',
-          color: color ?? 'var(--ink)',
-        }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
+        <div className="admin-modal__header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <DcIcon name="icon-zap" size={18} />
+            <h2 className="text-base font-bold" style={{ color: 'var(--ink)' }}>
+              দোকানের স্টক শেষ? (Product Code দিয়ে ০ করুন)
+            </h2>
+          </div>
+          <p className="mt-1 text-xs" style={{ color: 'var(--ink-3)' }}>
+            দোকানের প্রোডাক্ট কোড (যেমন: 895765) বা SKU লিখে এন্টার চাপলে মুহূর্তেই ওয়েবসাইট স্টক ০ হয়ে যাবে।
+          </p>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void handleApplyZero()
+          }}
+          className="admin-modal__body space-y-3"
+        >
+          <div>
+            <label
+              htmlFor="zero-stock-code-input"
+              className="block text-xs font-semibold mb-1"
+              style={{ color: 'var(--ink-2)' }}
+            >
+              Product Code বা বারকোড
+            </label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                id="zero-stock-code-input"
+                autoFocus
+                type="text"
+                value={code}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setCode(val)
+                  if (val.trim().length >= 4) {
+                    void handleLookup(val)
+                  } else {
+                    setMatched(null)
+                    setErrorMsg('')
+                  }
+                }}
+                placeholder="যেমন: 895765 বা SKU"
+                className="dc-toolbar__select"
+                style={{
+                  flex: 1,
+                  height: 38,
+                  padding: '0 12px',
+                  borderRadius: 8,
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
+                  color: 'var(--ink)',
+                  font: `500 13px/1 ${MONO}`,
+                }}
+              />
+              <button
+                type="button"
+                className="admin-btn admin-btn--ghost"
+                disabled={searching || !code.trim()}
+                onClick={() => void handleLookup(code)}
+                style={{ height: 38 }}
+              >
+                {searching ? 'খোঁজা হচ্ছে…' : 'চেক করুন'}
+              </button>
+            </div>
+          </div>
+
+          {searching ? (
+            <p className="text-xs" style={{ color: 'var(--ink-3)' }}>
+              প্রোডাক্ট খোঁজা হচ্ছে…
+            </p>
+          ) : null}
+
+          {errorMsg ? (
+            <div
+              style={{
+                padding: '8px 12px',
+                borderRadius: 7,
+                background: 'var(--bad-soft, rgba(239, 68, 68, 0.1))',
+                border: '1px solid var(--bad-bd, rgba(239, 68, 68, 0.3))',
+                color: 'var(--bad)',
+                fontSize: 12.5,
+              }}
+            >
+              {errorMsg}
+            </div>
+          ) : null}
+
+          {matched ? (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: '10px 12px',
+                borderRadius: 8,
+                background: 'var(--surface-2)',
+                border: '1px solid var(--line-strong)',
+              }}
+            >
+              {productThumbUrl(matched) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={productThumbUrl(matched)!}
+                  alt=""
+                  style={{ width: 42, height: 50, borderRadius: 6, objectFit: 'cover' }}
+                />
+              ) : null}
+              <div style={{ display: 'grid', gap: 3, flex: 1 }}>
+                <span style={{ font: `600 13px/1.25 ${FONT}`, color: 'var(--ink)' }}>
+                  {matched.name}
+                </span>
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  {matched.category?.name ?? 'Uncategorised'} · Code:{' '}
+                  <strong style={{ color: 'var(--ink)' }}>{matched.productCode ?? '—'}</strong>
+                </span>
+                <span
+                  style={{
+                    font: `600 12.5px/1 ${MONO}`,
+                    color: stockOf(matched) > 0 ? 'var(--ok)' : 'var(--bad)',
+                  }}
+                >
+                  বর্তমান স্টক: {stockOf(matched)} units
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="admin-modal__footer flex flex-wrap justify-end gap-2 pt-2">
+            <button
+              type="button"
+              className="admin-btn admin-btn--ghost"
+              disabled={loading}
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="admin-btn"
+              disabled={loading || !code.trim()}
+              style={{
+                border: '1px solid var(--bad)',
+                background: 'var(--bad)',
+                color: 'var(--on-bad)',
+              }}
+            >
+              {loading ? 'স্টক ০ হচ্ছে…' : 'স্টক ০ করুন'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   )
 }

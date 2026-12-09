@@ -22,10 +22,11 @@ import {
   useUnlinkTelegramAdmin,
   useUpdateTelegramIntegration,
 } from '@/lib/api/integration-hooks'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -154,7 +155,7 @@ export function DcTelegramSetupForm() {
           flexWrap: 'wrap',
           gap: 8,
           alignItems: 'center',
-          font: `600 11.5px/1 ${FONT}`,
+          font: `600 12px/1 ${FONT}`,
         }}
       >
         <span
@@ -204,7 +205,7 @@ export function DcTelegramSetupForm() {
             </button>
           </div>
           {tokenConfigured ? (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ok)' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ok)' }}>
               <CheckCircle2 size={12} /> Token saved (encrypted)
             </span>
           ) : null}
@@ -235,44 +236,20 @@ export function DcTelegramSetupForm() {
       >
         <div>
           <p style={{ margin: 0, font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>Enable bot</p>
-          <p style={{ margin: '4px 0 0', font: `500 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: '4px 0 0', font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
             Notifications when active
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isEnabled}
-          onClick={() => setIsEnabled((v) => !v)}
-          style={{
-            width: 44,
-            height: 26,
-            borderRadius: 99,
-            border: '1px solid var(--line)',
-            background: isEnabled ? 'var(--violet-solid, var(--violet))' : 'var(--surface-2)',
-            position: 'relative',
-            cursor: 'pointer',
-            padding: 0,
-          }}
-        >
-          <span
-            style={{
-              position: 'absolute',
-              top: 2,
-              left: isEnabled ? 20 : 2,
-              width: 20,
-              height: 20,
-              borderRadius: 99,
-              background: 'var(--on-violet)',
-              transition: 'left 120ms',
-            }}
-          />
-        </button>
+        <DcSwitch
+          checked={isEnabled}
+          onChange={() => setIsEnabled((v) => !v)}
+          label="Enable bot"
+        />
       </div>
 
       <div style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <p style={{ margin: 0, font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>Admin linking</p>
-        <p style={{ margin: 0, font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: 0, font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
           Generate a link token, open the bot, send <code style={{ fontFamily: MONO }}>/login XXXX-XXXX</code>.
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -308,10 +285,10 @@ export function DcTelegramSetupForm() {
                 }}
               >
                 <div>
-                  <p style={{ margin: 0, font: `700 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <p style={{ margin: 0, font: `700 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                     {admin.username ? `@${admin.username}` : admin.telegramIdMasked}
                   </p>
-                  <p style={{ margin: '2px 0 0', font: `500 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <p style={{ margin: '2px 0 0', font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                     {admin.role.replace(/_/g, ' ')} · ID {admin.telegramIdMasked}
                   </p>
                 </div>
@@ -323,7 +300,7 @@ export function DcTelegramSetupForm() {
             ))}
           </div>
         ) : (
-          <p style={{ margin: 0, font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: 0, font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             No linked admin Telegram accounts yet.
           </p>
         )}

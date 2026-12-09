@@ -50,16 +50,14 @@ interface CartLine {
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const caps = {
   display: 'block',
-  font: `600 10.5px/1.4 ${FONT}`,
-  letterSpacing: '.11em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1.4 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -68,22 +66,23 @@ const input = {
   marginTop: 6,
   padding: '9px 11px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
-  font: `500 12.5px/1.4 ${FONT}`,
+  font: `500 13px/1.4 ${FONT}`,
 } as const
 
 function btn(primary: boolean, disabled = false) {
   return {
-    height: 34,
-    padding: '0 14px',
-    borderRadius: 9,
+    height: 36,
+    padding: '0 16px',
+    borderRadius: 999,
     cursor: disabled ? 'not-allowed' : 'pointer',
-    font: `600 12.5px/1 ${FONT}`,
-    border: `1px solid var(${primary && !disabled ? '--violet' : '--line'})`,
-    background: primary && !disabled ? 'var(--violet)' : 'var(--surface-2)',
-    color: primary && !disabled ? 'var(--on-violet)' : 'var(--ink-2)',
+    font: `700 13.5px/1 ${FONT}`,
+    border: '1px solid transparent',
+    background: primary && !disabled ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+    color: primary && !disabled ? 'var(--on-violet)' : 'var(--ink)',
+    opacity: disabled ? 0.5 : 1,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -298,17 +297,17 @@ function DcPosCounterBody() {
           </form>
 
           {catalog.isFetching ? (
-            <p style={{ margin: '12px 0 0', font: `500 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>Searching…</p>
+            <p style={{ margin: '12px 0 0', font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>Searching…</p>
           ) : null}
 
           {catalog.error ? (
-            <p style={{ margin: '12px 0 0', font: `500 12px/1.5 ${MONO}`, color: 'var(--bad)' }}>
+            <p style={{ margin: '12px 0 0', font: `500 12.5px/1.5 ${MONO}`, color: 'var(--bad)' }}>
               GET /admin/pos/catalog → {catalog.error instanceof Error ? catalog.error.message : 'failed'}
             </p>
           ) : null}
 
           {query && !catalog.isFetching && catalog.data?.products.length === 0 ? (
-            <p style={{ margin: '12px 0 0', font: `500 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+            <p style={{ margin: '12px 0 0', font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
               Nothing matches “{query}”. Barcodes must match a variant SKU exactly.
             </p>
           ) : null}
@@ -316,7 +315,7 @@ function DcPosCounterBody() {
           <div style={{ display: 'grid', gap: 9, marginTop: 12 }}>
             {(catalog.data?.products ?? []).slice(0, 12).map((p) => (
               <div key={p.id} style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--line)' }}>
-                <p style={{ margin: 0, font: `700 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{p.name}</p>
+                <p style={{ margin: 0, font: `700 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{p.name}</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                   {p.variants.map((v) => (
                     <button
@@ -328,10 +327,10 @@ function DcPosCounterBody() {
                       style={{
                         padding: '6px 10px',
                         borderRadius: 99,
-                        border: '1px solid var(--line)',
+                        border: '1px solid transparent',
                         background: v.stock > 0 ? 'var(--surface-2)' : 'var(--surface-3)',
                         color: v.stock > 0 ? 'var(--ink-2)' : 'var(--ink-3)',
-                        font: `600 11px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         cursor: v.stock > 0 ? 'pointer' : 'not-allowed',
                       }}
                     >
@@ -349,7 +348,7 @@ function DcPosCounterBody() {
           <p style={{ ...caps, margin: 0 }}>Cart</p>
 
           {cart.length === 0 ? (
-            <p style={{ margin: '12px 0 0', font: `500 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+            <p style={{ margin: '12px 0 0', font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
               Scan an item to start a sale. Stock is checked and deducted by the API when you record it.
             </p>
           ) : (
@@ -368,10 +367,10 @@ function DcPosCounterBody() {
                   }}
                 >
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', font: `700 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                    <span style={{ display: 'block', font: `700 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                       {l.name}
                     </span>
-                    <span style={{ display: 'block', font: `500 10.5px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
+                    <span style={{ display: 'block', font: `500 11.5px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
                       {l.variantLabel}
                       {l.sku ? ` · ${l.sku}` : ''}
                     </span>
@@ -379,7 +378,7 @@ function DcPosCounterBody() {
                   <button type="button" onClick={() => setQty(l.variantId, l.quantity - 1)} style={btn(false)}>
                     −
                   </button>
-                  <span style={{ minWidth: 22, textAlign: 'center', font: `700 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                  <span style={{ minWidth: 22, textAlign: 'center', font: `700 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                     {l.quantity}
                   </span>
                   <button
@@ -390,7 +389,7 @@ function DcPosCounterBody() {
                   >
                     +
                   </button>
-                  <span style={{ minWidth: 74, textAlign: 'right', font: `700 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                  <span style={{ minWidth: 74, textAlign: 'right', font: `700 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                     {formatTaka(l.price * l.quantity)}
                   </span>
                 </div>
@@ -441,12 +440,12 @@ function DcPosCounterBody() {
                     onClick={() => setPayment(p.id)}
                     style={{
                       padding: '7px 13px',
-                      borderRadius: 8,
+                      borderRadius: 999,
                       cursor: 'pointer',
-                      font: `700 11.5px/1 ${FONT}`,
-                      border: `1px solid var(${payment === p.id ? '--violet-bd' : '--line'})`,
-                      background: payment === p.id ? 'var(--violet-soft)' : 'var(--surface-2)',
-                      color: payment === p.id ? 'var(--violet)' : 'var(--ink-2)',
+                      font: `700 12px/1 ${FONT}`,
+                      border: '1px solid transparent',
+                      background: payment === p.id ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                      color: payment === p.id ? 'var(--on-violet)' : 'var(--ink)',
                     }}
                   >
                     {p.label}
@@ -462,8 +461,8 @@ function DcPosCounterBody() {
               ...(discountBdt > 0 ? ([['Discount', `− ${formatTaka(discountBdt)}`]] as [string, string][]) : []),
             ].map(([label, value]) => (
               <div key={label} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>{label}</span>
-                <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>{value}</span>
+                <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>{label}</span>
+                <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>{value}</span>
               </div>
             ))}
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
@@ -491,7 +490,7 @@ function DcPosCounterBody() {
             <span style={{ display: 'block', marginTop: 4, font: `800 22px/1 ${MONO}`, color: 'var(--ink)' }}>
               {formatTaka(todayTotal)}
             </span>
-            <span style={{ display: 'block', font: `500 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+            <span style={{ display: 'block', font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
               {todayCount} counter sale{todayCount === 1 ? '' : 's'}
             </span>
           </span>

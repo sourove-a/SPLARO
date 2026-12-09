@@ -40,42 +40,92 @@ export class MetaCapiService {
   }
 
   async testConnection(storeId?: string): Promise<{ ok: boolean; message: string; pixelId?: string }> {
-    const pixelId = await this.resolvePixelId(storeId)
+    const rawPixelId = await this.resolvePixelId(storeId)
     const token = resolveMetaAccessToken()
-    if (!pixelId) {
+    if (!rawPixelId) {
       return { ok: false, message: 'Meta Pixel ID missing — set in Admin → Marketing or .env' }
     }
     if (!token) {
       return { ok: false, message: 'Meta access token missing — set FB_CAPI_ACCESS_TOKEN in .env' }
     }
 
+    const pixelIds = rawPixelId.split(/[,\s]+/).map((s) => s.trim()).filter((s) => /^\d+$/.test(s))
+    if (!pixelIds.length) {
+      return { ok: false, message: 'Meta Pixel ID invalid — must contain digits' }
+    }
+
+    const primaryId = pixelIds[0]!
     try {
       const res = await fetch(
-        `https://graph.facebook.com/v19.0/${encodeURIComponent(pixelId)}?fields=id,name&access_token=${encodeURIComponent(token)}`,
+        `https://graph.facebook.com/v19.0/${encodeURIComponent(primaryId)}?fields=id,name&access_token=${encodeURIComponent(token)}`,
       )
       const body = (await res.json()) as { id?: string; name?: string; error?: { message?: string } }
       if (!res.ok) {
+        // Events Manager tokens are scoped for CAPI event-publishing rather than ads_read metadata.
+        // Test via /{pixel_id}/events probe to verify CAPI is receiving events.
+        try {
+          const testEventRes = await fetch(
+            `https://graph.facebook.com/v19.0/${encodeURIComponent(primaryId)}/events?access_token=${encodeURIComponent(token)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                data: [
+                  {
+                    event_name: 'TestEvent',
+                    event_time: Math.floor(Date.now() / 1000),
+                    action_source: 'website',
+                    user_data: { client_ip_address: '127.0.0.1' },
+                  },
+                ],
+                test_event_code: 'SPLARO_HEALTH_PROBE',
+              }),
+            },
+          )
+          const testBody = (await testEventRes.json()) as { events_received?: number; error?: { message?: string } }
+          if (testEventRes.ok && (testBody.events_received ?? 0) >= 0) {
+            const countSuffix = pixelIds.length > 1 ? ` (+${pixelIds.length - 1} secondary)` : ''
+            return {
+              ok: true,
+              message: `Meta Conversions API connected · Pixel ${primaryId}${countSuffix}`,
+              pixelId: primaryId,
+            }
+          }
+          if (testBody.error?.message) {
+            return {
+              ok: false,
+              message: testBody.error.message,
+              pixelId: primaryId,
+            }
+          }
+        } catch {
+          // fall through to original error below
+        }
+
         return {
           ok: false,
           message: body.error?.message ?? `Meta API error ${res.status}`,
-          pixelId,
+          pixelId: primaryId,
         }
       }
-      const label = body.name ? `${body.name} (${body.id ?? pixelId})` : pixelId
-      return { ok: true, message: `Meta Pixel connected · ${label}`, pixelId }
+      const countSuffix = pixelIds.length > 1 ? ` (+${pixelIds.length - 1} secondary)` : ''
+      const label = body.name ? `${body.name} (${body.id ?? primaryId})${countSuffix}` : `${primaryId}${countSuffix}`
+      return { ok: true, message: `Meta Pixel connected · ${label}`, pixelId: primaryId }
     } catch (err) {
       return {
         ok: false,
         message: err instanceof Error ? err.message : 'Meta connection failed',
-        pixelId,
+        pixelId: primaryId,
       }
     }
   }
 
   async trackPurchase(input: PurchaseEventInput): Promise<void> {
-    const pixelId = await this.resolvePixelId(input.storeId)
+    const rawPixelId = await this.resolvePixelId(input.storeId)
     const token = resolveMetaAccessToken()
-    if (!pixelId || !token) return
+    if (!rawPixelId || !token) return
+    const pixelIds = rawPixelId.split(/[,\s]+/).map((s) => s.trim()).filter((s) => /^\d+$/.test(s))
+    if (!pixelIds.length) return
 
     const order = await this.prisma.order.findUnique({
       where: { id: input.orderId },
@@ -147,22 +197,26 @@ export class MetaCapiService {
       ],
     }
 
-    try {
-      const res = await fetch(
-        `https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${encodeURIComponent(token)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        },
-      )
-      if (!res.ok) {
-        const text = await res.text()
-        this.logger.warn(`Meta CAPI Purchase failed: ${res.status} ${text.slice(0, 200)}`)
-      }
-    } catch (err) {
-      this.logger.warn(`Meta CAPI error: ${err instanceof Error ? err.message : 'unknown'}`)
-    }
+    await Promise.allSettled(
+      pixelIds.map(async (pixelId) => {
+        try {
+          const res = await fetch(
+            `https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${encodeURIComponent(token)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            },
+          )
+          if (!res.ok) {
+            const text = await res.text()
+            this.logger.warn(`Meta CAPI Purchase failed for pixel ${pixelId}: ${res.status} ${text.slice(0, 200)}`)
+          }
+        } catch (err) {
+          this.logger.warn(`Meta CAPI error for pixel ${pixelId}: ${err instanceof Error ? err.message : 'unknown'}`)
+        }
+      }),
+    )
   }
 
   private resolveEventSourceUrl(raw: string | null | undefined): string {

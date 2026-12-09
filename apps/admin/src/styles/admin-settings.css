@@ -17,25 +17,25 @@
   --settings-icon-bg: var(--admin-foundation-canvas-raised, var(--admin-c-fafafa));
   --settings-nav-hover-bg: var(--admin-foundation-canvas, var(--admin-c-fafafa));
   --settings-nav-hover-border: transparent;
-  --settings-nav-active-bg: var(--admin-c-712eff);
-  --settings-nav-active-border: var(--admin-c-712eff);
+  --settings-nav-active-bg: var(--admin-foundation-primary-solid);
+  --settings-nav-active-border: var(--admin-foundation-primary-solid);
   --settings-nav-icon-bg: rgba(255, 255, 255, 0.88);
   --settings-nav-icon-border: rgba(10, 10, 10, 0.1);
   --settings-nav-active-icon-bg: rgba(255, 255, 255, 0.16);
   --settings-input-bg: var(--admin-color-white);
   --settings-input-border: rgba(10, 10, 10, 0.12);
   --settings-input-focus-bg: var(--admin-color-white);
-  --settings-input-focus-ring: rgba(113, 46, 255, 0.2);
+  --settings-input-focus-ring: rgba(var(--admin-tint), 0.2);
   --settings-toggle-bg: var(--admin-color-white);
   --settings-toggle-border: rgba(10, 10, 10, 0.1);
   --settings-toggle-on-bg: rgba(22, 163, 74, 0.08);
   --settings-toggle-on-border: rgba(22, 163, 74, 0.38);
-  --settings-save-bg: var(--admin-c-712eff);
-  --settings-save-border: var(--admin-c-712eff);
+  --settings-save-bg: var(--admin-foundation-primary-solid);
+  --settings-save-border: var(--admin-foundation-primary-solid);
   --settings-status-tail: rgba(255, 255, 255, 0.9);
   --settings-knob-bg: var(--admin-color-white);
-  --settings-accent: var(--admin-c-712eff);
-  --settings-accent-hover: var(--admin-c-5b1fd9);
+  --settings-accent: var(--admin-accent-ink);
+  --settings-accent-hover: var(--admin-accent-icon);
   --settings-canvas: var(--admin-c-fafafa);
   --settings-surface: var(--admin-color-white);
   --settings-ink: var(--admin-c-0a0a0a);
@@ -55,10 +55,10 @@
   --settings-header-bg: var(--admin-color-zinc-900);
   --settings-header-border: rgba(255, 255, 255, 0.1);
   --settings-header-shine: none;
-  --settings-nav-active-bg: var(--admin-color-violet-bright);
-  --settings-nav-active-border: var(--admin-color-violet-bright);
-  --settings-save-bg: var(--admin-color-violet-bright);
-  --settings-save-border: var(--admin-color-violet-bright);
+  --settings-nav-active-bg: var(--admin-foundation-primary-solid);
+  --settings-nav-active-border: var(--admin-foundation-primary-solid);
+  --settings-save-bg: var(--admin-foundation-primary-solid);
+  --settings-save-border: var(--admin-foundation-primary-solid);
 }
 
 .settings-layout,
@@ -150,8 +150,6 @@
   margin-bottom: 0.4rem;
   font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--admin-text-strong, var(--admin-foundation-ink));
 }
 

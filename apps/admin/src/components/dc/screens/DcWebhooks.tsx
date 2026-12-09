@@ -25,18 +25,17 @@ import {
   useWebhookStats,
 } from '@/lib/api/hooks'
 import type { WebhookEndpoint, WebhookEventType } from '@/lib/api/webhooks'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.085em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -366,7 +365,7 @@ function DcWebhooksBody() {
       ) : webhooksQuery.error ? (
         <DcErrorState
           error={`GET /admin/webhooks → ${webhooksQuery.error instanceof Error ? webhooksQuery.error.message : 'Request failed'}`}
-          hint="Verify backend connection and reload."
+          hint="Check your connection and reload."
           onRetry={refresh}
         />
       ) : (
@@ -384,7 +383,7 @@ function DcWebhooksBody() {
               <div style={{ font: `700 24px/1.2 ${FONT}`, color: 'var(--ink)', marginTop: 8 }}>
                 {endpoints.length}
               </div>
-              <div style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-4)', marginTop: 4 }}>
+              <div style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-4)', marginTop: 4 }}>
                 {activeCount} active · {endpoints.length - activeCount} paused
               </div>
             </div>
@@ -394,7 +393,7 @@ function DcWebhooksBody() {
               <div style={{ font: `700 24px/1.2 ${FONT}`, color: 'var(--ink)', marginTop: 8 }}>
                 {statsQuery.data?.totalDispatched ?? '0'}
               </div>
-              <div style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-4)', marginTop: 4 }}>
+              <div style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-4)', marginTop: 4 }}>
                 Logged delivery events
               </div>
             </div>
@@ -404,7 +403,7 @@ function DcWebhooksBody() {
               <div style={{ font: `700 24px/1.2 ${FONT}`, color: 'var(--ink)', marginTop: 8 }}>
                 {ALL_EVENT_OPTIONS.length}
               </div>
-              <div style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-4)', marginTop: 4 }}>
+              <div style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-4)', marginTop: 4 }}>
                 Orders, payments, stock & RMA
               </div>
             </div>
@@ -414,7 +413,7 @@ function DcWebhooksBody() {
               <div style={{ font: `700 20px/1.2 ${FONT}`, color: 'var(--ink)', marginTop: 8 }}>
                 HMAC SHA-256
               </div>
-              <div style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-4)', marginTop: 4 }}>
+              <div style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-4)', marginTop: 4 }}>
                 Header signed verification
               </div>
             </div>
@@ -447,7 +446,7 @@ function DcWebhooksBody() {
                     alignItems: 'center',
                     gap: 8,
                     padding: '8px 14px',
-                    borderRadius: 8,
+                    borderRadius: 999,
                     border: 'none',
                     background: isCurrent ? 'var(--line-strong, rgba(255,255,255,0.08))' : 'transparent',
                     color: isCurrent ? 'var(--ink)' : 'var(--ink-3)',
@@ -465,7 +464,7 @@ function DcWebhooksBody() {
                         borderRadius: 10,
                         background: isCurrent ? 'var(--brand-primary, var(--admin-c-6366f1))' : 'var(--line)',
                         color: isCurrent ? 'var(--admin-color-white)' : 'var(--ink-3)',
-                        fontSize: 11,
+                        fontSize: 12,
                       }}
                     >
                       {tab.count}
@@ -495,7 +494,7 @@ function DcWebhooksBody() {
                         alignItems: 'center',
                         gap: 8,
                         padding: '10px 18px',
-                        borderRadius: 8,
+                        borderRadius: 999,
                         background: 'var(--brand-primary, var(--admin-c-6366f1))',
                         color: 'var(--admin-color-white)',
                         font: `600 13px/1 ${FONT}`,
@@ -572,7 +571,7 @@ function DcWebhooksBody() {
                                 style={{
                                   padding: '2px 8px',
                                   borderRadius: 6,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontFamily: FONT,
                                   fontWeight: 600,
                                   background: endpoint.isActive
@@ -589,7 +588,7 @@ function DcWebhooksBody() {
                                   style={{
                                     padding: '2px 8px',
                                     borderRadius: 6,
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontFamily: FONT,
                                     fontWeight: 600,
                                     background: 'rgba(99, 102, 241, 0.15)',
@@ -603,7 +602,7 @@ function DcWebhooksBody() {
                                   style={{
                                     padding: '2px 8px',
                                     borderRadius: 6,
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontFamily: FONT,
                                     color: 'var(--ink-4)',
                                     background: 'var(--line)',
@@ -616,7 +615,7 @@ function DcWebhooksBody() {
 
                             <div
                               style={{
-                                font: `400 12px/1.4 ${FONT}`,
+                                font: `400 12.5px/1.4 ${FONT}`,
                                 color: 'var(--ink-3)',
                                 marginTop: 4,
                               }}
@@ -634,11 +633,11 @@ function DcWebhooksBody() {
                             onClick={() => handleQuickTest(endpoint.events[0] ?? 'order.created')}
                             style={{
                               padding: '6px 12px',
-                              borderRadius: 6,
-                              border: '1px solid var(--line)',
-                              background: 'var(--surface)',
+                              borderRadius: 999,
+                              border: '1px solid transparent',
+                              background: 'var(--dc-btn-fill)',
                               color: 'var(--ink)',
-                              font: `500 12px/1 ${FONT}`,
+                              font: `700 12.5px/1 ${FONT}`,
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -654,11 +653,11 @@ function DcWebhooksBody() {
                             onClick={() => handleToggleActive(endpoint)}
                             style={{
                               padding: '6px 12px',
-                              borderRadius: 6,
-                              border: '1px solid var(--line)',
-                              background: 'var(--surface)',
+                              borderRadius: 999,
+                              border: '1px solid transparent',
+                              background: 'var(--dc-btn-fill)',
                               color: endpoint.isActive ? 'var(--ink-3)' : 'var(--tone-ok, var(--admin-c-22c55e))',
-                              font: `500 12px/1 ${FONT}`,
+                              font: `700 12.5px/1 ${FONT}`,
                               cursor: 'pointer',
                             }}
                           >
@@ -670,11 +669,11 @@ function DcWebhooksBody() {
                             onClick={() => openEditModal(endpoint)}
                             style={{
                               padding: '6px 12px',
-                              borderRadius: 6,
-                              border: '1px solid var(--line)',
-                              background: 'var(--surface)',
+                              borderRadius: 999,
+                              border: '1px solid transparent',
+                              background: 'var(--dc-btn-fill)',
                               color: 'var(--ink)',
-                              font: `500 12px/1 ${FONT}`,
+                              font: `700 12.5px/1 ${FONT}`,
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -690,11 +689,11 @@ function DcWebhooksBody() {
                             onClick={() => setDeletingUrl(endpoint.url)}
                             style={{
                               padding: '6px 10px',
-                              borderRadius: 6,
+                              borderRadius: 999,
                               border: '1px solid rgba(239, 68, 68, 0.3)',
                               background: 'rgba(239, 68, 68, 0.08)',
                               color: 'var(--tone-fail, var(--admin-danger-bright))',
-                              font: `500 12px/1 ${FONT}`,
+                              font: `500 12.5px/1 ${FONT}`,
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -718,7 +717,7 @@ function DcWebhooksBody() {
                               background: 'var(--line, rgba(255,255,255,0.05))',
                               border: '1px solid var(--line)',
                               color: 'var(--ink-2)',
-                              font: `500 11.5px/1 ${MONO}`,
+                              font: `500 12px/1 ${MONO}`,
                             }}
                           >
                             {ev}
@@ -752,10 +751,10 @@ function DcWebhooksBody() {
                     style={{
                       padding: '6px 10px',
                       borderRadius: 6,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-field-fill)',
                       color: 'var(--ink)',
-                      font: `500 12px/1 ${FONT}`,
+                      font: `500 12.5px/1 ${FONT}`,
                     }}
                   >
                     <option value="all">All Events</option>
@@ -772,11 +771,11 @@ function DcWebhooksBody() {
                   onClick={() => void logsQuery.refetch()}
                   style={{
                     padding: '6px 12px',
-                    borderRadius: 6,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface)',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
-                    font: `500 12px/1 ${FONT}`,
+                    font: `700 12.5px/1 ${FONT}`,
                     cursor: 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -836,7 +835,7 @@ function DcWebhooksBody() {
                                   gap: 6,
                                   padding: '2px 8px',
                                   borderRadius: 6,
-                                  font: `600 11.5px/1 ${MONO}`,
+                                  font: `600 12px/1 ${MONO}`,
                                   background: isOk
                                     ? 'rgba(34, 197, 94, 0.15)'
                                     : 'rgba(239, 68, 68, 0.15)',
@@ -848,14 +847,14 @@ function DcWebhooksBody() {
                               </span>
                             </td>
 
-                            <td style={{ padding: '12px 16px', font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                            <td style={{ padding: '12px 16px', font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                               {log.resource}
                             </td>
 
                             <td
                               style={{
                                 padding: '12px 16px',
-                                font: `400 12px/1 ${MONO}`,
+                                font: `400 12.5px/1 ${MONO}`,
                                 color: 'var(--ink-2)',
                                 maxWidth: 280,
                                 overflow: 'hidden',
@@ -866,7 +865,7 @@ function DcWebhooksBody() {
                               {log.resourceId ?? log.newData?.url ?? '—'}
                             </td>
 
-                            <td style={{ padding: '12px 16px', color: 'var(--ink-3)', fontSize: 12 }}>
+                            <td style={{ padding: '12px 16px', color: 'var(--ink-3)', fontSize: 12.5 }}>
                               {new Date(log.createdAt).toLocaleTimeString()} ·{' '}
                               {new Date(log.createdAt).toLocaleDateString()}
                             </td>
@@ -877,11 +876,11 @@ function DcWebhooksBody() {
                                 onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
                                 style={{
                                   padding: '4px 8px',
-                                  borderRadius: 4,
-                                  border: '1px solid var(--line)',
-                                  background: 'transparent',
-                                  color: 'var(--ink-2)',
-                                  fontSize: 11,
+                                  borderRadius: 999,
+                                  border: '1px solid transparent',
+                                  background: 'var(--dc-btn-fill)',
+                                  color: 'var(--ink)',
+                                  fontSize: 12,
                                   cursor: 'pointer',
                                 }}
                               >
@@ -897,7 +896,7 @@ function DcWebhooksBody() {
                                     background: 'rgba(0,0,0,0.3)',
                                     border: '1px solid var(--line)',
                                     color: 'var(--admin-c-38bdf8)',
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontFamily: MONO,
                                     maxHeight: 180,
                                     overflowY: 'auto',
@@ -947,8 +946,8 @@ function DcWebhooksBody() {
                     style={{
                       padding: '8px 12px',
                       borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-field-fill)',
                       color: 'var(--ink)',
                       font: `500 13px/1.2 ${FONT}`,
                     }}
@@ -970,10 +969,10 @@ function DcWebhooksBody() {
                     style={{
                       padding: '10px 12px',
                       borderRadius: 8,
-                      border: '1px solid var(--line)',
+                      border: '1px solid transparent',
                       background: 'rgba(0,0,0,0.2)',
                       color: 'var(--admin-c-38bdf8)',
-                      font: `400 12px/1.4 ${MONO}`,
+                      font: `400 12.5px/1.4 ${MONO}`,
                     }}
                   />
                 </div>
@@ -984,7 +983,7 @@ function DcWebhooksBody() {
                   disabled={dispatchMutation.isPending}
                   style={{
                     padding: '10px 18px',
-                    borderRadius: 8,
+                    borderRadius: 999,
                     background: 'var(--brand-primary, var(--admin-c-6366f1))',
                     color: 'var(--admin-color-white)',
                     font: `600 13px/1 ${FONT}`,
@@ -1031,7 +1030,7 @@ function DcWebhooksBody() {
                     >
                       <div>
                         <div style={{ font: `600 13px/1.2 ${MONO}`, color: 'var(--ink)' }}>{preset.id}</div>
-                        <div style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 2 }}>
+                        <div style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 2 }}>
                           {preset.hint}
                         </div>
                       </div>
@@ -1041,11 +1040,11 @@ function DcWebhooksBody() {
                         onClick={() => handleQuickTest(preset.id as WebhookEventType)}
                         style={{
                           padding: '6px 12px',
-                          borderRadius: 6,
-                          border: '1px solid var(--line)',
-                          background: 'var(--surface)',
+                          borderRadius: 999,
+                          border: '1px solid transparent',
+                          background: 'var(--dc-btn-fill)',
                           color: 'var(--ink)',
-                          fontSize: 12,
+                          fontSize: 12.5,
                           cursor: 'pointer',
                         }}
                       >
@@ -1084,7 +1083,7 @@ function DcWebhooksBody() {
                     <div style={{ font: `600 13px/1.3 ${MONO}`, color: 'var(--admin-c-38bdf8)', marginTop: 4 }}>
                       X-SPLARO-Event
                     </div>
-                    <div style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 4 }}>
+                    <div style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 4 }}>
                       Event type string (e.g. order.created)
                     </div>
                   </div>
@@ -1094,7 +1093,7 @@ function DcWebhooksBody() {
                     <div style={{ font: `600 13px/1.3 ${MONO}`, color: 'var(--admin-c-38bdf8)', marginTop: 4 }}>
                       X-SPLARO-Timestamp
                     </div>
-                    <div style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 4 }}>
+                    <div style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 4 }}>
                       ISO-8601 UTC dispatch timestamp
                     </div>
                   </div>
@@ -1104,7 +1103,7 @@ function DcWebhooksBody() {
                     <div style={{ font: `600 13px/1.3 ${MONO}`, color: 'var(--admin-c-38bdf8)', marginTop: 4 }}>
                       X-SPLARO-Signature
                     </div>
-                    <div style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 4 }}>
+                    <div style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 4 }}>
                       sha256=&var(--admin-c-112233);hex_digest&var(--admin-c-112255);
                     </div>
                   </div>
@@ -1125,12 +1124,12 @@ function DcWebhooksBody() {
                       toastOk('Copied verification code to clipboard')
                     }}
                     style={{
-                      padding: '4px 10px',
-                      borderRadius: 6,
-                      border: '1px solid var(--line)',
-                      background: 'transparent',
-                      color: 'var(--ink-2)',
-                      fontSize: 12,
+                      padding: '6px 10px',
+                      borderRadius: 999,
+                      border: '1px solid transparent',
+                      background: 'var(--dc-btn-fill)',
+                      color: 'var(--ink)',
+                      fontSize: 12.5,
                       cursor: 'pointer',
                     }}
                   >
@@ -1146,7 +1145,7 @@ function DcWebhooksBody() {
                     background: 'rgba(0,0,0,0.35)',
                     border: '1px solid var(--line)',
                     color: 'var(--admin-c-e2e8f0)',
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontFamily: MONO,
                     lineHeight: 1.5,
                     overflowX: 'auto',
@@ -1195,8 +1194,8 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
               style={{
                 padding: '9px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
+                border: '1px solid transparent',
+                background: 'var(--dc-field-fill)',
                 color: 'var(--ink)',
                 font: `400 13px/1.2 ${MONO}`,
               }}
@@ -1214,7 +1213,7 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
                   border: 'none',
                   background: 'transparent',
                   color: 'var(--brand-primary, var(--admin-c-6366f1))',
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',
                   padding: 0,
@@ -1231,13 +1230,13 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
               style={{
                 padding: '9px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
+                border: '1px solid transparent',
+                background: 'var(--dc-field-fill)',
                 color: 'var(--ink)',
                 font: `400 13px/1.2 ${MONO}`,
               }}
             />
-            <span style={{ fontSize: 11, color: 'var(--ink-4)' }}>
+            <span style={{ fontSize: 12, color: 'var(--ink-4)' }}>
               Used to sign requests in the X-SPLARO-Signature header so your receiver can verify authenticity.
             </span>
           </div>
@@ -1256,16 +1255,11 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
           >
             <div>
               <div style={{ font: `600 13px/1.2 ${FONT}`, color: 'var(--ink)' }}>Active Delivery</div>
-              <div style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 2 }}>
+              <div style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', marginTop: 2 }}>
                 Deliver events immediately upon trigger
               </div>
             </div>
-            <input
-              type="checkbox"
-              checked={formIsActive}
-              onChange={(e) => setFormIsActive(e.target.checked)}
-              style={{ width: 18, height: 18, cursor: 'pointer' }}
-            />
+            <DcSwitch checked={formIsActive} onChange={() => setFormIsActive((v) => !v)} label="Active" />
           </div>
 
           {/* Event selection */}
@@ -1280,7 +1274,7 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
                     border: 'none',
                     background: 'transparent',
                     color: 'var(--brand-primary, var(--admin-c-6366f1))',
-                    fontSize: 11,
+                    fontSize: 12,
                     cursor: 'pointer',
                     padding: 0,
                   }}
@@ -1295,7 +1289,7 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
                     border: 'none',
                     background: 'transparent',
                     color: 'var(--brand-primary, var(--admin-c-6366f1))',
-                    fontSize: 11,
+                    fontSize: 12,
                     cursor: 'pointer',
                     padding: 0,
                   }}
@@ -1310,7 +1304,7 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
                     border: 'none',
                     background: 'transparent',
                     color: 'var(--brand-primary, var(--admin-c-6366f1))',
-                    fontSize: 11,
+                    fontSize: 12,
                     cursor: 'pointer',
                     padding: 0,
                   }}
@@ -1347,10 +1341,10 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
                     }}
                   >
                     <div>
-                      <div style={{ font: `600 12.5px/1.2 ${MONO}`, color: 'var(--ink)' }}>
+                      <div style={{ font: `600 13px/1.2 ${MONO}`, color: 'var(--ink)' }}>
                         {item.id}
                       </div>
-                      <div style={{ font: `400 11px/1.2 ${FONT}`, color: 'var(--ink-3)', marginTop: 2 }}>
+                      <div style={{ font: `400 12px/1.2 ${FONT}`, color: 'var(--ink-3)', marginTop: 2 }}>
                         {item.desc}
                       </div>
                     </div>
@@ -1406,8 +1400,8 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
               style={{
                 padding: '8px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
+                border: '1px solid transparent',
+                background: 'var(--dc-field-fill)',
                 color: 'var(--ink)',
                 font: `500 13px/1.2 ${FONT}`,
               }}
@@ -1429,10 +1423,10 @@ function verifyWebhook(rawBodyString, signatureHeader, secret) {
               style={{
                 padding: '10px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--line)',
+                border: '1px solid transparent',
                 background: 'rgba(0,0,0,0.2)',
                 color: 'var(--admin-c-38bdf8)',
-                font: `400 12px/1.4 ${MONO}`,
+                font: `400 12.5px/1.4 ${MONO}`,
               }}
             />
           </div>

@@ -44,9 +44,9 @@
 }
 
 html:not(.dark) .admin-sidebar .admin-nav-item:hover:not(.admin-nav-item--active) .admin-nav-item__icon {
-  background: rgba(113, 46, 255, 0.08) !important;
-  border-color: rgba(113, 46, 255, 0.14) !important;
-  color: var(--admin-c-5b1fd9) !important;
+  background: rgba(var(--admin-tint), 0.08) !important;
+  border-color: rgba(var(--admin-tint), 0.14) !important;
+  color: var(--admin-accent-ink) !important;
 }
 
 .admin-sidebar .admin-nav-item--active .admin-nav-item__icon,
@@ -55,7 +55,7 @@ html:not(.dark) .admin-sidebar .admin-nav-item--active .admin-nav-item__icon {
   border-color: rgba(255, 255, 255, 0.18) !important;
   color: var(--admin-nav-icon-active-color, var(--admin-color-white)) !important;
   box-shadow:
-    0 4px 14px rgba(113, 46, 255, 0.32),
+    0 4px 14px rgba(var(--admin-tint), 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
   opacity: 1 !important;
 }
@@ -83,12 +83,11 @@ html:not(.dark) .admin-sidebar .admin-nav-item--active .admin-nav-item__icon {
 .admin-sidebar__drawer:hover .admin-sidebar__drawer-icon,
 .admin-sidebar__drawer--open .admin-sidebar__drawer-icon {
   transform: scale(1.04);
-  border-color: rgba(113, 46, 255, 0.2) !important;
-  color: var(--admin-c-5b1fd9) !important;
+  border-color: rgba(var(--admin-tint), 0.2) !important;
+  color: var(--admin-accent-ink) !important;
 }
 
 .admin-sidebar__flat-label {
-  letter-spacing: 0.14em !important;
   font-weight: 750 !important;
   color: var(--admin-c-94a3b8) !important;
 }
@@ -98,9 +97,9 @@ html:not(.dark) .admin-sidebar .admin-nav-item--active .admin-nav-item__icon {
   height: 1.25rem;
   padding: 0 0.4rem;
   border-radius: 999px;
-  background: linear-gradient(180deg, var(--admin-c-8450ff), var(--admin-c-5b1fd9));
+  background: var(--admin-foundation-primary-solid);
   color: var(--admin-color-white);
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -116,7 +115,7 @@ html:not(.dark) .admin-sidebar .admin-nav-item--active .admin-nav-item__icon {
   color: var(--admin-color-white) !important;
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.3),
-    0 12px 32px rgba(113, 46, 255, 0.2),
+    0 12px 32px rgba(var(--admin-tint), 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
@@ -126,9 +125,9 @@ html:not(.dark) .admin-sidebar .admin-nav-item--active .admin-nav-item__icon {
 }
 
 .dark .admin-sidebar .admin-nav-item:hover:not(.admin-nav-item--active) .admin-nav-item__icon {
-  background: rgba(139, 92, 255, 0.16) !important;
-  border-color: rgba(139, 92, 255, 0.28) !important;
-  color: var(--admin-c-c4b5ff) !important;
+  background: rgba(var(--admin-tint), 0.16) !important;
+  border-color: rgba(var(--admin-tint), 0.28) !important;
+  color: var(--admin-accent-ink) !important;
 }
 
 .dark .admin-sidebar .admin-nav-item--active .admin-nav-item__icon {
@@ -136,7 +135,7 @@ html:not(.dark) .admin-sidebar .admin-nav-item--active .admin-nav-item__icon {
   border: 1px solid rgba(196, 181, 255, 0.35) !important;
   color: var(--admin-color-white) !important;
   box-shadow:
-    0 4px 16px rgba(113, 46, 255, 0.4),
+    0 4px 16px rgba(var(--admin-tint), 0.4),
     inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
   opacity: 1 !important;
 }
@@ -331,7 +330,7 @@ html:not(.dark) .admin-page-header {
   border-radius: 20px !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
   background:
-    radial-gradient(ellipse 80% 70% at 100% -20%, rgba(113, 46, 255, 0.1), transparent 50%),
+    radial-gradient(ellipse 80% 70% at 100% -20%, rgba(var(--admin-tint), 0.1), transparent 50%),
     radial-gradient(ellipse 50% 40% at 0% 100%, rgba(125, 64, 255, 0.05), transparent 45%),
     linear-gradient(165deg, var(--admin-color-white), var(--admin-c-fafafa)) !important;
   box-shadow:
@@ -360,7 +359,7 @@ html:not(.dark) .admin-page-title {
 .dark .admin-page-header {
   border-color: rgba(255, 255, 255, 0.1) !important;
   background:
-    radial-gradient(ellipse 80% 70% at 100% -10%, rgba(139, 92, 255, 0.16), transparent 50%),
+    radial-gradient(ellipse 80% 70% at 100% -10%, rgba(var(--admin-tint), 0.16), transparent 50%),
     linear-gradient(165deg, rgba(30, 26, 42, 0.96), rgba(14, 12, 20, 0.94)) !important;
   box-shadow: none;
 }
@@ -416,7 +415,7 @@ html:not(.dark) .admin-table tbody tr {
 
 html:not(.dark) .admin-module-table tbody tr:hover,
 html:not(.dark) .admin-table tbody tr:hover {
-  background: rgba(113, 46, 255, 0.035) !important;
+  background: rgba(var(--admin-tint), 0.035) !important;
 }
 
 /* Progress bars — premium glow */
@@ -458,8 +457,7 @@ html:not(.dark) [class*='intelligence'] button {
 }
 
 /* Tabs — premium active */
-html:not(.dark) .admin-tab-pill--active,
-html:not(.dark) [role='tab'][aria-selected='true'] {
+html:not(.dark) .admin-tab-pill--active {
   box-shadow:
     0 4px 14px rgba(17, 17, 20, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;

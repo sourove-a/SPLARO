@@ -30,13 +30,16 @@ async function findBrand(id: string): Promise<BrandRow | undefined> {
 
 export function verifyCategoryResponse(
   saved: unknown,
-  expected: { name?: string; isActive?: boolean; image?: string | null },
+  expected: { name?: string; slug?: string; isActive?: boolean; image?: string | null },
 ): boolean {
   if (!saved || typeof saved !== 'object') {
     return verifyPersisted(false, 'Category did not persist on server')
   }
   const row = saved as CategoryRow
   if (expected.name !== undefined && !verifyStringEquals(row.name, expected.name, 'Category name')) {
+    return false
+  }
+  if (expected.slug !== undefined && !verifyStringEquals(row.slug, expected.slug, 'Category slug')) {
     return false
   }
   if (expected.isActive !== undefined && !verifyBooleanEquals(row.isActive ?? true, expected.isActive, 'Category status')) {
@@ -52,7 +55,7 @@ export function verifyCategoryResponse(
 
 export async function verifyCategoryPersisted(
   id: string,
-  expected: { name?: string; isActive?: boolean; image?: string | null },
+  expected: { name?: string; slug?: string; isActive?: boolean; image?: string | null },
 ): Promise<boolean> {
   try {
     const row = await findCategory(id)
@@ -366,4 +369,16 @@ export async function verifyVariantCreated(
   expected: VariantVerifyFields,
 ): Promise<boolean> {
   return verifyVariantPersisted(productId, variantId, expected)
+}
+
+/** A deleted variant is only gone once a fresh product read stops returning it. */
+export async function verifyVariantGone(productId: string, variantId: string): Promise<boolean> {
+  try {
+    const product = await fetchProduct(productId)
+    const stillThere = Boolean(product.variants?.some((v) => v.id === variantId))
+    return verifyPersisted(!stillThere, 'Variant is still on the server')
+  } catch {
+    toastFail('Could not verify variant on server')
+    return false
+  }
 }

@@ -123,3 +123,103 @@ export function toPublicStorefrontOrder(order: OrderLike) {
 export function toPublicStorefrontOrders(orders: OrderLike[]) {
   return orders.map(toPublicStorefrontOrder)
 }
+
+const MASK = '\u2022' // •
+
+/** "Sourove Ahammed" → "S•••• A••••": enough to recognise, not to identify. */
+export function maskPersonName(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => (word.length <= 1 ? word : `${word[0]}${MASK.repeat(Math.min(word.length - 1, 4))}`))
+    .join(' ')
+}
+
+/** "01712345678" → "017•••••678". */
+export function maskPhoneNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, '')
+  if (digits.length < 7) return digits ? MASK.repeat(digits.length) : ''
+  return `${digits.slice(0, 3)}${MASK.repeat(digits.length - 6)}${digits.slice(-3)}`
+}
+
+/** "sourove@gmail.com" → "s•••@gmail.com". */
+export function maskEmailAddress(email: string): string {
+  const trimmed = email.trim()
+  const at = trimmed.lastIndexOf('@')
+  if (at < 1) return trimmed ? MASK.repeat(3) : ''
+  return `${trimmed[0]}${MASK.repeat(3)}${trimmed.slice(at)}`
+}
+
+/**
+ * Track Order answers anyone who types a phone number or an order number, and
+ * there are only 9,000 four-digit order numbers (SPL-4827), so a number alone
+ * proves nothing. Unless the asker proved the
+ * order is theirs, show where the parcel is — status, items, total, courier —
+ * but not who it is for or where it is going, and no invoice key (the invoice
+ * carries the full address).
+ */
+export function toMaskedTrackingOrder(order: OrderLike) {
+  const { invoiceAccessKey: _key, ...view } = toPublicStorefrontOrder(order)
+  const name = maskPersonName(order.shippingName)
+  const phone = maskPhoneNumber(order.shippingPhone)
+  const email = maskEmailAddress(order.shippingEmail ?? '')
+  return {
+    ...view,
+    shippingName: name,
+    shippingPhone: phone,
+    shippingEmail: email,
+    shippingAddress: '',
+    customer: {
+      ...view.customer,
+      name,
+      phone,
+      email,
+      address: '',
+    },
+    detailsHidden: true as const,
+  }
+}
+
+/** Who is asking, as far as Track Order can tell. */
+export type TrackingViewer = {
+  /** Signed-in shopper's customer row, phone and email, if any. */
+  customerId?: string | null
+  phone?: string | null
+  email?: string | null
+  /** A phone number proven by OTP (or by the session) for this request. */
+  provenPhone?: string | null
+}
+
+type OwnedOrderLike = Pick<OrderLike, 'shippingPhone' | 'shippingEmail'> & {
+  customerId?: string | null
+}
+
+function phoneKey(value: string | null | undefined): string {
+  return (value ?? '').replace(/\D/g, '').slice(-10)
+}
+
+/**
+ * Same ownership rule as the account order list and the invoice route: the
+ * shopper's customer row, phone or email — plus a phone proven by OTP.
+ */
+export function viewerOwnsOrder(order: OwnedOrderLike, viewer: TrackingViewer): boolean {
+  const orderPhone = phoneKey(order.shippingPhone)
+  if (viewer.customerId && order.customerId && viewer.customerId === order.customerId) return true
+  for (const phone of [viewer.phone, viewer.provenPhone]) {
+    const key = phoneKey(phone)
+    if (key.length === 10 && key === orderPhone) return true
+  }
+  const email = viewer.email?.trim().toLowerCase()
+  const orderEmail = order.shippingEmail?.trim().toLowerCase()
+  return Boolean(email && orderEmail && email === orderEmail)
+}
+
+export function toTrackingOrders<T extends OrderLike & { customerId?: string | null }>(
+  orders: T[],
+  viewer: TrackingViewer,
+) {
+  return orders.map((order) =>
+    viewerOwnsOrder(order, viewer) ? toPublicStorefrontOrder(order) : toMaskedTrackingOrder(order),
+  )
+}

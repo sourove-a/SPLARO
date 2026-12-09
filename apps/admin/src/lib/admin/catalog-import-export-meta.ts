@@ -13,11 +13,11 @@ export function formatCatalogPublishedSub(published: number): string {
 
 export function formatCatalogBulkIntro(modeLabel: string, isCatalog: boolean): string {
   if (isCatalog) {
-    return `1. Download template · 2. One row per variant · 3. Set category_slug to the admin tree slug · 4. Dry-run preview · 5. Apply in ${CATALOG_IMPORT_CHUNK_SIZE}-row API batches. Same file shape as Export all products.`
+    return `Download the template, fill one row per size and colour, then drop the file here. You see every change before anything is saved. Large files are saved ${CATALOG_IMPORT_CHUNK_SIZE} rows at a time.`
   }
-  return `Upload a ${modeLabel.toLowerCase()} file — dry-run shows rejects before anything is written.`
+  return `Drop a ${modeLabel.toLowerCase()} file here. You see every change before anything is saved.`
 }
 
 export function formatCatalogBulkTemplateSubtitle(columns: string): string {
-  return `${columns.slice(0, 72)}${columns.length > 72 ? '…' : ''} · write batches capped at ${CATALOG_IMPORT_CHUNK_SIZE} rows`
+  return `${columns.slice(0, 72)}${columns.length > 72 ? '…' : ''} · saved ${CATALOG_IMPORT_CHUNK_SIZE} rows at a time`
 }

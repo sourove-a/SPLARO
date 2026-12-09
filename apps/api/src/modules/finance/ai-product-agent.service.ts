@@ -28,6 +28,20 @@ export interface AIProductInput {
   size?: string
   stock?: number
   imageUrl?: string
+  /** Shopify Magic-style tone of voice, one of AI_PRODUCT_TONES. */
+  tone?: string
+  /** Operator's note for a rewrite ("mention it is lightweight"). */
+  instructions?: string
+}
+
+/** Tones the admin offers; anything else is ignored rather than sent to the model. */
+const AI_PRODUCT_TONES: Record<string, string> = {
+  Sophisticated: 'refined and understated, like a luxury fashion house',
+  Expert: 'knowledgeable and precise, explaining materials and craft',
+  Persuasive: 'confident and benefit-led, written to convert',
+  Supportive: 'warm and reassuring, helping the shopper choose',
+  Playful: 'light, lively and friendly',
+  Daring: 'bold and striking, with short punchy lines',
 }
 
 @Injectable()
@@ -196,33 +210,42 @@ export class AIProductAgentService {
   }
 
   private async generateContent(input: AIProductInput, storeId: string) {
-    const { provider, apiKey, model, providerOptions } = await this.modelRouter.getProvider(storeId)
-    const skuBase = input.productName
+    /*
+     * Auto routing picks OpenRouter first, so one dead/rejected key there used
+     * to fail the whole fill even when a working OpenAI/Gemini key was saved.
+     * Walk every configured provider instead of trusting the first one.
+     */
+    const chain = await this.modelRouter.getFailoverChain(storeId, 'complex')
+    // The assistant may send only a brief, with the name still blank.
+    input = { ...input, productName: (input.productName ?? '').trim() }
+    const skuBase = (input.productName || 'SPLARO')
       .toUpperCase()
       .replace(/[^A-Z0-9]/g, '')
       .slice(0, 6)
     const sku = `SPL-${skuBase}-${Date.now().toString().slice(-4)}`
     const rmCode = `RM-${skuBase}-${input.color?.slice(0, 3).toUpperCase() ?? 'STD'}`
     const siteUrl = resolveCustomerFacingSiteUrl(this.config.get<string>('WEB_URL'))
-    const slug = input.productName.toLowerCase().replace(/\s+/g, '-').slice(0, 60)
+    const slug = (input.productName || 'product').toLowerCase().replace(/\s+/g, '-').slice(0, 60)
 
+    // Placeholder prose only — never sent as the product's real name.
+    const displayName = input.productName || 'SPLARO piece'
     const base = {
-      title: `${input.productName} — ${input.fabric ?? 'Premium'} ${input.color ?? ''}`.trim(),
+      title: `${displayName} — ${input.fabric ?? 'Premium'} ${input.color ?? ''}`.trim(),
       shortDescription: `Luxury ${input.category ?? 'fashion'} piece by SPLARO. ${input.fabric ?? 'Premium fabric'}, ${input.color ?? 'elegant'} tone.`,
-      longDescription: `Discover ${input.productName} from SPLARO — crafted for ${input.occasion ?? 'every occasion'}. Fabric: ${input.fabric ?? 'premium'}. Available sizes: ${input.size ?? 'S–XL'}.`,
-      seoTitle: `${input.productName} | SPLARO Bangladesh`,
-      seoMetaDescription: `Shop ${input.productName} at SPLARO. ${input.fabric ?? 'Premium'} ${input.category ?? 'fashion'} with nationwide delivery.`,
+      longDescription: `Discover ${displayName} from SPLARO — crafted for ${input.occasion ?? 'every occasion'}. Fabric: ${input.fabric ?? 'premium'}. Available sizes: ${input.size ?? 'S–XL'}.`,
+      seoTitle: `${displayName} | SPLARO Bangladesh`,
+      seoMetaDescription: `Shop ${displayName} at SPLARO. ${input.fabric ?? 'Premium'} ${input.category ?? 'fashion'} with nationwide delivery.`,
       tags: [input.category, input.fabric, input.color, input.occasion, 'SPLARO', 'luxury'].filter(Boolean),
-      keywords: [input.productName, input.category, input.fabric, 'women fashion bd', 'splaro'].filter(Boolean) as string[],
-      descriptionBn: `${input.productName} — SPLARO থেকে প্রিমিয়াম ${input.category ?? 'ফ্যাশন'}।`,
-      descriptionEn: `${input.productName} — premium ${input.category ?? 'fashion'} from SPLARO.`,
+      keywords: [displayName, input.category, input.fabric, 'women fashion bd', 'splaro'].filter(Boolean) as string[],
+      descriptionBn: `${displayName} — SPLARO থেকে প্রিমিয়াম ${input.category ?? 'ফ্যাশন'}।`,
+      descriptionEn: `${displayName} — premium ${input.category ?? 'fashion'} from SPLARO.`,
       careInstructions: 'Dry clean only. Store in cool dry place. Iron on low heat.',
       sizeGuideSuggestion: 'True to size. Model wears size M.',
-      instagramCaption: `✨ ${input.productName}\n${input.fabric ?? 'Premium'} · ${input.color ?? ''}\nShop: ${siteUrl}/products/${slug}`,
-      facebookCaption: `New arrival: ${input.productName}. Order now at SPLARO.`,
-      whatsappMessage: `🛍 ${input.productName}\nPrice: ৳${input.price ?? 0}\nOrder: ${siteUrl}/products/${slug}`,
-      googleMerchantTitle: `${input.productName} — SPLARO Women's Fashion`,
-      altText: `${input.productName} ${input.color ?? ''} ${input.category ?? 'product'} photo`,
+      instagramCaption: `✨ ${displayName}\n${input.fabric ?? 'Premium'} · ${input.color ?? ''}\nShop: ${siteUrl}/products/${slug}`,
+      facebookCaption: `New arrival: ${displayName}. Order now at SPLARO.`,
+      whatsappMessage: `🛍 ${displayName}\nPrice: ৳${input.price ?? 0}\nOrder: ${siteUrl}/products/${slug}`,
+      googleMerchantTitle: `${displayName} — SPLARO Women's Fashion`,
+      altText: `${displayName} ${input.color ?? ''} ${input.category ?? 'product'} photo`,
       skuSuggestion: sku,
       rmCodeSuggestion: rmCode,
       qrCodeData: `${siteUrl}/products/${slug}?sku=${sku}`,
@@ -254,10 +277,20 @@ export class AIProductAgentService {
           '`descriptionBn` must be natural Bangla, not "Banglish", keeping SPLARO and model names in Latin script.',
         ].join(' ')
 
+    const toneLine = input.tone && AI_PRODUCT_TONES[input.tone]
+      ? ` Write the English copy in a ${input.tone.toLowerCase()} tone: ${AI_PRODUCT_TONES[input.tone]}. Tone never changes the facts.`
+      : ''
+    const instructionLine = input.instructions?.trim()
+      ? ` The operator adds this note for the rewrite — follow it unless it asks you to invent facts: """${input.instructions.trim().slice(0, 600)}"""`
+      : ''
+    const nameLine = input.productName
+      ? ''
+      : ' No product name was given: derive a short English product name from the description into `title`.'
+
     const messages = [
       {
         role: 'system' as const,
-        content: `You are SPLARO's product copywriter for a Bangladeshi fashion store. ${grounding} Return a single JSON object — no prose, no code fences — with these keys where you have grounds for them: description, longDescription, metaTitle, seoTitle, metaDescription, seoMetaDescription, tags, keywords, descriptionBn, descriptionEn, nameBn, careInstructions, sizeGuideSuggestion, instagramCaption, facebookCaption, whatsappMessage. Both a Bangla and an English description are required. \`nameBn\` is the product title in Bangla, with the brand and model name left in Latin script. metaTitle must be at most 60 characters and metaDescription at most 155, since they render in Google results.`,
+        content: `You are SPLARO's product copywriter for a Bangladeshi fashion store. ${grounding}${toneLine}${instructionLine}${nameLine} Return a single JSON object — no prose, no code fences — with these keys where you have grounds for them: title, description, longDescription, metaTitle, seoTitle, metaDescription, seoMetaDescription, tags, keywords, descriptionBn, descriptionEn, nameBn, careInstructions, sizeGuideSuggestion, instagramCaption, facebookCaption, whatsappMessage. Both a Bangla and an English description are required. \`title\` is the English product name only — no brand suffix, no separators, at most 70 characters. \`nameBn\` is the product title in Bangla, with the brand and model name left in Latin script. metaTitle must be at most 60 characters and metaDescription at most 155, since they render in Google results.`,
       },
       {
         role: 'user' as const,
@@ -267,10 +300,38 @@ export class AIProductAgentService {
       },
     ]
 
-    const result = await provider.chat(messages, [], apiKey, providerOptions)
-    const content = result.content?.trim()
+    let content = ''
+    let model: string = chain[0]?.model ?? 'auto'
+    const failures: string[] = []
+    for (const candidate of chain) {
+      try {
+        const result = await candidate.provider.chat(
+          messages,
+          [],
+          candidate.apiKey,
+          candidate.providerOptions,
+        )
+        const text = result.content?.trim()
+        if (!text) {
+          failures.push(`${candidate.model}: empty content`)
+          continue
+        }
+        content = text
+        model = candidate.model
+        break
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : 'request failed'
+        failures.push(`${candidate.model}: ${reason}`)
+        this.logger.warn(`AI product fill failed on ${candidate.model} — ${reason}`)
+      }
+    }
+
     if (!content) {
-      throw new BadRequestException(`AI model (${model}) returned empty content`)
+      throw new BadRequestException(
+        failures.length
+          ? `AI fill failed on every configured model — ${failures.join(' | ')}`
+          : 'No AI API key configured. Add one in AI Command Brain.',
+      )
     }
 
     const jsonMatch = content.match(/\{[\s\S]*\}/)

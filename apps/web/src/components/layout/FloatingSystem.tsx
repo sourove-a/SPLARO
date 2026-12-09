@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { usePathname } from 'next/navigation'
 import { useScrollPastViewport, useScrollToTop } from '@/hooks/useScrollY'
 import { motion, AnimatePresence } from '@/lib/motion/react'
 import { ChevronUp } from 'lucide-react'
 import { MICRO } from '@/lib/motion/config'
+import { isBrowserOnFunnelHost } from '@/lib/funnel/funnel-host'
 import { cn } from '@/lib/utils/cn'
 import { useUiStore } from '@/store/uiStore'
 import { useStorefrontSettings } from '@/components/providers/StorefrontSettingsProvider'
@@ -120,23 +121,19 @@ export function FloatingSystem() {
   const scrollToTop = useScrollToTop()
   const isMobileMenuOpen = useUiStore((s) => s.isMobileMenuOpen)
   const settings = useStorefrontSettings()
-  const [filterOpen, setFilterOpen] = useState(false)
   const glowId = useId().replace(/:/g, '')
-
-  useEffect(() => {
-    const sync = () => setFilterOpen(document.body.hasAttribute('data-filter-open'))
-    sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(document.body, { attributes: true, attributeFilter: ['data-filter-open'] })
-    return () => observer.disconnect()
-  }, [])
 
   const whatsappUrl = whatsAppHref(resolveWhatsAppNumber(settings))
   const hasWhatsApp = whatsappUrl !== '#'
   const chatVisible = hasWhatsApp && showChat
 
-  /* Checkout sticky Place-order bar owns the bottom — hide floating chrome. */
-  if (isCheckout || isMobileMenuOpen || filterOpen) return null
+  const isFunnelRoute = pathname === '/funnel' || pathname.startsWith('/funnel/')
+  const isFunnelHost = isBrowserOnFunnelHost()
+
+  /* Checkout sticky bar and D2C Funnel Universe own the page — hide floating chrome.
+     The filter sheet is not in this list on purpose: unmounting popped the bubble
+     out from under the sheet mid-animation, so globals.css fades it instead. */
+  if (isCheckout || isFunnelRoute || isFunnelHost || isMobileMenuOpen) return null
 
   return (
     <div data-floating-system className="support-floating-system z-floating-actions">

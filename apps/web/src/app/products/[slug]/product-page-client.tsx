@@ -1,7 +1,7 @@
 'use client'
 
 /** Product detail client — purchase flow + gallery (no PDP wishlist). */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent, type SVGProps } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent, type SVGProps } from 'react'
 import { StorefrontImage } from '@/components/ui/StorefrontImage'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -27,13 +27,13 @@ import {
 import { subscribeScroll } from '@/hooks/useScrollY'
 import { snapDocumentScrollToTop } from '@/lib/navigation/snap-scroll-top'
 import { AddToBagIcon } from '@/components/product/AddToBagIcon'
+import { StockAlertForm } from '@/components/product/StockAlertForm'
 import { MotionAnchor, MotionPressable } from '@/components/ui/MotionPressable'
 import { MotionSwapLabel } from '@/components/ui/MotionSwapLabel/MotionSwapLabel'
 import {
   ProductFadeSwap,
   ProductReveal,
   ProductStagger,
-  PRODUCT_GALLERY_MS,
   productGalleryEase,
   productShake,
 } from '@/components/product/ProductMotion'
@@ -54,6 +54,7 @@ import { trackAddToCart, trackViewContent } from '@/lib/analytics/meta-pixel'
 import type { ProductDetailData } from '@/types/product'
 import { PRODUCT_IMAGE_PLACEHOLDER } from '@/lib/assets/brand'
 import { sanitizeRemoteImageUrl } from '@/lib/assets/images'
+import { videoEmbedSrc } from '@/lib/media/product-video'
 import { sanitizeStorefrontProductCode } from '@/lib/catalog/storefront-sanitize'
 import { buildProductDescriptionBn } from '@/lib/catalog/product-copy-bn'
 import { optimizeImageSrc } from '@/lib/assets/image-optimize'
@@ -175,6 +176,21 @@ export default function ProductPageClient({
   const setCartOpen = useUiStore((state) => state.setCartOpen)
 
   const [activeImage, setActiveImage] = useState(0)
+  const [exitImage, setExitImage] = useState<number | null>(null)
+  const [direction, setDirection] = useState<'forward' | 'backward'>('forward')
+  const [isTransitioning, setIsTransitioning] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
+  const [inViewport, setInViewport] = useState(true)
+  const [tabVisible, setTabVisible] = useState(true)
+
+  const indexRef = useRef(activeImage)
+  indexRef.current = activeImage
+
+  const transitioningRef = useRef(false)
+  const pendingIndexRef = useRef<{ next: number; dir: 'forward' | 'backward' } | null>(null)
+  const exitTimerRef = useRef<number | undefined>(undefined)
+  const autoplayTimeoutRef = useRef<number | undefined>(undefined)
+  const prefersHoverPauseRef = useRef(true)
   const swipeRef = useRef<{ x: number; y: number; moved: boolean; axis?: 'x' | 'y' } | null>(null)
   const swipeConsumedUntilRef = useRef(0)
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
@@ -192,6 +208,7 @@ export default function ProductPageClient({
   const optionsRef = useRef<HTMLDivElement>(null)
   const ctaRef = useRef<HTMLDivElement>(null)
   const galleryStageRef = useRef<HTMLDivElement>(null)
+  const descRef = useRef<HTMLDivElement>(null)
   const [showFloatingCta, setShowFloatingCta] = useState(false)
   const { shipping } = useStorefrontSettings()
 
@@ -215,8 +232,6 @@ export default function ProductPageClient({
   const shortDesc =
     product.shortDescription?.trim() ||
     (fullDescription.length > 160 ? fullDescription : fullDescription)
-  /** Clamp visually when copy is long; full text always stays in the DOM for crawlers. */
-  const showReadMore = fullDescription.length > 160
 
   /**
    * Admin-written Bangla wins. Without it, Bangla is generated from the
@@ -267,6 +282,36 @@ export default function ProductPageClient({
   }
 
   const showBangla = descLang === 'bn' && descriptionBn.length > 0
+
+  /** Whatever is on screen right now — the clamp follows the reader's language. */
+  const activeDescription = showBangla ? descriptionBn : fullDescription || shortDesc
+
+  /**
+   * Whether the copy is actually taller than the clamp, measured rather than
+   * guessed from its length. A character count cannot answer this: the same
+   * sentence is 27.2px per line in English and 30.4px in Bangla, and the copy
+   * renders as bullets or a paragraph depending on its punctuation. The seed
+   * keeps long copy clamped on the server so the first paint does not flash the
+   * whole description before the measurement lands.
+   */
+  const [descOverflows, setDescOverflows] = useState(() => activeDescription.length > 160)
+
+  useEffect(() => {
+    const el = descRef.current
+    // While expanded the box is its full height, so there is nothing to compare
+    // — the value measured on the way in still holds.
+    if (!el || descExpanded) return
+    const measure = () => {
+      setDescOverflows(el.scrollHeight - el.clientHeight > 4)
+    }
+    measure()
+    // Re-measure on rotation, font swap and viewport changes.
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [activeDescription, descExpanded])
+
+  const showReadMore = descOverflows || descExpanded
 
   const colorOptions = useMemo(() => {
     const map = new Map<string, { hex: string; name: string; image: string }>()
@@ -640,6 +685,20 @@ export default function ProductPageClient({
 
   useEffect(() => {
     trackRecentlyViewed(product.id)
+    if (typeof window !== 'undefined' && product.id) {
+      const viewKey = `splaro_view_${product.id}`
+      try {
+        if (!sessionStorage.getItem(viewKey)) {
+          sessionStorage.setItem(viewKey, '1')
+          void fetch(`/api/products/${encodeURIComponent(product.id)}/view`, {
+            method: 'POST',
+            keepalive: true,
+          }).catch(() => undefined)
+        }
+      } catch {
+        // Storage or network tracking errors are ignored
+      }
+    }
     trackViewContent({
       id: product.id,
       name: product.name,
@@ -657,6 +716,9 @@ export default function ProductPageClient({
     setSelectedSize(null)
     setSelectedColor(colorOptions[0]?.hex ?? null)
     setActiveImage(0)
+    setExitImage(null)
+    setIsTransitioning(false)
+    transitioningRef.current = false
     setQuantity(1)
     setDescExpanded(false)
     setOpenSection(null)
@@ -697,6 +759,9 @@ export default function ProductPageClient({
 
   useEffect(() => {
     setActiveImage(0)
+    setExitImage(null)
+    setIsTransitioning(false)
+    transitioningRef.current = false
     if (selectedColor && selectedSize && (sizeStock.get(selectedSize) ?? 0) === 0) {
       const next = sizes.find((size) => (sizeStock.get(size) ?? 0) > 0)
       if (next) setSelectedSize(next)
@@ -964,12 +1029,123 @@ export default function ProductPageClient({
     })
   }
 
-  const prevImage = () => {
-    setActiveImage((i) => (i - 1 + media.length) % media.length)
+  const clearAutoplayTimer = useCallback(() => {
+    if (autoplayTimeoutRef.current !== undefined) {
+      window.clearTimeout(autoplayTimeoutRef.current)
+      autoplayTimeoutRef.current = undefined
+    }
+  }, [])
+
+  const transitionToRef = useRef<(next: number, dir?: 'forward' | 'backward') => void>(() => {})
+
+  const resetAutoplayTimer = useCallback(() => {
+    clearAutoplayTimer()
+    if (
+      reducedMotion ||
+      !tabVisible ||
+      !inViewport ||
+      isHovered ||
+      isLightboxOpen ||
+      media.length <= 1 ||
+      media[indexRef.current]?.type === 'video'
+    ) {
+      return
+    }
+    autoplayTimeoutRef.current = window.setTimeout(() => {
+      transitionToRef.current(indexRef.current + 1, 'forward')
+    }, 4000)
+  }, [clearAutoplayTimer, inViewport, isHovered, isLightboxOpen, media, reducedMotion, tabVisible])
+
+  const transitionTo = useCallback(
+    (next: number, explicitDir?: 'forward' | 'backward') => {
+      if (!media.length) return
+      const normalized = ((next % media.length) + media.length) % media.length
+      const current = indexRef.current
+      if (normalized === current && exitImage === null) return
+
+      const dir = explicitDir ?? (normalized >= current ? 'forward' : 'backward')
+
+      if (transitioningRef.current) {
+        pendingIndexRef.current = { next: normalized, dir }
+        return
+      }
+
+      transitioningRef.current = true
+      pendingIndexRef.current = null
+      setDirection(dir)
+      setExitImage(current)
+      setActiveImage(normalized)
+      setIsTransitioning(true)
+      resetAutoplayTimer()
+
+      if (exitTimerRef.current !== undefined) {
+        window.clearTimeout(exitTimerRef.current)
+      }
+
+      exitTimerRef.current = window.setTimeout(() => {
+        setExitImage(null)
+        setIsTransitioning(false)
+        transitioningRef.current = false
+
+        const pending = pendingIndexRef.current
+        pendingIndexRef.current = null
+        if (pending !== null && pending.next !== indexRef.current) {
+          window.requestAnimationFrame(() => transitionToRef.current(pending.next, pending.dir))
+        }
+      }, 450)
+    },
+    [exitImage, media.length, resetAutoplayTimer],
+  )
+
+  transitionToRef.current = transitionTo
+
+  const prevImage = useCallback(() => {
+    transitionTo(indexRef.current - 1, 'backward')
+  }, [transitionTo])
+
+  const nextImage = useCallback(() => {
+    transitionTo(indexRef.current + 1, 'forward')
+  }, [transitionTo])
+
+  useEffect(() => {
+    prefersHoverPauseRef.current =
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  }, [])
+
+  useEffect(() => {
+    const el = galleryStageRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setInViewport(entry?.isIntersecting ?? false),
+      { threshold: 0.1, rootMargin: '0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const onVisibilityChange = () => setTabVisible(!document.hidden)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [])
+
+  useEffect(() => {
+    resetAutoplayTimer()
+    return () => clearAutoplayTimer()
+  }, [resetAutoplayTimer, clearAutoplayTimer, activeImage])
+
+  const onGalleryMouseEnter = () => {
+    if (prefersHoverPauseRef.current) {
+      setIsHovered(true)
+    }
   }
-  const nextImage = () => {
-    setActiveImage((i) => (i + 1) % media.length)
+
+  const onGalleryMouseLeave = () => {
+    if (prefersHoverPauseRef.current) {
+      setIsHovered(false)
+    }
   }
+
   const openLightbox = () => {
     setIsLightboxOpen(true)
   }
@@ -990,6 +1166,7 @@ export default function ProductPageClient({
 
   const beginGallerySwipe = (x: number, y: number) => {
     if (media[activeImage]?.type === 'video' || media.length < 2) return
+    clearAutoplayTimer()
     swipeRef.current = { x, y, moved: false }
   }
 
@@ -1016,7 +1193,10 @@ export default function ProductPageClient({
       Math.abs(dx) >= threshold &&
       Math.abs(dx) > Math.abs(dy) * 1.05
     swipeRef.current = null
-    if (!horizontal) return
+    if (!horizontal) {
+      resetAutoplayTimer()
+      return
+    }
     swipeConsumedUntilRef.current = Date.now() + 350
     if (dx < 0) nextImage()
     else prevImage()
@@ -1024,6 +1204,7 @@ export default function ProductPageClient({
 
   const onGalleryPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
+    clearAutoplayTimer()
     beginGallerySwipe(event.clientX, event.clientY)
     try {
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -1042,9 +1223,11 @@ export default function ProductPageClient({
 
   const onGalleryPointerCancel = () => {
     swipeRef.current = null
+    resetAutoplayTimer()
   }
 
   const onGalleryTouchStart = (event: ReactTouchEvent<HTMLDivElement>) => {
+    clearAutoplayTimer()
     const touch = event.touches[0]
     if (!touch) return
     beginGallerySwipe(touch.clientX, touch.clientY)
@@ -1061,6 +1244,7 @@ export default function ProductPageClient({
     const touch = event.changedTouches[0]
     if (!touch) {
       swipeRef.current = null
+      resetAutoplayTimer()
       return
     }
     endGallerySwipe(touch.clientX, touch.clientY)
@@ -1088,6 +1272,20 @@ export default function ProductPageClient({
 
   const renderGallerySlide = (item: (typeof media)[number], index: number) => {
     if (item.type === 'video') {
+      const embed = videoEmbedSrc(item.url)
+      if (embed) {
+        return (
+          <iframe
+            src={embed}
+            className="pp-gallery__video"
+            style={{ border: 0 }}
+            title={`${product.name} video`}
+            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            allowFullScreen
+            loading="lazy"
+          />
+        )
+      }
       return (
         <video
           src={item.url}
@@ -1146,6 +1344,10 @@ export default function ProductPageClient({
                   'pp-gallery__stage pp-gallery__stage--stack',
                   media[activeImage]?.type !== 'video' && 'pp-gallery__stage--zoomable',
                 )}
+                data-transitioning={isTransitioning ? 'true' : 'false'}
+                data-direction={direction}
+                onMouseEnter={onGalleryMouseEnter}
+                onMouseLeave={onGalleryMouseLeave}
                 onPointerDown={onGalleryPointerDown}
                 onPointerMove={onGalleryPointerMove}
                 onPointerUp={onGalleryPointerUp}
@@ -1178,24 +1380,24 @@ export default function ProductPageClient({
                 {/* Always render the same stacked structure — switching between an
                     animated stack and a bare slide on hydration remounted the hero
                     <img> and caused a blank gallery flash on first paint. */}
-                {media.map((item, i) => (
-                  <motion.div
-                    key={`${selectedColor ?? 'default'}-${item.type}-${item.url}-${i}`}
-                    className="pp-gallery__slide"
-                    initial={false}
-                    animate={{ opacity: i === activeImage ? 1 : 0 }}
-                    transition={{
-                      duration: galleryAnimated ? PRODUCT_GALLERY_MS : 0,
-                      ease: productGalleryEase,
-                    }}
-                    style={{
-                      zIndex: i === activeImage ? 2 : 1,
-                    }}
-                    aria-hidden={i !== activeImage}
-                  >
-                    {renderGallerySlide(item, i)}
-                  </motion.div>
-                ))}
+                {media.map((item, i) => {
+                  const isActive = i === activeImage
+                  const isExiting = i === exitImage
+                  return (
+                    <div
+                      key={`${selectedColor ?? 'default'}-${item.type}-${item.url}-${i}`}
+                      className="pp-gallery__slide"
+                      data-active={isActive ? 'true' : 'false'}
+                      data-exiting={isExiting ? 'true' : 'false'}
+                      style={{
+                        zIndex: isActive ? 2 : isExiting ? 1 : 0,
+                      }}
+                      aria-hidden={!isActive && !isExiting}
+                    >
+                      {renderGallerySlide(item, i)}
+                    </div>
+                  )
+                })}
               </div>
 
               <MotionPressable
@@ -1411,6 +1613,16 @@ export default function ProductPageClient({
               ) : null}
             </AnimatePresence>
 
+            {/* An out-of-stock page is a visit the shop otherwise loses with
+                nothing to show for it. Capture the interest instead. */}
+            {!sellableProduct || !sellableSelection ? (
+              <StockAlertForm
+                key={activeVariant?.id ?? product.id}
+                productId={product.id}
+                {...(sellableProduct && activeVariant?.id ? { variantId: activeVariant.id } : {})}
+              />
+            ) : null}
+
             <ProductReveal>
             <div ref={optionsRef} className="pp-info__options">
               {showColorPicker && (
@@ -1529,29 +1741,38 @@ export default function ProductPageClient({
                       )
                     })}
                   </motion.div>
-                  {selectedSize && sizeStockStatus ? (
-                    <AnimatePresence mode="wait">
-                      <motion.p
-                        key={`${selectedSize}-${sizeStockStatus.kind}-${sizeStockStatus.units}`}
-                        className={cn(
-                          'pp-size-stock',
-                          sizeStockStatus.kind === 'in_stock' && 'pp-size-stock--ok',
-                          sizeStockStatus.kind === 'only_left' && 'pp-size-stock--urgent',
-                          sizeStockStatus.kind === 'sold_out' && 'pp-size-stock--out',
-                          sizeStockStatus.kind === 'preorder' && 'pp-size-stock--ok',
-                        )}
-                        initial={showMotion ? { opacity: 0, y: 6, scale: 0.96 } : false}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        {...(showMotion
-                          ? { exit: { opacity: 0, y: -4, scale: 0.98 } }
-                          : {})}
-                        transition={SIZE_LIQUID_SPRING}
-                        aria-live="polite"
-                      >
-                        {selectedSize} · {sizeStockStatus.label}
-                      </motion.p>
+                  {/* The stock line's room is held before a size is picked: an
+                      invisible copy sets the height and the real line is
+                      stacked over it. Picking a size used to insert ~46px and
+                      push Quantity and Add to bag down under the finger. */}
+                  <div className="pp-size-stock-slot">
+                    <p className="pp-size-stock pp-size-stock--ghost" aria-hidden>
+                      &nbsp;
+                    </p>
+                    <AnimatePresence initial={false}>
+                      {selectedSize && sizeStockStatus ? (
+                        <motion.p
+                          key={`${selectedSize}-${sizeStockStatus.kind}-${sizeStockStatus.units}`}
+                          className={cn(
+                            'pp-size-stock',
+                            sizeStockStatus.kind === 'in_stock' && 'pp-size-stock--ok',
+                            sizeStockStatus.kind === 'only_left' && 'pp-size-stock--urgent',
+                            sizeStockStatus.kind === 'sold_out' && 'pp-size-stock--out',
+                            sizeStockStatus.kind === 'preorder' && 'pp-size-stock--ok',
+                          )}
+                          initial={showMotion ? { opacity: 0, y: 6, scale: 0.96 } : false}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          {...(showMotion
+                            ? { exit: { opacity: 0, y: -4, scale: 0.98 } }
+                            : {})}
+                          transition={SIZE_LIQUID_SPRING}
+                          aria-live="polite"
+                        >
+                          {selectedSize} · {sizeStockStatus.label}
+                        </motion.p>
+                      ) : null}
                     </AnimatePresence>
-                  ) : null}
+                  </div>
                 </div>
               ) : null}
             </div>
@@ -1725,12 +1946,18 @@ export default function ProductPageClient({
                       )}
                     </div>
                     <div
+                      ref={descRef}
                       id="pp-product-description"
                       lang={showBangla ? 'bn' : 'en'}
                       className={cn(
                         'pp-info__desc',
                         showBangla && 'pp-info__desc--bn',
-                        showReadMore && !descExpanded && !showBangla && 'pp-info__desc--clamped',
+                        // Clamped whenever collapsed, in either language. Gating
+                        // this on the overflow flag would make the measurement
+                        // self-defeating: an unclamped box never overflows, so
+                        // it could never discover that it should be clamped.
+                        !descExpanded && 'pp-info__desc--clamped',
+                        !descExpanded && descOverflows && 'pp-info__desc--faded',
                         descExpanded && 'pp-info__desc--expanded',
                       )}
                     >
@@ -1738,7 +1965,7 @@ export default function ProductPageClient({
                         ? renderFormattedDescription(descriptionBn)
                         : renderFormattedDescription(fullDescription || shortDesc)}
                     </div>
-                    {showReadMore && !showBangla && (
+                    {showReadMore && (
                       <MotionPressable
                         type="button"
                         className="pp-info__read-more"
@@ -1746,8 +1973,17 @@ export default function ProductPageClient({
                         aria-expanded={descExpanded}
                         aria-controls="pp-product-description"
                         variant="subtle"
+                        lang={showBangla ? 'bn' : 'en'}
                       >
-                        <span>{descExpanded ? 'Read less' : 'Read more'}</span>
+                        <span>
+                          {showBangla
+                            ? descExpanded
+                              ? 'কম দেখুন'
+                              : 'আরও পড়ুন'
+                            : descExpanded
+                              ? 'Read less'
+                              : 'Read more'}
+                        </span>
                         <ChevronDown
                           className={cn(
                             'pp-info__read-more-icon',

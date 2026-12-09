@@ -22,10 +22,12 @@ describe('catalog import/export copy', () => {
     assert.equal(BULK_CSV_OPEN_LABEL, 'Open Bulk & CSV')
   })
 
-  it('explains catalog dry-run and API batching honestly', () => {
-    assert.match(formatCatalogBulkIntro('Catalog', true), /One row per variant/i)
-    assert.match(formatCatalogBulkIntro('Catalog', true), /category_slug/i)
-    assert.match(formatCatalogBulkIntro('Catalog', true), /200-row API batches/i)
+  it('explains the preview and the batching in plain words', () => {
+    const intro = formatCatalogBulkIntro('Catalog', true)
+    assert.match(intro, /one row per size and colour/i)
+    assert.match(intro, /before anything is saved/i)
+    assert.match(intro, /200 rows/i)
+    assert.doesNotMatch(intro, /API|slug|dry-run/i)
     assert.match(formatCatalogBulkTemplateSubtitle('sku · stock'), /200 rows/i)
   })
 })

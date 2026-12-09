@@ -9,7 +9,6 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT } from '@/components/dc/tokens'
 import { BrandingSection } from '@/components/settings/sections/BrandingSection'
 import { EMPTY_SETTINGS } from '@/components/settings/SettingsShell'
 import { mergeBrandingDraft } from '@/lib/admin/branding-hydrate'
@@ -81,7 +80,7 @@ function DcThemeBuilderBody() {
         toastApiSaved(label)
       },
       onError: (err) => {
-        const detail = err instanceof ApiError ? err.message : 'Check API connection'
+        const detail = err instanceof ApiError ? err.message : 'Check your connection and try again.'
         toastFail(`Save failed — ${detail}`)
       },
     })
@@ -94,12 +93,12 @@ function DcThemeBuilderBody() {
         title="Branding"
         statusLabel={pageStatus.label}
         statusTone={pageStatus.tone}
-        syncLabel={settings.isFetching ? 'syncing…' : 'branding'}
+        syncLabel={settings.isFetching ? 'Syncing…' : 'Logo, favicon and footer'}
         syncing={settings.isFetching}
         onSync={() => void settings.refetch()}
         actions={[
           {
-            label: 'Settings → Branding',
+            label: 'Open in Settings',
             icon: 'icon-settings',
             variant: 'ghost',
             onClick: () => router.push('/dashboard/settings?section=branding'),
@@ -109,27 +108,26 @@ function DcThemeBuilderBody() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 0 32px' }}>
         <DcContentNav active="branding" />
-        <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-          Logo, favicon, store image, and footer copy. Same fields as Settings → Branding — one
-          storefront record.
-        </p>
 
         {settings.isLoading ? (
           <DcLoadingState blocks={skeleton} />
         ) : settings.isError || !settings.data ? (
           <DcErrorState
             error={`GET /admin/settings → ${settings.error instanceof Error ? settings.error.message : 'Settings API offline'}`}
-            hint="Nothing was changed. Retry when the API is reachable."
+            hint="Nothing was changed. Try again in a moment."
             onRetry={() => void settings.refetch()}
           />
         ) : (
-          <BrandingSection
-            draft={draft}
-            setDraft={setDraft}
-            save={save}
-            saving={saving}
-            apiOnline={apiOnline}
-          />
+          // Same section as Settings → Branding, in the same Shopify settings frame.
+          <div className="dc-settings-host dc-branding-host">
+            <BrandingSection
+              draft={draft}
+              setDraft={setDraft}
+              save={save}
+              saving={saving}
+              apiOnline={apiOnline}
+            />
+          </div>
         )}
       </div>
     </>

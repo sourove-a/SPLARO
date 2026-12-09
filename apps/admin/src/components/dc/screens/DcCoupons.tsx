@@ -11,7 +11,8 @@ import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/bloc
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
 import {
   verifyBooleanEquals,
   verifyDeleteSuccess,
@@ -28,33 +29,43 @@ import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
-
-const TYPE_LABEL: Record<ApiCoupon['type'], string> = {
-  PERCENTAGE: '% off',
-  FIXED_AMOUNT: 'Flat ৳ off',
-  FREE_SHIPPING: 'Free delivery',
-  BUY_X_GET_Y: 'Buy X get Y',
+/**
+ * The line under a coupon code: `10% off, no minimum`, `৳300 off over ৳2,000`.
+ *
+ * The value and the type used to be printed side by side from two lookups,
+ * which said the unit twice — `10% · % off`, `৳300 · Flat ৳ off`,
+ * `delivery · Free delivery`. One sentence, built once, instead.
+ */
+function couponSummary(c: ApiCoupon): string {
+  const qualifier = c.minOrderAmount
+    ? ` over ${formatTaka(Number(c.minOrderAmount))}`
+    : ', no minimum'
+  const value = Number(c.value || 0)
+  switch (c.type) {
+    case 'PERCENTAGE':
+      return `${value}% off${qualifier}`
+    case 'FIXED_AMOUNT':
+      return `${formatTaka(value)} off${qualifier}`
+    case 'FREE_SHIPPING':
+      return `Free delivery${qualifier}`
+    case 'BUY_X_GET_Y':
+      return `Buy X get Y${qualifier}`
+    default:
+      return `${formatTaka(value)} off${qualifier}`
+  }
 }
 
 const DAY = 86_400_000
 
-function couponValue(c: ApiCoupon): string {
-  const v = Number(c.value || 0)
-  if (c.type === 'PERCENTAGE') return `${v}%`
-  if (c.type === 'FREE_SHIPPING') return 'delivery'
-  return formatTaka(v)
+function localDateInputValue(date = new Date()): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return localDate.toISOString().slice(0, 10)
 }
 
 /** Percentage coupons with no ceiling are the classic way to lose money on one big order. */
@@ -95,6 +106,7 @@ function DcCouponsBody() {
   const { toast } = useDcScreen()
   const qc = useQueryClient()
   const { api } = useAdminConnection(25_000)
+  const minExpiryDate = localDateInputValue()
 
   const coupons = useQuery({
     queryKey: ['coupons'],
@@ -249,7 +261,7 @@ function DcCouponsBody() {
           toast(
             'bad',
             'Could not create the coupon',
-            err instanceof Error ? err.message : 'POST /admin/coupons failed',
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -275,7 +287,7 @@ function DcCouponsBody() {
           toast(
             'bad',
             'Could not change the coupon',
-            err instanceof Error ? err.message : `PATCH /admin/coupons/${c.id} failed`,
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           )
         },
       },
@@ -334,12 +346,12 @@ function DcCouponsBody() {
               gap: 12,
             }}
           >
-            <Kpi label="Live codes" value={String(active.length)} sub={`${rows.length} total on file`} />
-            <Kpi label="Redemptions" value={String(redemptions)} sub="times a code was accepted" />
+            <Kpi label="Live codes" value={formatCount(active.length)} sub={`${rows.length} total on file`} />
+            <Kpi label="Redemptions" value={formatCount(redemptions)} sub="times a code was accepted" />
             <Kpi
-              label="Uncapped %"
-              value={String(uncapped.length)}
-              sub="no ceiling on the discount"
+              label="Uncapped % codes"
+              value={formatCount(uncapped.length)}
+              sub="percentage codes with no ceiling"
               color={uncapped.length > 0 ? 'var(--bad)' : 'var(--ok)'}
             />
             <Kpi
@@ -366,14 +378,14 @@ function DcCouponsBody() {
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Discount risk
                 </span>
                 <span
                   style={{
                     flex: 1,
                     minWidth: 60,
-                    font: `400 11.5px/1.4 ${FONT}`,
+                    font: `400 12px/1.4 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -384,7 +396,7 @@ function DcCouponsBody() {
                 style={{
                   padding: 12,
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(330px, 100%), 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
                   gap: 10,
                 }}
               >
@@ -394,11 +406,10 @@ function DcCouponsBody() {
                     <div
                       key={d.key}
                       style={{
-                        border: '1px solid var(--line)',
-                        borderLeft: `3px solid ${tone.fg}`,
-                        borderRadius: 11,
+                        border: 0,
+                        borderRadius: 14,
                         background: 'var(--surface-2)',
-                        padding: '12px 13px',
+                        padding: 18,
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 9,
@@ -412,22 +423,18 @@ function DcCouponsBody() {
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 4,
-                          padding: '9px 10px',
-                          border: '1px solid var(--line)',
-                          borderRadius: 9,
-                          background: 'var(--surface)',
                         }}
                       >
-                        <span style={{ font: `600 12.5px/1.4 ${MONO}`, color: tone.fg }}>
+                        <span style={{ font: `600 13px/1.4 ${MONO}`, color: tone.fg }}>
                           {d.headline}
                         </span>
-                        <span style={{ font: `500 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                           {d.detail}
                         </span>
                       </div>
                       <span
                         style={{
-                          font: `400 11.5px/1.55 ${FONT}`,
+                          font: `400 12px/1.55 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -453,11 +460,11 @@ function DcCouponsBody() {
               }}
             >
               <span
-                style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
               >
                 All coupons
               </span>
-              <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {rows.length} code{rows.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -484,11 +491,10 @@ function DcCouponsBody() {
                   <div
                     key={c.id}
                     style={{
-                      border: '1px solid var(--line)',
-                      borderLeft: `3px solid ${tone.fg}`,
-                      borderRadius: 11,
+                      border: 0,
+                      borderRadius: 14,
                       background: 'var(--surface-2)',
-                      padding: '12px 13px',
+                      padding: 18,
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 9,
@@ -525,11 +531,8 @@ function DcCouponsBody() {
                         <span style={{ font: `700 13.5px/1.3 ${MONO}`, color: 'var(--ink)' }}>
                           {c.code}
                         </span>
-                        <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-                          {couponValue(c)} · {TYPE_LABEL[c.type]}
-                          {c.minOrderAmount
-                            ? ` over ${formatTaka(Number(c.minOrderAmount))}`
-                            : ', no minimum'}
+                        <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                          {couponSummary(c)}
                         </span>
                       </span>
                       {/* Rule 6: icon + worded badge, and a worded button below. */}
@@ -539,12 +542,12 @@ function DcCouponsBody() {
                           alignItems: 'center',
                           gap: 5,
                           flex: 'none',
-                          padding: '3px 8px',
-                          borderRadius: 6,
+                          padding: '4px 10px',
+                          borderRadius: 99,
                           border: `1px solid ${tone.bd}`,
                           background: tone.bg,
                           color: tone.fg,
-                          font: `600 10px/1.3 ${FONT}`,
+                          font: `600 11.5px/1.3 ${FONT}`,
                           whiteSpace: 'nowrap',
                         }}
                       >
@@ -598,9 +601,7 @@ function DcCouponsBody() {
                             style={{
                               width: 54,
                               flex: 'none',
-                              font: `600 9.5px/1.4 ${FONT}`,
-                              letterSpacing: '.08em',
-                              textTransform: 'uppercase',
+                              font: `600 11px/1.4 ${FONT}`,
                               color: 'var(--ink-3)',
                             }}
                           >
@@ -610,7 +611,7 @@ function DcCouponsBody() {
                             style={{
                               flex: 1,
                               minWidth: 0,
-                              font: `500 11.5px/1.45 ${MONO}`,
+                              font: `500 12px/1.45 ${MONO}`,
                               color:
                                 k === 'Ceiling' && isUncapped(c) ? 'var(--bad)' : 'var(--ink-2)',
                             }}
@@ -641,20 +642,23 @@ function DcCouponsBody() {
                       ) : null}
                     </div>
 
-                    <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
+                    {/* Pushed to the bottom so the action row lines up across cards
+                        of unequal height, and the delete button sits at the far
+                        end rather than 7px from the button beside it. */}
+                    <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: 'auto' }}>
                       <button
                         type="button"
                         disabled={toggle.isPending}
                         onClick={() => (c.isActive ? setConfirmOff(c) : runToggle(c, true))}
                         style={{
-                          height: 29,
-                          padding: '0 11px',
-                          borderRadius: 8,
-                          border: '1px solid var(--line-2)',
-                          background: 'transparent',
-                          color: 'var(--ink-2)',
+                          height: 34,
+                          padding: '0 14px',
+                          borderRadius: 999,
+                          border: '1px solid transparent',
+                          background: 'var(--dc-btn-fill)',
+                          color: 'var(--ink)',
                           cursor: toggle.isPending ? 'not-allowed' : 'pointer',
-                          font: `600 11.5px/1 ${FONT}`,
+                          font: `700 13px/1 ${FONT}`,
                           whiteSpace: 'nowrap',
                         }}
                       >
@@ -668,16 +672,17 @@ function DcCouponsBody() {
                         style={{
                           display: 'grid',
                           placeItems: 'center',
-                          width: 29,
-                          height: 29,
-                          borderRadius: 8,
+                          width: 34,
+                          height: 34,
+                          marginLeft: 'auto',
+                          borderRadius: 999,
                           border: '1px solid var(--bad-bd)',
-                          background: 'var(--bad-soft)',
-                          color: 'var(--bad)',
+                          background: 'transparent',
+                          color: 'var(--ink-3)',
                           cursor: 'pointer',
                         }}
                       >
-                        <DcIcon name="icon-trash-2" size={12} />
+                        <DcIcon name="icon-trash-2" size={13} />
                       </button>
                     </div>
                   </div>
@@ -710,9 +715,7 @@ function DcCouponsBody() {
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span
             style={{
-              font: `600 11px/1 ${FONT}`,
-              letterSpacing: '.07em',
-              textTransform: 'uppercase',
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -769,9 +772,10 @@ function DcCouponsBody() {
           label="Expires on"
           value={form.expiresAt}
           onChange={(v) => setForm((f) => ({ ...f, expiresAt: v }))}
-          placeholder="2026-08-31"
+          type="date"
+          min={minExpiryDate}
           mono
-          hint="Blank means it never expires — you have to switch it off by hand."
+          hint="Choose a date from the calendar. Leave blank for no expiry."
         />
       </DcModal>
 
@@ -815,7 +819,7 @@ function DcCouponsBody() {
                 'Could not delete the coupon',
                 err instanceof Error
                   ? err.message
-                  : `DELETE /admin/coupons/${confirmDelete.id} failed`,
+                  : 'That did not go through. Please try again.',
               )
             },
           })
@@ -829,35 +833,10 @@ const selectStyle = {
   height: 40,
   padding: '0 10px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
-  font: `400 12.5px/1 ${FONT}`,
+  font: `400 13px/1 ${FONT}`,
   outline: 'none',
 } as const
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string | undefined
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

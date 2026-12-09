@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, Header, Logger, NotFoundException, BadRequestException, Patch, Param, Query, Body, Post, Inject, Req, StreamableFile } from '@nestjs/common'
+import { Controller, Delete, Get, Header, Logger, NotFoundException, BadRequestException, Patch, Param, Query, Body, Post, Inject, Optional, Req, StreamableFile } from '@nestjs/common'
 import type { Request } from 'express'
 import type { AdminSessionPayload } from '../../common/auth/admin-session.util'
 import { PrismaService } from '../../common/prisma.service'
@@ -10,8 +10,10 @@ import { CourierService } from '../courier/courier.service'
 import { InvoiceService } from '../invoices/invoice.service'
 import { OrderEventsService } from './order-events.service'
 import { OrderStatusService } from './order-status.service'
+import { OrderEditService } from './order-edit.service'
 import { AdminTelegramHubService } from '../notifications/admin-telegram-hub.service'
 import { FinanceAuditService } from '../../common/finance-audit.service'
+import { deleteOrderWithRelations } from '../../common/order-cleanup'
 import { resolveStoreId } from '../../common/store.util'
 import { createdAtRange } from '../../common/created-at-range.util'
 import { resolveAdminPagination } from '../../common/admin-pagination.util'
@@ -20,8 +22,10 @@ import {
   BookCourierDto,
   BulkBookCourierDto,
   BulkUpdateOrderStatusDto,
+  PurgeOrdersDto,
   InvoiceEmailDto,
   AddOrderNoteDto,
+  EditOrderDto,
   SetCodRiskDto,
   UpdateOrderPaymentDto,
   UpdateOrderStatusDto,
@@ -96,11 +100,17 @@ export class OrdersController {
     private readonly orderEvents: OrderEventsService,
     private readonly telegramHub: AdminTelegramHubService,
     private readonly financeAudit: FinanceAuditService,
+    @Optional() private readonly orderEdit?: OrderEditService,
   ) {}
 
   /** Resolve an order by id/invoiceNumber, scoped to the caller's store — prevents cross-store IDOR. */
   private async ownedOrderId(idOrInvoice: string, req: AdminRequest): Promise<string> {
-    const storeId = req.adminUser?.storeId
+    const isGlobalAdmin =
+      req.adminUser?.role === 'OWNER' ||
+      req.adminUser?.role === 'SUPER_ADMIN' ||
+      !req.adminUser?.storeId ||
+      req.adminUser?.storeId === 'splaro'
+    const storeId = (!isGlobalAdmin && req.adminUser?.storeId)
       ? await resolveStoreId(this.prisma, req.adminUser.storeId)
       : undefined
     const order = await this.prisma.order.findFirst({
@@ -288,10 +298,15 @@ export class OrdersController {
 
   @Get(':id')
   async findOne(@Param('id') id: string, @Req() req: AdminRequest) {
+    const isGlobalAdmin =
+      req.adminUser?.role === 'OWNER' ||
+      req.adminUser?.role === 'SUPER_ADMIN' ||
+      !req.adminUser?.storeId ||
+      req.adminUser?.storeId === 'splaro'
     const order = await this.prisma.order.findFirst({
       where: {
         OR: [{ id }, { invoiceNumber: id }],
-        ...(req.adminUser?.storeId ? { storeId: req.adminUser.storeId } : {}),
+        ...(!isGlobalAdmin && req.adminUser?.storeId ? { storeId: req.adminUser.storeId } : {}),
       },
       include: {
         items: {
@@ -319,6 +334,17 @@ export class OrdersController {
     })
     if (!order) throw new NotFoundException('Order not found')
     return order
+  }
+
+  @Patch(':id/edit')
+  async editOrder(
+    @Param('id') id: string,
+    @Body() body: EditOrderDto,
+    @Req() req: AdminRequest,
+  ) {
+    const orderId = await this.ownedOrderId(id, req)
+    if (!this.orderEdit) throw new BadRequestException('Order editing is unavailable')
+    return this.orderEdit.edit(orderId, body, req.adminUser?.userId)
   }
 
   @Patch(':id/status')
@@ -681,6 +707,122 @@ export class OrdersController {
     }
   }
 
+  /**
+   * Destroy cancelled orders and everything hanging off them.
+   *
+   * `remove` below is the "delete" an operator reaches for, and it deliberately
+   * only cancels — a real order that was refunded or returned still has to be
+   * answerable months later. A fake order has nothing to answer for, and the
+   * clutter is its entire cost, so removing it for good is a second, separate
+   * step rather than a stronger version of the first.
+   *
+   * Requiring CANCELLED is what makes that two-step worth having: nothing live,
+   * paid for or in a courier's hands can be destroyed by one request, and a
+   * mis-click on the ordinary button is still only a cancellation. Cancelling
+   * already restored the stock and `deleteOrderWithRelations` never touches
+   * inventory, so the two steps together restock exactly once.
+   *
+   * The order row is the only record that the order existed, so the audit entry
+   * carrying a snapshot of it is written inside the same transaction — losing
+   * the order and the evidence of who removed it is a worse outcome than the
+   * clutter this exists to clear. Ids that do not resolve, belong to another
+   * store, or are not cancelled come back in `skipped` rather than failing the
+   * batch: one bad id in a selection of twenty should not strand the other
+   * nineteen.
+   */
+  @Delete('purge')
+  async purge(@Body() body: PurgeOrdersDto, @Req() req: AdminRequest) {
+    const requested = [...new Set(body.orderIds.map((id) => id.trim()).filter(Boolean))]
+    if (requested.length === 0) throw new BadRequestException('No orders selected')
+
+    const isGlobalAdmin =
+      req.adminUser?.role === 'OWNER' ||
+      req.adminUser?.role === 'SUPER_ADMIN' ||
+      !req.adminUser?.storeId ||
+      req.adminUser?.storeId === 'splaro'
+    const storeId = (!isGlobalAdmin && req.adminUser?.storeId)
+      ? await resolveStoreId(this.prisma, req.adminUser.storeId)
+      : undefined
+    const found = await this.prisma.order.findMany({
+      where: { id: { in: requested }, ...(storeId ? { storeId } : {}) },
+      select: {
+        id: true,
+        storeId: true,
+        status: true,
+        invoiceNumber: true,
+        total: true,
+        shippingName: true,
+        shippingPhone: true,
+        paymentMethod: true,
+        createdAt: true,
+      },
+    })
+    const byId = new Map(found.map((order) => [order.id, order]))
+
+    const skipped: Array<{ id: string; invoiceNumber?: string; reason: string }> = []
+    const eligible: typeof found = []
+    for (const id of requested) {
+      const order = byId.get(id)
+      // A missing row and another store's row are the same answer on purpose —
+      // telling one from the other would confirm the id exists elsewhere.
+      if (!order) {
+        skipped.push({ id, reason: 'Order not found' })
+      } else if (order.status !== 'CANCELLED') {
+        skipped.push({
+          id,
+          invoiceNumber: order.invoiceNumber,
+          reason: `Cancel ${order.invoiceNumber} first — only cancelled orders can be deleted permanently`,
+        })
+      } else {
+        eligible.push(order)
+      }
+    }
+
+    const deleted: Array<{ id: string; invoiceNumber: string }> = []
+    for (const order of eligible) {
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          const removed = await deleteOrderWithRelations(tx, order.id)
+          if (!removed) throw new Error('Order disappeared before it could be deleted')
+          await tx.auditLog.create({
+            data: {
+              storeId: order.storeId,
+              // The bootstrap admin has no User row to point at, and an audit
+              // entry that cannot be written would take the purge down with it.
+              userId:
+                req.adminUser?.userId && req.adminUser.userId !== 'admin_env_user'
+                  ? req.adminUser.userId
+                  : undefined,
+              action: 'delete',
+              module: 'orders',
+              resource: 'order',
+              resourceId: order.id,
+              oldData: {
+                invoiceNumber: order.invoiceNumber,
+                status: order.status,
+                total: order.total,
+                shippingName: order.shippingName,
+                shippingPhone: order.shippingPhone,
+                paymentMethod: order.paymentMethod,
+                placedAt: order.createdAt.toISOString(),
+              } as never,
+              ipAddress: req.ip ?? req.socket?.remoteAddress ?? undefined,
+              userAgent: req.headers['user-agent']?.toString(),
+              source: 'WEB',
+            },
+          })
+        })
+        deleted.push({ id: order.id, invoiceNumber: order.invoiceNumber })
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Delete failed'
+        this.logger.error(`Purge failed for ${order.invoiceNumber}: ${message}`)
+        skipped.push({ id: order.id, invoiceNumber: order.invoiceNumber, reason: message })
+      }
+    }
+
+    return { success: deleted.length > 0, deleted, skipped }
+  }
+
   @Delete(':id')
   async remove(@Param('id') id: string, @Req() req: AdminRequest) {
     const existing = await this.prisma.order.findUnique({
@@ -695,7 +837,12 @@ export class OrdersController {
       },
     })
     if (!existing) throw new NotFoundException('Order not found')
-    if (req.adminUser?.storeId && existing.storeId !== req.adminUser.storeId) {
+    const isGlobalAdmin =
+      req.adminUser?.role === 'OWNER' ||
+      req.adminUser?.role === 'SUPER_ADMIN' ||
+      !req.adminUser?.storeId ||
+      req.adminUser?.storeId === 'splaro'
+    if (!isGlobalAdmin && req.adminUser?.storeId && existing.storeId !== req.adminUser.storeId) {
       throw new NotFoundException('Order not found')
     }
 

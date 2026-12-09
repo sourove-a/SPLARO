@@ -150,7 +150,7 @@ export function SettingsShell() {
           <path d="M21 12a9 9 0 1 1-6.219-8.56" />
         </svg>
         <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--admin-text-muted)' }}>
-          Loading settings from API…
+          Loading…
         </p>
       </div>
     )
@@ -197,7 +197,7 @@ export function SettingsShell() {
         onSuccess?.()
       },
       onError: (err) => {
-        const detail = err instanceof ApiError ? err.message : 'Check API connection'
+        const detail = err instanceof ApiError ? err.message : 'Check your connection and try again.'
         toastFail(`Save failed — ${detail}`, 'settings-save-fail')
       },
     })
@@ -225,7 +225,7 @@ export function SettingsShell() {
               background: TONE.warn.bg,
               color: TONE.warn.fg,
               borderColor: TONE.warn.bd,
-              font: `600 12px/1.5 ${FONT}`,
+              font: `600 12.5px/1.5 ${FONT}`,
             }}
           >
             {!settingsLoaded

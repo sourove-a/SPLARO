@@ -52,6 +52,13 @@ export function normalizeMediaFolder(value: string): string {
   return parts.join('/')
 }
 
+export function mediaFolderFromSelection(value: string): MediaFolder {
+  if (value === 'all') return 'media'
+  if (value.startsWith('products-')) return value.slice('products-'.length) || 'media'
+  if (value === 'products') return 'media'
+  return value
+}
+
 export function mediaFolderLabel(name: string): string {
   const builtIn = BUILT_IN_MEDIA_FOLDERS.find((folder) => folder.value === name)
   if (builtIn) return builtIn.label
@@ -283,6 +290,15 @@ export function fetchLibraryMedia(query: { trash?: boolean; duplicates?: boolean
 
 export function fetchMediaUsage(id: string) {
   return apiFetch<{ id: string; path: string; usage: MediaUsage[] }>(`/admin/media/${id}/usage`)
+}
+
+/**
+ * Every image URL the rest of the catalogue points at, for pickers that hide
+ * them. `exceptProductId` leaves the product being edited out of the answer.
+ */
+export function fetchProductUsagePaths(exceptProductId?: string) {
+  const suffix = exceptProductId ? `?exceptProductId=${encodeURIComponent(exceptProductId)}` : ''
+  return apiFetch<{ paths: string[] }>(`/admin/media/product-usage${suffix}`)
 }
 
 export function fetchMediaUsageByPath(path: string) {

@@ -7,15 +7,16 @@ import type { AdminNavGroup, AdminNavItem } from './admin-nav'
 import { getNavItemByHref } from './admin-nav'
 import type { AdminNavSession } from './admin-nav-permissions'
 import { canAccessNavRoute } from './admin-nav-permissions'
+import { isHiddenModuleHref } from './hidden-modules'
 
 /** Pinned block (top of sidebar), in order. */
-export const HANDOFF_PINNED_HREFS = [
+export const HANDOFF_PINNED_HREFS: readonly string[] = [
   '/dashboard',
   '/dashboard/orders',
   '/dashboard/products',
   '/dashboard/packing-station',
   '/dashboard/finance/partner-accounts',
-] as const
+].filter((href) => !isHiddenModuleHref(href))
 
 /**
  * Group → hrefs. Labels/icons come from adminNavGroups via getNavItemByHref.
@@ -35,6 +36,10 @@ export const HANDOFF_SIDEBAR_GROUPS: ReadonlyArray<{ group: string; hrefs: reado
     hrefs: ['/dashboard/returns-rma'],
   },
   {
+    group: 'D2C Funnels',
+    hrefs: ['/dashboard/funnels', '/dashboard/funnels/orders'],
+  },
+  {
     group: 'Catalog',
     hrefs: [
       '/dashboard/product-reviews',
@@ -50,7 +55,11 @@ export const HANDOFF_SIDEBAR_GROUPS: ReadonlyArray<{ group: string; hrefs: reado
   },
   {
     group: 'Wholesale',
-    hrefs: ['/dashboard/wholesale-leads', '/dashboard/wholesale-stock'],
+    hrefs: [
+      '/dashboard/wholesale-leads',
+      '/dashboard/wholesale-programme',
+      '/dashboard/wholesale-stock',
+    ],
   },
   {
     group: 'Operations',
@@ -132,6 +141,7 @@ const LABEL_OVERRIDES: Record<string, string> = {
   '/dashboard/ai-agent': 'AI Command Brain',
   '/dashboard/telegram-bot': 'Telegram Bot',
   '/dashboard/wholesale-leads': 'Wholesale Leads',
+  '/dashboard/wholesale-programme': 'Wholesale Programme',
   '/dashboard/wholesale-stock': 'Wholesale Stock',
   '/dashboard/executive/export-center': 'Export Center',
 }
@@ -150,6 +160,7 @@ export function getHandoffSidebarNavGroups(session?: AdminNavSession | null): Ad
       .map((href) => resolveItem(href))
       .filter((item): item is AdminNavItem => {
         if (!item) return false
+        if (isHiddenModuleHref(item.href)) return false
         if (session && !canAccessNavRoute(item.href, session, 'view')) return false
         return true
       })

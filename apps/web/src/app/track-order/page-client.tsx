@@ -9,15 +9,15 @@ import {
   Check,
   ChevronRight,
   FileText,
-  Hash,
   Package,
-  Phone,
+  Search,
   Shield,
   Truck,
 } from 'lucide-react'
 import { displayOrderCode } from '@splaro/config'
 import { formatBDT } from '@/lib/utils/currency'
 import { formatBdPhoneInput, getBdPhoneError } from '@/lib/checkout/phone'
+import { parseTrackQuery } from '@/lib/orders/track-query'
 import {
   openOrderInvoice,
   trackOrdersByPhone,
@@ -26,6 +26,7 @@ import {
 } from '@/lib/orders'
 import { cn } from '@/lib/utils/cn'
 import { useStorefrontAuthConfig } from '@/hooks/useStorefrontAuthConfig'
+import { useAuthStore } from '@/store/authStore'
 import { useOrderRealtime } from '@/lib/realtime/useOrderRealtime'
 import type { StorefrontRealtimeOrderEvent } from '@/lib/realtime/realtime-event'
 
@@ -291,14 +292,17 @@ function ActiveOrderCard({ order, liveHint }: { order: StoredOrder; liveHint?: b
             Details
             <ChevronRight className={cn('h-4 w-4 transition-transform', expanded && 'rotate-90')} />
           </button>
-          <button
-            type="button"
-            className="track-btn track-btn--glass"
-            onClick={() => openOrderInvoice(order)}
-          >
-            <FileText className="h-4 w-4" />
-            Invoice
-          </button>
+          {/* No key means the API hid this order's details — the invoice would 403. */}
+          {order.invoiceAccessKey ? (
+            <button
+              type="button"
+              className="track-btn track-btn--glass"
+              onClick={() => openOrderInvoice(order)}
+            >
+              <FileText className="h-4 w-4" />
+              Invoice
+            </button>
+          ) : null}
           {order.tracking?.url ? (
             <a
               href={order.tracking.url}
@@ -327,7 +331,9 @@ function ActiveOrderCard({ order, liveHint }: { order: StoredOrder; liveHint?: b
             <div>
               <p className="track-detail-label">Address</p>
               <p className="track-detail-value">
-                {order.customer.address}, {order.customer.city}
+                {order.customer.address
+                  ? `${order.customer.address}, ${order.customer.city}`
+                  : order.customer.city}
               </p>
             </div>
             <div>
@@ -370,16 +376,18 @@ function HistoryRow({ order }: { order: StoredOrder }) {
           </div>
         </div>
       </div>
-      <div className="track-history-row__actions">
-        <button
-          type="button"
-          className="track-btn track-btn--glass track-btn--compact"
-          onClick={() => openOrderInvoice(order)}
-        >
-          Invoice
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
-      </div>
+      {order.invoiceAccessKey ? (
+        <div className="track-history-row__actions">
+          <button
+            type="button"
+            className="track-btn track-btn--glass track-btn--compact"
+            onClick={() => openOrderInvoice(order)}
+          >
+            Invoice
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
     </article>
   )
 }
@@ -397,8 +405,20 @@ export default function TrackOrderClient({
 }: TrackOrderClientProps) {
   const router = useRouter()
   const { phoneOtpEnabled } = useStorefrontAuthConfig()
-  const [phone, setPhone] = useState(() => formatBdPhoneInput(initialPhone))
-  const [invoice, setInvoice] = useState(() => initialInvoice.trim().toUpperCase())
+  const signedIn = useAuthStore((state) => Boolean(state.user))
+  // One box for whichever number the customer has — phone or order number.
+  const [query, setQuery] = useState(
+    () => initialInvoice.trim().toUpperCase() || formatBdPhoneInput(initialPhone),
+  )
+  // What was last looked up; live updates and refreshes reuse it.
+  const [lookup, setLookup] = useState<{ phone: string; invoice: string }>({
+    phone: '',
+    invoice: '',
+  })
+  const queryPhone = useMemo(() => {
+    const parsed = parseTrackQuery(query)
+    return parsed.kind === 'phone' ? parsed.phone : ''
+  }, [query])
   const [otpCode, setOtpCode] = useState('')
   const [otpStep, setOtpStep] = useState(false)
   const [otpSending, setOtpSending] = useState(false)
@@ -423,13 +443,13 @@ export default function TrackOrderClient({
   }, [initialInvoice, initialKey, router])
 
   const runSearch = useCallback(
-    async (nextPhone: string, nextInvoice = invoice) => {
+    async (nextPhone: string, nextInvoice: string) => {
       const trimmedPhone = nextPhone.trim()
       const trimmedInvoice = nextInvoice.trim()
       if (!trimmedPhone && !trimmedInvoice) {
         setSearched(true)
         setResult(null)
-        setError('Enter a phone number or order number (SPL-####).')
+        setError('Enter your phone number or order number.')
         return
       }
       if (trimmedPhone) {
@@ -445,6 +465,7 @@ export default function TrackOrderClient({
       setLoading(true)
       setSearched(true)
       setError(null)
+      setLookup({ phone: trimmedPhone, invoice: trimmedInvoice })
 
       const payload = await trackOrdersByPhone(trimmedPhone, trimmedInvoice || undefined)
       if (!payload.ok) {
@@ -469,11 +490,11 @@ export default function TrackOrderClient({
 
       setLoading(false)
     },
-    [invoice, phoneOtpEnabled],
+    [phoneOtpEnabled],
   )
 
   const sendOtp = async () => {
-    const trimmedPhone = phone.trim()
+    const trimmedPhone = queryPhone
     if (!trimmedPhone) return
     setOtpSending(true)
     setError(null)
@@ -498,7 +519,7 @@ export default function TrackOrderClient({
   }
 
   const verifyOtpAndSearch = async () => {
-    const trimmedPhone = phone.trim()
+    const trimmedPhone = queryPhone
     if (!trimmedPhone || !otpCode.trim()) return
     setLoading(true)
     setError(null)
@@ -515,7 +536,7 @@ export default function TrackOrderClient({
         setLoading(false)
         return
       }
-      await runSearch(trimmedPhone)
+      await runSearch(trimmedPhone, '')
     } catch {
       setError('Verification failed')
       setLoading(false)
@@ -538,7 +559,7 @@ export default function TrackOrderClient({
   const liveOrderId = result?.active?.id ?? result?.orders[0]?.id ?? null
   const { liveHint } = useOrderRealtime({
     orderId: liveOrderId,
-    phone: phone.trim() || undefined,
+    phone: lookup.phone || undefined,
     enabled: Boolean(liveOrderId && result),
     onEvent: (event) => {
       setResult((current) => {
@@ -561,8 +582,8 @@ export default function TrackOrderClient({
       })
     },
     onReconcile: async () => {
-      if (!phone.trim() && !invoice.trim()) return
-      const payload = await trackOrdersByPhone(phone.trim(), invoice.trim() || undefined)
+      if (!lookup.phone && !lookup.invoice) return
+      const payload = await trackOrdersByPhone(lookup.phone, lookup.invoice || undefined)
       if (payload.ok) setResult(payload.data)
     },
   })
@@ -573,10 +594,23 @@ export default function TrackOrderClient({
       void verifyOtpAndSearch()
       return
     }
-    void runSearch(phone, invoice)
+    const parsed = parseTrackQuery(query)
+    if (parsed.kind === 'invalid') {
+      setSearched(true)
+      setResult(null)
+      setError(parsed.error)
+      return
+    }
+    // Show the number the way it was searched: SPL-1001, 01712345678.
+    setQuery(parsed.kind === 'order' ? parsed.ref : parsed.phone)
+    void runSearch(
+      parsed.kind === 'phone' ? parsed.phone : '',
+      parsed.kind === 'order' ? parsed.ref : '',
+    )
   }
 
   const hasResults = Boolean(result?.orders?.length)
+  const detailsHidden = Boolean(result?.orders.some((order) => order.detailsHidden))
 
   return (
     <main className={cn('track-page', hasResults && 'track-page--filled')}>
@@ -591,7 +625,7 @@ export default function TrackOrderClient({
             </div>
             <h1 className="track-title font-serif">Track</h1>
             <p className="track-subtitle">
-              Enter your checkout phone or order number.
+              Your phone number or order number — either one works.
             </p>
             <div className="track-route" aria-hidden>
               <span className="track-route__dot track-route__dot--on" />
@@ -605,37 +639,25 @@ export default function TrackOrderClient({
           </header>
 
           <form className="track-form track-form--lookup" onSubmit={handleSubmit}>
-            <label className="track-input track-input--order">
-              <Hash className="track-input__icon" aria-hidden />
-              <span className="track-input__label">Order number</span>
+            <label className="track-input track-input--query">
+              <Search className="track-input__icon" aria-hidden />
+              <span className="sr-only">Phone number or order number</span>
               <input
                 type="text"
-                name="invoice"
-                autoComplete="off"
-                spellCheck={false}
-                value={invoice}
-                onChange={(event) => setInvoice(event.target.value.toUpperCase())}
-                placeholder="e.g. SPL-1001"
-                aria-label="Order number"
-                disabled={phoneOtpEnabled && otpStep}
-              />
-            </label>
-            <label className="track-input track-input--phone">
-              <Phone className="track-input__icon" aria-hidden />
-              <span className="track-input__label">Phone</span>
-              <input
-                type="tel"
-                name="phone"
-                inputMode="numeric"
+                name="track"
+                inputMode="text"
                 autoComplete="tel-national"
-                value={phone}
-                onChange={(event) => setPhone(formatBdPhoneInput(event.target.value))}
-                placeholder="e.g. 01700000000"
-                aria-label="Phone"
+                autoCapitalize="characters"
+                spellCheck={false}
+                enterKeyHint="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value.toUpperCase())}
+                placeholder="Phone or order no."
+                aria-label="Phone number or order number"
+                aria-describedby="track-query-hint"
                 disabled={phoneOtpEnabled && otpStep}
               />
             </label>
-
             <button
               type="submit"
               className="track-btn track-btn--primary track-btn--submit track-btn--icon"
@@ -678,15 +700,38 @@ export default function TrackOrderClient({
                 type="button"
                 className="track-btn track-btn--glass track-btn--otp"
                 onClick={() => void sendOtp()}
-                disabled={otpSending || !phone.trim()}
+                disabled={otpSending || !queryPhone}
               >
                 {otpStep ? 'Resend' : 'OTP'}
               </button>
             ) : null}
+            <p id="track-query-hint" className="track-form__hint">
+              e.g. 01712345678 or SPL-1001
+            </p>
           </form>
 
           {phoneOtpEnabled && devOtpHint ? (
             <p className="track-dev-hint">Dev code: {devOtpHint}</p>
+          ) : null}
+
+          {detailsHidden ? (
+            <p className="track-privacy-note" role="note">
+              <Shield className="track-privacy-note__icon" aria-hidden />
+              <span>
+                {signedIn
+                  ? 'Name, phone and address are hidden — this order is not on your account.'
+                  : 'Name, phone and address are hidden to keep them private.'}
+                {signedIn ? null : (
+                  <>
+                    {' '}
+                    <Link href="/login?next=%2Faccount%3Ftab%3Dorders">
+                      Sign in to see them and the invoice
+                    </Link>
+                    .
+                  </>
+                )}
+              </span>
+            </p>
           ) : null}
 
           {result?.active ? (

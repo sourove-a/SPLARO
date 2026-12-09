@@ -25,7 +25,7 @@ import { financeGhostBtn, financePagerBtn, financePeriodPill } from '@/component
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -40,9 +40,7 @@ const PRESETS = [
 const th = {
   textAlign: 'left' as const,
   padding: '9px 12px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -211,43 +209,43 @@ function DcOrderProfitabilityBody() {
           }}
         >
           <div style={{ ...card, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               Total Selling
             </span>
             <span style={{ font: `700 21px/1 ${MONO}`, color: 'var(--ink)' }}>
               {formatTaka(totalSelling)}
             </span>
-            <span style={{ font: `400 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>across {rows.length} page orders</span>
+            <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>across {rows.length} page orders</span>
           </div>
 
           <div style={{ ...card, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               Total Costs
             </span>
             <span style={{ font: `700 21px/1 ${MONO}`, color: 'var(--ink)' }}>
               {formatTaka(totalCost)}
             </span>
-            <span style={{ font: `400 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>COGS, courier, fees & ads</span>
+            <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>COGS, courier, fees & ads</span>
           </div>
 
           <div style={{ ...card, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               Net Profit
             </span>
             <span style={{ font: `700 21px/1 ${MONO}`, color: totalNet >= 0 ? 'var(--ok)' : 'var(--bad)' }}>
               {formatTaka(totalNet)}
             </span>
-            <span style={{ font: `400 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>retained bottom line</span>
+            <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>retained bottom line</span>
           </div>
 
           <div style={{ ...card, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
               Average Margin
             </span>
             <span style={{ font: `700 21px/1 ${MONO}`, color: avgMargin >= 15 ? 'var(--ok)' : avgMargin >= 0 ? 'var(--warn)' : 'var(--bad)' }}>
               {avgMargin.toFixed(1)}%
             </span>
-            <span style={{ font: `400 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>average profit margin</span>
+            <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>average profit margin</span>
           </div>
         </div>
       ) : null}
@@ -274,7 +272,7 @@ function DcOrderProfitabilityBody() {
       {list.error ? (
         <DcErrorState
           error={`GET /admin/finance/orders → ${list.error instanceof Error ? list.error.message : 'failed'}`}
-          hint="No invented margins. Retry when the API is up."
+          hint="Nothing was changed. Try again in a moment."
           onRetry={() => void list.refetch()}
         />
       ) : list.isLoading ? (
@@ -312,7 +310,7 @@ function DcOrderProfitabilityBody() {
                   <span className="dc-mobile-list-card__copy">
                     <span className="dc-mobile-list-card__title">{row.orderNumber}</span>
                     <span className="dc-mobile-list-card__sub">
-                      {new Date(row.deliveredAt).toLocaleDateString('en-BD', {
+                      {new Date(row.deliveredAt).toLocaleDateString('en-GB', {
                         day: 'numeric',
                         month: 'short',
                       })}
@@ -354,8 +352,8 @@ function DcOrderProfitabilityBody() {
                     <tr key={row.id} onClick={() => setOpenId(row.id)} style={{ cursor: 'pointer' }}>
                       <td style={td}>
                         <div style={{ font: `600 13px/1.3 ${MONO}` }}>{row.orderNumber}</div>
-                        <div style={{ marginTop: 4, font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                          {new Date(row.deliveredAt).toLocaleDateString('en-BD', {
+                        <div style={{ marginTop: 4, font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                          {new Date(row.deliveredAt).toLocaleDateString('en-GB', {
                             day: 'numeric',
                             month: 'short',
                           })}
@@ -556,7 +554,7 @@ function OrderDrawer({
                         <p
                           style={{
                             margin: 0,
-                            font: `600 12.5px/1.45 ${FONT}`,
+                            font: `600 13px/1.45 ${FONT}`,
                             color: 'var(--warn)',
                           }}
                         >
@@ -585,9 +583,7 @@ function OrderDrawer({
               <section style={{ ...card, padding: '12px 14px' }}>
                 <div
                   style={{
-                    font: `600 10.5px/1 ${FONT}`,
-                    letterSpacing: '.09em',
-                    textTransform: 'uppercase',
+                    font: `600 11.5px/1 ${FONT}`,
                     color: 'var(--ink-3)',
                     marginBottom: 10,
                   }}
@@ -653,7 +649,7 @@ function OrderDrawer({
                       borderTop: '1px dashed var(--line)',
                     }}
                   >
-                    <span style={{ font: `600 11px/1 ${FONT}`, letterSpacing: '.08em', color: 'var(--ink-3)' }}>
+                    <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                       MARGIN
                     </span>
                     <span style={{ font: `700 13px/1 ${MONO}`, color: 'var(--ink)' }}>{row.marginPct}%</span>
@@ -665,9 +661,7 @@ function OrderDrawer({
                 <section>
                   <div
                     style={{
-                      font: `600 10.5px/1 ${FONT}`,
-                      letterSpacing: '.09em',
-                      textTransform: 'uppercase',
+                      font: `600 11.5px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                       marginBottom: 8,
                     }}
@@ -678,7 +672,7 @@ function OrderDrawer({
                     {detail.items.map((item, i) => (
                       <div key={`${item.sku ?? item.productName}-${i}`} style={{ ...card, padding: '10px 12px' }}>
                         <div style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{item.productName}</div>
-                        <div style={{ marginTop: 4, font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <div style={{ marginTop: 4, font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                           {item.quantity} × {formatTaka(item.unitPrice)}
                           {item.incomplete
                             ? ' · missing cost'
@@ -713,7 +707,7 @@ function OrderProfitPagination({
       <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} style={financePagerBtn(page <= 1)}>
         Prev
       </button>
-      <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+      <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
         {page} / {totalPages}
       </span>
       <button

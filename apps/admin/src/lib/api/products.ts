@@ -27,6 +27,7 @@ export interface ApiProduct {
   category?: { id: string; name: string; slug?: string } | null
   collections?: { collectionId: string; collection?: { id: string; name: string } }[]
   brandId?: string | null
+  brand?: { id: string; name: string; slug?: string } | null
   _count?: { variants: number }
   variants?: {
     id?: string
@@ -68,6 +69,8 @@ export interface ApiProduct {
   barcode?: string | null
   qrCode?: string | null
   publishAt?: string | null
+  viewCount?: number
+  bagCount?: number
   images?: { url: string; altText?: string | null; position?: number; isDefault?: boolean }[]
 }
 
@@ -86,6 +89,7 @@ export function fetchProducts(params?: {
   search?: string
   status?: ProductListStatus
   sort?: string
+  categoryId?: string
 }) {
   const qs = new URLSearchParams()
   if (params?.page) qs.set('page', String(params.page))
@@ -93,6 +97,7 @@ export function fetchProducts(params?: {
   if (params?.search) qs.set('search', params.search)
   if (params?.status) qs.set('status', params.status)
   if (params?.sort) qs.set('sort', params.sort)
+  if (params?.categoryId) qs.set('categoryId', params.categoryId)
   const query = qs.toString()
   return apiFetch<ProductsListResponse>(`/admin/products${query ? `?${query}` : ''}`)
 }
@@ -131,9 +136,10 @@ export interface ProductStatsResponse {
  * the API caps at 100 — so they stopped being true the moment the catalogue
  * outgrew a single page.
  */
-export function fetchProductStats(params?: { search?: string }) {
+export function fetchProductStats(params?: { search?: string; categoryId?: string }) {
   const qs = new URLSearchParams()
   if (params?.search) qs.set('search', params.search)
+  if (params?.categoryId) qs.set('categoryId', params.categoryId)
   const query = qs.toString()
   return apiFetch<ProductStatsResponse>(`/admin/products/stats${query ? `?${query}` : ''}`)
 }
@@ -289,6 +295,14 @@ export function archiveProductVariant(productId: string, variantId: string) {
   return apiFetch(`/admin/products/${productId}/variants/${variantId}/archive`, {
     method: 'PATCH',
   })
+}
+
+/** Removes a size added by mistake. The API refuses once it is on an order. */
+export function deleteProductVariant(productId: string, variantId: string) {
+  return apiFetch<{ success: boolean; deleted: string }>(
+    `/admin/products/${productId}/variants/${variantId}`,
+    { method: 'DELETE' },
+  )
 }
 
 export function deleteProductImage(productId: string, imageId: string) {
@@ -494,3 +508,34 @@ export function bulkUpsertCatalog(rows: CatalogUpsertRow[]) {
     timeoutMs: 120_000,
   })
 }
+
+export interface ZeroStockResult {
+  ok: boolean
+  productId: string
+  productName: string
+  productCode: string | null
+  variantsZeroed: number
+  totalVariants: number
+}
+
+export function zeroProductStock(productIdOrCode: string, reason?: string) {
+  return apiFetch<ZeroStockResult>(
+    `/admin/products/${encodeURIComponent(productIdOrCode)}/zero-stock`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    },
+  )
+}
+
+export function zeroProductStockByCode(code: string, reason?: string) {
+  return apiFetch<ZeroStockResult>('/admin/products/zero-stock-by-code', {
+    method: 'POST',
+    body: JSON.stringify({ code, reason }),
+  })
+}
+
+export function lookupProductByCode(code: string) {
+  return apiFetch<ApiProduct>(`/admin/products/lookup-by-code?code=${encodeURIComponent(code)}`)
+}
+

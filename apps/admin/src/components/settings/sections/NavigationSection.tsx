@@ -133,17 +133,9 @@ export function NavigationSection({ draft, setDraft, save, saving, apiOnline }: 
         subtitle="Footer columns live here. Header + department mega-menu are edited in Menu Control."
         badge="Menus"
       />
-      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: 'var(--ink-3)' }}>
-        This section owns <strong style={{ color: 'var(--ink-2)' }}>footer</strong> link groups.
-        For header / Men·Women·Kids mega rules, open{' '}
-        <Link
-          href="/dashboard/menu-control"
-          style={{ color: 'var(--violet-ink)', fontWeight: 600, textDecoration: 'underline' }}
-        >
-          Menu Control
-        </Link>
-        .
-      </p>
+      <Link href="/dashboard/menu-control" className="settings-add-btn" style={{ alignSelf: 'flex-start' }}>
+        Edit header menu →
+      </Link>
       <SectionCard title="Header navigation" subtitle="Links shown in the main nav bar across the storefront. Prefer Menu Control for department mega-menus.">
         <div className="settings-menu-list">
           {headerNav.map((link, i) => (

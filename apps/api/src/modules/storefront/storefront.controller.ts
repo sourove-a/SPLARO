@@ -30,7 +30,9 @@ import {
   StorefrontCartAddItemDto,
   StorefrontCartReplaceDto,
   StorefrontForgotPasswordDto,
+  StorefrontAccountLookupDto,
   StorefrontGoogleAuthDto,
+  StorefrontGoogleCodeDto,
   StorefrontCompletePhoneDto,
   StorefrontLoginDto,
   StorefrontOtpSendDto,
@@ -38,6 +40,8 @@ import {
   StorefrontResetPasswordDto,
   StorefrontSignupDto,
   StorefrontSubmitReviewDto,
+  StorefrontCreateReturnDto,
+  StorefrontStockAlertDto,
 } from '../../common/dtos/storefront.dto'
 import { PrismaService } from '../../common/prisma.service'
 import { CATALOG_CACHE_TTL } from '../../common/catalog-cache.constants'
@@ -45,6 +49,7 @@ import {
   buildCategoryTree,
   collectDescendantIds,
   pruneEmptyCategoryNodes,
+  visibleCategoryRows,
 } from '../../common/category-tree.util'
 import { CacheService } from '../../common/cache.service'
 import {
@@ -58,23 +63,31 @@ import { resolveStoreId } from '../../common/store.util'
 import { ensureJhingephoolCollection } from '../collections/jhingephool.util'
 import { storefrontVisibleProductWhere } from '../../common/storefront-product.util'
 import { serializePublicOrder } from '../../common/public-order.util'
-import { toPublicStorefrontOrders } from '../../common/storefront-order-view.util'
-import { mergeStorefrontConfig } from '../settings/storefront-config'
+import { normalizeBdPhone } from '../../common/bd-phone.util'
+import {
+  toPublicStorefrontOrders,
+  toTrackingOrders,
+  type TrackingViewer,
+} from '../../common/storefront-order-view.util'
+import { mergeStorefrontConfig, toPublicStorefrontConfig } from '../settings/storefront-config'
 import { NavBuilderService } from '../settings/nav-builder.service'
 import { StorefrontOrdersService } from './storefront-orders.service'
 import { OrderNotificationsService } from '../notifications/order-notifications.service'
 import { AdminTelegramHubService } from '../notifications/admin-telegram-hub.service'
 import { EmailService } from '../email/email.service'
 import { CustomersService } from '../customers/customers.service'
+import { GoogleIdTokenService } from './google-id-token.service'
 import { StorefrontAuthService } from './storefront-auth.service'
 import { StorefrontWishlistService } from './storefront-wishlist.service'
+import { StorefrontReturnsService } from './storefront-returns.service'
+import { StockAlertService } from '../notifications/stock-alert.service'
 import { StorefrontOtpService, isStorefrontPhoneOtpEnabled } from './storefront-otp.service'
 import { InvoiceService } from '../invoices/invoice.service'
 import { LegalPagesService } from '../content/legal-pages.service'
 import { FootwearConfigService } from '../content/footwear-config.service'
 import { PurgeDemoCatalogService } from '../catalog/purge-demo-catalog.service'
 import { PaymentIntegrationService } from '../integrations/payment-integration.service'
-import { PresenceService } from '../../common/presence.service'
+import { PresenceService, presenceCustomerMember } from '../../common/presence.service'
 import { internalSecretMatches } from '../../common/auth/internal-secret.util'
 
 function bearerToken(authorization?: string): string | undefined {
@@ -141,7 +154,10 @@ export class StorefrontController {
     private readonly email: EmailService,
     private readonly customers: CustomersService,
     private readonly storefrontAuth: StorefrontAuthService,
+    private readonly googleIdToken: GoogleIdTokenService,
     private readonly storefrontWishlist: StorefrontWishlistService,
+    private readonly storefrontReturns: StorefrontReturnsService,
+    private readonly stockAlerts: StockAlertService,
     private readonly storefrontOtp: StorefrontOtpService,
     private readonly invoices: InvoiceService,
     private readonly legalPages: LegalPagesService,
@@ -151,6 +167,25 @@ export class StorefrontController {
     private readonly paymentIntegration: PaymentIntegrationService,
     private readonly presence: PresenceService,
   ) {}
+
+  /**
+   * Resolve the signed-in shopper for customer-scoped routes. Every one of them
+   * repeated the same four steps; getting one of them wrong is how a customer
+   * ends up reading someone else's order.
+   */
+  private async requireCustomer(
+    storeId: string,
+    authorization?: string,
+    sessionHeader?: string,
+  ) {
+    const sessionToken = sessionFromHeaders(authorization, sessionHeader)
+    if (!sessionToken) throw new UnauthorizedException('Not signed in')
+    const user = await this.storefrontAuth.validateSession(sessionToken)
+    if (!user) throw new UnauthorizedException('Session expired')
+    const sid = await resolveStoreId(this.prisma, storeId)
+    const customerId = await this.storefrontAuth.ensureCustomerId(user, sid)
+    return { sid, customerId, user }
+  }
 
   @Get('nav')
   async getNav(@Query('storeId') storeId: string) {
@@ -177,7 +212,11 @@ export class StorefrontController {
       })
       if (!store) throw new NotFoundException('Store not found')
 
-      const config = mergeStorefrontConfig(store.settings?.storefrontConfig)
+      // Public route: storefrontConfig also holds SMTP credentials, webhooks and
+      // the admin role matrix. Only the allow-listed storefront keys go out.
+      const config = toPublicStorefrontConfig(
+        mergeStorefrontConfig(store.settings?.storefrontConfig),
+      )
       const settings = store.settings
       const [bkashConfigured, nagadConfigured, sslcommerzConfigured] = await Promise.all([
         this.paymentIntegration.isConfigured(sid, 'bkash').catch(() => false),
@@ -470,6 +509,42 @@ export class StorefrontController {
     )
   }
 
+  @Post('products/:id/view')
+  async recordProductView(
+    @Query('storeId') storeId: string,
+    @Param('id') id: string,
+  ) {
+    const sid = await resolveStoreId(this.prisma, storeId)
+    const product = await this.prisma.product.findFirst({
+      where: { id, storeId: sid },
+      select: { id: true },
+    })
+    if (!product) return { ok: false }
+    await this.prisma.product.update({
+      where: { id },
+      data: { viewCount: { increment: 1 } },
+    })
+    return { ok: true }
+  }
+
+  @Post('products/:id/bag')
+  async recordProductBag(
+    @Query('storeId') storeId: string,
+    @Param('id') id: string,
+  ) {
+    const sid = await resolveStoreId(this.prisma, storeId)
+    const product = await this.prisma.product.findFirst({
+      where: { id, storeId: sid },
+      select: { id: true },
+    })
+    if (!product) return { ok: false }
+    await this.prisma.product.update({
+      where: { id },
+      data: { bagCount: { increment: 1 } },
+    })
+    return { ok: true }
+  }
+
   @Get('customer/profile')
   async getCustomerProfile(
     @Query('storeId') storeId: string,
@@ -514,18 +589,39 @@ export class StorefrontController {
     const result = await this.storefrontAuth.signup(sid, {
       name: body.name,
       email: body.email,
-      phone: body.phone,
+      ...(body.phone ? { phone: body.phone } : {}),
       password: body.password,
     })
 
-    void this.telegramHub.notifyCustomerRegistered(sid, {
-      name: result.user.name,
-      email: result.user.email,
-      phone: result.user.phone,
-      source: 'Website signup',
-    })
+    // Without a number there is no Customer yet — complete-phone announces that one.
+    if (!result.user.needsPhone) {
+      void this.telegramHub.notifyCustomerRegistered(sid, {
+        name: result.user.name,
+        email: result.user.email,
+        phone: result.user.phone,
+        source: 'Website signup',
+      })
+    }
 
     return result
+  }
+
+  @Post('auth/lookup')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async authLookup(@Body() body: StorefrontAccountLookupDto) {
+    return this.storefrontAuth.lookupAccount(body.identifier)
+  }
+
+  @Post('auth/google/code')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async authGoogleCode(@Body() body: StorefrontGoogleCodeDto) {
+    return {
+      credential: await this.googleIdToken.exchangeCode(
+        body.code,
+        body.redirectUri,
+        body.codeVerifier,
+      ),
+    }
   }
 
   @Post('auth/login')
@@ -586,7 +682,7 @@ export class StorefrontController {
         name: result.user.name,
         email: result.user.email,
         phone: result.user.phone,
-        source: 'Google signup',
+        source: result.source ?? 'Website signup',
       })
     }
 
@@ -916,6 +1012,89 @@ export class StorefrontController {
     return { orders: toPublicStorefrontOrders(orders) }
   }
 
+  @Get('customer/returns')
+  async listCustomerReturns(
+    @Query('storeId') storeId: string,
+    @Headers('authorization') authorization?: string,
+    @Headers('x-splaro-session') sessionHeader?: string,
+  ) {
+    const { sid, customerId } = await this.requireCustomer(
+      storeId,
+      authorization,
+      sessionHeader,
+    )
+    return { returns: await this.storefrontReturns.listForCustomer(sid, customerId) }
+  }
+
+  /**
+   * What the shopper may still send back, and why not when the answer is
+   * nothing — the storefront asks before drawing the form so nobody fills one
+   * in only to be refused on submit.
+   */
+  @Get('customer/orders/:orderId/return-eligibility')
+  async returnEligibility(
+    @Param('orderId') orderId: string,
+    @Query('storeId') storeId: string,
+    @Headers('authorization') authorization?: string,
+    @Headers('x-splaro-session') sessionHeader?: string,
+  ) {
+    const { sid, customerId } = await this.requireCustomer(
+      storeId,
+      authorization,
+      sessionHeader,
+    )
+    return this.storefrontReturns.eligibility(sid, customerId, orderId)
+  }
+
+  @Post('customer/returns')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async createCustomerReturn(
+    @Query('storeId') storeId: string,
+    @Body() body: StorefrontCreateReturnDto,
+    @Headers('authorization') authorization?: string,
+    @Headers('x-splaro-session') sessionHeader?: string,
+  ) {
+    const { sid, customerId, user } = await this.requireCustomer(
+      storeId,
+      authorization,
+      sessionHeader,
+    )
+    const created = await this.storefrontReturns.create(sid, customerId, body)
+
+    // The request is already saved. An unreachable Telegram bot must not turn
+    // a filed return into a 500 the shopper retries.
+    await this.telegramHub
+      .notifyReturnRequest(sid, {
+        rmaNumber: created.rmaNumber,
+        invoiceNumber: created.invoiceNumber,
+        type: created.type === 'EXCHANGE' ? 'EXCHANGE' : 'RETURN',
+        customerName: user.name || user.phone || 'Customer',
+        reason: created.reason,
+        items: created.items.map(
+          (item) =>
+            `${item.productName}${item.variantName ? ` (${item.variantName})` : ''} \u00D7${item.quantity}`,
+        ),
+      })
+      .catch(() => undefined)
+
+    return { return: created }
+  }
+
+  @Get('customer/returns/:id')
+  async getCustomerReturn(
+    @Param('id') id: string,
+    @Query('storeId') storeId: string,
+    @Headers('authorization') authorization?: string,
+    @Headers('x-splaro-session') sessionHeader?: string,
+  ) {
+    const { sid, customerId } = await this.requireCustomer(
+      storeId,
+      authorization,
+      sessionHeader,
+    )
+    return { return: await this.storefrontReturns.getForCustomer(sid, customerId, id) }
+  }
+
   @Post('orders/payment-event')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async paymentEvent(
@@ -958,6 +1137,20 @@ export class StorefrontController {
     }
     const sid = await resolveStoreId(this.prisma, storeId)
 
+    // Anyone can ask by phone or order number; only an owner sees who the order
+    // is for and where it goes (see toTrackingOrders).
+    const sessionToken = sessionFromHeaders(authorization, sessionHeader)
+    const sessionUser = sessionToken
+      ? await this.storefrontAuth.validateSession(sessionToken)
+      : null
+    const sessionPhone = sessionUser?.phone ? normalizeBdPhone(sessionUser.phone) : null
+    const viewer: TrackingViewer = {
+      customerId: sessionUser?.customerId ?? null,
+      phone: sessionPhone,
+      email: sessionUser?.email || null,
+      provenPhone: null,
+    }
+
     if (invoiceRef) {
       const found = await this.storefrontOrders.findByInvoiceForTracking(
         storeId,
@@ -965,19 +1158,24 @@ export class StorefrontController {
         phoneRaw || undefined,
       )
       if (!found) throw new NotFoundException('Order not found')
-      return { orders: toPublicStorefrontOrders([found]) }
+      if (phoneRaw && isStorefrontPhoneOtpEnabled() && phoneAccess?.trim()) {
+        try {
+          await this.storefrontOtp.assertPhoneAccess(sid, phoneRaw, phoneAccess, sessionPhone)
+          viewer.provenPhone = phoneRaw
+        } catch {
+          // Not proven — the order still tracks, with personal details hidden.
+        }
+      }
+      return { orders: toTrackingOrders([found], viewer) }
     }
 
-    const sessionToken = sessionFromHeaders(authorization, sessionHeader)
-    const sessionPhone = sessionToken
-      ? await this.storefrontAuth.sessionPhone(sessionToken)
-      : null
     if (isStorefrontPhoneOtpEnabled()) {
       await this.storefrontOtp.assertPhoneAccess(sid, phoneRaw, phoneAccess, sessionPhone)
+      viewer.provenPhone = phoneRaw
     }
 
     const orders = await this.storefrontOrders.listForUser(storeId, phoneRaw)
-    return { orders: toPublicStorefrontOrders(orders) }
+    return { orders: toTrackingOrders(orders, viewer) }
   }
 
   @Get('orders/:id/invoice')
@@ -1042,6 +1240,48 @@ export class StorefrontController {
     })
     if (!order) throw new NotFoundException('Order not found')
     return { order: serializePublicOrder(order) }
+  }
+
+  /**
+   * "Tell me when it's back." Deliberately open to guests — the shopper who
+   * hits an out-of-stock page and is not signed in is exactly the one whose
+   * visit is otherwise lost.
+   */
+  @Post('stock-alerts')
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  async subscribeStockAlert(
+    @Query('storeId') storeId: string,
+    @Body() body: StorefrontStockAlertDto,
+    @Headers('authorization') authorization?: string,
+    @Headers('x-splaro-session') sessionHeader?: string,
+  ) {
+    const sid = await resolveStoreId(this.prisma, storeId)
+
+    // Attach it to the customer when they happen to be signed in, so the shop
+    // can see who is waiting — but never require it.
+    let customerId: string | undefined
+    const sessionToken = sessionFromHeaders(authorization, sessionHeader)
+    if (sessionToken) {
+      const user = await this.storefrontAuth.validateSession(sessionToken)
+      if (user) customerId = await this.storefrontAuth.ensureCustomerId(user, sid)
+    }
+
+    const subscription = await this.stockAlerts.subscribe(sid, {
+      productId: body.productId,
+      ...(body.variantId ? { variantId: body.variantId } : {}),
+      ...(body.email ? { email: body.email } : {}),
+      ...(body.phone ? { phone: body.phone } : {}),
+      ...(customerId ? { customerId } : {}),
+    })
+
+    return { alert: subscription }
+  }
+
+  /** One-click unsubscribe from the link in the alert — no sign-in, by design. */
+  @Post('stock-alerts/unsubscribe')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async unsubscribeStockAlert(@Body() body: { token?: string }) {
+    return this.stockAlerts.unsubscribe(body.token ?? '')
   }
 
   @Post('newsletter/subscribe')
@@ -1213,8 +1453,8 @@ export class StorefrontController {
   async listCategories(@Query('storeId') storeId: string) {
     const sid = await resolveStoreId(this.prisma, storeId)
     return this.cache.getOrSet(this.cache.storeKey(sid, 'categories'), CATALOG_CACHE_TTL.categories, async () => {
-      const categories = await this.prisma.category.findMany({
-        where: { storeId: sid, isActive: true },
+      const rows = await this.prisma.category.findMany({
+        where: { storeId: sid },
         include: {
           _count: {
             select: { products: { where: storefrontVisibleProductWhere() } },
@@ -1222,6 +1462,9 @@ export class StorefrontController {
         },
         orderBy: { sortOrder: 'asc' },
       })
+      // Hiding a parent hides the branch: filtering `isActive` in the query
+      // would instead orphan its children into top-level categories.
+      const categories = visibleCategoryRows(rows)
       const tree = pruneEmptyCategoryNodes(buildCategoryTree(categories))
       const keep = new Set<string>()
       const walk = (nodes: typeof tree) => {
@@ -1693,7 +1936,14 @@ export class StorefrontController {
     throw new ForbiddenException('Demo catalog seed is disabled. Add real products in admin.')
   }
 
-  /** Storefront visitor heartbeat — powers admin header "online now" count. */
+  /**
+   * Storefront visitor heartbeat — powers the admin "online now" count, and the
+   * per-customer dot in the customer list.
+   *
+   * The signed-in identity is resolved from the session here rather than taken
+   * from the request body. This route is public, so a body-supplied customer id
+   * would let anyone paint any shopper green.
+   */
   @Post('presence/heartbeat')
   // Browser requests arrive through the web BFF. Allow normal concurrent traffic while
   // retaining an IP-based ceiling against presence-set inflation.
@@ -1701,6 +1951,8 @@ export class StorefrontController {
   async presenceHeartbeat(
     @Query('storeId') storeId: string,
     @Body() body: { visitorId?: string },
+    @Headers('authorization') authorization?: string,
+    @Headers('x-splaro-session') sessionHeader?: string,
   ) {
     const visitorId = body.visitorId?.trim()
     if (!visitorId || visitorId.length > 128) {
@@ -1708,6 +1960,20 @@ export class StorefrontController {
     }
     const sid = await resolveStoreId(this.prisma, storeId)
     await this.presence.heartbeat(sid, visitorId, 'storefront')
+
+    // A shopper browsing in two tabs carries two visitor ids but one customer
+    // id, so the anonymous member still counts the sessions while this one
+    // answers "is this person here". Never create a customer row from a
+    // heartbeat — ensureCustomerId can reject an incomplete signup, and a
+    // background ping is no place to surface that.
+    const sessionToken = sessionFromHeaders(authorization, sessionHeader)
+    if (sessionToken) {
+      const user = await this.storefrontAuth.validateSession(sessionToken)
+      if (user?.customerId) {
+        await this.presence.heartbeat(sid, presenceCustomerMember(user.customerId), 'storefront')
+      }
+    }
+
     return { ok: true }
   }
 

@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { DcIcon } from './DcIcon'
 import { FONT } from './tokens'
+import { DcDatePicker } from './primitives/DcDatePicker'
 
 export interface DcModalProps {
   open: boolean
@@ -41,6 +43,10 @@ export function DcModal({
   children,
 }: DcModalProps) {
   const rootRef = useRef<HTMLDivElement>(null)
+  // The dialog portals to <body> so a transformed or clipped ancestor — a
+  // settings panel, a variant table — cannot trap a `position: fixed` overlay.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
   useEffect(() => {
@@ -50,7 +56,7 @@ export function DcModal({
       const focusable = rootRef.current?.querySelector<HTMLElement>(
         'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       )
-      focusable?.focus()
+      focusable?.focus({ preventScroll: true })
     }, 0)
     const onKey = (e: KeyboardEvent) => {
       const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')
@@ -69,23 +75,23 @@ export function DcModal({
       const last = focusable[focusable.length - 1]
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault()
-        last?.focus()
+        last?.focus({ preventScroll: true })
       } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault()
-        first?.focus()
+        first?.focus({ preventScroll: true })
       }
     }
     window.addEventListener('keydown', onKey)
     return () => {
       window.clearTimeout(focusTimer)
       window.removeEventListener('keydown', onKey)
-      previouslyFocused?.focus()
+      previouslyFocused?.focus({ preventScroll: true })
     }
   }, [open])
 
-  if (!open) return null
+  if (!open || !mounted) return null
 
-  return (
+  return createPortal(
     <div
       ref={rootRef}
       role="dialog"
@@ -98,7 +104,8 @@ export function DcModal({
         inset: 0,
         zIndex: 70,
         background: 'var(--overlay)',
-        backdropFilter: 'blur(2px)',
+        backdropFilter: 'blur(3px)',
+        WebkitBackdropFilter: 'blur(3px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -115,11 +122,13 @@ export function DcModal({
           display: 'flex',
           flexDirection: 'column',
           border: '1px solid var(--line-2)',
-          borderRadius: 14,
-          background: 'var(--surface)',
+          borderRadius: 'var(--r-drawer)',
+          background: 'var(--glass-strong)',
+          backdropFilter: 'var(--glass-blur)',
+          WebkitBackdropFilter: 'var(--glass-blur)',
           backgroundImage: 'var(--card-sheen)',
           overflow: 'hidden',
-          animation: 'dc-rise .14s ease-out',
+          animation: 'dc-rise var(--t-base, 200ms) cubic-bezier(.2,.8,.2,1)',
         }}
       >
         <div
@@ -136,7 +145,7 @@ export function DcModal({
             {subtitle ? (
               <span
                 style={{
-                  font: `400 11.5px/1.45 ${FONT}`,
+                  font: `400 12px/1.45 ${FONT}`,
                   color: 'var(--ink-3)',
                   textWrap: 'pretty',
                 }}
@@ -156,7 +165,7 @@ export function DcModal({
               height: 26,
               flex: 'none',
               border: 0,
-              borderRadius: 7,
+              borderRadius: 999,
               background: 'transparent',
               color: 'var(--ink-3)',
               cursor: 'pointer',
@@ -195,12 +204,12 @@ export function DcModal({
             style={{
               height: 34,
               padding: '0 14px',
-              borderRadius: 9,
-              border: '1px solid var(--line)',
+              borderRadius: 999,
+              border: '1px solid transparent',
               background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
+              color: 'var(--ink)',
               cursor: 'pointer',
-              font: `600 12.5px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
             }}
           >
             Cancel
@@ -212,12 +221,12 @@ export function DcModal({
             style={{
               height: 34,
               padding: '0 15px',
-              borderRadius: 9,
+              borderRadius: 999,
               cursor: busy || disabled ? 'not-allowed' : 'pointer',
-              font: `600 12.5px/1 ${FONT}`,
-              border: `1px solid ${danger ? 'var(--bad-bd)' : 'var(--violet-solid)'}`,
-              background: danger ? 'var(--bad-soft)' : 'var(--violet-solid)',
-              color: danger ? 'var(--bad)' : 'var(--on-violet)',
+              font: `700 13px/1 ${FONT}`,
+              border: `1px solid ${danger ? 'var(--bad)' : 'var(--violet-solid)'}`,
+              background: danger ? 'var(--bad)' : 'var(--violet-solid)',
+              color: danger ? 'var(--on-bad)' : 'var(--on-violet)',
               opacity: busy || disabled ? 0.58 : 1,
             }}
           >
@@ -225,7 +234,8 @@ export function DcModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -233,6 +243,8 @@ export interface DcFieldProps {
   label: string
   value: string
   onChange: (v: string) => void
+  type?: 'text' | 'date' | undefined
+  min?: string | undefined
   placeholder?: string | undefined
   hint?: string | undefined
   mono?: boolean | undefined
@@ -243,19 +255,23 @@ export function DcField({
   label,
   value,
   onChange,
+  type = 'text',
+  min,
   placeholder,
   hint,
-  mono,
+  mono: _mono,
   area,
 }: DcFieldProps) {
   const shared = {
     padding: '10px 12px',
-    borderRadius: 9,
-    border: '1px solid var(--line)',
-    background: 'var(--surface-2)',
+    borderRadius: 10,
+    border: '1.5px solid transparent',
+    background: 'var(--dc-field-fill)',
     outline: 'none',
     color: 'var(--ink)',
-    font: `400 12.5px/1.5 ${mono ? 'var(--mono)' : FONT}`,
+    // No code-looking text in admin (Shopify rule): `mono` keeps its place in
+    // the API but no longer switches the field to a monospace font.
+    font: `400 13px/1.5 ${FONT}`,
     width: '100%',
   } as const
 
@@ -263,9 +279,7 @@ export function DcField({
     <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <span
         style={{
-          font: `600 11px/1 ${FONT}`,
-          letterSpacing: '.07em',
-          textTransform: 'uppercase',
+          font: `600 12px/1 ${FONT}`,
           color: 'var(--ink-3)',
         }}
       >
@@ -279,9 +293,13 @@ export function DcField({
           onChange={(e) => onChange(e.target.value)}
           style={{ ...shared, resize: 'vertical' }}
         />
+      ) : type === 'date' ? (
+        <DcDatePicker value={value} onChange={onChange} min={min} placeholder={placeholder} ariaLabel={label} />
       ) : (
         <input
+          type={type}
           value={value}
+          min={min}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
           style={shared}
@@ -289,7 +307,7 @@ export function DcField({
       )}
       {hint ? (
         <span
-          style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+          style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
         >
           {hint}
         </span>

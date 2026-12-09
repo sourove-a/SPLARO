@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import type { AdminNavGroup } from '@/lib/navigation/admin-nav'
+import { useAdminPreferencesStore } from '@/store/preferencesStore'
 
 import { DcHeader, type DcHeaderProps } from './DcHeader'
 import { DcIcon } from './DcIcon'
 import { DcMobileAppChrome } from './DcMobileAppChrome'
 import { DcRail, type DcRailProps } from './DcRail'
 import { DcSidebar, type DcSidebarUser } from './DcSidebar'
+import { DcUploadIndicator } from './DcUploadIndicator'
 
 const SIDEBAR_KEY = 'splaro-admin-sidebar-collapsed'
 const RAIL_KEY = 'splaro-admin-rail-open'
@@ -63,6 +65,7 @@ export function DcShell({
   const [collapsed, setCollapsed] = useState(false)
   const [railOpen, setRailOpen] = useState(true)
   const [compactViewport, setCompactViewport] = useState(false)
+  const tableDensity = useAdminPreferencesStore((s) => s.tableDensity)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   // Persisted layout preferences are read after mount so SSR and the first
@@ -147,9 +150,10 @@ export function DcShell({
   return (
     <div
       className="dc-root dc-ambient"
+      data-density={tableDensity}
       data-compact={compactViewport ? 'true' : 'false'}
       data-mobile-nav-open={compactViewport && mobileNavOpen ? 'true' : 'false'}
-      style={{ minHeight: '100vh', display: 'flex' }}
+      style={{ minHeight: '100dvh', display: 'flex' }}
     >
       <DcSidebar
         groups={groups}
@@ -160,11 +164,13 @@ export function DcShell({
         onSignOut={onSignOut}
         onOpenProfile={onOpenProfile}
       />
-      {compactViewport && mobileNavOpen ? (
+      {compactViewport ? (
         <button
           type="button"
           className="dc-mobile-nav-backdrop"
           aria-label="Close navigation"
+          aria-hidden={!mobileNavOpen}
+          tabIndex={mobileNavOpen ? 0 : -1}
           onClick={() => setMobileNavOpen(false)}
         />
       ) : null}
@@ -204,6 +210,8 @@ export function DcShell({
 
           {!compactViewport && railOpen && rail ? <DcRail {...rail} /> : null}
         </div>
+
+        <DcUploadIndicator />
       </div>
 
       {onAskSplaro ? (

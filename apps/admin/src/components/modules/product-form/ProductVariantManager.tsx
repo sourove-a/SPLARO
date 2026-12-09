@@ -1,17 +1,24 @@
 'use client'
 
-import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Image from 'next/image'
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcField, DcInput } from '@/components/dc/product/DcProductFormPrimitives'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import { FONT, MONO } from '@/components/dc/tokens'
-import { useCreateProductVariant, useUpdateProductVariant, useArchiveProductVariant } from '@/lib/api/hooks'
+import {
+  useArchiveProductVariant,
+  useCreateProductVariant,
+  useDeleteProductVariant,
+  useUpdateProductVariant,
+} from '@/lib/api/hooks'
 import { toastFail, toastApiSaved, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { printVariantStickers } from '@/lib/admin/variant-stickers'
 import { displaySizeLabel } from '@splaro/config'
 import {
   confirmVariantArchived,
   confirmVariantCreated,
+  confirmVariantDeleted,
   confirmVariantSaved,
 } from '@/lib/admin/catalog-save'
 import {
@@ -33,7 +40,11 @@ import {
   sanitizeHexTyping,
   swatchCss,
 } from '@/lib/admin/colour-names'
-import { sizeChipsForDept, sizeDeptFromSlugOrName } from '@/lib/admin/size-presets'
+import {
+  sizeChipsForDept,
+  sizeDeptFromSlugOrName,
+  type SizeDeptKey,
+} from '@/lib/admin/size-presets'
 
 const btnPrimary: CSSProperties = {
   display: 'inline-flex',
@@ -42,12 +53,12 @@ const btnPrimary: CSSProperties = {
   gap: 8,
   height: 36,
   padding: '0 14px',
-  borderRadius: 9,
-  border: '1px solid var(--violet-bd)',
+  borderRadius: 999,
+  border: '1px solid transparent',
   background: 'var(--violet-solid)',
   color: 'var(--on-violet)',
   cursor: 'pointer',
-  font: `600 12.5px/1 ${FONT}`,
+  font: `600 13px/1 ${FONT}`,
 }
 
 const btnGhost: CSSProperties = {
@@ -57,12 +68,12 @@ const btnGhost: CSSProperties = {
   gap: 8,
   height: 36,
   padding: '0 14px',
-  borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface)',
-  color: 'var(--ink-2)',
+  borderRadius: 999,
+  border: '1px solid transparent',
+  background: 'var(--dc-btn-fill)',
+  color: 'var(--ink)',
   cursor: 'pointer',
-  font: `600 12.5px/1 ${FONT}`,
+  font: `700 13px/1 ${FONT}`,
 }
 
 const btnLink: CSSProperties = {
@@ -75,15 +86,15 @@ const btnLink: CSSProperties = {
   background: 'transparent',
   color: 'var(--violet)',
   cursor: 'pointer',
-  font: `600 12px/1 ${FONT}`,
+  font: `600 12.5px/1 ${FONT}`,
 }
 
 const selectStyle: CSSProperties = {
   height: 38,
   padding: '0 11px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   outline: 'none',
   width: '100%',
@@ -94,9 +105,7 @@ const selectStyle: CSSProperties = {
 const thStyle: CSSProperties = {
   textAlign: 'left',
   padding: '9px 12px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase',
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   background: 'var(--surface-2)',
@@ -121,6 +130,7 @@ function SizeChip({
 }) {
   return (
     <button
+      aria-pressed={on}
       type="button"
       disabled={disabled}
       title={taken ? 'Already exists for every selected colour' : undefined}
@@ -131,12 +141,12 @@ function SizeChip({
         gap: 7,
         height: 34,
         padding: '0 13px',
-        borderRadius: 9,
-        border: `1px solid ${on ? 'var(--violet-bd)' : 'var(--line)'}`,
-        background: on ? 'var(--violet-soft)' : taken ? 'var(--surface-2)' : 'var(--surface)',
-        color: on ? 'var(--violet)' : taken ? 'var(--ink-3)' : 'var(--ink-2)',
+        borderRadius: 999,
+        border: '1px solid transparent',
+        background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+        color: on ? 'var(--on-violet)' : taken ? 'var(--ink-3)' : 'var(--ink)',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        font: `600 12px/1 ${FONT}`,
+        font: `600 12.5px/1 ${FONT}`,
         opacity: taken ? 0.5 : 1,
       }}
     >
@@ -180,6 +190,12 @@ interface ProductVariantManagerProps {
   /** Product-level main (MRP) and sale — empty row prices inherit these. */
   productMainPrice?: string
   productSalePrice?: string
+  /**
+   * Lets the product panel's own "Save changes" flush unsaved variant rows too,
+   * and show them as unsaved — editing stock and saving the product used to
+   * drop the variant edits silently.
+   */
+  onUnsavedChange?: (count: number, save: () => Promise<void>) => void
 }
 
 interface RowDraft {
@@ -207,8 +223,20 @@ const STOCK_REASONS = [
 
 const SIZE_CHIPS = [
   'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL',
-  '36', '37', '38', '39', '40', '41', '42',
+  '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47',
 ] as const
+
+const LETTER_TO_PANTS_MAP: Record<string, string> = {
+  XS: '28',
+  S: '30',
+  M: '32',
+  L: '34',
+  XL: '36',
+  XXL: '38',
+  '2XL': '38',
+  '3XL': '40',
+  '4XL': '42',
+}
 
 function serverStock(v: Variant): number {
   return Number(v.stock ?? v.stockQuantity ?? 0)
@@ -247,13 +275,11 @@ const EMPTY_DRAFT: RowDraft = {
 }
 
 function pendingVariantId(
-  updatePending: boolean,
-  updateVars: { variantId?: string } | undefined,
-  archivePending: boolean,
-  archiveVars: { variantId?: string } | undefined,
+  ...mutations: Array<[boolean, { variantId?: string } | undefined]>
 ): string | null {
-  if (updatePending && updateVars?.variantId) return updateVars.variantId
-  if (archivePending && archiveVars?.variantId) return archiveVars.variantId
+  for (const [pending, vars] of mutations) {
+    if (pending && vars?.variantId) return vars.variantId
+  }
   return null
 }
 
@@ -291,6 +317,20 @@ function colourRowsFromVariants(rows: Variant[]): ColourDraft[] {
   return out.length
     ? out
     : [{ id: 'c-seed-default', name: 'Default', hex: DEFAULT_COLOUR_HEX, image: '' }]
+}
+
+function isDraftEdited(d: RowDraft, base: RowDraft): boolean {
+  return (
+    d.size !== base.size ||
+    d.colorName !== base.colorName ||
+    d.colorHex !== base.colorHex ||
+    d.image !== base.image ||
+    d.sku !== base.sku ||
+    d.barcode !== base.barcode ||
+    d.price !== base.price ||
+    d.compareAtPrice !== base.compareAtPrice ||
+    d.stock !== base.stock
+  )
 }
 
 function isRowDirty(v: Variant, d: RowDraft): boolean {
@@ -356,15 +396,15 @@ function CodeChip({ label, value }: { label: string; value: string }) {
         maxWidth: 180,
         padding: '4px 8px',
         borderRadius: 7,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
+        border: '1px solid transparent',
+        background: 'var(--surface-3)',
         color: text ? 'var(--ink)' : 'var(--ink-3)',
         cursor: text ? 'pointer' : 'default',
-        font: `500 11px/1.2 ${MONO}`,
+        font: `500 12px/1.2 ${MONO}`,
         textAlign: 'left',
       }}
     >
-      <span style={{ font: `600 8.5px/1 ${FONT}`, letterSpacing: '.08em', color: 'var(--ink-3)' }}>
+      <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
         {label}
       </span>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
@@ -395,27 +435,62 @@ export function ProductVariantManager({
   departmentHint,
   productMainPrice = '',
   productSalePrice = '',
+  onUnsavedChange,
 }: ProductVariantManagerProps) {
   const updateVariant = useUpdateProductVariant()
   const createVariant = useCreateProductVariant()
   const archiveVariant = useArchiveProductVariant()
+  const deleteVariant = useDeleteProductVariant()
+
+  const detectedDept = useMemo(() => sizeDeptFromSlugOrName(departmentHint), [departmentHint])
+  const [activePreset, setActivePreset] = useState<SizeDeptKey | null>(null)
+  const currentDept = activePreset ?? detectedDept
 
   const sizeChips = useMemo(() => {
-    const dept = sizeDeptFromSlugOrName(departmentHint)
-    if (dept === 'default') return [...SIZE_CHIPS]
-    return sizeChipsForDept(dept)
-  }, [departmentHint])
+    if (currentDept === 'default') return [...SIZE_CHIPS]
+    return sizeChipsForDept(currentDept)
+  }, [currentDept])
 
   const [drafts, setDrafts] = useState<Record<string, RowDraft>>(() => {
     const map: Record<string, RowDraft> = {}
     variants.forEach((v) => { if (v.id) map[v.id] = draftFromVariant(v) })
     return map
   })
+  const serverDraftRef = useRef<Record<string, RowDraft>>({})
+
+  const hasLetterSizes = useMemo(() => {
+    return variants.some((v) => {
+      const s = ((v.id && drafts[v.id]?.size) || v.size || '').trim().toUpperCase()
+      return Boolean(LETTER_TO_PANTS_MAP[s])
+    })
+  }, [variants, drafts])
+
+  const applyPantsQuickMap = () => {
+    let mappedCount = 0
+    setDrafts((prev) => {
+      const next = { ...prev }
+      for (const v of variants) {
+        if (!v.id) continue
+        const cur = next[v.id] ?? draftFromVariant(v)
+        const upper = cur.size.trim().toUpperCase()
+        if (LETTER_TO_PANTS_MAP[upper]) {
+          next[v.id] = { ...cur, size: LETTER_TO_PANTS_MAP[upper] }
+          mappedCount += 1
+        }
+      }
+      return next
+    })
+    if (mappedCount > 0) {
+      toastOk(`Mapped ${mappedCount} size${mappedCount === 1 ? '' : 's'} to numeric (30, 32, 34, 36). Click "Save unsaved" to persist.`)
+    }
+  }
+
   const [selectedSizes, setSelectedSizes] = useState<string[]>([])
   const [customSize, setCustomSize] = useState('')
   const [colorRows, setColorRows] = useState<ColourDraft[]>(() => colourRowsFromVariants(variants))
   const [bulk, setBulk] = useState({ stock: '10' })
   const [bulkBusy, setBulkBusy] = useState(false)
+  const { confirm, confirmDialog } = useDcConfirm()
   const [skuPrefix, setSkuPrefix] = useState('')
   const [bulkAllBusy, setBulkAllBusy] = useState<'sku' | 'save' | null>(null)
   const [showManual, setShowManual] = useState(false)
@@ -429,10 +504,9 @@ export function ProductVariantManager({
   const [historyLoading, setHistoryLoading] = useState(false)
 
   const busyId = pendingVariantId(
-    updateVariant.isPending,
-    updateVariant.variables as { variantId?: string } | undefined,
-    archiveVariant.isPending,
-    archiveVariant.variables as { variantId?: string } | undefined,
+    [updateVariant.isPending, updateVariant.variables as { variantId?: string } | undefined],
+    [archiveVariant.isPending, archiveVariant.variables as { variantId?: string } | undefined],
+    [deleteVariant.isPending, deleteVariant.variables as { variantId?: string } | undefined],
   )
 
   useEffect(() => {
@@ -442,11 +516,21 @@ export function ProductVariantManager({
       variants.forEach((v) => {
         if (!v.id) return
         liveIds.add(v.id)
+        const fresh = draftFromVariant(v)
+        const lastServer = serverDraftRef.current[v.id]
+        serverDraftRef.current[v.id] = fresh
         if (v.id === busyId) return
-        next[v.id] = draftFromVariant(v)
+        // Keep whatever the admin is typing: only take server values when the row
+        // has no unsaved local edits (compared against the previous server snapshot).
+        const local = prev[v.id]
+        if (local && lastServer && isDraftEdited(local, lastServer)) return
+        next[v.id] = fresh
       })
       Object.keys(next).forEach((id) => {
-        if (!liveIds.has(id)) delete next[id]
+        if (!liveIds.has(id)) {
+          delete next[id]
+          delete serverDraftRef.current[id]
+        }
       })
       return next
     })
@@ -569,14 +653,22 @@ export function ProductVariantManager({
         const sb = ((b.id && drafts[b.id]) || draftFromVariant(b)).size
         const ia = sizeChips.indexOf(sa)
         const ib = sizeChips.indexOf(sb)
-        return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || sa.localeCompare(sb)
+        if (ia !== -1 && ib !== -1) return ia - ib
+        if (ia !== -1) return -1
+        if (ib !== -1) return 1
+        const na = Number(sa)
+        const nb = Number(sb)
+        if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb
+        return sa.localeCompare(sb)
       })
     }
     return groups
   }, [filteredVariants, drafts, sizeChips])
 
   const syncDraftFromServer = (variantId: string, row: Variant) => {
-    setDrafts((prev) => ({ ...prev, [variantId]: draftFromVariant(row) }))
+    const fresh = draftFromVariant(row)
+    serverDraftRef.current[variantId] = fresh
+    setDrafts((prev) => ({ ...prev, [variantId]: fresh }))
   }
 
   const toggleSizeChip = (size: string) => {
@@ -759,6 +851,14 @@ export function ProductVariantManager({
     }
   }
 
+  const saveAllRef = useRef(saveAllDirty)
+  useEffect(() => {
+    saveAllRef.current = saveAllDirty
+  })
+  useEffect(() => {
+    onUnsavedChange?.(dirtyIds.size, () => saveAllRef.current())
+  }, [dirtyIds.size, onUnsavedChange])
+
   const applyStockToAll = async () => {
     const stock = Number(bulk.stock)
     if (Number.isNaN(stock) || stock < 0) {
@@ -766,7 +866,13 @@ export function ProductVariantManager({
       return
     }
     if (!variants.length) return
-    if (!window.confirm(`Set available quantity to ${stock} for all variants?`)) return
+    const okStock = await confirm({
+      title: `Set available quantity to ${stock} for all variants?`,
+      subtitle: 'Every active variant on this product is overwritten with that quantity.',
+      confirmLabel: 'Apply to all',
+      danger: true,
+    })
+    if (!okStock) return
 
     setBulkBusy(true)
     let saved = 0
@@ -813,7 +919,13 @@ export function ProductVariantManager({
       return
     }
     if (!variants.length) return
-    if (!window.confirm(`Set every variant to the product price (৳${price})?`)) return
+    const okPrice = await confirm({
+      title: `Set every variant to the product price (৳${price})?`,
+      subtitle: 'Per-variant prices on this product are replaced by the product price.',
+      confirmLabel: 'Apply price to all',
+      danger: true,
+    })
+    if (!okPrice) return
 
     setBulkBusy(true)
     let saved = 0
@@ -889,8 +1001,20 @@ export function ProductVariantManager({
       () => updateVariant.mutateAsync(payload),
     )
     if (ok) {
-      const fresh = variants.find((row) => row.id === v.id) ?? v
-      syncDraftFromServer(v.id, fresh)
+      syncDraftFromServer(v.id, {
+        ...v,
+        size: d.size.trim(),
+        color: d.color.trim() || d.colorName.trim(),
+        colorName: d.colorName.trim(),
+        colorHex: d.colorHex.trim(),
+        image: d.image.trim(),
+        sku: d.sku.trim(),
+        barcode: d.barcode.trim(),
+        price,
+        compareAtPrice: compareAt,
+        stock,
+        stockQuantity: stock,
+      })
       if (historyFor === v.id) void openHistory(v.id)
     }
   }
@@ -1047,13 +1171,38 @@ export function ProductVariantManager({
 
   const archiveRow = async (v: Variant) => {
     if (!v.id) return
-    if (!window.confirm(`Archive variant ${displaySizeLabel(v.size) || '—'} / ${v.colorName ?? v.color ?? '—'}?`)) return
+    const okArchive = await confirm({
+      title: `Archive ${displaySizeLabel(v.size) || '—'} / ${v.colorName ?? v.color ?? '—'}?`,
+      subtitle: 'The variant stops selling but stays on past orders and can be restored.',
+      confirmLabel: 'Archive variant',
+      danger: true,
+    })
+    if (!okArchive) return
     const ok = await confirmVariantArchived(
       productId,
       v.id,
       () => archiveVariant.mutateAsync({ productId, variantId: v.id! }),
     )
     if (ok) syncDraftFromServer(v.id, { ...v, isActive: false })
+  }
+
+  const deleteRow = async (v: Variant) => {
+    if (!v.id) return
+    const label = `${displaySizeLabel(v.size) || '—'} / ${v.colorName ?? v.color ?? '—'}`
+    const okDelete = await confirm({
+      title: `Remove ${label} for good?`,
+      subtitle:
+        'Use this for a size added by mistake. A size that has already sold cannot be removed — archive it instead.',
+      confirmLabel: 'Remove variant',
+      danger: true,
+    })
+    if (!okDelete) return
+    await confirmVariantDeleted(
+      productId,
+      v.id,
+      label,
+      () => deleteVariant.mutateAsync({ productId, variantId: v.id! }),
+    )
   }
 
   const submitAdd = async () => {
@@ -1085,6 +1234,38 @@ export function ProductVariantManager({
     }
   }
 
+  /**
+   * Seed the manual add form from the variants already on the product so the
+   * admin only has to confirm — SKU/barcode stay blank because the API issues
+   * the canonical codes on create.
+   */
+  const nextVariantDraft = (): RowDraft => {
+    const last = variants.length ? variants[variants.length - 1] : null
+    const base = last ? draftFor(last) : null
+    const usedSizes = variants.map((v) => (v.id && drafts[v.id]?.size) || displaySizeLabel(v.size) || '')
+    const known = new Set(usedSizes.map((s) => s.trim().toLowerCase()).filter(Boolean))
+    const numeric = usedSizes.map((s) => Number(s.trim())).filter((n) => Number.isFinite(n) && n > 0)
+
+    let size = ''
+    if (numeric.length === usedSizes.filter(Boolean).length && numeric.length > 0) {
+      size = String(Math.max(...numeric) + 1)
+    } else {
+      size = sizeChips.find((chip) => !known.has(chip.trim().toLowerCase())) ?? ''
+    }
+
+    return {
+      ...EMPTY_DRAFT,
+      size,
+      color: base?.color ?? '',
+      colorName: base?.colorName || EMPTY_DRAFT.colorName,
+      colorHex: base?.colorHex || EMPTY_DRAFT.colorHex,
+      image: base?.image ?? '',
+      price: base?.price || productSalePrice.trim() || productMainPrice.trim(),
+      compareAtPrice: base?.compareAtPrice || productMainPrice.trim(),
+      stock: base?.stock || EMPTY_DRAFT.stock,
+    }
+  }
+
   const rowBusy = (id?: string) => id != null && busyId === id
 
   return (
@@ -1102,18 +1283,58 @@ export function ProductVariantManager({
       >
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>Size × colour matrix</span>
-          <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             Pick sizes + colours, then generate only the missing combos.
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" style={btnLink} onClick={() => setSelectedSizes([...sizeChips])}>
-            Select all sizes
-          </button>
-          <button type="button" style={btnLink} onClick={() => setSelectedSizes([])} disabled={!selectedSizes.length}>
-            Clear
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Preset:</span>
+            {(
+              [
+                { key: 'pants', label: 'Pants (28–40)' },
+                { key: 'men', label: 'Men Tops (S–3XL)' },
+                { key: 'women', label: 'Women (XS–XXL)' },
+                { key: 'footwear', label: 'Footwear (36–47)' },
+                { key: 'kids', label: 'Kids' },
+              ] as const
+            ).map((p) => {
+              const isActive = currentDept === p.key
+              return (
+                <button
+                  aria-pressed={isActive}
+                  key={p.key}
+                  type="button"
+                  onClick={() => setActivePreset(p.key)}
+                  style={{
+                    padding: '9px 14px',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: isActive ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                    color: isActive ? 'var(--on-violet)' : 'var(--ink)',
+                    cursor: 'pointer',
+                    font: `600 13px/1 ${FONT}`,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                >
+                  {isActive ? <DcIcon name="icon-check" size={10} /> : null}
+                  {p.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" style={btnLink} onClick={() => setSelectedSizes([...sizeChips])}>
+              Select all sizes
+            </button>
+            <button type="button" style={btnLink} onClick={() => setSelectedSizes([])} disabled={!selectedSizes.length}>
+              Clear
+            </button>
+          </div>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -1174,7 +1395,7 @@ export function ProductVariantManager({
                   width: 34,
                   height: 34,
                   borderRadius: 9,
-                  border: '1px solid var(--line-2)',
+                  border: '1px solid transparent',
                   background: swatchCss(row.hex),
                   cursor: 'pointer',
                   position: 'relative',
@@ -1285,7 +1506,7 @@ export function ProductVariantManager({
           style={{ margin: 0 }}
         >
           <DcIcon name="icon-layers" size={14} color="var(--ink-3)" />
-          <span style={{ flex: 1, font: `500 12.5px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
+          <span style={{ flex: 1, font: `500 13px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
             {selectedSizes.length} sizes × {readyColours.length} colours → {generatePlan.fresh} new
             {generatePlan.skip ? ` · ${generatePlan.skip} already exist` : ''}
           </span>
@@ -1352,7 +1573,7 @@ export function ProductVariantManager({
 
       <div className="dc-variant-summary">
         <DcIcon name="icon-layers" size={14} color="var(--ink-3)" />
-        <span style={{ flex: 1, minWidth: 160, font: `500 12.5px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
+        <span style={{ flex: 1, minWidth: 160, font: `500 13px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
           {variants.length} variant{variants.length === 1 ? '' : 's'} · {totalAvailable} available
           {dirtyIds.size ? ` · ${dirtyIds.size} unsaved` : ''}
         </span>
@@ -1368,6 +1589,42 @@ export function ProductVariantManager({
         ) : null}
       </div>
 
+      {hasLetterSizes && (currentDept === 'pants' || detectedDept === 'pants') ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '10px 14px',
+            borderRadius: 10,
+            border: '1px solid var(--warn-bd)',
+            background: 'var(--warn-soft)',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <DcIcon name="icon-alert-circle" size={15} color="var(--warn)" />
+            <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink)' }}>
+              This pants product currently has letter sizes (S · M · L · XL). Quick-convert to numeric waist sizes?
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={applyPantsQuickMap}
+            style={{
+              ...btnPrimary,
+              height: 30,
+              padding: '0 12px',
+              fontSize: 12.5,
+            }}
+          >
+            <DcIcon name="icon-repeat" size={12} />
+            Quick map S·M·L·XL → 30·32·34·36
+          </button>
+        </div>
+      ) : null}
+
       {variants.length === 0 ? (
         <div
           style={{
@@ -1376,7 +1633,7 @@ export function ProductVariantManager({
             padding: '28px 16px',
             textAlign: 'center',
             color: 'var(--ink-3)',
-            font: `400 12.5px/1.5 ${FONT}`,
+            font: `400 13px/1.5 ${FONT}`,
           }}
         >
           No variants yet. Select sizes + colours above and generate.
@@ -1396,14 +1653,14 @@ export function ProductVariantManager({
                 type="button"
                 onClick={() => setStockFilter(key)}
                 style={{
-                  height: 30,
+                  height: 34,
                   padding: '0 10px',
-                  borderRadius: 8,
-                  border: `1px solid ${stockFilter === key ? 'var(--violet-bd)' : 'var(--line)'}`,
-                  background: stockFilter === key ? 'var(--violet-soft)' : 'var(--surface)',
-                  color: stockFilter === key ? 'var(--violet)' : 'var(--ink-2)',
+                  borderRadius: 999,
+                  border: '1px solid transparent',
+                  background: stockFilter === key ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                  color: stockFilter === key ? 'var(--on-violet)' : 'var(--ink)',
                   cursor: 'pointer',
-                  font: `600 11.5px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
                 }}
               >
                 {key === 'all' ? 'All stock' : key === 'in' ? 'In stock' : key === 'low' ? 'Low' : 'Out'}
@@ -1416,14 +1673,14 @@ export function ProductVariantManager({
                     type="button"
                     onClick={() => setColourFilter('all')}
                     style={{
-                      height: 30,
+                      height: 34,
                       padding: '0 10px',
-                      borderRadius: 8,
-                      border: `1px solid ${colourFilter === 'all' ? 'var(--violet-bd)' : 'var(--line)'}`,
-                      background: colourFilter === 'all' ? 'var(--violet-soft)' : 'var(--surface)',
-                      color: colourFilter === 'all' ? 'var(--violet)' : 'var(--ink-2)',
+                      borderRadius: 999,
+                      border: '1px solid transparent',
+                      background: colourFilter === 'all' ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                      color: colourFilter === 'all' ? 'var(--on-violet)' : 'var(--ink)',
                       cursor: 'pointer',
-                      font: `600 11.5px/1 ${FONT}`,
+                      font: `600 13px/1 ${FONT}`,
                     }}
                   >
                     All colours
@@ -1438,13 +1695,13 @@ export function ProductVariantManager({
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
-                        height: 30,
+                        height: 34,
                         padding: '0 10px',
-                        borderRadius: 8,
-                        border: `1px solid ${colourFilter === c.hex ? 'var(--violet-bd)' : 'var(--line)'}`,
-                        background: colourFilter === c.hex ? 'var(--violet-soft)' : 'var(--surface)',
+                        borderRadius: 999,
+                        border: '1px solid transparent',
+                        background: colourFilter === c.hex ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                         cursor: 'pointer',
-                        font: `600 11.5px/1 ${FONT}`,
+                        font: `600 13px/1 ${FONT}`,
                         color: 'var(--ink-2)',
                       }}
                     >
@@ -1518,7 +1775,7 @@ export function ProductVariantManager({
               <tbody>
                 {filteredVariants.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ padding: 24, textAlign: 'center', font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <td colSpan={8} style={{ padding: 24, textAlign: 'center', font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                       No variants match this filter.
                     </td>
                   </tr>
@@ -1548,7 +1805,7 @@ export function ProductVariantManager({
                               background: 'transparent',
                               cursor: 'pointer',
                               padding: 0,
-                              font: `600 12.5px/1 ${FONT}`,
+                              font: `600 13px/1 ${FONT}`,
                               color: 'var(--ink)',
                             }}
                           >
@@ -1563,7 +1820,7 @@ export function ProductVariantManager({
                               }}
                             />
                             {group.name}
-                            <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                               {group.rows.length} · {groupQty} pcs
                             </span>
                           </button>
@@ -1627,10 +1884,33 @@ export function ProductVariantManager({
                             }}
                           />
                           <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-                            <strong style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>
-                              {d.size || '—'}
-                            </strong>
-                            <span style={{ font: `400 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                              <DcInput
+                                value={d.size}
+                                placeholder="Size"
+                                title="Edit size (e.g. 30, 32, 34)"
+                                onChange={(e) =>
+                                  v.id && setField(v.id, 'size', e.target.value.trim().toUpperCase())
+                                }
+                                onKeyDown={onEnter}
+                                list={`size-chips-list-${v.id}`}
+                                style={{
+                                  height: 28,
+                                  width: 62,
+                                  fontWeight: 700,
+                                  fontSize: 13,
+                                  textAlign: 'center',
+                                  borderRadius: 7,
+                                  padding: '0 4px',
+                                }}
+                              />
+                              <datalist id={`size-chips-list-${v.id}`}>
+                                {sizeChips.map((sz) => (
+                                  <option key={sz} value={sz} />
+                                ))}
+                              </datalist>
+                            </div>
+                            <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
                               {d.colorName || 'Default'}
                             </span>
                           </span>
@@ -1706,19 +1986,19 @@ export function ProductVariantManager({
                             <span
                               style={{
                                 flex: 'none',
-                                padding: '3px 7px',
-                                borderRadius: 6,
+                                padding: '4px 10px',
+                                borderRadius: 99,
                                 border: `1px solid ${status.bd}`,
                                 background: status.bg,
                                 color: status.fg,
-                                font: `600 10px/1 ${FONT}`,
+                                font: `600 11.5px/1 ${FONT}`,
                               }}
                             >
                               {status.label}
                             </span>
                           </div>
                           {stockChanged ? (
-                            <span style={{ font: `500 11px/1.3 ${MONO}`, color: 'var(--ink-2)' }}>
+                            <span style={{ font: `500 12px/1.3 ${MONO}`, color: 'var(--ink-2)' }}>
                               was {wasStock} → {nowStock} ({stockDelta > 0 ? '+' : ''}
                               {stockDelta})
                             </span>
@@ -1777,7 +2057,7 @@ export function ProductVariantManager({
                               ...btnPrimary,
                               height: 32,
                               padding: '0 12px',
-                              font: `600 12px/1 ${FONT}`,
+                              font: `600 12.5px/1 ${FONT}`,
                               opacity: busy ? 0.55 : 1,
                             }}
                             disabled={busy}
@@ -1820,6 +2100,22 @@ export function ProductVariantManager({
                           >
                             <DcIcon name="icon-archive" size={14} />
                           </button>
+                          <button
+                            type="button"
+                            title="Remove this size — only if it never sold"
+                            disabled={busy}
+                            onClick={() => void deleteRow(v)}
+                            style={{
+                              ...btnGhost,
+                              height: 32,
+                              width: 32,
+                              padding: 0,
+                              color: 'var(--bad)',
+                              opacity: busy ? 0.4 : 1,
+                            }}
+                          >
+                            <DcIcon name="icon-trash" size={14} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1834,11 +2130,11 @@ export function ProductVariantManager({
                           }}
                         >
                           {historyLoading ? (
-                            <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                               Loading ledger…
                             </span>
                           ) : historyRows.length === 0 ? (
-                            <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                               No movements yet — first save creates the ledger.
                             </span>
                           ) : (
@@ -1851,15 +2147,15 @@ export function ProductVariantManager({
                                     flexWrap: 'wrap',
                                     gap: 10,
                                     alignItems: 'baseline',
-                                    font: `500 12px/1.35 ${FONT}`,
+                                    font: `500 12.5px/1.35 ${FONT}`,
                                     color: 'var(--ink-2)',
                                   }}
                                 >
-                                  <span style={{ font: `500 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                                  <span style={{ font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                                     {formatLedgerWhen(row.createdAt)}
                                   </span>
                                   <span>{row.action}</span>
-                                  <span style={{ font: `600 12px/1 ${MONO}`, color: 'var(--ink)' }}>
+                                  <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
                                     {row.stockBefore} → {row.stockAfter} ({row.quantity > 0 ? '+' : ''}
                                     {row.quantity})
                                   </span>
@@ -1952,6 +2248,7 @@ export function ProductVariantManager({
               <DcInput
                 mono
                 value={addDraft.sku}
+                placeholder="Auto"
                 onChange={(e) => setAddDraft((p) => ({ ...p, sku: e.target.value }))}
               />
             </DcField>
@@ -1959,6 +2256,7 @@ export function ProductVariantManager({
               <DcInput
                 mono
                 value={addDraft.barcode}
+                placeholder="Auto"
                 onChange={(e) => setAddDraft((p) => ({ ...p, barcode: e.target.value }))}
               />
             </DcField>
@@ -1987,19 +2285,22 @@ export function ProductVariantManager({
       ) : (
         <button
           type="button"
-          onClick={() => setShowManual(true)}
+          onClick={() => {
+            setAddDraft(nextVariantDraft())
+            setShowManual(true)
+          }}
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 7,
             height: 38,
             padding: '0 14px',
-            borderRadius: 9,
-            border: '1px dashed var(--line-2)',
-            background: 'transparent',
+            borderRadius: 999,
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink-2)',
             cursor: 'pointer',
-            font: `600 12.5px/1 ${FONT}`,
+            font: `600 13px/1 ${FONT}`,
             alignSelf: 'flex-start',
           }}
         >
@@ -2007,6 +2308,7 @@ export function ProductVariantManager({
           Add another variant
         </button>
       )}
+      {confirmDialog}
     </div>
   )
 }

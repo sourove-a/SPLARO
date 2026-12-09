@@ -20,8 +20,8 @@ import { DcStoragePanel } from '@/components/dc/media/DcStoragePanel'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
-import { resolutionGrade } from '@/lib/media/asset-meta'
+import { FONT, toneStyle } from '@/components/dc/tokens'
+import { formatMediaBytes, resolutionGrade } from '@/lib/media/asset-meta'
 import { useCategories, useMedia, useMediaFolders, useMediaStorage, useProducts } from '@/lib/api/hooks'
 import {
   bulkDeleteMediaAssets,
@@ -39,6 +39,7 @@ import {
   restoreMediaAsset,
   BUILT_IN_MEDIA_FOLDERS,
   folderChipLabel,
+  mediaFolderFromSelection,
   mediaFolderLabel,
   normalizeMediaFolder,
   updateMediaAsset,
@@ -67,19 +68,18 @@ import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { type MediaDeptFolder } from '@/lib/admin/size-presets'
 import { heroMediaPreviewSrc } from '@splaro/config'
 import '@/styles/dc-media-library.css'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
+  font: `600 13px/1.2 ${FONT}`,
+  color: 'var(--ink)',
 }
 
 const iconButton = {
@@ -94,8 +94,8 @@ const modalInput = {
   width: '100%',
   height: 38,
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid var(--dc-field-line, var(--line-2))',
+  background: 'var(--surface)',
   color: 'var(--ink)',
   padding: '0 10px',
   font: `500 13px/1 ${FONT}`,
@@ -163,12 +163,14 @@ function FolderSelect({
   folders,
   selectStyle,
   inputStyle,
+  disabled = false,
 }: {
   value: MediaFolder
   onChange: (next: MediaFolder) => void
   folders: MediaFolderSummary[]
   selectStyle: CSSProperties
   inputStyle: CSSProperties
+  disabled?: boolean
 }) {
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState('')
@@ -187,6 +189,7 @@ function FolderSelect({
         <input
           autoFocus
           value={draft}
+          disabled={disabled}
           onChange={(event) => {
             setDraft(event.target.value)
             onChange(normalizeMediaFolder(event.target.value))
@@ -196,11 +199,12 @@ function FolderSelect({
           style={inputStyle}
         />
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <span style={{ font: `400 11px/1.4 ${FONT}`, color: slug ? 'var(--ink-3)' : 'var(--bad)' }}>
+          <span style={{ font: `400 12px/1.4 ${FONT}`, color: slug ? 'var(--ink-3)' : 'var(--bad)' }}>
             {slug ? `Saved as “${slug}”` : 'Enter a folder name'}
           </span>
           <button
             type="button"
+            disabled={disabled}
             onClick={() => {
               setCreating(false)
               setDraft('')
@@ -211,7 +215,7 @@ function FolderSelect({
               background: 'none',
               padding: 0,
               cursor: 'pointer',
-              font: `600 11px/1 ${FONT}`,
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--violet)',
             }}
           >
@@ -225,6 +229,7 @@ function FolderSelect({
   return (
     <select
       value={value}
+      disabled={disabled}
       onChange={(event) => {
         if (event.target.value === NEW_FOLDER_OPTION) {
           setCreating(true)
@@ -244,6 +249,30 @@ function FolderSelect({
       <option value={NEW_FOLDER_OPTION}>+ New folder…</option>
     </select>
   )
+}
+
+function assetTypeLabel(type: string): string {
+  return type ? type.charAt(0).toUpperCase() + type.slice(1).toLowerCase() : '—'
+}
+
+/**
+ * One quiet line under the name, as in Shopify Files: format, pixels, weight.
+ * Library files are the default, so only the other sources (Product, Banner,
+ * Category) name themselves.
+ */
+function assetSubline(asset: MediaAsset): string {
+  const type = asset.type && asset.type.toLowerCase() !== 'library' ? assetTypeLabel(asset.type) : ''
+  const subtype = (asset.mimeType ?? '').split('/')[1] ?? ''
+  const format = subtype ? subtype.replace('+xml', '').replace('jpeg', 'jpg').toUpperCase() : ''
+  const pixels = asset.width && asset.height ? `${asset.width}×${asset.height}` : ''
+  const weight = asset.sizeBytes ? formatMediaBytes(asset.sizeBytes) : ''
+  return [type, format, pixels, weight].filter(Boolean).join(' · ')
+}
+
+function canDeleteAsset(asset: MediaAsset): boolean {
+  const type = asset.type.toLowerCase()
+  if (type === 'product') return Boolean(asset.productId)
+  return type === 'library' || type === 'banner' || type === 'category'
 }
 
 function assetOwnerHref(asset: MediaAsset): string | null {
@@ -321,6 +350,7 @@ function DcMediaLibraryBody() {
   const [createParent, setCreateParent] = useState<string | null>(null)
   /** Files picked in one go — a batch skips the single-file modal for a queue. */
   const [queueFiles, setQueueFiles] = useState<File[]>([])
+  const [queueFolder, setQueueFolder] = useState<MediaFolder>('media')
   const [queueBusy, setQueueBusy] = useState(false)
   const [renameFolderOpen, setRenameFolderOpen] = useState(false)
   const [renameFolderLabel, setRenameFolderLabel] = useState('')
@@ -480,6 +510,13 @@ function DcMediaLibraryBody() {
       await selectUploadFile(files[0])
       return
     }
+    const targetFolder = mediaFolderFromSelection(mediaFolder)
+    if (!targetFolder) {
+      toast('bad', 'Choose a folder first', 'Select a Media Library folder before starting a bulk upload.')
+      return
+    }
+    setUploadFolder(targetFolder)
+    setQueueFolder(targetFolder)
     setQueueFiles(files)
   }
 
@@ -500,9 +537,7 @@ function DcMediaLibraryBody() {
         if (dimensions.width < 1 || dimensions.height < 1) throw new Error('Invalid image dimensions')
       }
       setAttachProductId('')
-      const logicalFolder = deptFolder === 'all'
-        ? 'media'
-        : (deptFolder.replace(/^products-?/, '') || 'media') as MediaFolder
+      const logicalFolder = mediaFolderFromSelection(mediaFolder)
       setUploadFolder(logicalFolder)
       setUploadName(file.name.replace(/\.[^.]+$/, '') || '')
       setUploadAlt(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ') || '')
@@ -512,6 +547,66 @@ function DcMediaLibraryBody() {
       toast('bad', 'Unreadable file', 'Browser could not decode this file. Choose another supported format.')
     }
   }
+
+  /*
+   * Drop anywhere on the page, or paste an image, to upload — not only onto the
+   * grid. Before this an empty folder (or the empty state) had no drop target and
+   * the browser opened the dropped file instead. Moving cards between folders is
+   * untouched: those drags carry no Files.
+   */
+  const canDropUpload = libraryPane === 'live' && !pendingFile && queueFiles.length === 0
+  const dropTargetLabel = mediaFolderLabel(mediaFolderFromSelection(mediaFolder))
+  const dragDepthRef = useRef(0)
+  const selectUploadFilesRef = useRef(selectUploadFiles)
+  selectUploadFilesRef.current = selectUploadFiles
+  useEffect(() => {
+    const carriesFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files')
+    const onEnter = (event: DragEvent) => {
+      if (!carriesFiles(event)) return
+      event.preventDefault()
+      dragDepthRef.current += 1
+      if (canDropUpload) setDropActive(true)
+    }
+    const onOver = (event: DragEvent) => {
+      if (!carriesFiles(event)) return
+      event.preventDefault()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = canDropUpload ? 'copy' : 'none'
+    }
+    const onLeave = (event: DragEvent) => {
+      if (!carriesFiles(event)) return
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+      if (dragDepthRef.current === 0) setDropActive(false)
+    }
+    const onDrop = (event: DragEvent) => {
+      if (!carriesFiles(event)) return
+      event.preventDefault()
+      dragDepthRef.current = 0
+      setDropActive(false)
+      if (!canDropUpload) return
+      void selectUploadFilesRef.current([...(event.dataTransfer?.files ?? [])])
+    }
+    const onPaste = (event: ClipboardEvent) => {
+      if (!canDropUpload) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      const files = [...(event.clipboardData?.files ?? [])]
+      if (files.length === 0) return
+      event.preventDefault()
+      void selectUploadFilesRef.current(files)
+    }
+    window.addEventListener('dragenter', onEnter)
+    window.addEventListener('dragover', onOver)
+    window.addEventListener('dragleave', onLeave)
+    window.addEventListener('drop', onDrop)
+    window.addEventListener('paste', onPaste)
+    return () => {
+      window.removeEventListener('dragenter', onEnter)
+      window.removeEventListener('dragover', onOver)
+      window.removeEventListener('dragleave', onLeave)
+      window.removeEventListener('drop', onDrop)
+      window.removeEventListener('paste', onPaste)
+    }
+  }, [canDropUpload])
 
   const uploadMut = useMutation({
     mutationFn: async ({
@@ -544,6 +639,8 @@ function DcMediaLibraryBody() {
       let committed = false
       try {
         const uploaded = await uploadAdminImage(file, uploadFolderName, {
+          // The library draws its own progress; the shell indicator stays out.
+          silent: true,
           signal: controller.signal,
           uploadId,
           watermark: !productId && watermarkUpload,
@@ -710,7 +807,7 @@ function DcMediaLibraryBody() {
       invalidate()
       toast('ok', 'Folder ready', folder.builtIn ? folderChipLabel(folder) : `${folderChipLabel(folder)} · ${folder.name}`)
     },
-    onError: (err) => toast('bad', 'Could not create folder', err instanceof Error ? err.message : 'POST /admin/media/folders failed'),
+    onError: (err) => toast('bad', 'Could not create folder', err instanceof Error ? err.message : 'That did not go through. Please try again.'),
   })
 
   /** Folder a new folder should nest under, from the rail or the modal checkbox. */
@@ -732,7 +829,7 @@ function DcMediaLibraryBody() {
       )
     },
     onError: (err) =>
-      toast('bad', 'Move failed', err instanceof Error ? err.message : 'POST /admin/media/bulk-move failed'),
+      toast('bad', 'Move failed', err instanceof Error ? err.message : 'That did not go through. Please try again.'),
   })
 
   const deleteFolderMut = useMutation({
@@ -928,6 +1025,19 @@ function DcMediaLibraryBody() {
         }}
       />
 
+      {dropActive ? (
+        <div className="dc-mlib__dropzone" aria-hidden="true">
+          <div className="dc-mlib__dropzone-card">
+            <span className="dc-mlib__dropzone-icon">
+              <DcIcon name="icon-upload" size={22} />
+            </span>
+            <strong>Drop files to upload</strong>
+            <span>Saving to {dropTargetLabel}</span>
+            <small>JPG, PNG, WebP, GIF, AVIF, SVG, PDF, MP4 or WebM · up to {MAX_UPLOAD_LABEL}</small>
+          </div>
+        </div>
+      ) : null}
+
       <DcPageHead
         crumbGroup="Content"
         title={libraryPane === 'trash' ? 'Media Library · Trash' : libraryPane === 'duplicates' ? 'Media Library · Duplicates' : 'Media Library'}
@@ -966,15 +1076,49 @@ function DcMediaLibraryBody() {
           setLibraryPane('trash')
           setSelectedIds(new Set())
         }}
+        onOpenOrphans={() => {
+          setLibraryPane('orphans')
+          setSelectedIds(new Set())
+        }}
       />
 
+      <div className="dc-mlib__layout">
+        <DcFolderRail
+          tree={folderTree}
+          active={mediaFolder}
+          totalCount={stats?.total ?? assets.length}
+          suggestions={folderSuggestions}
+          busy={folderQuery.isFetching || moveMut.isPending}
+          onSelect={(slug) => {
+            const targetFolder = mediaFolderFromSelection(slug)
+            setDeptFolder(slug)
+            setUploadFolder(targetFolder)
+            setSelectedIds(new Set())
+          }}
+          onCreate={(parentSlug) => {
+            setCreateParent(parentSlug ?? null)
+            setNewFolderLabel('')
+            setNestUnder(false)
+            setNewFolderOpen(true)
+          }}
+          onCreateNamed={(label) => createFolderMut.mutate({ label, parentSlug: undefined })}
+          onRename={(node) => {
+            setDeptFolder(node.name)
+            setRenameFolderLabel(node.label?.trim() || mediaFolderLabel(node.name))
+            setRenameFolderOpen(true)
+          }}
+          onDelete={(node) => deleteFolderMut.mutate(node.name)}
+          onDropAssets={(slug, ids) => moveMut.mutate({ ids, folder: slug })}
+          draggedIds={() => dragIdsRef.current}
+        />
+        <div className="dc-mlib__main">
       <div className="dc-mlib__bar">
         <div className="dc-mlib__seg" role="tablist" aria-label="Library views">
           {(
             [
               ['live', 'Library'],
               ['trash', 'Trash'],
-              ['duplicates', 'Dupes'],
+              ['duplicates', 'Duplicates'],
               ['orphans', 'Orphans'],
             ] as const
           ).map(([id, title]) => (
@@ -999,7 +1143,7 @@ function DcMediaLibraryBody() {
             ref={searchRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search  ( / )"
+            placeholder="Search files"
             aria-label="Search media"
           />
         </div>
@@ -1025,9 +1169,26 @@ function DcMediaLibraryBody() {
           <option value="name">Name</option>
           <option value="size">Size</option>
         </select>
-        <button type="button" className="dc-mlib__tool" onClick={() => setViewMode(viewMode === 'grid' ? 'table' : 'grid')}>
-          {viewMode === 'grid' ? 'Table' : 'Grid'}
-        </button>
+        <div className="dc-mlib__view" role="group" aria-label="Layout">
+          <button
+            type="button"
+            aria-pressed={viewMode === 'grid'}
+            aria-label="Grid view"
+            title="Grid view"
+            onClick={() => setViewMode('grid')}
+          >
+            <DcIcon name="icon-layout-grid" size={15} />
+          </button>
+          <button
+            type="button"
+            aria-pressed={viewMode === 'table'}
+            aria-label="List view"
+            title="List view"
+            onClick={() => setViewMode('table')}
+          >
+            <DcIcon name="icon-list" size={15} />
+          </button>
+        </div>
         {selectedIds.size > 0 && libraryPane === 'live' ? (
           <button
             type="button"
@@ -1083,7 +1244,9 @@ function DcMediaLibraryBody() {
             </button>
           </>
         ) : null}
-        <span className="dc-mlib__quiet">{rows.length}</span>
+        <span className="dc-mlib__quiet">
+          {rows.length} file{rows.length === 1 ? '' : 's'}
+        </span>
       </div>
 
       {libraryPane === 'trash' ? (
@@ -1092,34 +1255,6 @@ function DcMediaLibraryBody() {
         </p>
       ) : null}
 
-      <div className="dc-mlib__layout">
-        <DcFolderRail
-          tree={folderTree}
-          active={mediaFolder}
-          totalCount={stats?.total ?? assets.length}
-          suggestions={folderSuggestions}
-          busy={folderQuery.isFetching || moveMut.isPending}
-          onSelect={(slug) => {
-            setDeptFolder(slug)
-            setSelectedIds(new Set())
-          }}
-          onCreate={(parentSlug) => {
-            setCreateParent(parentSlug ?? null)
-            setNewFolderLabel('')
-            setNestUnder(false)
-            setNewFolderOpen(true)
-          }}
-          onCreateNamed={(label) => createFolderMut.mutate({ label, parentSlug: undefined })}
-          onRename={(node) => {
-            setDeptFolder(node.name)
-            setRenameFolderLabel(node.label?.trim() || mediaFolderLabel(node.name))
-            setRenameFolderOpen(true)
-          }}
-          onDelete={(node) => deleteFolderMut.mutate(node.name)}
-          onDropAssets={(slug, ids) => moveMut.mutate({ ids, folder: slug })}
-          draggedIds={() => dragIdsRef.current}
-        />
-        <div className="dc-mlib__main">
       {libraryPane === 'orphans' ? (
         <DcOrphanPane onChanged={invalidate} toast={toast} />
       ) : libraryPane === 'duplicates' ? (
@@ -1143,8 +1278,8 @@ function DcMediaLibraryBody() {
         <DcEmptyState
           icon="icon-image"
           title="Media library is empty"
-          body="Upload an image here, or attach one from a product / hero slide. Upload can save to the library or attach straight to a product."
-          cta="Upload image"
+          body="Drop files anywhere on this page, paste an image, or choose files. Upload saves to the library or attaches straight to a product."
+          cta="Upload files"
           onCta={() => fileRef.current?.click()}
         />
       ) : (
@@ -1152,29 +1287,14 @@ function DcMediaLibraryBody() {
 
           {rows.length === 0 ? (
             <div style={{ ...card, padding: '48px 20px', textAlign: 'center' }}>
-              <span style={{ font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
                 {selectedLibraryFolder && selectedLibraryFolder.count === 0
                   ? 'This folder is empty. Upload to add files, or delete the empty folder.'
                   : 'Nothing matches that filter.'}
               </span>
             </div>
           ) : (
-            <div
-              className="dc-mlib__stage"
-              onDragOver={(event) => {
-                if (event.dataTransfer.types.includes('Files')) {
-                  event.preventDefault()
-                  setDropActive(true)
-                }
-              }}
-              onDragLeave={() => setDropActive(false)}
-              onDrop={(event) => {
-                event.preventDefault()
-                setDropActive(false)
-                void selectUploadFiles([...(event.dataTransfer.files ?? [])])
-              }}
-            >
-              {dropActive ? <div className="dc-mlib__dropveil">Drop to upload</div> : null}
+            <div className="dc-mlib__stage">
               {viewMode === 'table' ? (
                 <div style={{ ...card, overflow: 'auto' }}>
                   <table className="dc-mlib__table" style={{ width: '100%', minWidth: 760 }}>
@@ -1210,9 +1330,9 @@ function DcMediaLibraryBody() {
                               <span>{a.name}</span>
                             </button>
                           </td>
-                          <td>{a.type}</td>
-                          <td>{a.sizeBytes ? `${(a.sizeBytes / 1024).toFixed(0)} KB` : '—'}</td>
-                          <td>{a.folder ?? '—'}</td>
+                          <td>{assetTypeLabel(a.type)}</td>
+                          <td>{a.sizeBytes ? formatMediaBytes(a.sizeBytes) : '—'}</td>
+                          <td>{a.folder ? mediaFolderLabel(a.folder) : '—'}</td>
                           <td>
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                               <button
@@ -1244,7 +1364,7 @@ function DcMediaLibraryBody() {
                 </div>
               ) : (
               <div
-                className="dc-mlib__grid"
+                className={`dc-mlib__grid${selectedIds.size > 0 ? ' has-selection' : ''}`}
                 ref={gridRef}
                 role="listbox"
                 aria-label="Media assets"
@@ -1337,7 +1457,6 @@ function DcMediaLibraryBody() {
                             }}
                           />
                       ) : null}
-                        <span className="dc-mlib__type">{a.type}</span>
                       <MediaThumbnail
                         url={url}
                         alt={a.altText || ''}
@@ -1355,6 +1474,7 @@ function DcMediaLibraryBody() {
                       <span className="dc-mlib__name" title={a.name}>
                         {a.name}
                       </span>
+                      <span className="dc-mlib__sub">{assetSubline(a)}</span>
 
                       <div className="dc-mlib__meta">
                         <span
@@ -1363,28 +1483,25 @@ function DcMediaLibraryBody() {
                             alignItems: 'center',
                             height: 22,
                             padding: '0 7px',
-                            borderRadius: 6,
+                            borderRadius: 7,
                             border: `1px solid ${gradeTone.bd}`,
                             background: gradeTone.bg,
                             color: gradeTone.fg,
-                            font: `600 10.5px/1 ${FONT}`,
+                            font: `600 11.5px/1 ${FONT}`,
                             textTransform: 'capitalize',
                           }}
                         >
                           {grade.label}
                         </span>
                         {noAlt ? (
-                          <span style={{ font: `600 10.5px/1 ${FONT}`, color: 'var(--warn)' }}>
-                            no alt
+                          <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--warn)' }}>
+                            No description
                           </span>
                         ) : null}
                         <span style={{ flex: 1 }} />
                       </div>
                       <div className="dc-mlib__actions">
-                        {a.type.toLowerCase() === 'library' ||
-                        (a.type.toLowerCase() === 'product' && a.productId) ||
-                        a.type.toLowerCase() === 'banner' ||
-                        a.type.toLowerCase() === 'category' ? (
+                        {libraryPane === 'trash' && canDeleteAsset(a) ? (
                           <button
                             type="button"
                             className="dc-mlib__del"
@@ -1393,7 +1510,7 @@ function DcMediaLibraryBody() {
                               setDeleteTarget(a)
                             }}
                           >
-                            {libraryPane === 'trash' ? 'Delete forever' : 'Delete'}
+                            Delete forever
                           </button>
                         ) : null}
                         {/* "Delete forever" is the button above — it opens the
@@ -1533,27 +1650,27 @@ function DcMediaLibraryBody() {
                             ) : null}
                             {assetOwnerHref(a) ? (
                               <AssetAction
-                                label="Open owner module"
+                                label="Open where it lives"
                                 icon="icon-external-link"
                                 onClick={() => router.push(assetOwnerHref(a)!)}
+                              />
+                            ) : null}
+                            {/* In the menu, not on the tile: a red button on every
+                                photo made the library look like a warning. */}
+                            {libraryPane !== 'trash' && canDeleteAsset(a) ? (
+                              <AssetAction
+                                label="Delete"
+                                icon="icon-trash-2"
+                                onClick={() => {
+                                  setDeleteUsage([])
+                                  setDeleteTarget(a)
+                                }}
                               />
                             ) : null}
                           </div>
                         </details>
                       </div>
 
-                      <span
-                        style={{
-                          font: `400 10.5px/1.35 ${MONO}`,
-                          color: 'var(--ink-3)',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                        title={a.source}
-                      >
-                        {a.source}
-                      </span>
                       </div>
                     </article>
                   )
@@ -1569,12 +1686,12 @@ function DcMediaLibraryBody() {
                     alignSelf: 'center',
                     height: 34,
                     padding: '0 16px',
-                    borderRadius: 9,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface-2)',
-                    color: 'var(--ink-2)',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
                     cursor: media.isFetchingNextPage ? 'wait' : 'pointer',
-                    font: `600 12px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   {media.isFetchingNextPage ? 'Loading…' : 'Load more media'}
@@ -1589,12 +1706,8 @@ function DcMediaLibraryBody() {
 
       <DcModal
         open={Boolean(pendingFile)}
-        title="Upload image"
-        subtitle={
-          pendingFile
-            ? `${pendingFile.name} · pick menu folder and a display name`
-            : undefined
-        }
+        title="Upload file"
+        subtitle={pendingFile ? 'Name it, describe it and choose where it lives.' : undefined}
         confirmLabel={attachProductId ? 'Attach to product' : 'Save to library'}
         busy={uploadMut.isPending}
         busyLabel={
@@ -1624,49 +1737,55 @@ function DcMediaLibraryBody() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {uploadPreview ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '112px 1fr', gap: 12, alignItems: 'center' }}>
+            <div className="dc-mlib__upfile">
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
-              <img
-                src={uploadPreview}
-                alt="Selected upload preview"
-                style={{ width: 112, height: 84, objectFit: 'cover', borderRadius: 9, border: '1px solid var(--line)' }}
-              />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
-                <span style={{ font: `600 12px/1.3 ${FONT}`, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {pendingFile?.name}
-                </span>
-                <span style={{ font: `400 11px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
-                  {pendingFile ? `${(pendingFile.size / 1024 / 1024).toFixed(2)} MB` : ''}
-                  {uploadDimensions ? ` · ${uploadDimensions.width} × ${uploadDimensions.height}px` : ''}
+              <img src={uploadPreview} alt="Selected upload preview" className="dc-mlib__upfile-img" />
+              <div className="dc-mlib__upfile-text">
+                <span className="dc-mlib__upfile-name">{pendingFile?.name}</span>
+                <span className="dc-mlib__upfile-meta">
+                  {pendingFile ? formatMediaBytes(pendingFile.size) : ''}
+                  {uploadDimensions ? ` · ${uploadDimensions.width}×${uploadDimensions.height} px` : ''}
                 </span>
               </div>
             </div>
           ) : null}
+          {uploadMut.isPending ? (
+            <div
+              className="dc-mlib__progress"
+              role="progressbar"
+              aria-label="Upload progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={uploadPhase === 'uploading' ? uploadProgress : 100}
+            >
+              <div className="dc-mlib__progress-head">
+                <span>
+                  {uploadPhase === 'indexing'
+                    ? 'Adding to the library…'
+                    : uploadPhase === 'optimizing'
+                      ? 'Optimizing…'
+                      : 'Uploading…'}
+                </span>
+                <span>{uploadPhase === 'uploading' ? `${uploadProgress}%` : '100%'}</span>
+              </div>
+              <div className="dc-mlib__progress-track">
+                <span style={{ width: `${uploadPhase === 'uploading' ? uploadProgress : 100}%` }} />
+              </div>
+            </div>
+          ) : null}
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', letterSpacing: '.06em' }}>
-              MENU
-            </span>
+            <span className="dc-mlib__label">Folder</span>
             <FolderSelect
               value={uploadFolder}
               onChange={setUploadFolder}
               folders={libraryFolders}
-              selectStyle={{
-                height: 38,
-                borderRadius: 9,
-                border: '1px solid var(--line)',
-                background: 'var(--surface-2)',
-                color: 'var(--ink)',
-                padding: '0 10px',
-                font: `500 13px/1 ${FONT}`,
-              }}
+              selectStyle={modalInput}
               inputStyle={modalInput}
             />
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', letterSpacing: '.06em' }}>
-              ALT TEXT
-            </span>
+            <span className="dc-mlib__label">Alt text</span>
             <input
               value={uploadAlt}
               onChange={(e) => setUploadAlt(e.target.value)}
@@ -1676,41 +1795,23 @@ function DcMediaLibraryBody() {
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', letterSpacing: '.06em' }}>
-              NAME
-            </span>
+            <span className="dc-mlib__label">Name</span>
             <input
               value={uploadName}
               onChange={(e) => setUploadName(e.target.value)}
               placeholder="e.g. Navy Loafer Front"
-              style={{
-                height: 38,
-                borderRadius: 9,
-                border: '1px solid var(--line)',
-                background: 'var(--surface-2)',
-                color: 'var(--ink)',
-                padding: '0 10px',
-                font: `500 13px/1 ${FONT}`,
-              }}
+              style={modalInput}
             />
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)', letterSpacing: '.06em' }}>
-              PRODUCT (OPTIONAL)
+            <span className="dc-mlib__label">
+              Product <span style={{ fontWeight: 400, color: 'var(--ink-3)' }}>(optional)</span>
             </span>
             <select
               value={attachProductId}
               onChange={(e) => setAttachProductId(e.target.value)}
-              style={{
-                height: 38,
-                borderRadius: 9,
-                border: '1px solid var(--line)',
-                background: 'var(--surface-2)',
-                color: 'var(--ink)',
-                padding: '0 10px',
-                font: `500 13px/1 ${FONT}`,
-              }}
+              style={modalInput}
             >
               <option value="">Library only — not on a product yet</option>
               {productOptions.map((p) => (
@@ -1721,8 +1822,8 @@ function DcMediaLibraryBody() {
             </select>
           </label>
           {RASTER_UPLOAD.has(pendingFile?.type ?? '') ? (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
-              <input type="checkbox" checked={watermarkUpload} onChange={(event) => setWatermarkUpload(event.target.checked)} />
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+              <DcSwitch checked={watermarkUpload} onChange={() => setWatermarkUpload((v) => !v)} label="Add SPLARO mark" />
               Overlay SPLARO mark on this raster upload
             </label>
           ) : null}
@@ -1732,7 +1833,7 @@ function DcMediaLibraryBody() {
       <DcModal
         open={queueFiles.length > 0}
         title={`Upload ${queueFiles.length} files`}
-        subtitle={`Saving to ${mediaFolderLabel(uploadFolder)} — each file keeps its own name and alt text.`}
+        subtitle={`Saving to ${mediaFolderLabel(queueFolder)} — each file keeps its own name and alt text.`}
         confirmLabel="Done"
         busy={queueBusy}
         busyLabel="Uploading…"
@@ -1749,14 +1850,15 @@ function DcMediaLibraryBody() {
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span style={capsLabel}>Folder for this batch</span>
             <FolderSelect
-              value={uploadFolder}
-              onChange={setUploadFolder}
+              value={queueFolder}
+              onChange={setQueueFolder}
               folders={libraryFolders}
               selectStyle={modalInput}
               inputStyle={modalInput}
+              disabled={queueBusy}
             />
           </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
             <input
               type="checkbox"
               checked={watermarkUpload}
@@ -1768,18 +1870,18 @@ function DcMediaLibraryBody() {
           {queueFiles.length > 0 ? (
             <DcUploadQueue
               files={queueFiles}
-              folder={uploadFolder}
+              folder={queueFolder}
               watermark={watermarkUpload}
               onProgressChange={setQueueBusy}
               onFinished={({ saved, failed, duplicates }) => {
                 invalidate()
-                if (saved > 0) setDeptFolder(uploadFolder)
+                if (saved > 0) setDeptFolder(queueFolder)
                 if (failed > 0) {
                   toast('warn', `${saved} saved · ${failed} failed`, 'Retry the failed rows, or remove them and try a smaller file.')
                 } else if (duplicates > 0) {
-                  toast('ok', `${saved} saved`, `${duplicates} already existed in the library — check the Dupes pane.`)
+                  toast('ok', `${saved} saved`, `${duplicates} already existed in the library — check the Duplicates tab.`)
                 } else {
-                  toast('ok', `${saved} file${saved === 1 ? '' : 's'} saved`, mediaFolderLabel(uploadFolder))
+                  toast('ok', `${saved} file${saved === 1 ? '' : 's'} saved`, mediaFolderLabel(queueFolder))
                 }
               }}
             />
@@ -1822,11 +1924,11 @@ function DcMediaLibraryBody() {
           />
         </label>
         {createParent ? (
-          <p style={{ marginTop: 10, font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ marginTop: 10, font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             Nested inside {mediaFolderLabel(createParent)}.
           </p>
         ) : selectedLibraryFolder && !selectedLibraryFolder.builtIn && !selectedLibraryFolder.name.includes('/') ? (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
             <input type="checkbox" checked={nestUnder} onChange={(event) => setNestUnder(event.target.checked)} />
             Nest inside {folderChipLabel(selectedLibraryFolder)}
           </label>
@@ -1864,13 +1966,13 @@ function DcMediaLibraryBody() {
       >
         {deleteUsage.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ font: `600 12px/1.4 ${FONT}`, color: 'var(--bad)' }}>
+            <span style={{ font: `600 12.5px/1.4 ${FONT}`, color: 'var(--bad)' }}>
               Delete blocked — image is linked in {deleteUsage.length} place{deleteUsage.length === 1 ? '' : 's'}.
             </span>
             {deleteUsage.map((usage) => (
               <div key={`${usage.type}-${usage.id}`} style={{ padding: '9px 10px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface-2)' }}>
-                <span style={{ font: `600 10px/1 ${FONT}`, color: 'var(--ink-3)', textTransform: 'uppercase' }}>{usage.type}</span>
-                <span style={{ marginLeft: 8, font: `500 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>{usage.label}</span>
+                <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{usage.type}</span>
+                <span style={{ marginLeft: 8, font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{usage.label}</span>
               </div>
             ))}
           </div>
@@ -2048,7 +2150,7 @@ function DcMediaLibraryBody() {
           input.click()
         }}
       >
-        <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
           {cropTarget?.name} — current file stays until the new upload is indexed.
         </span>
       </DcModal>
@@ -2062,12 +2164,12 @@ function DcMediaLibraryBody() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {(usageInspect?.usage ?? []).length === 0 ? (
-            <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>Not linked anywhere in the catalogue.</span>
+            <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>Not linked anywhere in the catalogue.</span>
           ) : (
             usageInspect?.usage.map((usage) => (
               <div key={`${usage.type}-${usage.id}`} style={{ padding: '9px 10px', border: '1px solid var(--line)', borderRadius: 8 }}>
-                <span style={{ font: `600 10px/1 ${FONT}`, color: 'var(--ink-3)', textTransform: 'uppercase' }}>{usage.type}</span>
-                <span style={{ marginLeft: 8, font: `500 12px/1.3 ${FONT}` }}>{usage.label}</span>
+                <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{usage.type}</span>
+                <span style={{ marginLeft: 8, font: `500 12.5px/1.3 ${FONT}` }}>{usage.label}</span>
               </div>
             ))
           )}
@@ -2151,7 +2253,7 @@ function MediaThumbnail({
         }}
       >
         <DcIcon name="icon-image-off" size={16} />
-        <span style={{ font: `600 10.5px/1 ${FONT}` }}>{failed ? 'Image unavailable' : 'No image URL'}</span>
+        <span style={{ font: `600 11.5px/1 ${FONT}` }}>{failed ? 'Image unavailable' : 'No image URL'}</span>
         {failed ? (
           <button
             type="button"
@@ -2161,7 +2263,7 @@ function MediaThumbnail({
               setFailed(false)
               setAttempt((value) => value + 1)
             }}
-            style={{ ...iconButton, font: `600 10.5px/1 ${FONT}` }}
+            style={{ ...iconButton, font: `600 11.5px/1 ${FONT}` }}
           >
             Retry
           </button>
@@ -2232,7 +2334,7 @@ function AssetAction({
         background: 'transparent',
         color: danger ? 'var(--bad)' : 'var(--ink-2)',
         cursor: 'pointer',
-        font: `600 11.5px/1.2 ${FONT}`,
+        font: `600 12px/1.2 ${FONT}`,
         textAlign: 'left',
       }}
     >

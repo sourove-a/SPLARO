@@ -6,13 +6,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcModal } from '@/components/dc/DcModal'
 import { useDcScreen } from '@/components/dc/DcScreenContext'
-import { FONT, MONO, formatTaka, statusToneStyle } from '@/components/dc/tokens'
+import { FONT, formatTaka, statusToneStyle } from '@/components/dc/tokens'
 import { resolveMediaUrl } from '@/lib/media-url'
 import { downloadInvoice } from '@/lib/admin/admin-actions'
 import { formatBdPhone, operatorOf, telHref } from '@/lib/format/bd-phone'
 import { formatCleanAddress, displaySizeLabel } from '@splaro/config'
 import { verifyDeleteSuccess } from '@/lib/admin/mutation-verify'
-import { useDeleteOrder, useOrder, usePermission, useUpdateOrderStatus } from '@/lib/api/hooks'
+import { useDeleteOrder, useOrder, usePermission, usePurgeOrders, useUpdateOrderStatus } from '@/lib/api/hooks'
 import type { ApiOrder } from '@/lib/api/orders'
 
 /** The fulfilment ladder, in the order the floor works it. */
@@ -29,7 +29,7 @@ const FLOW_LABEL = ['Pending', 'Confirmed', 'Processing', 'Packed', 'Shipped', '
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -76,6 +76,9 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
   const [confirmAdvance, setConfirmAdvance] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
+  const purge = usePurgeOrders()
+  const [confirmPurge, setConfirmPurge] = useState(false)
+  const [purgeConfirmation, setPurgeConfirmation] = useState('')
 
   useEffect(() => {
     if (!orderId) return
@@ -124,7 +127,8 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
           right: 0,
           bottom: 0,
           zIndex: 61,
-          width: 'min(580px, 100vw)',
+          // Shopify order page: wide enough for a main column and a side column.
+          width: 'min(1080px, 100vw)',
           display: 'flex',
           flexDirection: 'column',
           background: 'var(--bg)',
@@ -146,7 +150,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
         >
           <span
             style={{
-              font: `700 15px/1 ${MONO}`,
+              font: `700 15px/1 ${FONT}`,
               letterSpacing: '-.01em',
               color: 'var(--ink)',
             }}
@@ -170,6 +174,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
         </header>
 
         <div
+          className="dc-od-body"
           style={{
             flex: 1,
             minHeight: 0,
@@ -195,20 +200,11 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               }}
             >
               <span style={{ ...sectionTitle }}>This order could not load</span>
-              <code
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 9,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface)',
-                  font: `500 12px/1.55 ${MONO}`,
-                  color: 'var(--ink)',
-                  overflowX: 'auto',
-                }}
-              >
-                GET /admin/orders/{orderId} →{' '}
-                {order.error instanceof Error ? order.error.message : '500 Internal Server Error'}
-              </code>
+              <p style={{ margin: 0, font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
+                {order.error instanceof Error && order.error.message
+                  ? order.error.message
+                  : 'The server did not answer. Try again in a moment.'}
+              </p>
               <button
                 type="button"
                 onClick={() => void order.refetch()}
@@ -216,12 +212,12 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   alignSelf: 'flex-start',
                   height: 32,
                   padding: '0 13px',
-                  borderRadius: 9,
+                  borderRadius: 999,
                   border: '1px solid var(--bad-bd)',
                   background: 'transparent',
                   color: 'var(--bad)',
                   cursor: 'pointer',
-                  font: `600 12.5px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
                 }}
               >
                 Retry
@@ -232,12 +228,13 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
           ) : (
             <>
               <div
+                className="dc-od-meta"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 8,
                   flexWrap: 'wrap',
-                  font: `400 11.5px/1.5 ${FONT}`,
+                  font: `400 12px/1.5 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -255,10 +252,31 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                 <span>
                   {d.items?.length ?? 0} item{(d.items?.length ?? 0) === 1 ? '' : 's'}
                 </span>
+                {d.trafficSource === 'D2C_FUNNEL' && (
+                  <>
+                    <Dot />
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '2px 8px',
+                        borderRadius: 4,
+                        background: 'rgba(var(--admin-tint), 0.08)',
+                        color: 'var(--ink-1)',
+                        fontWeight: 700,
+                        fontSize: 12,
+                      }}
+                    >
+                      {d.landingPage || 'Funnel order'}
+                    </span>
+                  </>
+                )}
               </div>
 
               {/* ── fulfilment ladder ───────────────────────────── */}
               <div
+                className="dc-od-ladder"
                 style={{
                   ...card,
                   padding: '15px 16px',
@@ -269,7 +287,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               >
                 <span style={sectionTitle}>Fulfilment</span>
                 {terminal ? (
-                  <span style={{ font: `500 12.5px/1.5 ${FONT}`, color: 'var(--bad)' }}>
+                  <span style={{ font: `500 13px/1.5 ${FONT}`, color: 'var(--bad)' }}>
                     This order is {titleCase(d.status)} — it has left the fulfilment ladder.
                   </span>
                 ) : (
@@ -330,8 +348,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           <span
                             style={{
                               textAlign: 'center',
-                              font: `600 10px/1.3 ${FONT}`,
-                              letterSpacing: '.02em',
+                              font: `600 11.5px/1.3 ${FONT}`,
                               color: done ? 'var(--ink)' : 'var(--ink-3)',
                               padding: '0 2px',
                             }}
@@ -341,7 +358,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           <span
                             style={{
                               textAlign: 'center',
-                              font: `400 9.5px/1 ${MONO}`,
+                              font: `400 11px/1 ${FONT}`,
                               color: 'var(--ink-3)',
                             }}
                           >
@@ -367,7 +384,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               </div>
 
               {/* ── items ───────────────────────────────────────── */}
-              <div style={{ ...card, padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="dc-od-items" style={{ ...card, padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <span style={sectionTitle}>Items</span>
                 {(d.items ?? []).map((it) => {
                   const name = it.productName ?? it.product?.name ?? 'Product'
@@ -417,11 +434,11 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           gap: 3,
                         }}
                       >
-                        <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                        <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                           {name}
                         </span>
                         {variant ? (
-                          <span style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+                          <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                             {variant}
                           </span>
                         ) : null}
@@ -429,7 +446,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                             the code that was on their invoice, not the one the
                             product carries after a later edit. */}
                         {(it.productCode ?? it.product?.productCode) || it.sku ? (
-                          <span style={{ font: `500 10.5px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>
+                          <span style={{ font: `500 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                             {(it.productCode ?? it.product?.productCode)
                               ? `Code ${it.productCode ?? it.product?.productCode}`
                               : ''}
@@ -447,10 +464,10 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                           gap: 3,
                         }}
                       >
-                        <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                        <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
                           {money(it.subtotal ?? Number(it.price ?? 0) * it.quantity)}
                         </span>
-                        <span style={{ font: `400 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                           {it.quantity} × {money(it.price)}
                         </span>
                       </span>
@@ -475,6 +492,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
 
               {/* ── customer + payment ──────────────────────────── */}
               <div
+                className="dc-od-side"
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
@@ -494,7 +512,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                         borderRadius: 99,
                         background: 'var(--violet-solid)',
                         color: 'var(--on-violet)',
-                        font: `700 12px/1 ${FONT}`,
+                        font: `700 12.5px/1 ${FONT}`,
                       }}
                     >
                       {initialsOf(d.shippingName)}
@@ -502,21 +520,21 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                     <span
                       style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}
                     >
-                      <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         {d.shippingName}
                       </span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                         <a
                           href={telHref(d.shippingPhone)}
                           style={{
-                            font: `500 11.5px/1.3 ${MONO}`,
+                            font: `500 12px/1.3 ${FONT}`,
                             color: 'var(--ink-2)',
                             borderBottom: '1px solid var(--line-2)',
                           }}
                         >
                           {formatBdPhone(d.shippingPhone)}
                         </a>
-                        <span style={{ font: `400 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                           {operatorOf(d.shippingPhone)}
                         </span>
                       </span>
@@ -524,7 +542,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   </div>
                   <span
                     style={{
-                      font: `400 11.5px/1.5 ${FONT}`,
+                      font: `400 12px/1.5 ${FONT}`,
                       color: 'var(--ink-3)',
                       textWrap: 'pretty',
                     }}
@@ -532,7 +550,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                     {formatCleanAddress(d.shippingAddress, d.shippingCity, d.shippingDistrict) || 'No address on the order'}
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ flex: 1, font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <span style={{ flex: 1, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                       {d.customer?.loyaltyTier ? `${d.customer.loyaltyTier} tier` : 'Guest checkout'}
                       {d.isCodRisk ? ' · flagged COD risk' : ''}
                     </span>
@@ -562,14 +580,14 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                             display: 'flex',
                             alignItems: 'center',
                             gap: 6,
-                            height: 28,
-                            padding: '0 10px',
-                            borderRadius: 8,
-                            border: '1px solid var(--line)',
-                            background: 'var(--surface-2)',
-                            color: 'var(--ink-2)',
+                            height: 34,
+                            padding: '0 14px',
+                            borderRadius: 999,
+                            border: '1px solid transparent',
+                            background: 'var(--dc-btn-fill)',
+                            color: 'var(--ink)',
                             cursor: canOpen ? 'pointer' : 'not-allowed',
-                            font: `600 11.5px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                             opacity: canOpen ? 1 : 0.55,
                           }}
                           title="Open Customer 360° profile"
@@ -593,13 +611,12 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   <MetaRow
                     label="Consignment"
                     value={d.courier?.consignmentId ?? d.courier?.trackingCode ?? '—'}
-                    mono
                   />
                 </div>
               </div>
 
               {/* ── timeline ────────────────────────────────────── */}
-              <div style={{ ...card, padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: 11 }}>
+              <div className="dc-od-timeline" style={{ ...card, padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: 11 }}>
                 <span style={sectionTitle}>Timeline</span>
                 <TimelineRow
                   icon="icon-plus"
@@ -669,17 +686,36 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
             disabled={!d}
             onClick={() => d && window.open(telHref(d.shippingPhone), '_self')}
           />
+          {/*
+            One button, two different acts, decided by where the order already
+            is. "Delete" used to sit here and only cancel, which is why a fake
+            order could never actually be got rid of. A live order can only be
+            cancelled; a cancelled one is the only thing that can be destroyed.
+          */}
           {canDeleteOrders ? (
-            <FooterBtn
-              icon="icon-trash-2"
-              label="Delete"
-              danger
-              disabled={!d || deleteOrder.isPending}
-              onClick={() => {
-                setDeleteConfirmation('')
-                setConfirmDelete(true)
-              }}
-            />
+            d?.status === 'CANCELLED' ? (
+              <FooterBtn
+                icon="icon-trash-2"
+                label="Delete"
+                danger
+                disabled={purge.isPending}
+                onClick={() => {
+                  setPurgeConfirmation('')
+                  setConfirmPurge(true)
+                }}
+              />
+            ) : (
+              <FooterBtn
+                icon="icon-x"
+                label="Cancel"
+                danger
+                disabled={!d || deleteOrder.isPending}
+                onClick={() => {
+                  setDeleteConfirmation('')
+                  setConfirmDelete(true)
+                }}
+              />
+            )
           ) : null}
           <div style={{ flex: 1 }} />
           <button
@@ -692,10 +728,10 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               gap: 7,
               height: 36,
               padding: '0 15px',
-              borderRadius: 9,
+              borderRadius: 999,
               cursor: nextStatus && !terminal ? 'pointer' : 'not-allowed',
-              font: `600 12.5px/1 ${FONT}`,
-              border: `1px solid ${nextStatus && !terminal ? 'var(--violet-solid)' : 'var(--line)'}`,
+              font: `600 13px/1 ${FONT}`,
+              border: '1px solid transparent',
               background: nextStatus && !terminal ? 'var(--violet-solid)' : 'var(--surface-2)',
               color: nextStatus && !terminal ? 'var(--on-violet)' : 'var(--ink-3)',
               opacity: advance.isPending ? 0.7 : 1,
@@ -723,7 +759,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
             ? `Move ${d.invoiceNumber} to ${titleCase(confirmAdvance)}?`
             : 'Advance order'
         }
-        subtitle="This writes the new status straight to the order and is visible to the customer."
+        subtitle="The customer will see the new status."
         confirmLabel={confirmAdvance ? `Mark ${titleCase(confirmAdvance)}` : 'Confirm'}
         busy={advance.isPending}
         onClose={() => setConfirmAdvance(null)}
@@ -747,7 +783,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
                   'Could not update the order',
                   err instanceof Error
                     ? err.message
-                    : `PATCH /admin/orders/${d.id}/status failed`,
+                    : 'That did not go through. Please try again.',
                 )
               },
             },
@@ -755,10 +791,75 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
         }}
       />
       <DcModal
+        open={confirmPurge}
+        title={d ? `Delete ${d.invoiceNumber} permanently?` : 'Delete order permanently?'}
+        subtitle="The order and everything with it is removed. This cannot be undone."
+        confirmLabel="Delete permanently"
+        danger
+        busy={purge.isPending}
+        busyLabel="Deleting…"
+        onClose={() => {
+          if (purge.isPending) return
+          setConfirmPurge(false)
+          setPurgeConfirmation('')
+        }}
+        onConfirm={() => {
+          if (!d) return
+          if (purgeConfirmation.trim() !== d.invoiceNumber) {
+            toast('bad', 'Confirmation does not match', `Type ${d.invoiceNumber} exactly.`)
+            return
+          }
+          void purge
+            .mutateAsync([d.id])
+            .then((res) => {
+              // A refusal comes back 200 with a reason rather than as an error,
+              // so success is the order actually being gone, not the call.
+              if (res.deleted.length === 0) {
+                toast('bad', 'Not deleted', res.skipped[0]?.reason ?? 'The order was not deleted.')
+                return
+              }
+              toast('ok', `${d.invoiceNumber} deleted`, 'The order and its records are gone.')
+              setConfirmPurge(false)
+              setPurgeConfirmation('')
+              onClose()
+            })
+            .catch((err: unknown) => {
+              toast(
+                'bad',
+                'Could not delete order',
+                err instanceof Error ? err.message : 'That did not go through. Please try again.',
+              )
+            })
+        }}
+      >
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+          <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+            Type {d?.invoiceNumber ?? 'order number'} to confirm
+          </span>
+          <input
+            value={purgeConfirmation}
+            onChange={(event) => setPurgeConfirmation(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            style={{
+              width: '100%',
+              height: 38,
+              padding: '0 11px',
+              borderRadius: 9,
+              border: '1px solid var(--bad-bd)',
+              background: 'var(--surface-2)',
+              color: 'var(--ink)',
+              outline: 'none',
+              font: `600 13px/1 ${FONT}`,
+            }}
+          />
+        </label>
+      </DcModal>
+      <DcModal
         open={confirmDelete}
         title={d ? `Cancel ${d.invoiceNumber}?` : 'Cancel order?'}
-        subtitle="The order stays on file as CANCELLED. Inventory is restored. This invoice number is retired and will never be given to a new order."
-        confirmLabel="Cancel and retire number"
+        subtitle="Stock goes back on the shelf. The order number is not reused."
+        confirmLabel="Cancel order"
         danger
         busy={deleteOrder.isPending}
         busyLabel="Cancelling…"
@@ -790,13 +891,13 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               toast(
                 'bad',
                 'Could not cancel order',
-                err instanceof Error ? err.message : `DELETE /admin/orders/${d.id} failed`,
+                err instanceof Error ? err.message : 'That did not go through. Please try again.',
               )
             })
         }}
       >
         <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             Type {d?.invoiceNumber ?? 'order number'} to confirm
           </span>
           <input
@@ -813,7 +914,7 @@ export function DcOrderDrawer({ orderId, onClose }: DcOrderDrawerProps) {
               background: 'var(--surface-2)',
               color: 'var(--ink)',
               outline: 'none',
-              font: `600 12.5px/1 ${MONO}`,
+              font: `600 13px/1 ${FONT}`,
             }}
           />
         </label>
@@ -837,9 +938,9 @@ function Chip({ label, tone }: { label: string; tone: { bg: string; fg: string; 
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        padding: '3px 8px',
-        borderRadius: 6,
-        font: `600 11px/1 ${FONT}`,
+        padding: '4px 10px',
+        borderRadius: 99,
+        font: `600 12px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,
         color: tone.fg,
@@ -858,7 +959,7 @@ function TotalRow({ label, value, strong }: { label: string; value: string; stro
       <span
         style={{
           flex: 1,
-          font: `${strong ? 600 : 500} 12px/1 ${FONT}`,
+          font: `${strong ? 600 : 500} 12.5px/1 ${FONT}`,
           color: strong ? 'var(--ink)' : 'var(--ink-3)',
         }}
       >
@@ -866,7 +967,7 @@ function TotalRow({ label, value, strong }: { label: string; value: string; stro
       </span>
       <span
         style={{
-          font: `${strong ? 700 : 600} ${strong ? 14 : 12.5}px/1 ${MONO}`,
+          font: `${strong ? 700 : 600} ${strong ? 14 : 12.5}px/1 ${FONT}`,
           color: 'var(--ink)',
         }}
       >
@@ -876,13 +977,13 @@ function TotalRow({ label, value, strong }: { label: string; value: string; stro
   )
 }
 
-function MetaRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function MetaRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <span style={{ flex: 1, font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{label}</span>
+      <span style={{ flex: 1, font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{label}</span>
       <span
         style={{
-          font: `600 12px/1 ${mono ? MONO : FONT}`,
+          font: `600 12.5px/1 ${FONT}`,
           color: 'var(--ink)',
           textAlign: 'right',
         }}
@@ -915,7 +1016,7 @@ function TimelineRow({ icon, text, time }: { icon: string; text: string; time: s
         style={{
           flex: 1,
           minWidth: 0,
-          font: `500 12px/1.45 ${FONT}`,
+          font: `500 12.5px/1.45 ${FONT}`,
           color: 'var(--ink-2)',
           textWrap: 'pretty',
         }}
@@ -925,7 +1026,7 @@ function TimelineRow({ icon, text, time }: { icon: string; text: string; time: s
       <span
         style={{
           flex: 'none',
-          font: `400 11px/1.5 ${MONO}`,
+          font: `400 12px/1.5 ${FONT}`,
           color: 'var(--ink-3)',
           whiteSpace: 'nowrap',
         }}
@@ -961,12 +1062,12 @@ function FooterBtn({
         gap: 7,
         height: 36,
         padding: '0 13px',
-        borderRadius: 9,
-        border: `1px solid ${danger ? 'var(--bad-bd)' : 'var(--line)'}`,
+        borderRadius: 999,
+        border: '1px solid transparent',
         background: danger ? 'var(--bad-soft)' : 'var(--surface-2)',
         color: danger ? 'var(--bad)' : 'var(--ink-2)',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        font: `600 12.5px/1 ${FONT}`,
+        font: `600 13px/1 ${FONT}`,
         opacity: disabled ? 0.55 : 1,
       }}
     >
@@ -995,13 +1096,13 @@ function IconBtn({
       style={{
         display: 'grid',
         placeItems: 'center',
-        width: 30,
-        height: 30,
+        width: 32,
+        height: 32,
         flex: 'none',
-        borderRadius: 8,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
-        color: 'var(--ink-3)',
+        borderRadius: 999,
+        border: '1px solid transparent',
+        background: 'var(--dc-btn-fill)',
+        color: 'var(--ink)',
         cursor: 'pointer',
       }}
     >
@@ -1016,7 +1117,7 @@ function Note({ text }: { text: string }) {
       style={{
         padding: '40px 16px',
         textAlign: 'center',
-        font: `400 12.5px/1.55 ${FONT}`,
+        font: `400 13px/1.55 ${FONT}`,
         color: 'var(--ink-3)',
       }}
     >

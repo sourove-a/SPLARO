@@ -53,6 +53,8 @@ export function createBlogPost(input: {
   categoryId?: string
   featuredImage?: string
   tags?: string[]
+  metaTitle?: string
+  metaDesc?: string
 }) {
   return apiFetch<BlogPostRow>('/admin/content/blog', {
     method: 'POST',

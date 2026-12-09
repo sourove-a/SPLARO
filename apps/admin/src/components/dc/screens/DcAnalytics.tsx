@@ -25,30 +25,22 @@ import { toastOk, toastWarn } from '@/lib/admin/feedback'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 const th = {
   textAlign: 'left' as const,
   padding: '9px 15px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
 }
 
-const td = { padding: '10px 15px', font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-2)' } as const
+const td = { padding: '10px 15px', font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-2)' } as const
 
 /** Labels `periodFromLabel()` understands — anything else silently becomes 30d. */
 const PERIODS = ['Today', '7 Days', '30 Days', 'Quarter'] as const
@@ -251,18 +243,19 @@ function DcAnalyticsBody() {
           const on = p === period
           return (
             <button
+              aria-pressed={on}
               key={p}
               type="button"
               onClick={() => setPeriod(p)}
               style={{
-                height: 32,
+                height: 34,
                 padding: '0 13px',
                 borderRadius: 99,
-                border: `1px solid ${on ? 'var(--violet-solid)' : 'var(--line)'}`,
-                background: on ? 'var(--violet-solid)' : 'var(--surface)',
-                color: on ? 'var(--on-violet)' : 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                color: on ? 'var(--on-violet)' : 'var(--ink)',
                 cursor: 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
               }}
             >
               {p}
@@ -313,7 +306,7 @@ function DcAnalyticsBody() {
               sub="people who ordered in this window"
             />
             <Kpi
-              label="Average order"
+              label="Avg order value"
               value={formatTaka(aov)}
               change={s.avgOrderValue.change}
               sub="what a typical basket is worth"
@@ -331,11 +324,11 @@ function DcAnalyticsBody() {
                 flexWrap: 'wrap',
               }}
             >
-              <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+              <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 What the numbers are telling you
               </span>
               <span
-                style={{ flex: 1, minWidth: 60, font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}
+                style={{ flex: 1, minWidth: 60, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}
               >
                 read this before the charts
               </span>
@@ -358,7 +351,7 @@ function DcAnalyticsBody() {
                 <span
                   style={{
                     maxWidth: 420,
-                    font: `400 12px/1.55 ${FONT}`,
+                    font: `400 12.5px/1.55 ${FONT}`,
                     color: 'var(--ink-3)',
                     textWrap: 'pretty',
                   }}
@@ -372,7 +365,7 @@ function DcAnalyticsBody() {
                 style={{
                   padding: 12,
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(330px, 100%), 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
                   gap: 10,
                 }}
               >
@@ -382,11 +375,10 @@ function DcAnalyticsBody() {
                     <div
                       key={d.key}
                       style={{
-                        border: '1px solid var(--line)',
-                        borderLeft: `3px solid ${tone.fg}`,
-                        borderRadius: 11,
+                        border: 0,
+                        borderRadius: 14,
                         background: 'var(--surface-2)',
-                        padding: '12px 13px',
+                        padding: 18,
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 9,
@@ -401,10 +393,6 @@ function DcAnalyticsBody() {
                           alignItems: 'baseline',
                           gap: 8,
                           flexWrap: 'wrap',
-                          padding: '9px 10px',
-                          border: '1px solid var(--line)',
-                          borderRadius: 9,
-                          background: 'var(--surface)',
                         }}
                       >
                         <span style={{ font: `700 15px/1.2 ${MONO}`, color: tone.fg }}>
@@ -414,7 +402,7 @@ function DcAnalyticsBody() {
                           style={{
                             flex: 1,
                             minWidth: 0,
-                            font: `500 11.5px/1.4 ${FONT}`,
+                            font: `500 12px/1.4 ${FONT}`,
                             color: 'var(--ink-3)',
                           }}
                         >
@@ -423,7 +411,7 @@ function DcAnalyticsBody() {
                       </div>
                       <span
                         style={{
-                          font: `400 11.5px/1.55 ${FONT}`,
+                          font: `400 12px/1.55 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -436,14 +424,14 @@ function DcAnalyticsBody() {
                           onClick={() => router.push(d.cta!.href)}
                           style={{
                             alignSelf: 'flex-start',
-                            height: 30,
-                            padding: '0 12px',
-                            borderRadius: 8,
+                            height: 34,
+                            padding: '0 15px',
+                            borderRadius: 999,
                             border: '1px solid var(--violet-solid)',
                             background: 'var(--violet-solid)',
                             color: 'var(--on-violet)',
                             cursor: 'pointer',
-                            font: `600 11.5px/1 ${FONT}`,
+                            font: `700 13px/1 ${FONT}`,
                           }}
                         >
                           {d.cta.label}
@@ -503,7 +491,7 @@ function DcAnalyticsBody() {
                                   style={{
                                     ...td,
                                     textAlign: 'right',
-                                    font: `600 12px/1 ${MONO}`,
+                                    font: `600 12.5px/1 ${MONO}`,
                                     color: 'var(--ink-3)',
                                   }}
                                 >
@@ -512,14 +500,14 @@ function DcAnalyticsBody() {
                                 <td style={{ ...td, color: 'var(--ink)', font: `500 13px/1.3 ${FONT}` }}>
                                   {p.name}
                                 </td>
-                                <td style={{ ...td, font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                                <td style={{ ...td, font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                                   {p.sku || '—'}
                                 </td>
                                 <td
                                   style={{
                                     ...td,
                                     textAlign: 'right',
-                                    font: `600 12.5px/1 ${MONO}`,
+                                    font: `600 13px/1 ${MONO}`,
                                     color: 'var(--ink)',
                                   }}
                                 >
@@ -541,12 +529,12 @@ function DcAnalyticsBody() {
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: 4,
-                                      padding: '2px 7px',
-                                      borderRadius: 6,
+                                      padding: '4px 10px',
+                                      borderRadius: 99,
                                       border: `1px solid ${trend.bd}`,
                                       background: trend.bg,
                                       color: trend.fg,
-                                      font: `600 11px/1 ${MONO}`,
+                                      font: `600 12px/1 ${MONO}`,
                                       whiteSpace: 'nowrap',
                                     }}
                                   >
@@ -597,13 +585,13 @@ function DcAnalyticsBody() {
                                   style={{
                                     flex: 1,
                                     minWidth: 80,
-                                    font: `500 12.5px/1.3 ${FONT}`,
+                                    font: `500 13px/1.3 ${FONT}`,
                                     color: 'var(--ink)',
                                   }}
                                 >
                                   {c.name}
                                 </span>
-                                <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                                <span style={{ font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                                   {formatTaka(rev)}
                                 </span>
                               </div>
@@ -625,7 +613,7 @@ function DcAnalyticsBody() {
                                 />
                               </div>
                               <span
-                                style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}
+                                style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}
                               >
                                 {Number(c.share || 0).toFixed(1)}% of revenue ·{' '}
                                 {Number(c.orders || 0)} order
@@ -686,20 +674,20 @@ function DcAnalyticsBody() {
                                   style={{
                                     flex: 1,
                                     minWidth: 80,
-                                    font: `500 12.5px/1.3 ${FONT}`,
+                                    font: `500 13px/1.3 ${FONT}`,
                                     color: 'var(--ink)',
                                   }}
                                 >
                                   {m.name}
                                 </span>
-                                <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                                <span style={{ font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                                   {formatTaka(Number(m.revenue || 0))}
                                 </span>
                                 <span
                                   style={{
                                     width: 46,
                                     textAlign: 'right',
-                                    font: `500 11.5px/1 ${MONO}`,
+                                    font: `500 12px/1 ${MONO}`,
                                     color: 'var(--ink-3)',
                                   }}
                                 >
@@ -723,7 +711,7 @@ function DcAnalyticsBody() {
                                   }}
                                 />
                               </div>
-                              <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                              <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                                 {Number(m.count || 0)} order
                                 {Number(m.count || 0) === 1 ? '' : 's'}
                                 {/^cod$|cash/i.test(m.name)
@@ -741,7 +729,7 @@ function DcAnalyticsBody() {
                 <div style={{ flex: '1 1 46%', minWidth: 300, maxWidth: '100%' }}>
                   <div style={{ ...card, padding: '6px 16px 10px' }}>
                     <div style={{ padding: '12px 0 9px' }}>
-                      <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                         What just happened
                       </span>
                     </div>
@@ -750,7 +738,7 @@ function DcAnalyticsBody() {
                         style={{
                           padding: '26px 0',
                           textAlign: 'center',
-                          font: `400 12.5px/1.55 ${FONT}`,
+                          font: `400 13px/1.55 ${FONT}`,
                           color: 'var(--ink-3)',
                           borderTop: '1px solid var(--line)',
                         }}
@@ -794,14 +782,14 @@ function DcAnalyticsBody() {
                           >
                             <span
                               style={{
-                                font: `400 12.5px/1.45 ${FONT}`,
+                                font: `400 13px/1.45 ${FONT}`,
                                 color: 'var(--ink-2)',
                                 textWrap: 'pretty',
                               }}
                             >
                               {a.message}
                             </span>
-                            <span style={{ font: `400 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                               {new Date(a.at).toLocaleString('en-GB', {
                                 day: '2-digit',
                                 month: 'short',
@@ -830,19 +818,19 @@ function DcAnalyticsBody() {
                   }}
                 >
                   <span
-                    style={{ flex: 1, minWidth: 150, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                    style={{ flex: 1, minWidth: 150, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
                   >
                     Not shown here, and why
                   </span>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                    no endpoint answers these yet
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                    not available yet
                   </span>
                 </div>
                 {[
                   {
                     icon: 'icon-users',
                     title: 'Sessions and visitors',
-                    sub: 'needs a GA4 property wired to the API — order data alone cannot count people who did not buy',
+                    sub: 'Needs Google Analytics connected, to count people who did not buy.',
                   },
                   {
                     icon: 'icon-percent',
@@ -893,12 +881,12 @@ function DcAnalyticsBody() {
                         gap: 3,
                       }}
                     >
-                      <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
+                      <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
                         {g.title}
                       </span>
                       <span
                         style={{
-                          font: `400 11.5px/1.45 ${FONT}`,
+                          font: `400 12px/1.45 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -914,12 +902,11 @@ function DcAnalyticsBody() {
                         borderRadius: 6,
                         border: '1px solid var(--line-2)',
                         color: 'var(--ink-3)',
-                        font: `700 9px/1.4 ${FONT}`,
-                        letterSpacing: '.08em',
+                        font: `700 11px/1.4 ${FONT}`,
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      NO DATA
+                      No data
                     </span>
                   </div>
                 ))}
@@ -944,10 +931,10 @@ function SectionHead({ title, meta }: { title: string; meta: string }) {
         borderBottom: '1px solid var(--line)',
       }}
     >
-      <span style={{ flex: 1, minWidth: 130, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+      <span style={{ flex: 1, minWidth: 130, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
         {title}
       </span>
-      <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
+      <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{meta}</span>
     </div>
   )
 }
@@ -958,7 +945,7 @@ function Note({ text }: { text: string }) {
       style={{
         padding: '40px 15px',
         textAlign: 'center',
-        font: `400 12.5px/1.55 ${FONT}`,
+        font: `400 13px/1.55 ${FONT}`,
         color: 'var(--ink-3)',
       }}
     >
@@ -980,31 +967,15 @@ function Kpi({
 }) {
   const tone = toneStyle(deltaTone(change))
   return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <span style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: 'var(--ink)' }}>
-          {value}
-        </span>
-        <span
-          style={{
-            padding: '2px 7px',
-            borderRadius: 6,
-            border: `1px solid ${tone.bd}`,
-            background: tone.bg,
-            color: tone.fg,
-            font: `600 11px/1.3 ${MONO}`,
-            whiteSpace: 'nowrap',
-          }}
-        >
+    <div className="dc-stat">
+      <span className="dc-stat__label">{label}</span>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <span className="dc-stat__value">{value}</span>
+        <span className="dc-chip" style={{ background: tone.bg, color: tone.fg }}>
           {formatDelta(change)}
         </span>
       </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
-        {sub} · vs previous period
-      </span>
+      <span className="dc-stat__sub">{sub} · vs previous period</span>
     </div>
   )
 }

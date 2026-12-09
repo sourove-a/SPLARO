@@ -15,6 +15,13 @@ export interface WmsWarehouse {
   }[]
 }
 
+/**
+ * Mirrors OPENING_STOCK_NOTE in the API's wms-stock-summary. A row carrying it
+ * described stock the product already held and moved nothing, which is what
+ * decides whether removing it gives any quantity back.
+ */
+export const OPENING_STOCK_NOTE = 'Opening stock — recorded from product inventory'
+
 export interface WmsMovement {
   id: string
   sku: string | null
@@ -56,6 +63,8 @@ export interface ProcurementSupplier {
   email: string | null
   dueAmount: string | number
   paidAmount: string | number
+  /** Measured days between raising a PO and stock landing. Null until captured. */
+  leadTimeDays?: number | null
   isActive: boolean
 }
 
@@ -65,6 +74,8 @@ export interface ProcurementOrder {
   status: string
   total: string | number
   createdAt: string
+  /** Expected delivery date. Null when neither typed nor derivable from a lead time. */
+  expectedAt?: string | null
   supplier: { name: string }
   items?: { id: string }[]
 }
@@ -249,6 +260,22 @@ export function recordStockMovement(input: {
     method: 'POST',
     body: JSON.stringify(input),
   })
+}
+
+/**
+ * Remove one ledger row.
+ *
+ * A row that moved stock gives it back; an opening-stock row, which only ever
+ * described what the product already held, moves nothing. `stockRestored` says
+ * which happened so the operator is told the truth either way.
+ */
+export function deleteStockMovement(id: string) {
+  return apiFetch<{
+    deleted: boolean
+    sku: string | null
+    stockRestored: boolean
+    stock: number | null
+  }>(`/commerce-os/wms/movements/${id}`, { method: 'DELETE' })
 }
 
 export function recordOpeningStock() {

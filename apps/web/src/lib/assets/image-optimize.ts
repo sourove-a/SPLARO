@@ -51,6 +51,13 @@ const REMOTE_WIDTH: Record<ImageProfile, number> = {
   lightbox: 1600,
 }
 
+/**
+ * Widths the admin upload pipeline writes, widest first. It only emits a width
+ * the source can actually fill, so a 1200px master has no `.w1600.` sibling —
+ * asking for one 404s. `nextSmallerVariantWidth` walks back down this ladder.
+ */
+export const PRODUCT_VARIANT_WIDTHS = [1600, 1200, 828, 480, 160] as const
+
 /** Prebuilt product pipeline widths (admin upload). */
 const PRODUCT_VARIANT_WIDTH: Record<ImageProfile, number> = {
   thumb: 160,
@@ -61,11 +68,21 @@ const PRODUCT_VARIANT_WIDTH: Record<ImageProfile, number> = {
   gallery: 1200,
   heroMobile: 828,
   hero: 1600,
-  lightbox: 1600,
+  /* Matches `gallery`, so opening the lightbox reuses the variant the page has
+     already fetched — instant, and it exists for every master the pipeline
+     accepts (1600 only exists for masters wider than 1600). */
+  lightbox: 1200,
 }
 
+/*
+ * Sized variants live beside the master in whichever folder the upload landed
+ * in — `products`, the per-department `products-men` … folders, and `media`
+ * for library uploads. Matching only `products/` meant every variant the
+ * pipeline had already written for the other folders was ignored and the
+ * full-size master was served instead.
+ */
 const PRODUCT_VARIANT_RE =
-  /\/uploads\/products\/([^/]+)\.w(\d+)\.(webp|avif)(?:\?.*)?$/i
+  /\/uploads\/(products(?:-[a-z0-9-]+)?|media)\/([^/]+)\.w(\d+)\.(webp|avif)(?:\?.*)?$/i
 
 function productPipelinePathOnly(url: string): string {
   if (!url.startsWith('http')) return url
@@ -87,26 +104,40 @@ export function pickProductUploadVariant(
 ): string {
   const match = productPipelinePathOnly(url).match(PRODUCT_VARIANT_RE)
   if (!match) return url
-  const id = match[1]
+  const folder = match[1]
+  const id = match[2]
   const target = PRODUCT_VARIANT_WIDTH[profile] ?? 1200
-  return `/uploads/products/${id}.w${target}.${format}`
+  return `/uploads/${folder}/${id}.w${target}.${format}`
+}
+
+/** Width baked into a pipeline variant URL, or null when it isn't one. */
+export function productVariantWidth(url: string): number | null {
+  const match = productPipelinePathOnly(url).match(PRODUCT_VARIANT_RE)
+  if (!match) return null
+  const width = Number(match[3])
+  return Number.isFinite(width) ? width : null
+}
+
+/** Same pipeline variant at an explicit width — used to step down after a 404. */
+export function withProductVariantWidth(
+  url: string,
+  width: number,
+  format: 'webp' | 'avif' = 'webp',
+): string {
+  const match = productPipelinePathOnly(url).match(PRODUCT_VARIANT_RE)
+  if (!match) return url
+  return `/uploads/${match[1]}/${match[2]}.w${width}.${format}`
+}
+
+/** Next narrower width the pipeline could have written, or null at the bottom. */
+export function nextSmallerVariantWidth(width: number): number | null {
+  return PRODUCT_VARIANT_WIDTHS.find((candidate) => candidate < width) ?? null
 }
 
 /** True when URL is a Phase-1 product pipeline variant (webp/avif sized file). */
 export function isProductPipelineSrc(url: string | null | undefined): boolean {
   if (!url) return false
   return PRODUCT_VARIANT_RE.test(productPipelinePathOnly(url))
-}
-
-/** WebP + optional AVIF sibling for `<picture>` on the storefront. */
-export function productPipelinePictureSources(
-  url: string,
-  profile: ImageProfile = 'card',
-): { webp: string; avif: string } {
-  return {
-    webp: pickProductUploadVariant(url, profile, 'webp'),
-    avif: pickProductUploadVariant(url, profile, 'avif'),
-  }
 }
 
 export function mobileImageProfile(profile: ImageProfile): ImageProfile {
@@ -138,7 +169,11 @@ export function optimizeImageSrc(
   const pathOnly = productPipelinePathOnly(sanitized)
 
   if (PRODUCT_VARIANT_RE.test(pathOnly)) {
-    return pickProductUploadVariant(pathOnly, profile, 'webp')
+    return sanitizeRemoteImageUrl(
+      pickProductUploadVariant(pathOnly, profile, 'webp'),
+      fallback,
+      opts,
+    )
   }
 
   if (sanitized.startsWith('/') || sanitized.startsWith('data:')) {

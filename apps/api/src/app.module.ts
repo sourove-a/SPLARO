@@ -51,9 +51,13 @@ import { StockReservationService } from './modules/payments/stock-reservation.se
 import { NotificationsService } from './modules/notifications/notifications.service'
 import { StockAlertsCron } from './modules/notifications/stock-alerts.cron'
 import { AdminTelegramHubService } from './modules/notifications/admin-telegram-hub.service'
+import { ServerErrorAlertService } from './modules/notifications/server-error-alert.service'
+import { StockAlertService } from './modules/notifications/stock-alert.service'
+import { BackInStockCron } from './modules/notifications/back-in-stock.cron'
 import { OrderNotificationsService } from './modules/notifications/order-notifications.service'
 import { OrderEventsService } from './modules/orders/order-events.service'
 import { OrderStatusService } from './modules/orders/order-status.service'
+import { OrderEditService } from './modules/orders/order-edit.service'
 import { OrderSideEffectsQueueService } from './modules/orders/order-side-effects-queue.service'
 import { CommerceEventOutboxService } from './modules/orders/commerce-event-outbox.service'
 import { SmsService } from './modules/notifications/sms.service'
@@ -116,6 +120,7 @@ import { StorefrontOrdersService } from './modules/storefront/storefront-orders.
 import { StorefrontAuthService } from './modules/storefront/storefront-auth.service'
 import { GoogleIdTokenService } from './modules/storefront/google-id-token.service'
 import { StorefrontWishlistService } from './modules/storefront/storefront-wishlist.service'
+import { StorefrontReturnsService } from './modules/storefront/storefront-returns.service'
 import { StorefrontOtpService } from './modules/storefront/storefront-otp.service'
 import { CategoriesController } from './modules/categories/categories.controller'
 import { CollectionsController } from './modules/collections/collections.controller'
@@ -126,6 +131,7 @@ import { PlatformController } from './modules/platform/platform.controller'
 import { PlatformService } from './modules/platform/platform.service'
 import { MediaController } from './modules/media/media.controller'
 import { MediaService } from './modules/media/media.service'
+import { MediaJanitorCron } from './modules/media/media-janitor.cron'
 import { CouponsController, StorefrontCouponsController, StorefrontPromosController } from './modules/coupons/coupons.controller'
 import { CommerceOsService } from './modules/commerce-os/commerce-os.service'
 import {
@@ -134,8 +140,9 @@ import {
 } from './modules/commerce-os/commerce-os.controller'
 import { AdminHubController } from './modules/admin-hub/admin-hub.controller'
 import { AdminHubService } from './modules/admin-hub/admin-hub.service'
+import { ProcurementMailerService } from './modules/admin-hub/procurement-mailer.service'
 import { AnalyticsController, AnalyticsService } from './modules/analytics'
-import { AiProductAgentController, AiService } from './modules/ai'
+import { AiProductAgentController, AiService, PageSeoService } from './modules/ai'
 import { ManusController, ManusService } from './modules/manus'
 import { AuthController, AuthService, AdminLoginTokenService } from './modules/auth'
 import { PurgeDemoCatalogService } from './modules/catalog/purge-demo-catalog.service'
@@ -162,6 +169,7 @@ import { DatabaseConnectionService, SecurityController, SecurityService } from '
 import { McpController } from './modules/mcp/mcp.controller'
 import { McpTokenService } from './modules/mcp/mcp-token.service'
 import { WebhooksController, WebhooksService } from './modules/webhooks'
+import { FunnelController, FunnelService } from './modules/funnel'
 import { PrintController, PrintService } from './modules/print'
 import {
   AgentController,
@@ -324,6 +332,7 @@ const queueWorkerProviders = redisQueuesEnabled()
     RealtimeController,
     PosController,
     FulfillmentController,
+    FunnelController,
   ],
   providers: [
     { provide: APP_GUARD, useClass: AppThrottlerGuard },
@@ -342,6 +351,7 @@ const queueWorkerProviders = redisQueuesEnabled()
     AdminSessionResolver,
     McpTokenService,
     MetaCapiService,
+    FunnelService,
     DashboardService,
     CommerceFinanceService,
     TelegramService,
@@ -373,9 +383,13 @@ const queueWorkerProviders = redisQueuesEnabled()
     NotificationsService,
     StockAlertsCron,
     AdminTelegramHubService,
+    ServerErrorAlertService,
+    StockAlertService,
+    BackInStockCron,
     OrderNotificationsService,
     OrderEventsService,
     OrderStatusService,
+    OrderEditService,
     FulfillmentService,
     OrderSideEffectsQueueService,
     CommerceEventOutboxService,
@@ -394,6 +408,7 @@ const queueWorkerProviders = redisQueuesEnabled()
     AIProductAgentService,
     AnalyticsService,
     AiService,
+    PageSeoService,
     ManusService,
     AuthService,
     AdminLoginTokenService,
@@ -414,14 +429,17 @@ const queueWorkerProviders = redisQueuesEnabled()
     CommerceOsService,
     PlatformService,
     MediaService,
+    MediaJanitorCron,
     StorefrontOrdersService,
     StorefrontAuthService,
     GoogleIdTokenService,
     StorefrontWishlistService,
+    StorefrontReturnsService,
     StorefrontOtpService,
     CustomersService,
     WholesaleService,
     AdminHubService,
+    ProcurementMailerService,
     AgentService,
     AgentToolsService,
     AgentLoopService,

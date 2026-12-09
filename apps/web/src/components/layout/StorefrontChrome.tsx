@@ -3,12 +3,14 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
+import { AuthShellSkeleton } from '@/components/auth/AuthSkeleton'
 import { SmoothScroll } from '@/components/layout/SmoothScroll'
 import { StorefrontPresence } from '@/components/layout/StorefrontPresence'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { LeaveHomeChromeSnap } from '@/components/layout/LeaveHomeChromeSnap'
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav'
+import { isBrowserOnFunnelHost } from '@/lib/funnel/funnel-host'
 import { hardNavigate } from '@/lib/navigation/safe-client-navigate'
 
 const FloatingSystem = dynamic(
@@ -19,6 +21,15 @@ const FloatingSystem = dynamic(
 const AUTH_PATH_PREFIXES = ['/login', '/signup', '/forgot-password', '/reset-password', '/verify-email']
 const HEADER_ONLY_PATHS = ['/design/header']
 const CHROMELESS_PATHS = ['/maintenance']
+
+function isChromelessPath(pathname: string): boolean {
+  if (isBrowserOnFunnelHost()) return true
+  return (
+    CHROMELESS_PATHS.includes(pathname) ||
+    pathname === '/funnel' ||
+    pathname.startsWith('/funnel/')
+  )
+}
 /** Focused flows — earth footer intrudes on short utility pages. */
 const FOOTERLESS_PATHS = ['/cart', '/checkout', '/account']
 /** Checkout owns its chrome — no site header/menu/search competing with Place order. */
@@ -110,15 +121,7 @@ function AuthRoutePaintGuard({ children }: { children: ReactNode }) {
   return (
     <div className="auth-route-paint-guard">
       {!ready ? (
-        <main className="auth-shell auth-template-enter" tabIndex={-1}>
-          <div className="auth-shell__glow" aria-hidden="true" />
-          <div className="auth-shell__inner">
-            <div className="auth-glass-panel">
-              <div className="auth-glass-panel__shine" aria-hidden="true" />
-              <div className="auth-card auth-card--loading" aria-busy="true" aria-label="Loading sign in" />
-            </div>
-          </div>
-        </main>
+        <AuthShellSkeleton />
       ) : null}
       <div
         ref={childrenRef}
@@ -136,7 +139,7 @@ function StorefrontChromeInner({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const isAuth = isAuthPath(pathname)
   const isHeaderOnly = isHeaderOnlyPath(pathname)
-  const isChromeless = CHROMELESS_PATHS.includes(pathname)
+  const isChromeless = isChromelessPath(pathname)
   const hideFooter = isFooterlessPath(pathname)
   const selfMain = hasSelfMain(pathname)
 
@@ -177,13 +180,23 @@ function StorefrontChromeInner({ children }: { children: ReactNode }) {
       <LeaveHomeChromeSnap />
       <Header />
       {selfMain ? (
-        <div id="main-content" className="main-with-mobile-nav" tabIndex={-1}>
+        <div
+          id="main-content"
+          className={
+            hideFooter ? 'main-with-mobile-nav' : 'main-with-mobile-nav main-with-footer'
+          }
+          tabIndex={-1}
+        >
           {children}
         </div>
       ) : (
         <main
           id="main-content"
-          className={hideFooter ? 'main-with-mobile-nav main-utility-page' : 'main-with-mobile-nav'}
+          className={
+            hideFooter
+              ? 'main-with-mobile-nav main-utility-page'
+              : 'main-with-mobile-nav main-with-footer'
+          }
           tabIndex={-1}
         >
           {children}
@@ -199,6 +212,11 @@ function StorefrontChromeInner({ children }: { children: ReactNode }) {
 }
 
 export function StorefrontChrome({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  if (isChromelessPath(pathname)) {
+    return <>{children}</>
+  }
+
   return (
     <>
       <Suspense fallback={null}>

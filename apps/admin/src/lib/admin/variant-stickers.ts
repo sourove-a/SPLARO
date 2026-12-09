@@ -72,8 +72,28 @@ export function buildStickerRows(products: StickerProduct[]): VariantStickerRow[
   })
 }
 
-/** Sync open + print. Uses SKU or barcode text — no fake codes. */
-export function printVariantStickers(rows: VariantStickerRow[]): boolean {
+/** Label stock the shop actually buys. Millimetres, because a label is a physical thing. */
+export const STICKER_SIZES = {
+  '50x30': { label: '50 × 30 mm', w: 50, h: 30 },
+  '38x25': { label: '38 × 25 mm', w: 38, h: 25 },
+  '50x25': { label: '50 × 25 mm', w: 50, h: 25 },
+} as const
+
+export type StickerSizeKey = keyof typeof STICKER_SIZES
+
+/**
+ * Print one label per variant on real label stock.
+ *
+ * This used to lay cards out on a pixel grid with a page heading above them, so
+ * the output was a screenshot of a web page rather than a sheet of stickers:
+ * the labels came out a different size on every printer and never lined up with
+ * a die-cut sheet. Everything here is in millimetres for that reason, and the
+ * heading is screen-only.
+ */
+export function printVariantStickers(
+  rows: VariantStickerRow[],
+  size: StickerSizeKey = '50x30',
+): boolean {
   const printable = rows
     .map((row) => {
       const code = (row.barcode || row.sku || '').trim()
@@ -86,53 +106,118 @@ export function printVariantStickers(rows: VariantStickerRow[]): boolean {
     return false
   }
 
-  const popup = window.open('', '_blank', 'width=720,height=900')
+  const popup = window.open('', '_blank', 'width=860,height=960')
   if (!popup) {
     toastFail('Pop-up blocked — allow pop-ups to print stickers.')
     return false
   }
 
-  const cards = printable
+  const spec = STICKER_SIZES[size] ?? STICKER_SIZES['50x30']
+
+  const labels = printable
     .map((row) => {
       const bc = code128B(row.code)
       const variant = [row.colour, row.size].filter(Boolean).join(' · ')
-      return `<article class="card">
-        <div class="name">${escapeHtml(row.name || 'SPLARO')}</div>
-        ${variant ? `<div class="size">${escapeHtml(variant)}</div>` : '<div class="size"></div>'}
-        <div class="bc">${bc.ok ? bc.svg : ''}</div>
-        <div class="code">${escapeHtml(row.code)}</div>
-        ${
-          row.productCode
-            ? `<div class="pcode"><span>CODE</span><b>${escapeHtml(row.productCode)}</b></div>`
-            : ''
-        }
+      return `<article class="label">
+        <div class="label__brand">SPLARO</div>
+        <div class="label__name">${escapeHtml(row.name || 'SPLARO')}</div>
+        ${variant ? `<div class="label__variant">${escapeHtml(variant)}</div>` : ''}
+        <div class="label__bc">${bc.ok ? bc.svg : ''}</div>
+        <div class="label__foot">
+          <span class="label__sku">${escapeHtml(row.code)}</span>
+          ${row.productCode ? `<span class="label__code">${escapeHtml(row.productCode)}</span>` : ''}
+        </div>
       </article>`
     })
     .join('')
 
   const html = `<!doctype html>
-<html><head><meta charset="utf-8"><title>SPLARO barcodes</title>
+<html><head><meta charset="utf-8"><title>SPLARO stickers · ${printable.length}</title>
 <style>
-  @page { margin: 8mm; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 12px/1.35 system-ui, sans-serif; color: #111; }
-  h1 { margin: 0 0 12px; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-  .card { border: 1px solid #111; border-radius: 8px; padding: 10px; break-inside: avoid; text-align: center; }
-  .name { font-weight: 700; font-size: 12px; }
-  .size { margin: 2px 0 8px; font-size: 11px; color: #444; }
-  .bc svg { max-width: 100%; height: 42px; }
-  .code { margin-top: 6px; font: 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
-  /* Product Code is what gets read aloud, so it is the one thing on the label
-     legible across a counter. Sits under a hairline so it reads as a separate
-     fact from the scannable code above it. */
-  .pcode { margin-top: 7px; padding-top: 6px; border-top: 1px solid #ddd; display: flex; align-items: baseline; justify-content: center; gap: 6px; }
-  .pcode span { font-size: 8px; letter-spacing: .16em; color: #666; }
-  .pcode b { font: 700 17px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+  /* A label sheet, not a web page: every measurement is the physical one. */
+  @page { size: A4 portrait; margin: 6mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    background: #f4f4f5;
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+    color: #111;
+  }
+
+  .bar {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; background: #fff; border-bottom: 1px solid #e5e5e5;
+  }
+  .bar b { font-size: 13px; }
+  .bar span { font-size: 12px; color: #666; }
+  .bar button {
+    margin-left: auto; height: 34px; padding: 0 16px; border: 0; border-radius: 10px;
+    background: #111; color: #fff; font: 600 12.5px/1 inherit; cursor: pointer;
+  }
+
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, ${spec.w}mm);
+    gap: 2mm;
+    justify-content: center;
+    padding: 8mm;
+  }
+
+  .label {
+    width: ${spec.w}mm;
+    height: ${spec.h}mm;
+    padding: 1.6mm 2mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    /* A dashed hairline is a cut guide on screen and all but invisible on
+       paper — a solid box printed a black frame around every sticker. */
+    border: 0.2mm dashed #c9c9c9;
+    border-radius: 1mm;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .label__brand {
+    font-size: 5pt; font-weight: 700; letter-spacing: .22em; color: #8a8a8a;
+  }
+  .label__name {
+    width: 100%;
+    font-size: 7.5pt; font-weight: 600; line-height: 1.15; text-align: center;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .label__variant { font-size: 6pt; color: #555; }
+  .label__bc { width: 100%; display: flex; justify-content: center; }
+  .label__bc svg { width: 100%; height: ${Math.round(spec.h * 0.30)}mm; }
+  .label__foot {
+    width: 100%; display: flex; align-items: baseline; justify-content: center; gap: 2mm;
+  }
+  .label__sku {
+    font: 5.5pt/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: .04em; color: #555;
+  }
+  /* The six-digit code is what a customer reads out on the phone, so it is the
+     one thing on the label legible across a counter. */
+  .label__code { font: 700 11pt/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; }
+
+  @media print {
+    body { background: #fff; }
+    .bar { display: none; }
+    .sheet { padding: 0; gap: 0; justify-content: start; }
+    .label { border-color: transparent; border-radius: 0; }
+  }
 </style></head>
 <body>
-  <h1>SPLARO · variant stickers</h1>
-  <div class="grid">${cards}</div>
+  <div class="bar">
+    <b>SPLARO stickers</b>
+    <span>${printable.length} label${printable.length === 1 ? '' : 's'} · ${spec.label}</span>
+    <button type="button" onclick="window.print()">Print</button>
+  </div>
+  <div class="sheet">${labels}</div>
   <script>window.onload = function(){ window.focus(); window.print(); };</script>
 </body></html>`
 

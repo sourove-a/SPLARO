@@ -11,7 +11,8 @@ import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount, toneStyle } from '@/components/dc/tokens'
 import {
   confirmCollectionSaved,
   confirmCollectionToggled,
@@ -30,17 +31,11 @@ import { resolveMediaUrl } from '@/lib/media-url'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 export function DcCollections() {
   const router = useRouter()
@@ -233,18 +228,18 @@ function DcCollectionsBody() {
           >
             <Kpi
               label="Collections"
-              value={String(rows.length)}
+              value={formatCount(rows.length)}
               sub={`${live.length} live on the storefront`}
             />
             <Kpi
               label="Drafts"
-              value={String(drafts.length)}
+              value={formatCount(drafts.length)}
               sub="hidden until published"
               color={drafts.length > 0 ? 'var(--warn)' : 'var(--ink)'}
             />
             <Kpi
               label="Products assigned"
-              value={String(assigned)}
+              value={formatCount(assigned)}
               sub={
                 products.isLoading
                   ? 'counting products in none…'
@@ -278,40 +273,12 @@ function DcCollectionsBody() {
             ))}
           </div>
 
-          {/* The design also shows a schedule window and 30-day revenue per
-              collection. Neither is stored or reported by the API, so the cards
-              carry what it does return rather than an invented figure. */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 11,
-              padding: '11px 14px',
-              borderRadius: 11,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
-            }}
-          >
-            <DcIcon name="icon-info" size={14} color="var(--ink-3)" />
-            <span
-              style={{
-                flex: 1,
-                font: `400 12px/1.5 ${FONT}`,
-                color: 'var(--ink-3)',
-                textWrap: 'pretty',
-              }}
-            >
-              Scheduling windows and per-collection revenue are not stored by{' '}
-              <span style={{ fontFamily: 'var(--mono)' }}>/admin/collections</span> yet, so those
-              rows are left out instead of estimated.
-            </span>
-          </div>
         </>
       )}
       <DcModal
         open={createOpen}
         title="New collection"
-        subtitle="Saved to the catalog after the server confirms the name. Hide it from the card if it should stay off the storefront."
+        subtitle="Add the name now. Publish it from its card when it is ready."
         confirmLabel="Create collection"
         busy={busy === 'create'}
         onClose={() => setCreateOpen(false)}
@@ -399,12 +366,12 @@ function CollectionCard({
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span
-            style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
+            style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
           >
             {collection.name}
           </span>
-          <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-            {collection.description?.trim() || `/collections/${collection.slug}`}
+          <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+            {collection.description?.trim() || 'No description yet'}
           </span>
         </span>
         <span
@@ -412,17 +379,16 @@ function CollectionCard({
             flex: 'none',
             display: 'inline-flex',
             alignItems: 'center',
-            padding: '3px 8px',
-            borderRadius: 6,
-            font: `600 10.5px/1 ${FONT}`,
-            letterSpacing: '.04em',
+            padding: '4px 10px',
+            borderRadius: 99,
+            font: `600 11.5px/1 ${FONT}`,
             border: `1px solid ${tone.bd}`,
             background: tone.bg,
             color: tone.fg,
             whiteSpace: 'nowrap',
           }}
         >
-          {collection.isActive ? 'LIVE' : 'DRAFT'}
+          {collection.isActive ? 'Live' : 'Draft'}
         </span>
       </div>
 
@@ -436,8 +402,7 @@ function CollectionCard({
             width: '100%',
             height: 112,
             objectFit: 'cover',
-            borderRadius: 9,
-            border: '1px solid var(--line)',
+            borderRadius: 12,
           }}
         />
       ) : (
@@ -447,12 +412,10 @@ function CollectionCard({
             placeItems: 'center',
             width: '100%',
             height: 112,
-            borderRadius: 9,
-            border: '1px dashed var(--line-2)',
-            background:
-              'repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 6px, var(--surface-3) 6px, var(--surface-3) 12px)',
+            borderRadius: 12,
+            background: 'var(--surface-3)',
             color: 'var(--ink-3)',
-            font: `500 10.5px/1 ${FONT}`,
+            font: `500 11.5px/1 ${FONT}`,
           }}
         >
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
@@ -463,7 +426,7 @@ function CollectionCard({
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-        <Row label="Products" value={String(collection._count?.products ?? 0)} />
+        <Row label="Products" value={formatCount(collection._count?.products ?? 0)} />
         <Row label="Handle" value={`/${collection.slug}`} mono />
       </div>
 
@@ -473,14 +436,14 @@ function CollectionCard({
           onClick={onEdit}
           className="dc-hover-ink"
           style={{
-            height: 28,
-            padding: '0 11px',
-            borderRadius: 8,
-            border: '1px solid var(--line)',
-            background: 'var(--surface-2)',
-            color: 'var(--ink-2)',
+            height: 34,
+            padding: '0 14px',
+            borderRadius: 999,
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
+            color: 'var(--ink)',
             cursor: 'pointer',
-            font: `600 11.5px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
           }}
         >
           Edit
@@ -495,11 +458,11 @@ function CollectionCard({
             gap: 6,
             height: 28,
             padding: '0 11px',
-            borderRadius: 8,
+            borderRadius: 999,
             cursor: busy ? 'not-allowed' : 'pointer',
-            font: `600 11.5px/1 ${FONT}`,
-            border: `1px solid ${collection.isActive ? 'var(--line)' : 'var(--violet-solid)'}`,
-            background: collection.isActive ? 'var(--surface-2)' : 'var(--violet-solid)',
+            font: `600 12px/1 ${FONT}`,
+            border: '1px solid transparent',
+            background: collection.isActive ? 'var(--dc-btn-fill)' : 'var(--violet-solid)',
             color: collection.isActive ? 'var(--ink-2)' : 'var(--on-violet)',
           }}
         >
@@ -514,10 +477,10 @@ function CollectionCard({
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <span style={{ flex: 1, font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{label}</span>
+      <span style={{ flex: 1, font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{label}</span>
       <span
         style={{
-          font: `600 12px/1 ${mono ? MONO : FONT}`,
+          font: `600 12.5px/1 ${mono ? MONO : FONT}`,
           color: 'var(--ink)',
           textAlign: 'right',
         }}
@@ -528,35 +491,3 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{
-          font: `700 25px/1 ${FONT}`,
-          letterSpacing: '-.025em',
-          color: color ?? 'var(--ink)',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

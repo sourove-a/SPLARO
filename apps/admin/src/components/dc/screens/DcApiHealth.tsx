@@ -8,7 +8,8 @@ import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
 import {
   healthSummary,
   runAllHealthChecks,
@@ -19,17 +20,11 @@ import {
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 const STATUS_TONE: Record<HealthStatus, DcTone> = {
   healthy: 'ok',
@@ -200,16 +195,16 @@ function DcApiHealthBody() {
               sub={`${summary.total} service${summary.total === 1 ? '' : 's'} checked`}
               color={overallTone.fg}
             />
-            <Kpi label="Healthy" value={String(summary.healthy)} sub="responding normally" color="var(--ok)" />
+            <Kpi label="Healthy" value={formatCount(summary.healthy)} sub="responding normally" color="var(--ok)" />
             <Kpi
               label="Degraded"
-              value={String(summary.degraded)}
+              value={formatCount(summary.degraded)}
               sub="slow or partially failing"
               color={summary.degraded > 0 ? 'var(--warn)' : 'var(--ink)'}
             />
             <Kpi
               label="Down"
-              value={String(summary.down)}
+              value={formatCount(summary.down)}
               sub={avgLatency != null ? `avg ${avgLatency}ms across probes` : 'no latency reading'}
               color={summary.down > 0 ? 'var(--bad)' : 'var(--ink)'}
             />
@@ -227,14 +222,14 @@ function DcApiHealthBody() {
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Needs attention
                 </span>
                 <span
                   style={{
                     flex: 1,
                     minWidth: 60,
-                    font: `400 11.5px/1.4 ${FONT}`,
+                    font: `400 12px/1.4 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -245,7 +240,7 @@ function DcApiHealthBody() {
                 style={{
                   padding: 12,
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(330px, 100%), 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
                   gap: 10,
                 }}
               >
@@ -255,11 +250,10 @@ function DcApiHealthBody() {
                     <div
                       key={c.id}
                       style={{
-                        border: '1px solid var(--line)',
-                        borderLeft: `3px solid ${t.fg}`,
-                        borderRadius: 11,
+                        border: 0,
+                        borderRadius: 14,
                         background: 'var(--surface-2)',
-                        padding: '12px 13px',
+                        padding: 18,
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 9,
@@ -279,7 +273,7 @@ function DcApiHealthBody() {
                         <span
                           style={{
                             flex: 'none',
-                            font: `400 10.5px/1.5 ${MONO}`,
+                            font: `400 11.5px/1.5 ${MONO}`,
                             color: 'var(--ink-3)',
                           }}
                         >
@@ -290,14 +284,12 @@ function DcApiHealthBody() {
                       <span
                         style={{
                           alignSelf: 'flex-start',
-                          padding: '3px 8px',
-                          borderRadius: 6,
+                          padding: '4px 10px',
+                          borderRadius: 99,
                           border: `1px solid ${t.bd}`,
                           background: t.bg,
                           color: t.fg,
-                          font: `700 9.5px/1.3 ${FONT}`,
-                          letterSpacing: '.07em',
-                          textTransform: 'uppercase',
+                          font: `700 11px/1.3 ${FONT}`,
                         }}
                       >
                         {c.status}
@@ -308,11 +300,7 @@ function DcApiHealthBody() {
                       <code
                         style={{
                           display: 'block',
-                          padding: '9px 10px',
-                          border: '1px solid var(--line)',
-                          borderRadius: 9,
-                          background: 'var(--surface)',
-                          font: `500 11.5px/1.5 ${MONO}`,
+                          font: `500 12px/1.5 ${MONO}`,
                           color: 'var(--ink)',
                           overflowX: 'auto',
                         }}
@@ -324,7 +312,7 @@ function DcApiHealthBody() {
                       {c.fixHint ? (
                         <span
                           style={{
-                            font: `400 11.5px/1.55 ${FONT}`,
+                            font: `400 12px/1.55 ${FONT}`,
                             color: 'var(--ink-3)',
                             textWrap: 'pretty',
                           }}
@@ -349,10 +337,10 @@ function DcApiHealthBody() {
                   padding: '11px 0 9px',
                 }}
               >
-                <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   {group}
                 </span>
-                <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                   {list.filter((c) => c.status === 'healthy').length} of {list.length} healthy
                 </span>
               </div>
@@ -401,12 +389,12 @@ function DcApiHealthBody() {
                         gap: 4,
                       }}
                     >
-                      <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         {c.name}
                       </span>
                       <span
                         style={{
-                          font: `400 11px/1.35 ${MONO}`,
+                          font: `400 12px/1.35 ${MONO}`,
                           color: 'var(--ink-3)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -419,7 +407,7 @@ function DcApiHealthBody() {
                     <span
                       style={{
                         flex: 'none',
-                        font: `600 12px/1 ${MONO}`,
+                        font: `600 12.5px/1 ${MONO}`,
                         color: c.latencyMs != null ? 'var(--ink-2)' : 'var(--ink-3)',
                         width: 62,
                         textAlign: 'right',
@@ -435,10 +423,8 @@ function DcApiHealthBody() {
                         gap: 5,
                         height: 24,
                         padding: '0 9px',
-                        borderRadius: 6,
-                        font: `600 10.5px/1 ${FONT}`,
-                        letterSpacing: '.05em',
-                        textTransform: 'uppercase',
+                        borderRadius: 99,
+                        font: `600 11.5px/1 ${FONT}`,
                         border: `1px solid ${t.bd}`,
                         background: t.bg,
                         color: t.fg,
@@ -461,33 +447,3 @@ function DcApiHealthBody() {
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{
-          font: `700 25px/1 ${FONT}`,
-          letterSpacing: '-.025em',
-          color: color ?? 'var(--ink)',
-          textTransform: 'capitalize',
-        }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

@@ -1,8 +1,14 @@
+const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
 
 const APP_ROOT = process.env.SPLARO_APP_DIR || '/var/www/splaro'
-const LOG_DIR = process.env.SPLARO_LOG_DIR || path.join(APP_ROOT, 'logs')
+// Logs must live outside the release folder: blue/green deploys swap the whole
+// APP_ROOT, and a fresh release has no logs/ folder, so PM2 failed to open its
+// log files (ENOENT) and the apps never started (2026-12-09 outage).
+const LOG_DIR =
+  process.env.SPLARO_LOG_DIR ||
+  (fs.existsSync('/var/log/splaro') ? '/var/log/splaro' : path.join(APP_ROOT, 'logs'))
 const ENV_FILE = `${APP_ROOT}/.env`
 
 module.exports = {
@@ -52,7 +58,16 @@ module.exports = {
       instances: 1,
       exec_mode: 'fork',
       watch: false,
-      max_memory_restart: '512M',
+      /*
+       * Headroom for /api/upload: sharp decodes a full-resolution photo per
+       * job, and the queue allows two at once, so an image drop peaks well past
+       * the 512M this used to sit at. PM2 answers that ceiling with SIGKILL —
+       * mid-upload, which nginx logged as "upstream prematurely closed
+       * connection" and the browser showed as a failed upload.
+       */
+      max_memory_restart: '1536M',
+      /* Let an in-flight upload finish before a restart takes the process. */
+      kill_timeout: 30000,
       error_file: `${LOG_DIR}/admin-error.log`,
       out_file: `${LOG_DIR}/admin-out.log`,
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',

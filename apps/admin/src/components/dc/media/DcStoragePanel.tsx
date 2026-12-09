@@ -227,7 +227,13 @@ function BarList({ rows, empty }: { rows: Array<{ key: string; label: string; by
   )
 }
 
-export function DcStoragePanel({ onOpenTrash }: { onOpenTrash?: (() => void) | undefined }) {
+export function DcStoragePanel({
+  onOpenTrash,
+  onOpenOrphans,
+}: {
+  onOpenTrash?: (() => void) | undefined
+  onOpenOrphans?: (() => void) | undefined
+}) {
   const [open, setOpen] = useState(false)
   // Read after mount, never during render: the server has no localStorage, and
   // a first paint that disagrees with it is a hydration mismatch.
@@ -306,18 +312,15 @@ export function DcStoragePanel({ onOpenTrash }: { onOpenTrash?: (() => void) | u
 
   const summary = (meta: string, extra?: React.ReactNode) => (
     <div className="dc-mstore__header">
-      <button
-        type="button"
-        className="dc-mstore__dropdown-trigger"
-        aria-expanded={open}
-        onClick={toggle}
-      >
+      {/* A plain row, with the real button at its end: the clean-up badge is a
+          button too, and one inside another is not valid markup. */}
+      <div className="dc-mstore__dropdown-trigger" onClick={toggle}>
         <div className="dc-mstore__dropdown-left">
           <span className="dc-mstore__icon-badge">
             <DcIcon name="icon-hard-drive" size={14} />
           </span>
           <div className="dc-mstore__title-group">
-            <span className="dc-mstore__title">Storage & Disk Overview</span>
+            <span className="dc-mstore__title">Storage</span>
             <span className="dc-mstore__meta">{meta}</span>
           </div>
         </div>
@@ -332,25 +335,42 @@ export function DcStoragePanel({ onOpenTrash }: { onOpenTrash?: (() => void) | u
               {data.libraryAssets.toLocaleString()} assets
             </span>
             {(split?.orphanBytes ?? 0) > 0 ? (
-              <span className="dc-mstore__badge dc-mstore__badge--warn" title="Unindexed files on disk">
+              <button
+                type="button"
+                className="dc-mstore__badge dc-mstore__badge--warn"
+                title="See files nothing uses"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onOpenOrphans?.()
+                }}
+                style={onOpenOrphans ? { cursor: 'pointer' } : undefined}
+              >
                 <span className="dc-mstore__badge-dot" style={{ background: 'var(--viz-orphan)' }} />
-                {formatBytes(split?.orphanBytes)} unindexed
-              </span>
+                {formatBytes(split?.orphanBytes)} to clean up
+              </button>
             ) : null}
           </div>
         ) : null}
 
         <div className="dc-mstore__dropdown-right">
-          <span className="dc-mstore__dropdown-btn">
-            <span>{open ? 'Collapse' : 'Expand Breakdown'}</span>
+          <button
+            type="button"
+            className="dc-mstore__dropdown-btn"
+            aria-expanded={open}
+            onClick={(e) => {
+              e.stopPropagation()
+              toggle()
+            }}
+          >
+            <span>{open ? 'Hide' : 'Details'}</span>
             <DcIcon
               name="icon-chevron-down"
               size={13}
               className={`dc-mstore__chevron ${open ? 'is-open' : ''}`}
             />
-          </span>
+          </button>
         </div>
-      </button>
+      </div>
       {extra}
     </div>
   )
@@ -481,15 +501,21 @@ export function DcStoragePanel({ onOpenTrash }: { onOpenTrash?: (() => void) | u
             {(split?.trashAssets ?? 0).toLocaleString()} asset{(split?.trashAssets ?? 0) === 1 ? '' : 's'} · reclaimable
           </span>
         </button>
-        <div className="dc-mstore__tile">
+        <button
+          type="button"
+          className="dc-mstore__tile"
+          onClick={onOpenOrphans}
+          disabled={!onOpenOrphans}
+          style={onOpenOrphans ? undefined : { cursor: 'default' }}
+        >
           <span className="dc-mstore__tile-label">
             <span className="dc-mstore__swatch" style={{ background: 'var(--viz-orphan)' }} /> Unindexed
           </span>
           <span className="dc-mstore__tile-value">{formatBytes(split?.orphanBytes ?? 0)}</span>
           <span className="dc-mstore__tile-note">
-            {(split?.orphanFiles ?? 0).toLocaleString()} file{(split?.orphanFiles ?? 0) === 1 ? '' : 's'} nothing points at
+            {(split?.orphanFiles ?? 0).toLocaleString()} file{(split?.orphanFiles ?? 0) === 1 ? '' : 's'} · click to clean
           </span>
-        </div>
+        </button>
       </div>
 
       <div className="dc-mstore__grid">

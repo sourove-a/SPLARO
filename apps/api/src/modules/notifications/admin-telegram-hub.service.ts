@@ -91,14 +91,25 @@ Total: <b>${formatBDT(Number(order.total))}</b>${note ? `\nNote: ${note}` : ''}
       productInterest?: string
       monthlyQuantity?: string
       message?: string
+      photoCount?: number
+      referenceCode?: string | null
+      monthlyUnits?: number | null
+      tierName?: string | null
     },
   ): Promise<void> {
     const who = input.companyName ? `${input.fullName} · ${input.companyName}` : input.fullName
+    // Volume is the first thing worth knowing about a wholesale lead, so the
+    // structured number wins over whatever free text the buyer typed.
+    const volume = input.monthlyUnits
+      ? `${input.monthlyUnits.toLocaleString('en-US')}/mo`
+      : input.monthlyQuantity
 
     await this.notifications.notifyInApp({
       storeId,
-      subject: `Wholesale enquiry · ${who}`,
-      body: [input.industry, input.country, input.phone, input.monthlyQuantity]
+      subject: input.referenceCode
+        ? `Wholesale ${input.referenceCode} · ${who}`
+        : `Wholesale enquiry · ${who}`,
+      body: [input.industry, input.country, input.phone, volume, input.tierName]
         .filter(Boolean)
         .join(' · '),
       href: '/dashboard/wholesale-leads',
@@ -107,6 +118,9 @@ Total: <b>${formatBDT(Number(order.total))}</b>${note ? `\nNote: ${note}` : ''}
     const lines = [
       '🏭 <b>New Wholesale / Export Enquiry</b>',
       '',
+      ...(input.referenceCode
+        ? [`Ref: <code>${escapeTelegramHtml(input.referenceCode)}</code>`]
+        : []),
       `Name: ${escapeTelegramHtml(input.fullName)}`,
       ...(input.companyName ? [`Company: ${escapeTelegramHtml(input.companyName)}`] : []),
       `Industry: ${escapeTelegramHtml(input.industry)}`,
@@ -116,9 +130,9 @@ Total: <b>${formatBDT(Number(order.total))}</b>${note ? `\nNote: ${note}` : ''}
       ...(input.productInterest
         ? [`Interest: ${escapeTelegramHtml(input.productInterest)}`]
         : []),
-      ...(input.monthlyQuantity
-        ? [`Monthly qty: ${escapeTelegramHtml(input.monthlyQuantity)}`]
-        : []),
+      ...(volume ? [`Monthly qty: ${escapeTelegramHtml(volume)}`] : []),
+      ...(input.tierName ? [`Tier: ${escapeTelegramHtml(input.tierName)}`] : []),
+      ...(input.photoCount && input.photoCount > 0 ? [`Photos: ${input.photoCount}`] : []),
       ...(input.message ? ['', escapeTelegramHtml(input.message.slice(0, 500))] : []),
       '',
       '<i>Admin → Wholesale → Wholesale Leads</i>',
@@ -204,6 +218,46 @@ Customer: ${input.customerName}${input.verifiedPurchase ? ' · ✓ Verified purc
     await this.safeSend(storeId, msg)
   }
 
+  async notifyReturnRequest(
+    storeId: string,
+    input: {
+      rmaNumber: string
+      invoiceNumber: string
+      type: 'RETURN' | 'EXCHANGE'
+      customerName: string
+      reason: string
+      items: string[]
+    },
+  ): Promise<void> {
+    const label = input.type === 'EXCHANGE' ? 'Exchange' : 'Return'
+
+    await this.notifications.notifyInApp({
+      storeId,
+      subject: `${label} requested · ${input.invoiceNumber}`,
+      body: [input.customerName, input.reason].filter(Boolean).join(' · '),
+      href: '/dashboard/returns-rma',
+      level: 'warn',
+    })
+
+    if (!(await this.flag(storeId, 'notifyOrders'))) return
+
+    const lines = [
+      `\u{1F4E6} <b>${label} Requested</b>`,
+      '',
+      `RMA: <code>${escapeTelegramHtml(input.rmaNumber)}</code>`,
+      `Order: <code>${escapeTelegramHtml(input.invoiceNumber)}</code>`,
+      `Customer: ${escapeTelegramHtml(input.customerName)}`,
+      `Reason: ${escapeTelegramHtml(input.reason.slice(0, 200))}`,
+      ...(input.items.length
+        ? ['', ...input.items.slice(0, 10).map((item) => `\u2022 ${escapeTelegramHtml(item)}`)]
+        : []),
+      '',
+      '<i>Admin \u2192 Orders \u2192 Returns & RMA</i>',
+    ]
+
+    await this.safeSend(storeId, lines.join('\n'))
+  }
+
   async notifyAdminError(
     storeId: string,
     subject: string,
@@ -219,6 +273,78 @@ ${context?.area ? `Area: ${context.area}\n` : ''}${context?.invoiceNumber ? `Ord
 `.trim()
 
     await this.safeSend(storeId, msg)
+  }
+
+  /**
+   * A 5xx or a process-level crash. Goes to every admin chat regardless of the
+   * per-topic notify flags — those are merchandising preferences, and an API
+   * that is throwing is not something the shop can opt out of hearing about.
+   */
+  async notifyServerError(input: {
+    method: string
+    route: string
+    url: string
+    statusCode: number
+    message: string
+    frames: string[]
+    requestId?: string
+    repeats: number
+    windowMinutes: number
+  }): Promise<void> {
+    const storeId = await this.defaultStoreId()
+    if (!storeId) return
+
+    await this.notifications.notifyInApp({
+      storeId,
+      subject: `API ${input.statusCode} \u00B7 ${input.method} ${input.route}`,
+      body: input.message.slice(0, 300),
+      href: '/dashboard/api-health',
+      level: 'critical',
+      dedupeWindowMinutes: input.windowMinutes,
+    })
+
+    const lines = [
+      `\u{1F6A8} <b>API ${input.statusCode}</b>`,
+      '',
+      `<code>${escapeTelegramHtml(`${input.method} ${input.url}`.slice(0, 200))}</code>`,
+      '',
+      escapeTelegramHtml(input.message.slice(0, 400)),
+      ...(input.frames.length
+        ? ['', ...input.frames.map((frame) => `<code>${escapeTelegramHtml(frame.slice(0, 160))}</code>`)]
+        : []),
+      ...(input.requestId ? ['', `Request: <code>${escapeTelegramHtml(input.requestId)}</code>`] : []),
+      ...(input.repeats
+        ? [`Repeated ${input.repeats}\u00D7 while muted.`]
+        : []),
+      '',
+      `<i>Next alert for this one no sooner than ${input.windowMinutes} min.</i>`,
+    ]
+
+    await this.safeSend(storeId, lines.join('\n'))
+  }
+
+  /** The hourly ceiling was hit — say so once instead of going silent. */
+  async notifyServerErrorsMuted(input: {
+    sentThisHour: number
+    distinctErrors: number
+  }): Promise<void> {
+    const storeId = await this.defaultStoreId()
+    if (!storeId) return
+
+    await this.safeSend(
+      storeId,
+      [
+        '\u{1F507} <b>API error alerts muted for this hour</b>',
+        '',
+        `${input.sentThisHour} alerts already sent, ${input.distinctErrors} distinct errors tracked.`,
+        'Further errors are still logged \u2014 check the API logs.',
+      ].join('\n'),
+    )
+  }
+
+  private async defaultStoreId(): Promise<string | null> {
+    const store = await this.prisma.store.findFirst({ select: { id: true } })
+    return store?.id ?? null
   }
 
   async notifyBulkOperation(

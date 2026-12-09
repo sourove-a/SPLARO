@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Download, Eye, Mail, MessageCircle, Printer, Tag, Truck } from 'lucide-react'
 import { AdminButton } from '@/components/ui/AdminButton'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import {
   downloadInvoice,
   downloadInvoicePdf,
@@ -41,6 +42,7 @@ export function InvoiceActionsBar({
   hasCourier = false,
 }: InvoiceActionsBarProps) {
   const [busy, setBusy] = useState<BusyAction>(null)
+  const { confirm, confirmDialog } = useDcConfirm()
   // Prefer SPL-#### in the address bar — API accepts invoiceNumber or cuid.
   const invoiceRef = invoiceNumber?.trim() || orderId
 
@@ -104,13 +106,14 @@ export function InvoiceActionsBar({
   }
 
   const cancelBooking = async () => {
-    if (
-      !window.confirm(
-        'Cancel courier booking for this order? Local cancel only — Steadfast may still hold the parcel.',
-      )
-    ) {
-      return
-    }
+    const ok = await confirm({
+      title: 'Cancel this courier booking?',
+      subtitle:
+        'This clears the booking in SPLARO only. Steadfast may still hold the parcel — call them to stop a pickup.',
+      confirmLabel: 'Cancel booking locally',
+      danger: true,
+    })
+    if (!ok) return
     try {
       const res = await cancelCourierBookingLocal(orderId)
       toastWarn(res.message, `cancel-booking-${orderId}`)
@@ -216,6 +219,7 @@ export function InvoiceActionsBar({
           WhatsApp
         </AdminButton>
       </div>
+      {confirmDialog}
     </div>
   )
 }

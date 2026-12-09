@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2, AlertTriangle } from 'lucide-react'
 import { DcIcon } from '@/components/dc/DcIcon'
@@ -10,12 +10,17 @@ import {
   DcInput,
   DcPill,
   DcSectionCard,
+  DcSectionPills,
   DcStorefrontPreview,
   DcTextarea,
 } from '@/components/dc/product/DcProductFormPrimitives'
 import { DcProductMediaSlots } from '@/components/dc/product/DcProductMediaSlots'
 import { mediaFolderForDept } from '@/lib/admin/size-presets'
 import { FONT, MONO, formatTaka } from '@/components/dc/tokens'
+import {
+  departmentSelectionFor,
+  needsDepartmentHydration,
+} from '@/lib/admin/category-hydrate'
 import { buildCategoryPicker, menuIconFor } from '@/lib/admin/category-picker'
 import {
   buildDescriptionDraft,
@@ -23,7 +28,9 @@ import {
   splitBilingualDescription,
 } from '@/lib/admin/product-description-draft'
 import { AdminButton, AdminLinkButton } from '@/components/ui/AdminButton'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import { toastOk, toastFail, toastWarn } from '@/lib/admin/feedback'
+import { locateAndFocusFormError } from '@/lib/admin/form-error-locator'
 import { BrandSelectChips } from '@/components/modules/product-form/BrandSelectChips'
 import { CollectionSelectChips } from '@/components/modules/product-form/CollectionSelectChips'
 import { isJhingephoolCollectionSlug, isSareeCategorySlug } from '@splaro/types'
@@ -38,7 +45,7 @@ import { revalidateWebCache } from '@/lib/api/revalidate'
 import { buildCloneProductPayload } from '@/lib/admin/product-clone'
 import { copyProductStorefrontUrl, productStorefrontUrl } from '@/lib/admin/product-storefront-url'
 import { isAiJobFailed, parseAiProductOutput } from '@/lib/admin/parse-ai-product'
-import { useBrands, useCategoryTree, useCollections, useProduct, useUpdateProduct, useDeleteProduct, useCreateProduct, useProductVersions, useRestoreProductVersion, useAdminSession, usePermission } from '@/lib/api/hooks'
+import { useBrands, useCategoryTree, useCollections, useProduct, useUpdateProduct, useDeleteProduct, useCreateProduct, useProductVersions, useRestoreProductVersion, useAdminSession, usePermission, useZeroProductStock } from '@/lib/api/hooks'
 import { ProductVariantManager } from '@/components/modules/product-form/ProductVariantManager'
 import { parseProductMedia } from '@/lib/admin/product-media-utils'
 import { AdminSwitchRow } from '@/components/ui/AdminSwitch'
@@ -56,12 +63,17 @@ import { generateAIProduct } from '@/lib/api/finance'
 import { fetchProductQR, fetchProductBarcode, productStock } from '@/lib/api/products'
 import { useAdminNavigate } from '@/lib/navigation/client-nav'
 import { BN_COPY, EN_COPY, filterToScript, gateScript, scriptWarning } from '@/lib/admin/bilingual-copy'
+import { hasUnsavedProductWork, productUnsavedLabel } from '@/lib/admin/product-unsaved'
 
 interface ProductEditPanelProps {
   productId: string
   moduleHref: string
   /** Kept for callers — edit always uses DC layout under DcPageHead. */
   embedded?: boolean
+  /** Lets the page head mirror what the footer bar already says. */
+  onUnsavedChange?: (state: { dirty: boolean; variantUnsaved: number }) => void
+  /** Hands the page head the real save, instead of it clicking the DOM button. */
+  onRegisterSave?: (save: () => Promise<void>) => void
 }
 
 function slugify(str: string) {
@@ -80,7 +92,23 @@ function toDatetimeLocalValue(value: string | Date | null | undefined): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-export function ProductEditPanel({ productId, moduleHref, embedded = false }: ProductEditPanelProps) {
+/** Pill order matches the cards below; ids are the DcSectionCard ids. */
+const FORM_SECTIONS = [
+  { id: 'pe-basics', label: 'Basics' },
+  { id: 'pe-menu', label: 'Menu & category' },
+  { id: 'pe-media', label: 'Media' },
+  { id: 'pe-variants', label: 'Variants' },
+  { id: 'pe-seo', label: 'SEO & details' },
+  { id: 'pe-versions', label: 'Versions' },
+]
+
+export function ProductEditPanel({
+  productId,
+  moduleHref,
+  embedded = false,
+  onUnsavedChange,
+  onRegisterSave,
+}: ProductEditPanelProps) {
   const { navigate } = useAdminNavigate()
   const qc = useQueryClient()
   const { data: product, isLoading, isError, refetch } = useProduct(productId)
@@ -117,6 +145,40 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
   const [qrPreviewUrl, setQrPreviewUrl] = useState('')
   const [barcodeGenerating, setBarcodeGenerating] = useState(false)
   const [barcodePreviewUrl, setBarcodePreviewUrl] = useState('')
+  const [variantUnsaved, setVariantUnsaved] = useState(0)
+  const saveVariantsRef = useRef<(() => Promise<void>) | null>(null)
+  const zeroStockMutation = useZeroProductStock()
+  const { confirm, confirmDialog } = useDcConfirm()
+  const [zeroingProduct, setZeroingProduct] = useState(false)
+
+  const handleZeroProductStock = async () => {
+    if (!product) return
+    const confirmed = await confirm({
+      title: `“${product.name}” এর স্টক ০ করবেন?`,
+      subtitle: 'ওয়েবসাইট থেকেও এই প্রোডাক্ট Out of stock হয়ে যাবে।',
+      confirmLabel: 'হ্যাঁ, স্টক ০ করুন',
+      danger: true,
+    })
+    if (!confirmed) return
+    setZeroingProduct(true)
+    try {
+      const res = await zeroStockMutation.mutateAsync({
+        idOrCode: productId,
+        reason: 'Physical shop stock out (Product edit screen)',
+      })
+      toastOk(`⚡ “${res.productName}” এর স্টক সফলভাবে ০ করা হয়েছে।`)
+      void refetch()
+    } catch (err) {
+      toastFail(err instanceof Error ? err.message : 'Could not zero stock')
+    } finally {
+      setZeroingProduct(false)
+    }
+  }
+
+  const handleVariantUnsaved = useCallback((count: number, save: () => Promise<void>) => {
+    saveVariantsRef.current = save
+    setVariantUnsaved(count)
+  }, [])
 
   const [form, setForm] = useState({
     name: '',
@@ -162,9 +224,11 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
     publishAt: '',
   })
 
+  // The product's own category is kept in the picker even when it is hidden,
+  // so an edit does not quietly drop the category it was filed under.
   const categoryPicker = useMemo(
-    () => buildCategoryPicker(categories, categoryTreeData?.tree),
-    [categories, categoryTreeData?.tree],
+    () => buildCategoryPicker(categories, categoryTreeData?.tree, { keepIds: [form.categoryId] }),
+    [categories, categoryTreeData?.tree, form.categoryId],
   )
 
   const subcategories = useMemo(
@@ -178,9 +242,18 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
   )
 
   const departmentHint = useMemo(() => {
+    const leaf = categories.find((c) => c.id === form.categoryId)
     const dept = categories.find((c) => c.id === departmentId)
-    return dept ? `${dept.name} ${dept.slug}` : undefined
-  }, [categories, departmentId])
+    return [
+      leaf?.name,
+      leaf?.slug,
+      form.name || product?.name,
+      dept?.name,
+      dept?.slug,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }, [categories, departmentId, form.categoryId, form.name, product?.name])
 
   const mediaUploadFolder = useMemo(
     () => mediaFolderForDept(departmentHint),
@@ -280,17 +353,29 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
     })
     setSlugEdited(false)
     setDirty(false)
-    if (categoryId && categories.length) {
-      const dept = categoryPicker.departmentForCategory(categoryId)
-      setDepartmentId(dept)
-      const selected = categories.find((c) => c.id === categoryId)
-      if (selected?.parentId && selected.parentId !== dept) {
-        setSubDepartmentId(selected.parentId)
-      } else {
-        setSubDepartmentId('')
-      }
-    }
-  }, [product, categories.length, categoryPicker, categories])
+    // Cleared so the effect below works them out for whichever product this is
+    // now showing. Deriving them here instead would need the category picker,
+    // and the picker is rebuilt whenever `form.categoryId` changes — which made
+    // this effect re-run on every category the operator chose and reset the form
+    // straight back to the saved one. The category could not be changed at all.
+    setDepartmentId('')
+    setSubDepartmentId('')
+  }, [product])
+
+  // Open the selects on the saved category, once the category list has arrived.
+  // Guarded on an empty department so it fills them in and then leaves them to
+  // the operator: re-deriving after they have chosen would close the level they
+  // just opened.
+  useEffect(() => {
+    if (!needsDepartmentHydration(form.categoryId, categories.length, departmentId)) return
+    const selection = departmentSelectionFor(
+      form.categoryId,
+      categories,
+      categoryPicker.departmentForCategory,
+    )
+    setDepartmentId(selection.departmentId)
+    setSubDepartmentId(selection.subDepartmentId)
+  }, [form.categoryId, categories, categories.length, categoryPicker, departmentId])
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -405,8 +490,10 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
     }
     const children = categoryPicker.childrenOf(categoryId)
     if (children.length > 0) {
+      // Open the next level but keep this one selected — clearing it left the
+      // product with no category at all if the operator stopped here.
       setSubDepartmentId(categoryId)
-      set('categoryId', '')
+      selectCategory(categoryId)
       return
     }
     setSubDepartmentId('')
@@ -429,7 +516,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
     setDirty(true)
   }
 
-  const applyDescriptionDraft = () => {
+  const applyDescriptionDraft = async () => {
     const categoryName = categories.find((c) => c.id === form.categoryId)?.name ?? ''
     const full = buildDescriptionDraft({
       name: form.name,
@@ -440,9 +527,26 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
       category: categoryName,
     })
     const { en, bn } = splitBilingualDescription(full)
-    setForm((prev) => ({ ...prev, descriptionEn: en, descriptionBn: bn }))
+    // Never silently wipe copy the owner already wrote on a live product.
+    const hasExisting = Boolean(form.descriptionEn.trim() || form.descriptionBn.trim())
+    if (
+      hasExisting &&
+      !(await confirm({
+        title: 'Replace the current description?',
+        subtitle: 'The English and Bangla copy on this product is overwritten by a fresh draft.',
+        confirmLabel: 'Replace description',
+        danger: true,
+      }))
+    ) {
+      return
+    }
+    setForm((prev) => ({
+      ...prev,
+      descriptionEn: en || prev.descriptionEn,
+      descriptionBn: bn || prev.descriptionBn,
+    }))
     setDirty(true)
-    toastOk('Description draft ready', 'desc-draft-edit')
+    toastOk('Description draft ready — review, then Save', 'desc-draft-edit')
   }
 
   const applyBanglaPolish = () => {
@@ -595,14 +699,32 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
 
   const handleSave = async () => {
     if (!canEditProducts) {
-      toastFail('Your role cannot edit products.')
+      toastFail('আপনার রোল অনুযায়ী পণ্য এডিট করার অনুমতি নেই (Permission denied)')
       return
     }
-    if (!form.name.trim()) { toastFail('Product name required.'); return }
+    if (!form.name.trim()) {
+      locateAndFocusFormError('pe-basics', 'প্রোডাক্টের নাম লিখুন — Title ফিল্ডটি পূরণ করুন।')
+      return
+    }
     const { sellingPrice, compareAt } = resolveSellingPrices(form.basePrice, form.compareAtPrice)
-    if (!sellingPrice || sellingPrice <= 0) { toastFail('Enter a valid price.'); return }
+    if (!sellingPrice || sellingPrice <= 0) {
+      locateAndFocusFormError('pe-basics', 'সঠিক বিক্রয় মূল্য দিন — Regular price ৳ ০ এর বেশি হতে হবে।')
+      return
+    }
+    if (!form.categoryId) {
+      locateAndFocusFormError('pe-menu', 'ক্যাটাগরি সিলেক্ট করুন — পণ্যটির ক্যাটাগরি আবশ্যক।')
+      return
+    }
     setSaving(true)
     try {
+      // Variant rows (stock, price, SKU) live in their own drafts — flush them
+      // here so one Save covers what the operator actually edited on screen.
+      const savedVariants = variantUnsaved > 0 && saveVariantsRef.current !== null
+      if (savedVariants) {
+        await saveVariantsRef.current!()
+        // Variant rows report their own result; skip a no-op product PATCH.
+        if (!dirty) return
+      }
       const tags = parseTagsInput(form.tags)
       const costPrice = form.costPrice.trim() ? Number(form.costPrice) : undefined
       const payload = {
@@ -663,8 +785,58 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
     }
   }
 
+  const hasUnsaved = hasUnsavedProductWork({ dirty, variantUnsaved })
+
+  // `handleSave` is rebuilt every render; keep the latest in a ref so the page
+  // head and the ⌘S handler can hold one stable function.
+  const handleSaveRef = useRef(handleSave)
+  useEffect(() => {
+    handleSaveRef.current = handleSave
+  })
+
+  const runSave = useCallback(async () => {
+    await handleSaveRef.current()
+  }, [])
+
+  useEffect(() => {
+    onRegisterSave?.(runSave)
+  }, [onRegisterSave, runSave])
+
+  useEffect(() => {
+    onUnsavedChange?.({ dirty, variantUnsaved })
+  }, [dirty, variantUnsaved, onUnsavedChange])
+
+  // A product edit holds a lot of typing — variant stock across every size, two
+  // languages of copy. Closing the tab used to drop all of it without a word.
+  useEffect(() => {
+    if (!hasUnsaved) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [hasUnsaved])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 's' || !(event.metaKey || event.ctrlKey) || event.shiftKey) return
+      event.preventDefault()
+      if (saving || !canEditProducts) return
+      void handleSaveRef.current()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [saving, canEditProducts])
+
   const handleArchive = async () => {
-    if (!window.confirm(`Archive "${form.name}"? It will be hidden from storefront.`)) return
+    const confirmed = await confirm({
+      title: `Archive "${form.name}"?`,
+      subtitle: 'The product is hidden from the storefront. Existing orders keep their items.',
+      confirmLabel: 'Archive product',
+      danger: true,
+    })
+    if (!confirmed) return
     const ok = await confirmProductArchived(productId, form.name, () => deleteProduct.mutateAsync(productId))
     if (ok) navigate(moduleHref)
   }
@@ -675,7 +847,14 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
       return
     }
     if (!product) return
-    if (dirty && !window.confirm('You have unsaved changes. Clone the last saved product anyway?')) {
+    if (
+      dirty &&
+      !(await confirm({
+        title: 'Clone the last saved version?',
+        subtitle: 'This product has unsaved changes. The clone copies what is saved on the server.',
+        confirmLabel: 'Clone saved version',
+      }))
+    ) {
       return
     }
     setCloning(true)
@@ -778,7 +957,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
             borderRadius: 12,
             border: '1px solid var(--warn-bd, var(--line))',
             background: 'var(--warn-soft, var(--surface-2))',
-            font: `600 12px/1.4 ${FONT}`,
+            font: `600 12.5px/1.4 ${FONT}`,
             color: 'var(--ink-2)',
           }}
         >
@@ -788,6 +967,8 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
 
       <div className="dc-product-create__layout">
         <div className="dc-product-create__main">
+          <DcSectionPills sections={FORM_SECTIONS} />
+
           <DcSectionCard
             id="pe-basics"
             num="01"
@@ -804,12 +985,12 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                   gap: 6,
                   height: 28,
                   padding: '0 10px',
-                  borderRadius: 7,
-                  border: '1px solid var(--violet-bd)',
+                  borderRadius: 999,
+                  border: '1px solid transparent',
                   background: 'var(--violet-soft)',
                   color: 'var(--violet)',
                   cursor: aiLoading ? 'wait' : 'pointer',
-                  font: `600 11.5px/1 ${FONT}`,
+                  font: `600 12px/1 ${FONT}`,
                   opacity: aiLoading ? 0.7 : 1,
                 }}
               >
@@ -844,7 +1025,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                 />
               </DcField>
             </div>
-            <DcField label="Handle" hint="Changing after publish breaks existing storefront links.">
+            <DcField label="Handle" hint="Changing it breaks old links." tone="warn">
               <div
                 style={{
                   display: 'flex',
@@ -858,7 +1039,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                 <span
                   style={{
                     padding: '0 10px',
-                    font: `500 11.5px/38px ${MONO}`,
+                    font: `500 12px/38px ${MONO}`,
                     color: 'var(--ink-3)',
                     borderRight: '1px solid var(--line)',
                     whiteSpace: 'nowrap',
@@ -903,14 +1084,14 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                   type="button"
                   onClick={applyBanglaPolish}
                   style={{
-                    height: 28,
-                    padding: '0 10px',
-                    borderRadius: 8,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface)',
-                    color: 'var(--ink-2)',
+                    height: 34,
+                    padding: '0 14px',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
+                    color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 11px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   {BN_COPY.polishButton}
@@ -967,14 +1148,14 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                 onClick={() => void handleFillAllWithAI()}
                 disabled={fillAllLoading || !canEditProducts}
                 style={{
-                  height: 32,
-                  padding: '0 12px',
-                  borderRadius: 8,
-                  border: '1px solid var(--line-2)',
-                  background: 'var(--surface-2)',
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 999,
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
                   color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                 }}
               >
                 {fillAllLoading ? 'Filling…' : 'AI fill all fields'}
@@ -983,14 +1164,14 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                 type="button"
                 onClick={() => applyDescriptionDraft()}
                 style={{
-                  height: 32,
-                  padding: '0 12px',
-                  borderRadius: 8,
-                  border: '1px solid var(--line-2)',
-                  background: 'var(--surface)',
-                  color: 'var(--ink-2)',
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 999,
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                 }}
               >
                 Draft copy
@@ -1008,9 +1189,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               <span
                 style={{
-                  font: `600 10.5px/1 ${FONT}`,
-                  letterSpacing: '.09em',
-                  textTransform: 'uppercase',
+                  font: `600 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -1055,35 +1234,58 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
             >
               <span
                 style={{
-                  font: `600 10.5px/1 ${FONT}`,
-                  letterSpacing: '.09em',
-                  textTransform: 'uppercase',
+                  font: `600 11.5px/1 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
                 Step 2 · Category
               </span>
               {!departmentId ? (
-                <span style={{ font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                   Choose a menu above to see categories here.
                 </span>
               ) : (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {(subDepartments.length > 0 ? subDepartments : subcategories).map((c) => (
+                  {subcategories.map((c) => (
                     <DcChip
                       key={c.id}
                       on={form.categoryId === c.id || subDepartmentId === c.id}
-                      onClick={() =>
-                        subDepartments.length > 0
-                          ? handleSubTypeChange(c.id)
-                          : handleSubcategoryChange(c.id)
-                      }
+                      onClick={() => handleSubcategoryChange(c.id)}
                     >
                       {c.name}
                     </DcChip>
                   ))}
+                  {subcategories.length === 0 ? (
+                    <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                      No categories under this menu yet.
+                    </span>
+                  ) : null}
                 </div>
               )}
+              {subDepartments.length > 0 ? (
+                <>
+                  <span
+                    style={{
+                      font: `600 11.5px/1 ${FONT}`,
+                      color: 'var(--ink-3)',
+                      paddingTop: 4,
+                    }}
+                  >
+                    Step 3 · Type in {categories.find((c) => c.id === subDepartmentId)?.name ?? ''}
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {subDepartments.map((c) => (
+                      <DcChip
+                        key={c.id}
+                        on={form.categoryId === c.id}
+                        onClick={() => handleSubTypeChange(c.id)}
+                      >
+                        {c.name}
+                      </DcChip>
+                    ))}
+                  </div>
+                </>
+              ) : null}
             </div>
           </DcSectionCard>
 
@@ -1109,6 +1311,8 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
               onAltChange={setMediaAlt}
               disabled={!canEditProducts}
               uploadFolder={mediaUploadFolder}
+              excludeUrls={form.imageUrls}
+              productId={productId}
               {...(form.categoryId ? { categoryId: form.categoryId } : {})}
               {...(selectedCategory?.name ? { categoryName: selectedCategory.name } : {})}
               {...(selectedCategory?.image !== undefined
@@ -1133,6 +1337,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
               productName={form.name || product.name}
               productMainPrice={form.basePrice}
               productSalePrice={form.compareAtPrice}
+              onUnsavedChange={handleVariantUnsaved}
               {...(departmentHint ? { departmentHint } : {})}
             />
           </DcSectionCard>
@@ -1183,7 +1388,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
 
           <DcSectionCard id="pe-versions" num="05" title="Version history" hint="Snapshot before each save · max 20.">
             {versions.length === 0 ? (
-              <p style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+              <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                 No saved versions yet — save once to create the first snapshot.
               </p>
             ) : (
@@ -1202,10 +1407,10 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ font: `600 12px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <p style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         v{v.version} · {v.changedBy}
                       </p>
-                      <p style={{ font: `500 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+                      <p style={{ font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                         {new Date(v.createdAt).toLocaleString()}
                         {v.changeNote ? ` · ${v.changeNote}` : ''}
                       </p>
@@ -1214,14 +1419,18 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                       type="button"
                       disabled={restoreVersion.isPending}
                       onClick={() => {
-                        if (
-                          !window.confirm(
-                            `Restore product to v${v.version}? Reverts catalog fields, pricing, SEO, codes, and visibility from that snapshot (variants/images unchanged).`,
-                          )
-                        ) {
-                          return
-                        }
                         void (async () => {
+                          if (
+                            !(await confirm({
+                              title: `Restore product to v${v.version}?`,
+                              subtitle:
+                                'Catalog fields, pricing, SEO, codes and visibility revert to that snapshot. Variants and images are unchanged.',
+                              confirmLabel: `Restore v${v.version}`,
+                              danger: true,
+                            }))
+                          ) {
+                            return
+                          }
                           const ok = await confirmProductRestored(productId, () =>
                             restoreVersion.mutateAsync({
                               productId,
@@ -1233,14 +1442,14 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                         })()
                       }}
                       style={{
-                        height: 30,
-                        padding: '0 12px',
-                        borderRadius: 8,
-                        border: '1px solid var(--line-2)',
-                        background: 'var(--surface)',
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 999,
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `600 11.5px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       Restore
@@ -1261,14 +1470,21 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
               flexWrap: 'wrap',
               alignItems: 'center',
               padding: '12px 14px',
-              border: '1px solid var(--line-2)',
-              borderRadius: 14,
-              background: 'color-mix(in srgb, var(--surface) 92%, transparent)',
+              border: 0,
+              borderRadius: 999,
+              background: 'color-mix(in srgb, var(--surface) 95%, transparent)',
+              boxShadow: '0 2px 6px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.08)',
               backdropFilter: 'blur(16px)',
             }}
           >
-            <span style={{ flex: 1, font: `600 12.5px/1.3 ${FONT}`, color: dirty ? 'var(--warn)' : 'var(--ink-3)' }}>
-              {dirty ? 'Unsaved changes' : 'All changes saved'}
+            <span
+              style={{
+                flex: 1,
+                font: `600 13px/1.3 ${FONT}`,
+                color: dirty || variantUnsaved > 0 ? 'var(--warn)' : 'var(--ink-3)',
+              }}
+            >
+              {productUnsavedLabel({ dirty, variantUnsaved })}
             </span>
             <button
               type="button"
@@ -1281,13 +1497,13 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
                 gap: 8,
                 height: 38,
                 padding: '0 14px',
-                borderRadius: 10,
-                border: '1px solid var(--line-2)',
-                background: 'var(--surface)',
-                color: 'var(--ink-2)',
+                borderRadius: 999,
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: !canCreateProducts || cloning || saving ? 'not-allowed' : 'pointer',
                 opacity: !canCreateProducts || cloning || saving ? 0.55 : 1,
-                font: `600 12.5px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               <DcIcon name="icon-copy" size={14} />
@@ -1298,19 +1514,20 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
               data-dc-publish-primary="1"
               disabled={!canEditProducts || saving}
               onClick={() => void handleSave()}
+              title={canEditProducts ? 'Save (⌘S / Ctrl+S)' : 'Your role cannot edit products'}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
                 height: 38,
                 padding: '0 16px',
-                borderRadius: 10,
+                borderRadius: 999,
                 border: 0,
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
                 cursor: !canEditProducts || saving ? 'not-allowed' : 'pointer',
                 opacity: !canEditProducts || saving ? 0.55 : 1,
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
               }}
             >
               <DcIcon name="icon-check" size={14} />
@@ -1329,6 +1546,146 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
             colors={[]}
             meta={`${product.variants?.length ?? 0} variants · ${totalStock} in stock`}
           />
+
+          {/* Storefront Engagement (Private to Admin) */}
+          <div
+            style={{
+              border: '1px solid var(--line)',
+              borderRadius: 14,
+              background: 'var(--surface)',
+              backgroundImage: 'var(--card-sheen)',
+              overflow: 'hidden',
+              padding: '14px 16px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <div style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
+                Storefront Engagement
+              </div>
+              <span
+                style={{
+                  font: `500 11.5px/1 ${FONT}`,
+                  color: 'var(--ink-3)',
+                  background: 'var(--surface-2)',
+                  padding: '2px 6px',
+                  borderRadius: 4,
+                }}
+              >
+                Admin only
+              </span>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr 1fr',
+                gap: 8,
+              }}
+            >
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'var(--surface-2)',
+                  border: '1px solid var(--line)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                }}
+              >
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Views</span>
+                <span style={{ font: `600 15px/1 ${FONT}`, color: 'var(--ink)' }}>
+                  {product?.viewCount ?? 0}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'var(--surface-2)',
+                  border: '1px solid var(--line)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                }}
+              >
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>In Bag</span>
+                <span style={{ font: `600 15px/1 ${FONT}`, color: 'var(--ink)' }}>
+                  {product?.bagCount ?? 0}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'var(--surface-2)',
+                  border: '1px solid var(--line)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                }}
+              >
+                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Bag Rate</span>
+                <span
+                  style={{
+                    font: `600 15px/1 ${FONT}`,
+                    color:
+                      (product?.viewCount ?? 0) > 0 && (product?.bagCount ?? 0) > 0
+                        ? 'var(--ok)'
+                        : 'var(--ink)',
+                  }}
+                >
+                  {(product?.viewCount ?? 0) > 0
+                    ? `${Math.min(
+                        100,
+                        Math.round(((product?.bagCount ?? 0) / (product?.viewCount ?? 1)) * 100),
+                      )}%`
+                    : '0%'}
+                </span>
+              </div>
+            </div>
+
+            <p style={{ margin: 0, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+              Unique visitor views and items placed into shopping bags. Never visible to storefront customers.
+            </p>
+          </div>
+
+          {totalStock > 0 ? (
+            <button
+              type="button"
+              disabled={!canEditProducts || zeroingProduct}
+              onClick={() => void handleZeroProductStock()}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 7,
+                width: '100%',
+                height: 38,
+                borderRadius: 10,
+                border: '1px solid var(--warn-bd, var(--line))',
+                background: 'var(--warn-soft, var(--surface-2))',
+                color: 'var(--ink)',
+                cursor: 'pointer',
+                font: `600 13px/1 ${FONT}`,
+              }}
+              className="dc-hover-line"
+            >
+              <DcIcon name="icon-zap" size={13} color="var(--warn)" />
+              <span>{zeroingProduct ? 'স্টক ০ হচ্ছে…' : 'দোকানে স্টক শেষ? (স্টক ০ করুন)'}</span>
+            </button>
+          ) : null}
 
           <div
             style={{
@@ -1378,9 +1735,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
               <div style={{ padding: '4px 8px 8px' }}>
                 <span
                   style={{
-                    font: `600 10.5px/1 ${FONT}`,
-                    letterSpacing: '.07em',
-                    textTransform: 'uppercase',
+                    font: `600 11.5px/1 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -1426,7 +1781,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
               }}
             >
               <DcIcon name="icon-triangle-alert" size={14} color="var(--warn)" />
-              <span style={{ font: `500 12px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
+              <span style={{ font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
                 Stock is low ({totalStock} units). Publishing stays visible but marked low stock on the storefront.
               </span>
             </div>
@@ -1443,16 +1798,14 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
             >
               <p
                 style={{
-                  font: `600 11px/1 ${FONT}`,
-                  letterSpacing: '.1em',
-                  textTransform: 'uppercase',
+                  font: `600 12px/1 ${FONT}`,
                   color: 'var(--bad)',
                   marginBottom: 8,
                 }}
               >
                 Danger zone
               </p>
-              <p style={{ font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)', marginBottom: 12 }}>
+              <p style={{ font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)', marginBottom: 12 }}>
                 Hides product from storefront. Cannot be undone from here.
               </p>
               <AdminButton
@@ -1467,6 +1820,7 @@ export function ProductEditPanel({ productId, moduleHref, embedded = false }: Pr
           ) : null}
         </div>
       </div>
+      {confirmDialog}
     </div>
   )
 }

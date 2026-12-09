@@ -248,7 +248,7 @@ function DcMobileBody() {
       >
         <DcIcon name="icon-info" size={15} color="var(--info)" />
         <span
-          style={{ flex: 1, font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-2)', textWrap: 'pretty' }}
+          style={{ flex: 1, font: `500 13px/1.5 ${FONT}`, color: 'var(--ink-2)', textWrap: 'pretty' }}
         >
           Desktop design reference — phone frames for layout review. On a real phone, use Today /
           Orders / Pack in the bottom bar (live admin app, not these frames).
@@ -265,7 +265,7 @@ function DcMobileBody() {
           style={{
             height: 40,
             padding: '0 16px',
-            borderRadius: 10,
+            borderRadius: 999,
             border: 0,
             background: 'var(--violet-solid)',
             color: 'var(--on-violet)',
@@ -334,9 +334,7 @@ function Phone({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
       <span
         style={{
-          font: `600 11.5px/1 ${FONT}`,
-          letterSpacing: '.08em',
-          textTransform: 'uppercase',
+          font: `600 12px/1 ${FONT}`,
           color: 'var(--ink-3)',
         }}
       >
@@ -371,7 +369,7 @@ function Phone({
               display: 'flex',
               alignItems: 'center',
               padding: '11px 20px 7px',
-              font: `600 11.5px/1 ${FONT}`,
+              font: `600 12px/1 ${FONT}`,
               color: 'var(--ink-2)',
             }}
           >
@@ -445,7 +443,7 @@ function Phone({
                 style={{
                   padding: '30px 6px',
                   textAlign: 'center',
-                  font: `400 12px/1.5 ${FONT}`,
+                  font: `400 12.5px/1.5 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -501,7 +499,7 @@ function Phone({
                     </span>
                     <span
                       style={{
-                        font: `400 11.5px/1.3 ${FONT}`,
+                        font: `400 12px/1.3 ${FONT}`,
                         color: 'var(--ink-3)',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -546,7 +544,7 @@ function Phone({
                 }}
               >
                 <DcIcon name={t.icon} size={17} />
-                <span style={{ font: `600 9.5px/1 ${FONT}` }}>{t.label}</span>
+                <span style={{ font: `600 11px/1 ${FONT}` }}>{t.label}</span>
               </span>
             ))}
           </div>

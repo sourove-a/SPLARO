@@ -11,6 +11,7 @@ export const REGISTERED_MODULE_HREFS: string[] = [
   '/dashboard/products',
   '/dashboard/customers',
   '/dashboard/wholesale-leads',
+  '/dashboard/wholesale-programme',
   '/dashboard/wholesale-stock',
   '/dashboard/packing-station',
   '/dashboard/courier-hub',
@@ -62,6 +63,8 @@ export const REGISTERED_MODULE_HREFS: string[] = [
   '/dashboard/blog',
   '/dashboard/cms',
   '/dashboard/landing-pages',
+  '/dashboard/funnels',
+  '/dashboard/funnels/orders',
   // Thin hubs (all-nav-live)
   '/dashboard/pos',
   '/dashboard/invoices',

@@ -13,7 +13,8 @@ export default async function PrivacyPage() {
       title={page.title}
       description={page.description}
       sections={page.sections}
-      variant="boxed"
+      variant="premium"
+      premiumBadge="Privacy Policy · 2026"
     />
   )
 }

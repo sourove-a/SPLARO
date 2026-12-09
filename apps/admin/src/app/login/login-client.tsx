@@ -16,7 +16,6 @@ import {
   Lock,
   Mail,
   Send,
-  ShieldCheck,
 } from 'lucide-react'
 import { AdminLoginShell } from '@/components/login/AdminLoginShell'
 import { setAdminApiToken } from '@/lib/auth/api-token'
@@ -331,17 +330,17 @@ export default function AdminLoginPage() {
   const stepCopy =
     step === 'email'
       ? {
-          title: 'Welcome back',
-          subtitle: 'Enter your work email. SPLARO will choose your secure sign-in method.',
+          title: 'Sign in',
+          subtitle: 'Enter your work email to continue.',
         }
       : step === 'token'
         ? {
             title: 'Check Telegram',
-            subtitle: 'Owner sign-in uses the 8-character Telegram code sent to the linked personal chat.',
+            subtitle: 'We sent an 8-character code to your Telegram.',
           }
         : {
             title: 'Enter your password',
-            subtitle: 'Invited Admin, Manager, and Editor accounts continue with their account password.',
+            subtitle: 'Use the password for your account.',
           }
 
   const emailFields = (
@@ -367,7 +366,7 @@ export default function AdminLoginPage() {
       </label>
 
       <p className="admin-auth-hint">
-        Owner email uses Telegram. Invited Admin, Manager, and Editor accounts use password.
+        The owner gets a code on Telegram. Everyone else uses a password.
       </p>
 
       {error ? (
@@ -383,7 +382,7 @@ export default function AdminLoginPage() {
         ) : (
           <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
         )}
-        {loading ? 'Checking access…' : 'Continue securely'}
+        {loading ? 'One moment…' : 'Continue'}
       </button>
     </>
   )
@@ -603,7 +602,7 @@ export default function AdminLoginPage() {
       <div className="admin-auth-card__brand">
         <div className="admin-auth-progress" aria-label={`Sign-in step ${step === 'email' ? 1 : 2} of 2`}>
           <span className="admin-auth-progress__label">
-            {step === 'email' ? '01 · Identity' : '02 · Verification'}
+            {step === 'email' ? 'Step 1 of 2' : 'Step 2 of 2'}
           </span>
           <span className="admin-auth-progress__track" aria-hidden>
             <i />
@@ -638,15 +637,6 @@ export default function AdminLoginPage() {
           }}
         />
       ) : null}
-
-      <div className="admin-auth-footer">
-        <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
-        {step === 'email'
-          ? 'Adaptive sign-in · role policy protected'
-          : step === 'token'
-            ? 'Personal Telegram · one-time code'
-            : 'Encrypted password · protected session'}
-      </div>
     </AdminLoginShell>
   )
 }

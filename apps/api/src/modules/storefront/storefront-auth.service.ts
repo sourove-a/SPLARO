@@ -111,6 +111,15 @@ export interface StorefrontAuthUser {
   needsPhone?: boolean
 }
 
+/**
+ * How an email or phone number gets into SPLARO:
+ * - `new` — nobody has it yet
+ * - `password` / `google` — the account's way in
+ * - `no-password` — known from an order, has an email we can send a link to
+ * - `phone-only` — known from an order, with no email on file
+ */
+export type StorefrontAccountKind = 'new' | 'password' | 'google' | 'no-password' | 'phone-only'
+
 @Injectable()
 export class StorefrontAuthService {
   constructor(
@@ -122,24 +131,67 @@ export class StorefrontAuthService {
     private readonly redis: RedisService,
   ) {}
 
+  /**
+   * Decides which screen sign-in shows next. Answers only how the account signs
+   * in, never whose it is — signup and password reset already say that much.
+   */
+  async lookupAccount(identifierRaw: string): Promise<{ account: StorefrontAccountKind }> {
+    const identifier = identifierRaw?.trim() ?? ''
+    const isEmail = identifier.includes('@')
+    if (!identifier || (!isEmail && !isValidBdMobile(identifier))) {
+      throw new BadRequestException('Enter a valid email or Bangladesh mobile number (01XXXXXXXXX)')
+    }
+
+    const user = await this.prisma.user.findFirst({
+      where: isEmail
+        ? { email: normalizeEmail(identifier) }
+        : { phone: { in: bdPhoneLookupVariants(identifier) } },
+      select: {
+        email: true,
+        passwordHash: true,
+        googleId: true,
+        authProvider: true,
+        isActive: true,
+      },
+    })
+
+    if (!user) return { account: 'new' }
+    // A disabled account gets the ordinary password screen, which turns it away.
+    if (user.passwordHash || !user.isActive) return { account: 'password' }
+    if (user.googleId || user.authProvider === 'google') return { account: 'google' }
+    return { account: user.email?.trim() ? 'no-password' : 'phone-only' }
+  }
+
   async signup(
     storeId: string,
-    input: { name: string; email: string; phone: string; password: string },
+    input: { name: string; email: string; phone?: string; password: string },
   ) {
     const name = input.name?.trim()
     const email = normalizeEmail(input.email ?? '')
     const phone = normalizeBdPhone(input.phone ?? '')
     const password = input.password
 
-    if (!name || !email || !phone || !password) {
-      throw new BadRequestException('Name, email, phone, and password are required')
+    if (!name || !email || !password) {
+      throw new BadRequestException('Name, email, and password are required')
     }
-    if (!isValidBdMobile(phone)) {
+    if (input.phone?.trim() && !isValidBdMobile(phone)) {
       throw new BadRequestException('Enter a valid Bangladesh mobile number (01XXXXXXXXX)')
     }
     assertStrongPassword(password)
 
     const passwordHash = hashPassword(password)
+
+    // Signed up by email: hand back a session that still owes us a phone number.
+    if (!phone) {
+      const created = await this.customers.registerWithoutPhone({ name, email, passwordHash })
+      const session = await this.createSession(created.id)
+      return {
+        sessionToken: session.sessionToken,
+        expiresAt: session.expiresAt.toISOString(),
+        user: this.toAuthUser(created),
+      }
+    }
+
     const customer = await this.customers.registerFromSignup(storeId, {
       name,
       email,
@@ -469,7 +521,7 @@ export class StorefrontAuthService {
       // Double submit / retry after a slow first request: the account is already
       // complete, so echo it back instead of failing a finished signup.
       if (normalizeBdPhone(input.phone ?? '') === normalizeBdPhone(current.phone ?? '')) {
-        return { isNewCustomer: false, user: current }
+        return { isNewCustomer: false, source: null, user: current }
       }
       throw new BadRequestException(
         'A phone number is already saved on your account. Change it from your profile.',
@@ -483,7 +535,7 @@ export class StorefrontAuthService {
       await this.otp.assertValidOtp(storeId, input.phone, input.code)
     }
 
-    const { customer, created } = await this.customers.completeGoogleSignup(
+    const { customer, created, source } = await this.customers.completeGoogleSignup(
       storeId,
       current.id,
       {
@@ -510,6 +562,7 @@ export class StorefrontAuthService {
     return {
       /** True only when Customer row was created — not phone/profile updates. */
       isNewCustomer: created,
+      source,
       user: this.toAuthUser(user, customer.id, customer.loyaltyTier, false),
     }
   }

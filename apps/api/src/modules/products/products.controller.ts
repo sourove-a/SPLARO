@@ -33,6 +33,7 @@ import { MediaService } from '../media/media.service'
 import { SearchService } from '../search/search.service'
 import { assertStoreBrandId } from '../../common/assert-store-brand'
 import { assertStoreCategoryId } from '../../common/assert-store-category'
+import { collectDescendantIds } from '../../common/category-tree.util'
 import { resolveStoreId, slugify } from '../../common/store.util'
 import { createdAtRange } from '../../common/created-at-range.util'
 import { assertJhingephoolSareeOnly } from '../collections/jhingephool.util'
@@ -351,6 +352,32 @@ export class ProductsController {
     }
   }
 
+  private async resolveCategoryFilter(
+    storeId: string,
+    categoryId?: string,
+  ): Promise<{ ids?: string[]; isUncategorized?: boolean } | null> {
+    if (!categoryId?.trim() || categoryId.trim().toLowerCase() === 'all') return null
+    const target = categoryId.trim()
+    if (target.toLowerCase() === 'uncategorized') {
+      return { isUncategorized: true }
+    }
+    const allCategories = await this.prisma.category.findMany({
+      where: { storeId },
+      select: { id: true, parentId: true, slug: true },
+    })
+    const matched = allCategories.find(
+      (c) =>
+        c.id === target ||
+        c.slug.toLowerCase() === target.toLowerCase() ||
+        c.slug.toLowerCase() === target.replace(/^dept:/, '').toLowerCase(),
+    )
+    if (matched) {
+      const ids = collectDescendantIds(allCategories, matched.id)
+      return { ids }
+    }
+    return { ids: [target] }
+  }
+
   @Get()
   async list(
     @Query('storeId') storeId: string,
@@ -359,11 +386,18 @@ export class ProductsController {
     @Query('search') search?: string,
     @Query('status') status?: string,
     @Query('sort') sort?: string,
+    @Query('categoryId') categoryId?: string,
   ) {
     const sid = await resolveStoreId(this.prisma, storeId)
     const { page: pageNum, limit: take, skip } = resolveAdminPagination(page, limit)
-    const where = {
+    const catFilter = await this.resolveCategoryFilter(sid, categoryId)
+    const where: Prisma.ProductWhereInput = {
       storeId: sid,
+      ...(catFilter?.isUncategorized
+        ? { categoryId: null }
+        : catFilter?.ids?.length
+          ? { categoryId: { in: catFilter.ids } }
+          : {}),
       ...(status === 'published'
         ? { isPublished: true }
         : status === 'draft'
@@ -424,13 +458,23 @@ export class ProductsController {
    * report a different number than the screen did before, so the aggregate is
    * expressed directly in SQL.
    */
-  private async countLowStock(storeId: string): Promise<number> {
+  private async countLowStock(
+    storeId: string,
+    catFilter?: { ids?: string[]; isUncategorized?: boolean } | null,
+  ): Promise<number> {
+    const categoryClause = catFilter?.isUncategorized
+      ? Prisma.sql`AND p."categoryId" IS NULL`
+      : catFilter?.ids && catFilter.ids.length > 0
+        ? Prisma.sql`AND p."categoryId" IN (${Prisma.join(catFilter.ids)})`
+        : Prisma.empty
+
     const rows = await this.prisma.$queryRaw<Array<{ count: bigint }>>`
       SELECT COUNT(*)::bigint AS count FROM (
         SELECT p.id
         FROM "Product" p
         JOIN "ProductVariant" v ON v."productId" = p.id
         WHERE p."storeId" = ${storeId}
+          ${categoryClause}
         GROUP BY p.id, p."lowStockThreshold"
         HAVING SUM(v.stock) > 0
            AND SUM(v.stock) <= COALESCE(p."lowStockThreshold", ${LOW_STOCK_FLOOR})
@@ -440,10 +484,20 @@ export class ProductsController {
   }
 
   @Get('stats')
-  async stats(@Query('storeId') storeId: string, @Query('search') search?: string) {
+  async stats(
+    @Query('storeId') storeId: string,
+    @Query('search') search?: string,
+    @Query('categoryId') categoryId?: string,
+  ) {
     const sid = await resolveStoreId(this.prisma, storeId)
+    const catFilter = await this.resolveCategoryFilter(sid, categoryId)
     const base: Prisma.ProductWhereInput = {
       storeId: sid,
+      ...(catFilter?.isUncategorized
+        ? { categoryId: null }
+        : catFilter?.ids?.length
+          ? { categoryId: { in: catFilter.ids } }
+          : {}),
       ...(search ? { OR: this.buildProductSearchFilters(search) } : {}),
     }
 
@@ -451,7 +505,7 @@ export class ProductsController {
       this.prisma.product.count({ where: base }),
       this.prisma.product.count({ where: { ...base, isPublished: true } }),
       this.prisma.product.count({ where: { ...base, ...OUT_OF_STOCK_WHERE } }),
-      this.countLowStock(sid),
+      this.countLowStock(sid, catFilter),
     ])
 
     return {
@@ -928,6 +982,50 @@ export class ProductsController {
     return { rows, total: rows.length }
   }
 
+  @Get('lookup-by-code')
+  async lookupProductByCode(
+    @Query('storeId') storeId: string,
+    @Query('code') code: string,
+  ) {
+    const raw = code?.trim()
+    if (!raw) throw new BadRequestException('Code is required')
+    const sid = await resolveStoreId(this.prisma, storeId)
+    const product = await this.prisma.product.findFirst({
+      where: {
+        storeId: sid,
+        OR: [
+          { productCode: raw },
+          { sku: { equals: raw, mode: 'insensitive' } },
+          { barcode: raw },
+          { variants: { some: { OR: [{ sku: raw }, { barcode: raw }] } } },
+        ],
+      },
+      include: {
+        variants: {
+          select: {
+            id: true,
+            stock: true,
+            reservedStock: true,
+            size: true,
+            color: true,
+            colorName: true,
+            colorHex: true,
+            sku: true,
+            price: true,
+            isActive: true,
+          },
+        },
+        images: {
+          select: { url: true, isDefault: true, position: true },
+          orderBy: { position: 'asc' },
+        },
+        category: { select: { id: true, name: true } },
+      },
+    })
+    if (!product) throw new NotFoundException(`No product found with code "${raw}"`)
+    return product
+  }
+
   @Get(':id')
   async findOne(@Param('id') id: string, @Query('storeId') storeId: string) {
     const sid = await resolveStoreId(this.prisma, storeId)
@@ -989,7 +1087,9 @@ export class ProductsController {
 
     const nextCategoryId =
       body.categoryId !== undefined
-        ? await assertStoreCategoryId(this.prisma, existing.storeId, body.categoryId)
+        ? await assertStoreCategoryId(this.prisma, existing.storeId, body.categoryId, {
+            keepId: existing.categoryId,
+          })
         : undefined
 
     // `null` clears the brand; omitting the key leaves it untouched.
@@ -1373,6 +1473,81 @@ export class ProductsController {
     return updated
   }
 
+  /**
+   * Erase one size for good — the row that was typed in by mistake and never
+   * existed in the stockroom. Refused once the size appears on an order, where
+   * deleting it would rewrite what a customer was actually shipped; archiving
+   * hides it from the storefront and keeps the books true. Deleting the row is
+   * what frees the (product, size, colour) pair so the size can be added again.
+   */
+  @Delete(':id/variants/:variantId')
+  async destroyVariant(
+    @Param('id') productId: string,
+    @Param('variantId') variantId: string,
+    @Req() req: AdminRequest,
+  ) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, storeId: true },
+    })
+    if (!product) throw new NotFoundException('Product not found')
+    if (req.adminUser?.storeId && product.storeId !== req.adminUser.storeId) {
+      throw new NotFoundException('Product not found')
+    }
+
+    const variant = await this.prisma.productVariant.findFirst({
+      where: { id: variantId, productId },
+      select: { id: true, size: true, colorName: true, color: true },
+    })
+    if (!variant) throw new NotFoundException('Variant not found')
+
+    const label = [variant.size, variant.colorName ?? variant.color]
+      .filter(Boolean)
+      .join(' / ') || 'This size'
+    // Three commitments outlive a typo: a customer order, a supplier line, and
+    // stock a live checkout is holding. Each one means the size existed for
+    // someone outside this form, so it is archived rather than erased.
+    const [soldCount, purchasedCount, reservedCount] = await Promise.all([
+      this.prisma.orderItem.count({ where: { variantId } }),
+      this.prisma.purchaseOrderItem.count({ where: { variantId } }),
+      this.prisma.stockReservationItem.count({
+        where: { variantId, reservation: { status: 'ACTIVE' } },
+      }),
+    ])
+    if (soldCount > 0) {
+      throw new BadRequestException(
+        `${label} appears on ${soldCount} order item${soldCount === 1 ? '' : 's'}. ` +
+          'Archive it instead — deleting it would rewrite what those orders shipped.',
+      )
+    }
+    if (purchasedCount > 0) {
+      throw new BadRequestException(
+        `${label} is on ${purchasedCount} purchase order line${purchasedCount === 1 ? '' : 's'}. ` +
+          'Archive it instead, so the supplier record keeps pointing at a real size.',
+      )
+    }
+    if (reservedCount > 0) {
+      throw new BadRequestException(
+        `${label} is reserved for a checkout in progress. Try again once that order settles, or archive it.`,
+      )
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      // Only StockReservationItem restricts the delete, and the live ones are
+      // refused above — what is left here is spent or released. A cart line
+      // would survive with a null variant, which is worse than dropping it;
+      // InventoryLog is left alone on purpose, so the stock ledger keeps its
+      // rows against the product with the variant column nulled by the FK.
+      await tx.stockReservationItem.deleteMany({ where: { variantId } })
+      await tx.cartItem.deleteMany({ where: { variantId } })
+      await tx.productVariant.delete({ where: { id: variantId } })
+    })
+
+    if (this.search) fireAndForget(this.search.indexProducts(product.storeId), 'search.indexProducts')
+    await this.bustProductCache(product.storeId)
+    return { success: true, deleted: variantId }
+  }
+
   @Delete(':id')
   async archive(@Param('id') id: string, @Req() req: AdminRequest) {
     const existing = await this.prisma.product.findUnique({ where: { id }, select: { storeId: true } })
@@ -1684,6 +1859,130 @@ export class ProductsController {
     )
     const updated = results.filter((r) => r.status === 'fulfilled').length
     return { updated, failed: body.updates.length - updated }
+  }
+
+  @Post('zero-stock-by-code')
+  async zeroStockByCode(
+    @Query('storeId') storeId: string,
+    @Body() body: { code: string; reason?: string },
+  ) {
+    const raw = body?.code?.trim()
+    if (!raw) throw new BadRequestException('Product code or barcode is required')
+    const sid = await resolveStoreId(this.prisma, storeId)
+    const product = await this.prisma.product.findFirst({
+      where: {
+        storeId: sid,
+        OR: [
+          { productCode: raw },
+          { sku: { equals: raw, mode: 'insensitive' } },
+          { barcode: raw },
+          { variants: { some: { OR: [{ sku: raw }, { barcode: raw }] } } },
+        ],
+      },
+      include: {
+        variants: {
+          select: { id: true, stock: true },
+        },
+      },
+    })
+
+    if (!product) throw new NotFoundException(`No product found with code "${raw}"`)
+
+    const reason = body?.reason?.trim() || 'Physical shop stock out (code lookup zero stock)'
+    const inStockVariants = product.variants.filter((v) => (v.stock ?? 0) > 0)
+
+    if (inStockVariants.length > 0) {
+      await this.prisma.$transaction(async (tx) => {
+        for (const variant of inStockVariants) {
+          await tx.productVariant.update({
+            where: { id: variant.id },
+            data: { stock: 0 },
+          })
+          await tx.inventoryLog.create({
+            data: {
+              productId: product.id,
+              variantId: variant.id,
+              action: 'ADJUSTMENT',
+              quantity: -variant.stock,
+              stockBefore: variant.stock,
+              stockAfter: 0,
+              note: reason,
+            },
+          })
+        }
+      })
+    }
+
+    if (this.search) fireAndForget(this.search.indexProducts(sid), 'search.indexProducts')
+    await this.bustProductCache(sid)
+
+    return {
+      ok: true,
+      productId: product.id,
+      productName: product.name,
+      productCode: product.productCode,
+      variantsZeroed: inStockVariants.length,
+      totalVariants: product.variants.length,
+    }
+  }
+
+  @Post(':id/zero-stock')
+  async zeroProductStock(
+    @Query('storeId') storeId: string,
+    @Param('id') id: string,
+    @Body() body?: { reason?: string },
+  ) {
+    const sid = await resolveStoreId(this.prisma, storeId)
+    const product = await this.prisma.product.findFirst({
+      where: {
+        storeId: sid,
+        OR: [{ id }, { productCode: id }],
+      },
+      include: {
+        variants: {
+          select: { id: true, stock: true },
+        },
+      },
+    })
+
+    if (!product) throw new NotFoundException('Product not found')
+
+    const reason = body?.reason?.trim() || 'Physical shop stock out (1-click zero stock)'
+    const inStockVariants = product.variants.filter((v) => (v.stock ?? 0) > 0)
+
+    if (inStockVariants.length > 0) {
+      await this.prisma.$transaction(async (tx) => {
+        for (const variant of inStockVariants) {
+          await tx.productVariant.update({
+            where: { id: variant.id },
+            data: { stock: 0 },
+          })
+          await tx.inventoryLog.create({
+            data: {
+              productId: product.id,
+              variantId: variant.id,
+              action: 'ADJUSTMENT',
+              quantity: -variant.stock,
+              stockBefore: variant.stock,
+              stockAfter: 0,
+              note: reason,
+            },
+          })
+        }
+      })
+    }
+
+    if (this.search) fireAndForget(this.search.indexProducts(sid), 'search.indexProducts')
+    await this.bustProductCache(sid)
+
+    return {
+      ok: true,
+      productId: product.id,
+      productName: product.name,
+      productCode: product.productCode,
+      variantsZeroed: inStockVariants.length,
+      totalVariants: product.variants.length,
+    }
   }
 
   @Post('bulk/publish')

@@ -182,9 +182,33 @@ describe('product stickers', () => {
       ],
       false,
     )
-    expect(html).toContain('8901234567890')
-    expect(html).toContain('SKU: SPL-POLO-M')
-    expect(html).toContain('BC: 8901234567890')
+    // The caption under the bars is the value they encode, and the SKU is named
+    // separately only because it differs.
+    expect(html).toContain('<span class="sticker__code">8901234567890</span>')
+    expect(html).toContain('<span class="sticker__sku">SPL-POLO-M</span>')
+    expect(html).toContain('<svg preserveAspectRatio="none"')
+  })
+
+  it('leaves out what the line does not have', () => {
+    const html = generateProductStickersHtml(
+      [
+        {
+          invoiceNumber: 'SPL-1002',
+          productName: 'Gift <box>',
+          sku: '—',
+          size: '—',
+          color: '—',
+          quantity: 1,
+          autoPrint: false,
+        },
+      ],
+      false,
+    )
+    const sticker = html.slice(html.indexOf('<article'), html.indexOf('</article>'))
+    expect(sticker).not.toContain('—')
+    expect(sticker).not.toContain('sticker__size')
+    expect(sticker).toContain('Gift &lt;box&gt;')
+    expect(sticker).toContain('<span class="sticker__code">SPL-1002</span>')
   })
 })
 

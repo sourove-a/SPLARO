@@ -52,8 +52,8 @@ const selectStyle: CSSProperties = {
   height: 38,
   padding: '0 11px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
   font: `500 13px/1 ${FONT}`,
   outline: 'none',
@@ -64,9 +64,7 @@ const selectStyle: CSSProperties = {
 const th: CSSProperties = {
   textAlign: 'left',
   padding: '9px 14px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase',
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
 }
@@ -290,7 +288,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
       <DcSectionCard
         num="01"
         title="Customer"
-        hint="Name, phone, street — জেলা/থানা dropdown. Delivery charge auto from district."
+        hint="Delivery charge is set from the district."
       >
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
           <DcField label="Customer name *">
@@ -349,7 +347,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
             </select>
           </DcField>
         </div>
-        <p style={{ margin: '4px 0 0', font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: '4px 0 0', font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
           Courier address:{' '}
           <span style={{ color: 'var(--ink-2)' }}>
             {composeStreetAddress(customer.address || '…', customer.thana, customer.district)}
@@ -366,7 +364,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
       <DcSectionCard
         num="02"
         title="Order lines"
-        hint="Type Product Code, SKU, barcode, or name — details appear, then add. Nothing saves until verified create."
+        hint="Search by name, code or barcode."
       >
         <DcField label="Product code, SKU, barcode, or name">
           <DcInput
@@ -401,8 +399,8 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
                   textAlign: 'left',
                   padding: 10,
                   borderRadius: 12,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--surface-3)',
                   cursor: 'pointer',
                 }}
               >
@@ -411,7 +409,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
                   <span style={{ display: 'block', font: `650 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                     {p.name}
                   </span>
-                  <span style={{ font: `500 11.5px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `500 12px/1.4 ${MONO}`, color: 'var(--ink-3)' }}>
                     {catalogCodeLine(p) || 'No code'} · {p.variants.length} variant
                     {p.variants.length === 1 ? '' : 's'} · {formatTaka(Number(p.basePrice))}
                   </span>
@@ -423,7 +421,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
 
         {skuQuery.trim() && !lookupLoading && !pickedProduct && lookupHits.length === 0 ? (
           <p style={{ margin: 0, font: `500 13px/1.4 ${FONT}`, color: 'var(--bad)' }}>
-            No product matched that Product Code, SKU, barcode, or name.
+            No product found.
           </p>
         ) : null}
 
@@ -445,7 +443,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
                 <p style={{ margin: 0, font: `700 15px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                   {pickedProduct.name}
                 </p>
-                <p style={{ margin: '4px 0 0', font: `500 12px/1.4 ${MONO}`, color: 'var(--ink-2)' }}>
+                <p style={{ margin: '4px 0 0', font: `500 12.5px/1.4 ${MONO}`, color: 'var(--ink-2)' }}>
                   {catalogCodeLine(pickedProduct, pickedVariant) || 'No code'}
                   {matchedVariantId && pickedVariant?.id === matchedVariantId ? ' · exact match' : ''}
                 </p>
@@ -456,7 +454,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
                 </span>
                 <span
                   style={{
-                    font: `600 11.5px/1 ${FONT}`,
+                    font: `600 12px/1 ${FONT}`,
                     color: variantStock(pickedVariant ?? { stock: 0 } as PosVariant) > 0 ? 'var(--ok)' : 'var(--bad)',
                   }}
                 >
@@ -478,10 +476,10 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
                           height: 30,
                           padding: '0 10px',
                           borderRadius: 999,
-                          border: `1px solid ${active ? 'var(--violet)' : 'var(--line)'}`,
+                          border: '1px solid transparent',
                           background: active ? 'var(--surface)' : 'var(--surface-2)',
                           color: oos ? 'var(--ink-3)' : 'var(--ink)',
-                          font: `600 11.5px/1 ${FONT}`,
+                          font: `600 12px/1 ${FONT}`,
                           cursor: oos ? 'not-allowed' : 'pointer',
                           opacity: oos ? 0.55 : 1,
                         }}
@@ -519,7 +517,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
                     background: 'transparent',
                     color: 'var(--ink-3)',
                     cursor: 'pointer',
-                    font: `600 12px/1 ${FONT}`,
+                    font: `600 12.5px/1 ${FONT}`,
                   }}
                 >
                   Clear
@@ -553,7 +551,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
                             {line.size || line.color ? ` · ${[line.size, line.color].filter(Boolean).join(' / ')}` : ''}
                           </div>
                           {(line.productCode || line.sku) ? (
-                            <div style={{ font: `500 11px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>
+                            <div style={{ font: `500 12px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>
                               {line.productCode ? `Code ${line.productCode}` : ''}
                               {line.productCode && line.sku ? ' · ' : ''}
                               {line.sku ?? ''}
@@ -612,9 +610,7 @@ export function OrderCreatePanel({ moduleHref }: OrderCreatePanelProps) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'end' }}>
             <span
               style={{
-                font: `600 10.5px/1 ${FONT}`,
-                letterSpacing: '.09em',
-                textTransform: 'uppercase',
+                font: `600 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >

@@ -51,7 +51,7 @@ export function DcSoftLockPanel({
         <p style={{ font: `700 15px/1.3 ${FONT}`, color: 'var(--ink)', marginBottom: 6 }}>
           {title} is not on the primary DC nav
         </p>
-        <p style={{ font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ font: `500 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
           {hint ??
             'This deep URL used the old module panel. Use the sidebar screens instead — they are the live DC workspace.'}
         </p>
@@ -63,11 +63,11 @@ export function DcSoftLockPanel({
           style={{
             height: 34,
             padding: '0 14px',
-            borderRadius: 9,
+            borderRadius: 999,
             border: 0,
             background: 'var(--violet-solid)',
             color: 'var(--on-violet)',
-            font: `600 12.5px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
             cursor: 'pointer',
           }}
         >
@@ -80,11 +80,11 @@ export function DcSoftLockPanel({
             style={{
               height: 34,
               padding: '0 14px',
-              borderRadius: 9,
-              border: '1px solid var(--line-2)',
-              background: 'var(--surface-2)',
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
-              font: `600 12.5px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >

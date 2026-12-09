@@ -12,9 +12,41 @@ import {
   periodFromLabel,
   saveDailyGoal,
 } from './dashboard'
-import { fetchOrders, fetchOrder, fetchOrderStats, updateOrderStatus, updateOrderPaymentStatus, deleteOrder, bookOrderCourier, bookOrdersCourierBulk, createOrder, bulkUpdateOrderStatus, setOrderCodRisk, addOrderNote, type OrderPaymentStatus } from './orders'
+import {
+  fetchOrders,
+  fetchOrder,
+  editOrder,
+  fetchOrderStats,
+  updateOrderStatus,
+  updateOrderPaymentStatus,
+  deleteOrder,
+  purgeOrders,
+  bookOrderCourier,
+  bookOrdersCourierBulk,
+  createOrder,
+  bulkUpdateOrderStatus,
+  setOrderCodRisk,
+  addOrderNote,
+  type OrderPaymentStatus,
+} from './orders'
 import { fetchFulfillmentTodayStats } from './fulfillment'
-import { fetchProducts, fetchProductStats, createProduct, updateProduct, deleteProduct, fetchProduct, updateProductVariant, fetchProductVersions, restoreProductVersion, createProductVariant, archiveProductVariant, type ProductListStatus } from './products'
+import {
+  fetchProducts,
+  fetchProductStats,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  fetchProduct,
+  updateProductVariant,
+  fetchProductVersions,
+  restoreProductVersion,
+  createProductVariant,
+  archiveProductVariant,
+  deleteProductVariant,
+  zeroProductStock,
+  zeroProductStockByCode,
+  type ProductListStatus,
+} from './products'
 import {
   fetchCategories,
   fetchCategoryTree,
@@ -41,24 +73,57 @@ import {
   type GscRange,
   type GscSort,
 } from './search-console'
-import { EMPTY_HELPDESK_OVERVIEW, EMPTY_SEO_OVERVIEW, isNetworkOrServerError } from './offline-defaults'
-import { fetchCustomers, fetchCustomer, deleteCustomer, blockCustomer } from './customers'
+import {
+  EMPTY_HELPDESK_OVERVIEW,
+  EMPTY_SEO_OVERVIEW,
+  isNetworkOrServerError,
+} from './offline-defaults'
+import {
+  fetchCustomers,
+  fetchCustomer,
+  deleteCustomer,
+  blockCustomer,
+  fetchCustomerPresence,
+} from './customers'
 import { fetchLoyaltySummary, fetchReferralStats, fetchReferrals } from './loyalty'
 import { fetchAutomationRules } from './automation'
 import {
   fetchCampaigns,
   fetchCampaignStats,
+  fetchAudienceEstimate,
+  fetchCampaignRecipients,
   createCampaign,
   updateCampaign,
   deleteCampaign,
   duplicateCampaign,
   sendCampaign,
+  type UpdateCampaignInput,
+  type CampaignType,
+  type CampaignAudience,
 } from './marketing'
+import { fetchCoupons } from './coupons'
 import { fetchCourierShipments, fetchCourierStats, fetchCourierProviders } from './courier'
-import { fetchInvoices, fetchInvoiceHealth, fetchInvoiceStats, fetchTransactions, fetchTransactionHealth, fetchTransaction, fetchReturns, updateReturnStatus, createReturn, type RmaApiStatus } from './commerce-finance'
-import { fetchSettings, updateSettings, fetchNewsletterSubscribers, fetchCatalogChannelStats, type AdminSettingsData } from './settings'
+import {
+  fetchInvoices,
+  fetchInvoiceHealth,
+  fetchInvoiceStats,
+  fetchTransactions,
+  fetchTransactionHealth,
+  fetchTransaction,
+  fetchReturns,
+  updateReturnStatus,
+  createReturn,
+  type RmaApiStatus,
+} from './commerce-finance'
+import {
+  fetchSettings,
+  updateSettings,
+  fetchNewsletterSubscribers,
+  fetchCatalogChannelStats,
+  type AdminSettingsData,
+} from './settings'
 import { revalidateWebCache } from './revalidate'
-import { fetchMediaFolders, fetchMediaOrphans, fetchMediaStorage } from './media'
+import { fetchMediaFolders, fetchMediaOrphans, fetchMediaStorage, fetchProductUsagePaths } from './media'
 import { hasPermission, type PermissionAction, type PermissionModule } from '@/lib/auth/permissions'
 import { setAdminApiToken } from '@/lib/auth/api-token'
 import {
@@ -84,6 +149,7 @@ import {
   fetchDeliveryOverview,
   fetchExecutiveDashboard,
   createWarehouse,
+  deleteStockMovement,
   recordStockMovement,
   recordOpeningStock,
   createStockTransfer,
@@ -114,20 +180,29 @@ import {
   updateSocialChannels,
   createAffiliate,
   createSupplier,
+  deleteSupplier,
   createPurchaseOrder,
+  updatePurchaseOrderEta,
+  deletePurchaseOrder,
+  emailPurchaseOrder,
   receiveGoodsGrn,
   createSupportTicket,
   fetchNotificationsOverview,
   fetchCommerceSubscriptions,
 } from './admin-hub'
-import {
-  createSitePage,
-  deleteSitePage,
-  fetchSitePages,
-  updateSitePage,
-} from './content-pages'
+import { createSitePage, deleteSitePage, fetchSitePages, updateSitePage } from './content-pages'
 import type { PermissionRow } from './security'
-import { fetchRolePermissions, fetchSecuritySessions, fetchStaffTelegramLinkToken, inviteAdmin, removeStaff, resetStaffTelegram, revokeSecuritySession, saveRolePermissions, updateStaffRole } from './security'
+import {
+  fetchRolePermissions,
+  fetchSecuritySessions,
+  fetchStaffTelegramLinkToken,
+  inviteAdmin,
+  removeStaff,
+  resetStaffTelegram,
+  revokeSecuritySession,
+  saveRolePermissions,
+  updateStaffRole,
+} from './security'
 import { fetchLegalPage, fetchLegalPages, saveLegalPage } from './legal-pages'
 import { fetchFootwearConfig } from './footwear-config'
 import type { LegalPageContent, LegalPageSlug } from '@splaro/types'
@@ -240,6 +315,20 @@ export function useUpdateOrderStatus() {
   })
 }
 
+export function useEditOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: Parameters<typeof editOrder>[1] }) =>
+      editOrder(id, input),
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: ['orders'] })
+      void qc.invalidateQueries({ queryKey: ['order', vars.id] })
+      void qc.invalidateQueries({ queryKey: ['inventory-alerts'] })
+      void qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
+    },
+  })
+}
+
 export function useSetOrderCodRisk() {
   const qc = useQueryClient()
   return useMutation({
@@ -254,9 +343,7 @@ export function useSetOrderCodRisk() {
     }) =>
       setOrderCodRisk(
         id,
-        requireAdvancePayment === undefined
-          ? { isCodRisk }
-          : { isCodRisk, requireAdvancePayment },
+        requireAdvancePayment === undefined ? { isCodRisk } : { isCodRisk, requireAdvancePayment },
       ),
     onSuccess: (_data, vars) => {
       void qc.invalidateQueries({ queryKey: ['orders'] })
@@ -289,11 +376,36 @@ export function useDeleteOrder() {
   })
 }
 
+/**
+ * Permanent removal, as opposed to `useDeleteOrder`, which only cancels.
+ *
+ * Invalidates the same surfaces plus the audit trail, which gains the row that
+ * now stands in for the order everywhere else has just lost.
+ */
+export function usePurgeOrders() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (orderIds: string[]) => purgeOrders(orderIds),
+    onSuccess: (_data, orderIds) => {
+      void qc.invalidateQueries({ queryKey: ['orders'] })
+      for (const id of orderIds) void qc.invalidateQueries({ queryKey: ['order', id] })
+      void qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      void qc.invalidateQueries({ queryKey: ['customers'] })
+      void qc.invalidateQueries({ queryKey: ['audit-logs'] })
+    },
+  })
+}
+
 export function useBookCourier() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, provider }: { id: string; provider?: Parameters<typeof bookOrderCourier>[1] }) =>
-      bookOrderCourier(id, provider),
+    mutationFn: ({
+      id,
+      provider,
+    }: {
+      id: string
+      provider?: Parameters<typeof bookOrderCourier>[1]
+    }) => bookOrderCourier(id, provider),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['orders'] })
       void qc.invalidateQueries({ queryKey: ['order'] })
@@ -306,8 +418,13 @@ export function useBookCourier() {
 export function useBookCourierBulk() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ orderIds, provider }: { orderIds: string[]; provider?: Parameters<typeof bookOrdersCourierBulk>[1] }) =>
-      bookOrdersCourierBulk(orderIds, provider),
+    mutationFn: ({
+      orderIds,
+      provider,
+    }: {
+      orderIds: string[]
+      provider?: Parameters<typeof bookOrdersCourierBulk>[1]
+    }) => bookOrdersCourierBulk(orderIds, provider),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['orders'] })
       void qc.invalidateQueries({ queryKey: ['courier-shipments'] })
@@ -364,8 +481,15 @@ export function useCreateOrder() {
 export function useBulkUpdateOrderStatus() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ orderIds, status, note }: { orderIds: string[]; status: string; note?: string }) =>
-      bulkUpdateOrderStatus(orderIds, status, note),
+    mutationFn: ({
+      orderIds,
+      status,
+      note,
+    }: {
+      orderIds: string[]
+      status: string
+      note?: string
+    }) => bulkUpdateOrderStatus(orderIds, status, note),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['orders'] })
       // The stage strip counts the same rows that just moved, so it has to be
@@ -412,6 +536,22 @@ export function useRecordStockMovement() {
     mutationFn: recordStockMovement,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['wms-overview'] })
+    },
+  })
+}
+
+/**
+ * Remove a ledger row. Also invalidates products and inventory, because a row
+ * that moved stock gives it back and the qty on the product changes with it.
+ */
+export function useDeleteStockMovement() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => deleteStockMovement(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['wms-overview'] })
+      void qc.invalidateQueries({ queryKey: ['products'] })
+      void qc.invalidateQueries({ queryKey: ['inventory'] })
     },
   })
 }
@@ -467,8 +607,15 @@ export function useCreateDeliveryAgent() {
 export function useUpdateDeliveryAgent() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...input }: { id: string; isActive?: boolean; name?: string; vehicleType?: string }) =>
-      updateDeliveryAgent(id, input),
+    mutationFn: ({
+      id,
+      ...input
+    }: {
+      id: string
+      isActive?: boolean
+      name?: string
+      vehicleType?: string
+    }) => updateDeliveryAgent(id, input),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['delivery-overview'] }),
   })
 }
@@ -540,7 +687,8 @@ export function useCreateCompanyTask() {
 export function useUpdateCompanyTaskStatus() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => updateCompanyTaskStatus(id, status),
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      updateCompanyTaskStatus(id, status),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['company-overview'] }),
   })
 }
@@ -590,7 +738,8 @@ export function useCreateProductionBatch() {
 export function useUpdateProductionBatchStatus() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => updateProductionBatchStatus(id, status),
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      updateProductionBatchStatus(id, status),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['production-overview'] }),
   })
 }
@@ -705,7 +854,8 @@ export function useLegalPage(slug: LegalPageSlug) {
 export function useSaveLegalPage() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ slug, body }: { slug: LegalPageSlug; body: LegalPageContent }) => saveLegalPage(slug, body),
+    mutationFn: ({ slug, body }: { slug: LegalPageSlug; body: LegalPageContent }) =>
+      saveLegalPage(slug, body),
     onSuccess: (_data, variables) => {
       void qc.invalidateQueries({ queryKey: ['legal-pages'] })
       void qc.invalidateQueries({ queryKey: ['legal-page', variables.slug] })
@@ -944,8 +1094,17 @@ export function useCreateRedirect() {
 export function useUpdateRedirect() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; fromPath?: string; toPath?: string; type?: string; isActive?: boolean; note?: string | null }) =>
-      updateRedirect(id, data),
+    mutationFn: ({
+      id,
+      ...data
+    }: {
+      id: string
+      fromPath?: string
+      toPath?: string
+      type?: string
+      isActive?: boolean
+      note?: string | null
+    }) => updateRedirect(id, data),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['url-redirects'] })
       void qc.invalidateQueries({ queryKey: ['seo-overview'] })
@@ -1013,6 +1172,48 @@ export function useCreatePurchaseOrder() {
   })
 }
 
+export function useUpdatePurchaseOrderEta() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: updatePurchaseOrderEta,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['procurement-overview'] }),
+  })
+}
+
+export function useDeletePurchaseOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: deletePurchaseOrder,
+    onSuccess: () => {
+      // A deletion reverses stock as well as the supplier balance, so the
+      // inventory views have to refetch too or they keep showing the units the
+      // mistaken PO added.
+      void qc.invalidateQueries({ queryKey: ['procurement-overview'] })
+      void qc.invalidateQueries({ queryKey: ['products'] })
+      void qc.invalidateQueries({ queryKey: ['inventory-alerts'] })
+      void qc.invalidateQueries({ queryKey: ['wms-overview'] })
+    },
+  })
+}
+
+export function useEmailPurchaseOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: emailPurchaseOrder,
+    // The delivery log the send writes is what Notification Center reads, so a
+    // resend has to refresh it or the operator sees a stale "not sent".
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['notifications-overview'] }),
+  })
+}
+
+export function useDeleteSupplier() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: deleteSupplier,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['procurement-overview'] }),
+  })
+}
+
 export function useReceiveGoodsGrn() {
   const qc = useQueryClient()
   return useMutation({
@@ -1051,11 +1252,33 @@ export function useCommerceSubscriptions() {
   })
 }
 
-export function useCustomers(params?: { search?: string; limit?: number; staff?: 'hide' | 'include' | 'only' }) {
+export function useCustomers(params?: {
+  search?: string
+  limit?: number
+  staff?: 'hide' | 'include' | 'only'
+}) {
   return useQuery({
     queryKey: ['customers', params],
-    queryFn: () => fetchCustomers({ ...params, limit: params?.limit ?? 100, staff: params?.staff ?? 'hide' }),
+    queryFn: () =>
+      fetchCustomers({ ...params, limit: params?.limit ?? 100, staff: params?.staff ?? 'hide' }),
     staleTime: 30_000,
+  })
+}
+
+/**
+ * Who is browsing right now. Polled on a short interval because the whole point
+ * is that the dot goes out shortly after the shopper does — the presence window
+ * on the API side is 30s, so refetching every 15s never shows a stale green.
+ */
+export function useCustomerPresence(enabled = true) {
+  return useQuery({
+    queryKey: ['customer-presence'],
+    queryFn: fetchCustomerPresence,
+    enabled,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
+    staleTime: 10_000,
+    retry: 1,
   })
 }
 
@@ -1134,6 +1357,35 @@ export function useCampaignStats() {
   })
 }
 
+export function useAudienceEstimate(query: {
+  type?: CampaignType
+  audience?: CampaignAudience
+  tag?: string
+}) {
+  return useQuery({
+    queryKey: ['campaign-audience-estimate', query.type, query.audience, query.tag],
+    queryFn: () => fetchAudienceEstimate(query),
+    staleTime: 30_000,
+  })
+}
+
+export function useCampaignRecipients(campaignId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['campaign-recipients', campaignId],
+    queryFn: () => (campaignId ? fetchCampaignRecipients(campaignId) : Promise.resolve([])),
+    enabled: Boolean(campaignId),
+    staleTime: 30_000,
+  })
+}
+
+export function useCoupons() {
+  return useQuery({
+    queryKey: ['admin-coupons'],
+    queryFn: fetchCoupons,
+    staleTime: 30_000,
+  })
+}
+
 export function useCreateCampaign() {
   const qc = useQueryClient()
   return useMutation({
@@ -1148,7 +1400,7 @@ export function useCreateCampaign() {
 export function useUpdateCampaign() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; subject?: string; body?: string; scheduledAt?: string; status?: string }) =>
+    mutationFn: ({ id, ...data }: { id: string } & UpdateCampaignInput) =>
       updateCampaign(id, data),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['campaigns'] })
@@ -1317,20 +1569,22 @@ export function useProducts(params?: {
   search?: string
   status?: ProductListStatus
   sort?: string
+  categoryId?: string
   limit?: number
   page?: number
 }) {
   return useQuery({
     queryKey: ['products', params],
-    queryFn: () => fetchProducts({ ...params, page: params?.page ?? 1, limit: params?.limit ?? 50 }),
+    queryFn: () =>
+      fetchProducts({ ...params, page: params?.page ?? 1, limit: params?.limit ?? 50 }),
     staleTime: 30_000,
   })
 }
 
 /** Catalog tallies for the KPI tiles and tab counts, across every page. */
-export function useProductStats(params?: { search?: string }) {
+export function useProductStats(params?: { search?: string; categoryId?: string }) {
   return useQuery({
-    queryKey: ['product-stats', params?.search ?? ''],
+    queryKey: ['product-stats', params?.search ?? '', params?.categoryId ?? ''],
     queryFn: () => fetchProductStats(params),
     staleTime: 30_000,
     retry: 1,
@@ -1421,8 +1675,15 @@ export function useProductVersions(id: string) {
 export function useRestoreProductVersion() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ productId, versionId, restoredBy }: { productId: string; versionId: string; restoredBy: string }) =>
-      restoreProductVersion(productId, versionId, restoredBy),
+    mutationFn: ({
+      productId,
+      versionId,
+      restoredBy,
+    }: {
+      productId: string
+      versionId: string
+      restoredBy: string
+    }) => restoreProductVersion(productId, versionId, restoredBy),
     onSuccess: (_data, vars) => {
       void qc.invalidateQueries({ queryKey: ['product', vars.productId] })
       void qc.invalidateQueries({ queryKey: ['product-versions', vars.productId] })
@@ -1480,6 +1741,7 @@ export function useCreateProduct() {
     mutationFn: createProduct,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['products'] })
+      void qc.invalidateQueries({ queryKey: ['media-product-usage'] })
       void revalidateWebCache(['storefront-products'])
     },
   })
@@ -1494,6 +1756,7 @@ export function useUpdateProduct() {
       void qc.invalidateQueries({ queryKey: ['products'] })
       void qc.invalidateQueries({ queryKey: ['product', vars.id] })
       void qc.invalidateQueries({ queryKey: ['product-versions', vars.id] })
+      void qc.invalidateQueries({ queryKey: ['media-product-usage'] })
       void revalidateWebCache(['storefront-products'])
     },
   })
@@ -1513,6 +1776,7 @@ export function useUpdateProductVariant() {
       void qc.invalidateQueries({ queryKey: ['product', vars.productId] })
       void qc.invalidateQueries({ queryKey: ['inventory-alerts'] })
       void qc.invalidateQueries({ queryKey: ['products', 'published-count'] })
+      void qc.invalidateQueries({ queryKey: ['media-product-usage'] })
       void revalidateWebCache(['storefront-products'])
     },
   })
@@ -1521,12 +1785,16 @@ export function useUpdateProductVariant() {
 export function useCreateProductVariant() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ productId, ...data }: { productId: string } & Parameters<typeof createProductVariant>[1]) =>
+    mutationFn: ({
+      productId,
+      ...data
+    }: { productId: string } & Parameters<typeof createProductVariant>[1]) =>
       createProductVariant(productId, data),
     onSuccess: (_data, vars) => {
       void qc.invalidateQueries({ queryKey: ['products'] })
       void qc.invalidateQueries({ queryKey: ['product', vars.productId] })
       void qc.invalidateQueries({ queryKey: ['inventory-alerts'] })
+      void qc.invalidateQueries({ queryKey: ['media-product-usage'] })
       void revalidateWebCache(['storefront-products'])
     },
   })
@@ -1540,6 +1808,22 @@ export function useArchiveProductVariant() {
     onSuccess: (_data, vars) => {
       void qc.invalidateQueries({ queryKey: ['products'] })
       void qc.invalidateQueries({ queryKey: ['product', vars.productId] })
+      void qc.invalidateQueries({ queryKey: ['media-product-usage'] })
+      void revalidateWebCache(['storefront-products'])
+    },
+  })
+}
+
+export function useDeleteProductVariant() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ productId, variantId }: { productId: string; variantId: string }) =>
+      deleteProductVariant(productId, variantId),
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: ['products'] })
+      void qc.invalidateQueries({ queryKey: ['product', vars.productId] })
+      void qc.invalidateQueries({ queryKey: ['inventory-alerts'] })
+      void qc.invalidateQueries({ queryKey: ['media-product-usage'] })
       void revalidateWebCache(['storefront-products'])
     },
   })
@@ -1551,6 +1835,36 @@ export function useDeleteProduct() {
     mutationFn: deleteProduct,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['products'] })
+      void revalidateWebCache(['storefront-products'])
+    },
+  })
+}
+
+export function useZeroProductStock() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ idOrCode, reason }: { idOrCode: string; reason?: string }) =>
+      zeroProductStock(idOrCode, reason),
+    onSuccess: (_data, variables) => {
+      void qc.invalidateQueries({ queryKey: ['products'] })
+      void qc.invalidateQueries({ queryKey: ['product-stats'] })
+      void qc.invalidateQueries({ queryKey: ['product', variables.idOrCode] })
+      void revalidateWebCache(['storefront-products'])
+    },
+  })
+}
+
+export function useZeroProductStockByCode() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ code, reason }: { code: string; reason?: string }) =>
+      zeroProductStockByCode(code, reason),
+    onSuccess: (data) => {
+      void qc.invalidateQueries({ queryKey: ['products'] })
+      void qc.invalidateQueries({ queryKey: ['product-stats'] })
+      if (data?.productId) {
+        void qc.invalidateQueries({ queryKey: ['product', data.productId] })
+      }
       void revalidateWebCache(['storefront-products'])
     },
   })
@@ -1578,6 +1892,19 @@ export function useCategoryTree() {
   })
 }
 
+/**
+ * A category write moves the storefront menu, the category tiles and the
+ * product listings — busting only the product cache left the menu showing
+ * yesterday's tree.
+ */
+export const CATEGORY_WEB_TAGS = [
+  'storefront-categories',
+  'storefront-menu-header',
+  'storefront-nav',
+  'storefront-products',
+  'storefront-settings',
+]
+
 export function useSeedDefaultCategories() {
   const qc = useQueryClient()
   return useMutation({
@@ -1585,7 +1912,7 @@ export function useSeedDefaultCategories() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['categories'] })
       void qc.invalidateQueries({ queryKey: ['categories', 'tree'] })
-      void revalidateWebCache(['storefront-products', 'storefront-settings'])
+      void revalidateWebCache(CATEGORY_WEB_TAGS)
     },
   })
 }
@@ -1598,7 +1925,7 @@ export function useCreateCategory() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['categories'] })
       void qc.invalidateQueries({ queryKey: ['categories', 'tree'] })
-      void revalidateWebCache(['storefront-products', 'storefront-settings'])
+      void revalidateWebCache(CATEGORY_WEB_TAGS)
     },
   })
 }
@@ -1610,7 +1937,7 @@ export function useReorderCategories() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['categories'] })
       void qc.invalidateQueries({ queryKey: ['categories', 'tree'] })
-      void revalidateWebCache(['storefront-products', 'storefront-settings'])
+      void revalidateWebCache(CATEGORY_WEB_TAGS)
     },
   })
 }
@@ -1618,7 +1945,10 @@ export function useReorderCategories() {
 export function useUpdateCategory() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...data }: {
+    mutationFn: ({
+      id,
+      ...data
+    }: {
       id: string
       name?: string
       description?: string
@@ -1631,7 +1961,7 @@ export function useUpdateCategory() {
       void qc.invalidateQueries({ queryKey: ['categories'] })
       void qc.invalidateQueries({ queryKey: ['categories', 'tree'] })
       void qc.invalidateQueries({ queryKey: ['platform-media'] })
-      void revalidateWebCache(['storefront-products', 'storefront-settings'])
+      void revalidateWebCache(CATEGORY_WEB_TAGS)
     },
   })
 }
@@ -1643,7 +1973,7 @@ export function useDeleteCategory() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['categories'] })
       void qc.invalidateQueries({ queryKey: ['categories', 'tree'] })
-      void revalidateWebCache(['storefront-products', 'storefront-settings'])
+      void revalidateWebCache(CATEGORY_WEB_TAGS)
     },
   })
 }
@@ -1653,7 +1983,12 @@ export function useSaaS() {
 }
 
 export function useSecurity() {
-  return useQuery({ queryKey: ['platform-security'], queryFn: fetchSecurity, staleTime: 30_000, retry: 1 })
+  return useQuery({
+    queryKey: ['platform-security'],
+    queryFn: fetchSecurity,
+    staleTime: 30_000,
+    retry: 1,
+  })
 }
 
 export function useRolePermissions() {
@@ -1709,10 +2044,27 @@ export function useSecuritySessions(enabled = true) {
 export function useMedia(query: Omit<MediaQuery, 'cursor'> = {}) {
   return useInfiniteQuery({
     queryKey: ['platform-media', query],
-    queryFn: ({ pageParam }) => fetchMedia({ ...query, ...(pageParam ? { cursor: pageParam } : {}) }),
+    queryFn: ({ pageParam }) =>
+      fetchMedia({ ...query, ...(pageParam ? { cursor: pageParam } : {}) }),
     initialPageParam: '',
-    getNextPageParam: (lastPage) => lastPage.pageInfo?.hasMore ? lastPage.pageInfo.nextCursor ?? undefined : undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.pageInfo?.hasMore ? (lastPage.pageInfo.nextCursor ?? undefined) : undefined,
     staleTime: 30_000,
+    retry: 1,
+  })
+}
+
+/**
+ * Image URLs the rest of the catalogue uses. Fetched only while a picker is
+ * open, and invalidated by every product and variant write, so a photo unlinked
+ * elsewhere becomes selectable again.
+ */
+export function useProductUsagePaths(enabled = true, exceptProductId?: string) {
+  return useQuery({
+    queryKey: ['media-product-usage', exceptProductId ?? ''],
+    queryFn: () => fetchProductUsagePaths(exceptProductId),
+    enabled,
+    staleTime: 15_000,
     retry: 1,
   })
 }
@@ -1753,11 +2105,21 @@ export function useMediaOrphans(enabled = true) {
 }
 
 export function useMarketplace() {
-  return useQuery({ queryKey: ['platform-marketplace'], queryFn: fetchMarketplace, staleTime: 60_000, retry: 1 })
+  return useQuery({
+    queryKey: ['platform-marketplace'],
+    queryFn: fetchMarketplace,
+    staleTime: 60_000,
+    retry: 1,
+  })
 }
 
 export function useDeveloper() {
-  return useQuery({ queryKey: ['platform-developer'], queryFn: fetchDeveloper, staleTime: 60_000, retry: 1 })
+  return useQuery({
+    queryKey: ['platform-developer'],
+    queryFn: fetchDeveloper,
+    staleTime: 60_000,
+    retry: 1,
+  })
 }
 
 export function useCreateApiKey() {
@@ -1781,16 +2143,37 @@ export function useRevokeApiKey() {
 }
 
 export function useObservability() {
-  return useQuery({ queryKey: ['platform-observability'], queryFn: fetchObservability, staleTime: 30_000, retry: 1 })
+  return useQuery({
+    queryKey: ['platform-observability'],
+    queryFn: fetchObservability,
+    staleTime: 30_000,
+    retry: 1,
+  })
 }
 
 export function useIntegrations() {
-  return useQuery({ queryKey: ['platform-integrations'], queryFn: fetchIntegrations, staleTime: 30_000, retry: 1 })
+  return useQuery({
+    queryKey: ['platform-integrations'],
+    queryFn: fetchIntegrations,
+    staleTime: 30_000,
+    retry: 1,
+  })
 }
 
-export function useSystemLogs(params?: { page?: number; limit?: number; q?: string; level?: string }) {
+export function useSystemLogs(params?: {
+  page?: number
+  limit?: number
+  q?: string
+  level?: string
+}) {
   return useQuery({
-    queryKey: ['platform-system-logs', params?.page ?? 1, params?.limit ?? 50, params?.q ?? '', params?.level ?? 'all'],
+    queryKey: [
+      'platform-system-logs',
+      params?.page ?? 1,
+      params?.limit ?? 50,
+      params?.q ?? '',
+      params?.level ?? 'all',
+    ],
     queryFn: () => fetchSystemLogs(params),
     staleTime: 15_000,
     retry: 1,
@@ -1798,7 +2181,12 @@ export function useSystemLogs(params?: { page?: number; limit?: number; q?: stri
 }
 
 export function useTelegramLogs() {
-  return useQuery({ queryKey: ['platform-telegram-logs'], queryFn: () => fetchTelegramLogs(), staleTime: 15_000, retry: 1 })
+  return useQuery({
+    queryKey: ['platform-telegram-logs'],
+    queryFn: () => fetchTelegramLogs(),
+    staleTime: 15_000,
+    retry: 1,
+  })
 }
 
 export function useCollections() {
@@ -1826,8 +2214,15 @@ export function useCreateCollection() {
 export function useUpdateCollection() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; description?: string; isActive?: boolean }) =>
-      updateCollection(id, data),
+    mutationFn: ({
+      id,
+      ...data
+    }: {
+      id: string
+      name?: string
+      description?: string
+      isActive?: boolean
+    }) => updateCollection(id, data),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['collections'] })
       void revalidateWebCache(['storefront-products'])
@@ -1902,8 +2297,18 @@ export function useCreateBanner() {
 export function useUpdateBanner() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; title?: string; subtitle?: string; linkUrl?: string; isActive?: boolean; sortOrder?: number; image?: string }) =>
-      updateBanner(id, data),
+    mutationFn: ({
+      id,
+      ...data
+    }: {
+      id: string
+      title?: string
+      subtitle?: string
+      linkUrl?: string
+      isActive?: boolean
+      sortOrder?: number
+      image?: string
+    }) => updateBanner(id, data),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['platform-media'] })
       void qc.invalidateQueries({ queryKey: ['banners'] })
@@ -2033,8 +2438,12 @@ export function useWebhookStats(days?: number) {
 export function useCreateWebhook() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: { url: string; secret?: string; events: WebhookEventType[]; isActive?: boolean }) =>
-      createWebhook(data),
+    mutationFn: (data: {
+      url: string
+      secret?: string
+      events: WebhookEventType[]
+      isActive?: boolean
+    }) => createWebhook(data),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['webhooks'] })
       void qc.invalidateQueries({ queryKey: ['platform-developer'] })
@@ -2095,4 +2504,3 @@ export function useDispatchWebhook() {
     },
   })
 }
-

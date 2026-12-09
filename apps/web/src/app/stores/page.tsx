@@ -6,6 +6,7 @@ import { getStorefrontSettings } from '@/lib/storefront/settings'
 import {
   resolveSupportPhone,
   resolveWhatsAppNumber,
+  telHref,
   whatsAppHref,
 } from '@/lib/storefront/contact'
 import { DEFAULT_STORE_ADDRESS, DEFAULT_SUPPORT_EMAIL, formatStoreAddressLines, beautifyStoreAddress } from '@/lib/storefront/defaults'
@@ -106,7 +107,7 @@ export default async function StoresPage() {
                 </a>
 
                 {hasPhone ? (
-                  <a href={`tel:${phoneDigits}`} className="content-page__contact-card">
+                  <a href={telHref(phone)} className="content-page__contact-card">
                     <span className="content-page__contact-icon" aria-hidden>
                       <Phone className="h-5 w-5" strokeWidth={1.75} />
                     </span>

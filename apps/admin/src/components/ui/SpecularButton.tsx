@@ -75,7 +75,7 @@ void main() {
 
 /** Night — Design Monks soft violet CTA */
 export const SPECULAR_DARK_PRESET = {
-  tint: 'var(--admin-color-violet-bright)',
+  tint: 'var(--admin-accent-fill)',
   tintOpacity: 0.96,
   blur: 0,
   textColor: 'var(--admin-color-white)',
@@ -90,12 +90,12 @@ export const SPECULAR_DARK_PRESET = {
 
 /** Day — Design Monks violet CTA with soft specular rim */
 export const SPECULAR_LIGHT_PRESET = {
-  tint: 'var(--admin-c-712eff)',
+  tint: 'var(--admin-accent-fill)',
   tintOpacity: 0.98,
   blur: 0,
   textColor: 'var(--admin-color-white)',
   lineColor: 'var(--admin-c-e8deff)',
-  baseColor: 'var(--admin-c-5b1fd9)',
+  baseColor: 'var(--admin-foundation-primary-solid)',
   intensity: 1.08,
   shineSize: 11,
   shineFade: 38,

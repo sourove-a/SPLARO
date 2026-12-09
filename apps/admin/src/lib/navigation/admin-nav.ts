@@ -89,6 +89,17 @@ export const adminNavGroups: AdminNavGroup[] = [
     ],
   },
   {
+    group: 'D2C Funnels',
+    items: [
+      item('Funnel Drops', 'funnels', 'Flame', 'Multi-domain standalone drops and landing pages', 'D2C'),
+      // Without its own nav item this href resolves to the Funnel Drops hub
+      // with a sub-path, which the module page treats as a detail route and
+      // redirects away — the screen was unreachable and the sidebar entry for
+      // it was dropped silently.
+      item('Funnel Orders', 'funnels/orders', 'ShoppingBag', 'Orders captured by D2C funnel drops'),
+    ],
+  },
+  {
     group: 'Catalog',
     items: [
       item('Products', 'products', 'Package', 'Catalog list and homepage Men / Women tiles'),
@@ -108,6 +119,12 @@ export const adminNavGroups: AdminNavGroup[] = [
     group: 'Wholesale',
     items: [
       item('Wholesale Leads', 'wholesale-leads', 'Factory', 'Buyer enquiries from /wholesale'),
+      item(
+        'Wholesale Programme',
+        'wholesale-programme',
+        'Layers',
+        'Volume tiers published on /wholesale',
+      ),
       item(
         'Wholesale Stock',
         'wholesale-stock',

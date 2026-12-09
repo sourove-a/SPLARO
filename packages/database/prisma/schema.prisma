@@ -204,6 +204,11 @@ enum ReviewStatus {
   FLAGGED
 }
 
+enum StockAlertChannel {
+  EMAIL
+  SMS
+}
+
 enum RMAStatus {
   REQUESTED
   APPROVED
@@ -595,6 +600,8 @@ model Store {
   googleSyncLogs     GoogleSyncLog[]
   googleExportTemplates GoogleExportTemplate[]
   googleAuditLogs    GoogleAuditLog[]
+  stockAlerts        StockAlert[]
+  wholesaleTiers     WholesaleTier[]
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
@@ -782,6 +789,7 @@ model Customer {
   loyaltyHistory    LoyaltyHistory[]
   customerNotes     CustomerNote[]
   rmas              RMA[]
+  stockAlerts       StockAlert[]
   referrals         Referral[]
   webPushTokens     WebPushToken[]
   couponRedemptions CouponRedemption[]
@@ -889,6 +897,7 @@ model Product {
   metaKeywords     String[]            @default([])
   schemaMarkup     Json?
   viewCount        Int                 @default(0)
+  bagCount         Int                 @default(0)
   soldCount        Int                 @default(0)
   rating           Decimal             @default(0) @db.Decimal(3, 2)
   reviewCount      Int                 @default(0)
@@ -907,6 +916,7 @@ model Product {
   cartItems        CartItem[]
   aiJobs           AIJob[]
   versionHistory   ProductVersion[]
+  stockAlerts      StockAlert[]
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
@@ -961,6 +971,7 @@ model ProductVariant {
   inventoryLogs  InventoryLog[]
   purchaseItems  PurchaseOrderItem[]
   reservationItems StockReservationItem[]
+  stockAlerts    StockAlert[]
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
@@ -1601,6 +1612,43 @@ model InventoryLog {
 
   @@index([productId])
   @@index([variantId])
+}
+
+/// "Tell me when it's back." One row per person per item, so the same shopper
+/// asking twice does not get told twice. Kept after notifying rather than
+/// deleted: how many people waited on a SKU is what tells the shop whether
+/// restocking it was worth it.
+model StockAlert {
+  id         String            @id @default(cuid())
+  storeId    String
+  productId  String
+  variantId  String?
+  channel    StockAlertChannel
+  /// Normalised email (lowercased) or BD phone (01XXXXXXXXX).
+  contact    String
+  customerId String?
+  /// productId:variantId:channel:contact. A plain @@unique across those would
+  /// let duplicates through, since Postgres treats every NULL variantId as
+  /// distinct from every other.
+  dedupeKey  String
+  /// Opaque per-row secret behind the one-click unsubscribe link. Random rather
+  /// than derived, so it can be revoked without rotating a shared key.
+  unsubscribeToken String       @unique
+  notifiedAt DateTime?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  store    Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  product  Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant  ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  customer Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@unique([storeId, dedupeKey])
+  // The sweep's own query: everything still waiting, oldest request first.
+  @@index([storeId, notifiedAt])
+  @@index([productId, notifiedAt])
+  @@index([variantId])
+  @@index([customerId])
 }
 
 // ── NOTIFICATION ──────────────────────────────────────────────
@@ -2249,21 +2297,63 @@ model WholesaleInquiry {
   message         String?
   /// Reference photos of products the buyer wants (storefront uploads).
   imageUrls       String[]               @default([])
+  /// Buyer-facing handle (WS-000001). Given back on submit so the buyer has
+  /// something to quote, and searchable from the admin list.
+  referenceCode   String?                @unique
+  /// Monthly volume as a number. `monthlyQuantity` keeps whatever the buyer
+  /// actually typed; this is what the pipeline totals and sorts on, which a
+  /// free-text field could never do.
+  monthlyUnits    Int?
+  targetLaunch    DateTime?
+  tierId          String?
+  /// When to chase this lead. A lead with no next step is how they die quietly.
+  nextFollowUpAt  DateTime?
   status          WholesaleInquiryStatus @default(NEW)
   adminNotes      String?
   handledById     String?
   handledAt       DateTime?
   sourcePath      String?
   store           Store                  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  tier            WholesaleTier?         @relation(fields: [tierId], references: [id], onDelete: SetNull)
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
 
   @@index([storeId, status])
   @@index([storeId, createdAt])
+  @@index([storeId, nextFollowUpAt])
+  @@index([storeId, monthlyUnits])
+  @@index([tierId])
   @@index([phone])
 }
 
 /// Admin-curated stock photos shown on /wholesale (not buyer enquiry uploads).
+/// A published wholesale programme step — "Stockist", "Distributor",
+/// "Export". Kept as data rather than page copy so the shop decides whether
+/// to publish indicative MOQs at all: with no active rows the storefront
+/// stays enquiry-only, exactly as it read before.
+model WholesaleTier {
+  id           String   @id @default(cuid())
+  storeId      String
+  name         String
+  /// Stable key the enquiry form submits, so renaming a tier never orphans
+  /// the leads already filed against it.
+  slug         String
+  /// Indicative minimum order, in units. 0 means "no published minimum".
+  minUnits     Int      @default(0)
+  leadTimeDays Int?
+  summary      String?
+  perks        String[] @default([])
+  sortOrder    Int      @default(0)
+  isActive     Boolean  @default(true)
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  inquiries    WholesaleInquiry[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([storeId, slug])
+  @@index([storeId, isActive, sortOrder])
+}
+
 model WholesaleStockImage {
   id        String   @id @default(cuid())
   storeId   String
@@ -2706,6 +2796,10 @@ model Supplier {
   address     String?
   note        String?
   marketId    String?
+  /// Days this supplier usually takes between a PO being raised and goods
+  /// landing. Nullable: unknown until an operator has measured it, and a
+  /// guessed number would silently drive a wrong ETA on every PO.
+  leadTimeDays Int?
   dueAmount   Decimal         @default(0) @db.Decimal(14, 2)
   paidAmount  Decimal         @default(0) @db.Decimal(14, 2)
   isActive    Boolean         @default(true)
@@ -2745,6 +2839,10 @@ model PurchaseOrder {
   poNumber    String
   status      PurchaseOrderStatus @default(DRAFT)
   purchasedAt DateTime            @default(now())
+  /// Expected delivery date (ETA). Typed at entry, or derived from the
+  /// supplier's lead time; editable afterwards because a supplier moving the
+  /// date is the normal case, not an exception.
+  expectedAt  DateTime?
   receivedAt  DateTime?
   subtotal    Decimal             @default(0) @db.Decimal(14, 2)
   discount    Decimal             @default(0) @db.Decimal(14, 2)
@@ -2772,6 +2870,7 @@ model PurchaseOrder {
   @@index([storeId, status])
   @@index([storeId, supplierId])
   @@index([storeId, purchasedAt])
+  @@index([storeId, expectedAt])
 }
 
 model PurchaseOrderItem {

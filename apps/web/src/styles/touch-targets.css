@@ -60,10 +60,10 @@
      styles/pages/pdp.css next to their own ::after rule so cascade order
      (pdp.css loads after this file) doesn't get fought. */
 
-  /* Hero dots are 26px and only ~8px apart. Padding both to a full 44
-     would overlap; 40 clears the gap while still being a real target. */
-  .hero-dot::after,
-  .hero-dot::before {
+  /* Hero dots are 26px and only ~8px apart. Padding to a full 44 would
+     overlap; 40 clears the gap while still being a real target.
+     Only `::after` — see the note on the `::before` pad below. */
+  .hero-dot::after {
     min-width: 40px;
     min-height: 40px;
   }
@@ -160,9 +160,17 @@
    * i.e. another rule owns that pseudo-element and the pad never took. The
    * same pad on `::before`, which nothing else claims, does take.
    */
+  /*
+   * `.hero-dot` is deliberately not in this list. On every other control here
+   * `::before` is a spare pseudo-element, but on the hero dot it *is* the dot
+   * — home.css draws it at 9px, and 28px wide when active. Padding it to 44
+   * inflated the dot itself, so the slider indicator rendered on phones as
+   * three 44px discs instead of the pills the desktop shows. Its `::after` pad
+   * above measures 40px live and takes fine, so nothing is lost by leaving it
+   * out.
+   */
   .pp-qty__btn::before,
   .pp-view .pp-share__btn::before,
-  .hero-dot::before,
   .home-dept-row__explore::before,
   .pp-view .pp-gallery__zoom::before,
   .pp-view .pp-gallery__nav::before {
@@ -189,6 +197,55 @@
 
 }
 
+/* ── Third pass: PDP copy controls ────────────────────────────────────
+   Two controls under the buy box were never in either list above, and
+   measuring `::before` on them live returned `content: none` — no pad had
+   ever applied:
+
+     .pp-lang__opt   EN / বাং copy toggle, drawn 32×24
+     .pp-size-guide  "Size Guide" link-button, drawn 107×24
+
+   Both are 24px tall, the smallest touch targets on the page. Same
+   contract as the rest of this file: the drawn control is untouched, only
+   a transparent centred pad grows. */
+
+@media (pointer: coarse), (max-width: 768px) {
+  .pp-view .pp-lang__opt,
+  .pp-view .pp-size-guide {
+    position: relative;
+  }
+
+  .pp-view .pp-lang__opt::before,
+  .pp-view .pp-size-guide::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-height: 44px;
+    width: 100%;
+    height: 100%;
+    transform: translate(-50%, -50%);
+    background: transparent;
+    /* Matches the reasoning on the pads above: another rule resolves these
+       pseudo-elements to `pointer-events: none`, so the pad needs to force
+       itself back on. It paints nothing either way. */
+    pointer-events: auto !important;
+    z-index: 1;
+  }
+
+  /* EN and বাং sit side by side inside one pill. A full 44px-wide pad on
+     each would overlap and hand the tap to whichever paints last, so the
+     pad grows to 44 vertically and stays the chip's own width. */
+  .pp-view .pp-lang__opt::before {
+    min-width: 100%;
+  }
+
+  /* "Size Guide" is already 107px wide — height is the only shortfall. */
+  .pp-view .pp-size-guide::before {
+    min-width: 100%;
+  }
+}
+
 /*
  * The two rules below change a drawn height rather than a hit area, so they
  * are kept off the `pointer: coarse` arm on purpose: a touch-screen laptop
@@ -208,5 +265,135 @@
   /* Sticky purchase bar buttons were 2.65rem (42.4px). */
   .pp-mobile-sticky-bar__btn {
     min-height: 44px;
+  }
+}
+
+/* ── Third pass: two controls the earlier sweeps never covered ────────
+   Both were measured on a 390px viewport with the same probe as above —
+   the box size and the resolved `::after` pad, so a control that already
+   had a pad elsewhere would not be counted twice. These two had none.
+
+   Same rule as the rest of this file: the drawn size never changes, only
+   the area a thumb can land on. */
+
+@media (pointer: coarse), (max-width: 768px) {
+  /*
+   * The related-products carousel arrows. Drawn at 2.35rem (37.6px) on a
+   * phone, and `::after` is unclaimed on them — nothing in
+   * premium-swiper.css defines it — so the pad takes cleanly. The two sit
+   * at opposite edges of the carousel, so a full 44 on each cannot
+   * overlap the other.
+   */
+  .premium-swiper__nav {
+    position: absolute; /* already absolute; stated so the pad has an anchor */
+  }
+
+  .premium-swiper__nav::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 44px;
+    min-height: 44px;
+    width: 100%;
+    height: 100%;
+    transform: translate(-50%, -50%);
+    background: transparent;
+    pointer-events: auto;
+  }
+
+  /*
+   * The two links under the Collections masthead are standalone actions,
+   * not words inside a sentence — "Shop all products" and "Home". They
+   * are 24px tall, and their row has a 1.15rem gap, so a pad that grows
+   * to 44 vertically clears both neighbours.
+   */
+  .collections-page__text-link {
+    position: relative;
+  }
+
+  .collections-page__text-link::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-height: 44px;
+    width: 100%;
+    height: 100%;
+    transform: translate(-50%, -50%);
+    background: transparent;
+    pointer-events: auto;
+  }
+}
+
+/* ── Fourth pass: hit-tested 2026-12-09 ──────────────────────────────
+   Same probe as the second pass (the four points 22px from the centre must
+   resolve back to the control), run on /shop, a filtered listing, the PDP,
+   /about and /search at 390px. Same contract: the drawn control never
+   changes, only the area a thumb can land on. */
+
+@media (pointer: coarse), (max-width: 768px) {
+  /*
+   * Gallery zoom / prev / next have had a 44px `::before` pad since the
+   * second pass, but `.pp-pressable` sets `overflow: hidden` on them so the
+   * sheen can sweep inside the circle — and that clipped the pad back to
+   * the 34px circle. Every probe point landed on the gallery stage behind.
+   * On touch the sheen is dropped on these two (the press cushion already
+   * answers the tap) so the pad can live outside the circle.
+   * `.pp-pressable` in the selector outranks pdp.css, which loads later.
+   */
+  .pp-view .pp-gallery__zoom.pp-pressable,
+  .pp-view .pp-gallery__nav.pp-pressable {
+    overflow: visible;
+  }
+
+  .pp-view .pp-gallery__zoom.pp-pressable::after,
+  .pp-view .pp-gallery__nav.pp-pressable::after {
+    display: none;
+  }
+
+  /*
+   * "Back to home" on /about already has a pad, but the particle canvas
+   * after it in the hero paints on top and took the lower half. Lifting
+   * the link one layer keeps the pad reachable; the canvas only reads
+   * pointer moves on its wrapper for the effect, so nothing is lost.
+   */
+  .content-page__back {
+    z-index: 1;
+  }
+
+  /* Active filter chip (31px tall), "Clear" (31×19), the search page's
+     Search button (37px tall) and the quick bag / save buttons on the
+     search-result cards (33px, 30px). Nothing else claims `::after` on
+     any of them. The two card buttons sit in opposite corners, so their
+     pads cannot meet. */
+  .shop-active-chip,
+  .shop-clear-link,
+  .search-page__submit {
+    position: relative;
+  }
+
+  .shop-active-chip::after,
+  .shop-clear-link::after,
+  .search-page__submit::after,
+  .pc-cart-btn::after,
+  .pc-wish-btn::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 44px;
+    min-height: 44px;
+    width: 100%;
+    height: 100%;
+    transform: translate(-50%, -50%);
+    background: transparent;
+    pointer-events: auto;
+  }
+
+  /* Chips sit in a wrapping row with a small gap: grow them vertically
+     only, so a pad never reaches the chip beside it. */
+  .shop-active-chip::after {
+    min-width: 100%;
   }
 }

@@ -11,7 +11,8 @@ import { DcModal } from '@/components/dc/DcModal'
 import { DcPageHead } from '@/components/dc/DcPageHead'
 import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount, toneStyle } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail } from '@/lib/admin/feedback'
 import {
   createAutomationRule,
@@ -24,19 +25,18 @@ import {
 } from '@/lib/api/automation'
 import { useAutomationRules } from '@/lib/api/hooks'
 import { verifyBooleanEquals, verifyPersisted, verifyStringEquals } from '@/lib/admin/mutation-verify'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.085em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -68,7 +68,7 @@ const ACTIONS = [
   { value: 'REQUIRE_ADVANCE_PAYMENT', label: 'Require Advance Payment', hint: 'Flags order for COD risk' },
   { value: 'HIDE_PRODUCT', label: 'Hide Product', hint: 'Unpublishes low-stock product' },
   { value: 'ADD_LOYALTY_POINTS', label: 'Add Loyalty Points', hint: 'Credits loyalty balance' },
-  { value: 'CUSTOM_WEBHOOK', label: 'Custom Webhook', hint: 'Posts payload to external URL' },
+  { value: 'CUSTOM_WEBHOOK', label: 'Custom Webhook', hint: 'Sends the details to a web address you choose' },
 ] as const
 
 const OPERATORS = [
@@ -404,7 +404,7 @@ function DcAutomationRulesBody() {
       ) : rules.error ? (
         <DcErrorState
           error={`GET /automation/rules → ${rules.error instanceof Error ? rules.error.message : 'Request failed'}`}
-          hint="No rule state changed. Restore API connection, then retry."
+          hint="No rule was changed. Try again in a moment."
           onRetry={refresh}
         />
       ) : rows.length === 0 ? (
@@ -473,7 +473,7 @@ function DcAutomationRulesBody() {
         onClose={() => setDeleting(null)}
         onConfirm={() => void handleDelete()}
       >
-        <p style={{ margin: 0, font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
+        <p style={{ margin: 0, font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
           Delete cannot be undone. Pause rule instead if you may need it later.
         </p>
       </DcModal>
@@ -498,8 +498,8 @@ function AutomationKpis({
 }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: 12 }}>
-      <Kpi label="Rules active" value={String(active)} sub={`of ${total} defined`} tone="vio" />
-      <Kpi label="Total runs" value={String(runs)} sub="worker execution log" tone="info" />
+      <Kpi label="Rules active" value={formatCount(active)} sub={`of ${total} defined`} tone="vio" />
+      <Kpi label="Total runs" value={formatCount(runs)} sub="worker execution log" tone="info" />
       <Kpi
         label="Actions completed"
         value={actions == null ? '—' : String(actions)}
@@ -516,16 +516,6 @@ function AutomationKpis({
   )
 }
 
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone: DcTone }) {
-  const colors = toneStyle(tone)
-  return (
-    <div style={{ ...card, minHeight: 100, padding: '14px 15px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span style={capsLabel}>{label}</span>
-      <strong style={{ font: `700 24px/1 ${FONT}`, color: 'var(--ink)' }}>{value}</strong>
-      <span style={{ font: `400 11px/1.3 ${FONT}`, color: colors.fg }}>{sub}</span>
-    </div>
-  )
-}
 
 function RuleGroup({
   title,
@@ -551,8 +541,8 @@ function RuleGroup({
           borderBottom: '1px solid var(--line)',
         }}
       >
-        <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
-        <span style={{ font: `500 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{rows.length} rules</span>
+        <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
+        <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{rows.length} rules</span>
       </div>
       <div style={{ padding: '3px 14px' }}>
         {rows.map((row, index) => {
@@ -593,14 +583,14 @@ function RuleGroup({
               </span>
               <span style={{ flex: '1 1 250px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <strong style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>{row.name}</strong>
+                  <strong style={{ font: `600 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{row.name}</strong>
                   {row.conditions?.length ? (
                     <span
                       style={{
                         padding: '1px 6px',
                         borderRadius: 4,
                         background: 'var(--surface-3)',
-                        font: `500 9.5px/1.3 ${MONO}`,
+                        font: `500 11px/1.3 ${MONO}`,
                         color: 'var(--ink-2)',
                       }}
                     >
@@ -613,7 +603,7 @@ function RuleGroup({
                         padding: '1px 6px',
                         borderRadius: 4,
                         background: 'var(--violet-soft)',
-                        font: `500 9.5px/1.3 ${MONO}`,
+                        font: `500 11px/1.3 ${MONO}`,
                         color: 'var(--violet)',
                       }}
                     >
@@ -621,46 +611,24 @@ function RuleGroup({
                     </span>
                   ) : null}
                 </div>
-                <span style={{ font: `400 10.5px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
+                <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
                   <strong style={{ color: 'var(--ink)' }}>WHEN</strong> {TRIGGER_LABELS[row.trigger] ?? row.trigger}
                   {' · '}
                   <strong style={{ color: 'var(--ink)' }}>IF</strong> {conditionSummary}
                   {' · '}
                   <strong style={{ color: 'var(--ink)' }}>THEN</strong> {actionSummary}
                 </span>
-                <span style={{ font: `400 10px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                   {row.runCount} runs · last {stableTime(row.lastRunAt)}
                 </span>
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={row.isActive}
-                aria-label={`${row.isActive ? 'Pause' : 'Activate'} ${row.name}`}
+              <DcSwitch
+                checked={row.isActive}
+                onChange={() => void onToggle(row)}
+                label={`${row.isActive ? 'Pause' : 'Activate'} ${row.name}`}
                 disabled={busyId !== null}
-                onClick={() => void onToggle(row)}
-                style={{
-                  width: 38,
-                  height: 22,
-                  padding: 2,
-                  border: `1px solid ${row.isActive ? 'var(--ok-bd)' : 'var(--line-2)'}`,
-                  borderRadius: 99,
-                  background: row.isActive ? 'var(--ok-soft)' : 'var(--surface-3)',
-                  cursor: busyId ? 'wait' : 'pointer',
-                }}
-              >
-                <span
-                  style={{
-                    display: 'block',
-                    width: 16,
-                    height: 16,
-                    borderRadius: 99,
-                    background: row.isActive ? 'var(--ok)' : 'var(--ink-3)',
-                    transform: row.isActive ? 'translateX(16px)' : 'translateX(0)',
-                    transition: 'transform .16s ease',
-                  }}
-                />
-              </button>
+                busy={busyId === row.id}
+              />
               <button
                 type="button"
                 aria-label={`Delete ${row.name}`}
@@ -671,10 +639,10 @@ function RuleGroup({
                   height: 30,
                   display: 'grid',
                   placeItems: 'center',
-                  border: '1px solid var(--line)',
-                  borderRadius: 8,
-                  background: 'var(--surface-2)',
-                  color: 'var(--ink-3)',
+                  border: '1px solid transparent',
+                  borderRadius: 999,
+                  background: 'var(--surface-3)',
+                  color: 'var(--ink)',
                   cursor: busyId ? 'not-allowed' : 'pointer',
                 }}
               >
@@ -700,8 +668,8 @@ function RuleLog({
   return (
     <section style={{ ...card, flex: '1 1 300px', minWidth: 0, overflow: 'hidden' }}>
       <div style={{ minHeight: 50, padding: '0 14px', display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--line)' }}>
-        <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>Rule log</span>
-        <span style={{ font: `500 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{rows.length} recent</span>
+        <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>Rule log</span>
+        <span style={{ font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{rows.length} recent</span>
       </div>
       {error ? (
         <div style={{ padding: 14 }}>
@@ -714,7 +682,7 @@ function RuleLog({
       ) : rows.length === 0 ? (
         <div style={{ padding: '34px 18px', textAlign: 'center' }}>
           <DcIcon name="icon-clock" size={20} color="var(--ink-3)" />
-          <p style={{ margin: '9px 0 0', font: `400 11.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <p style={{ margin: '9px 0 0', font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             No rule has executed yet. Live runs appear here.
           </p>
         </div>
@@ -749,12 +717,12 @@ function RuleLog({
                   <DcIcon name={row.success ? 'icon-check' : 'icon-triangle-alert'} size={12} />
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <strong style={{ font: `600 11px/1.2 ${FONT}`, color: 'var(--ink)' }}>{row.rule.name}</strong>
-                  <span style={{ font: `400 10px/1.3 ${FONT}`, color: row.success ? 'var(--ink-3)' : 'var(--bad)' }}>
+                  <strong style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>{row.rule.name}</strong>
+                  <span style={{ font: `400 11.5px/1.3 ${FONT}`, color: row.success ? 'var(--ink-3)' : 'var(--bad)' }}>
                     {row.success ? `${TRIGGER_LABELS[row.rule.trigger] ?? row.rule.trigger} completed` : row.errorMsg ?? 'Action failed'}
                   </span>
                 </span>
-                <span style={{ font: `500 9.5px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>{stableTime(row.createdAt)}</span>
+                <span style={{ font: `500 11px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>{stableTime(row.createdAt)}</span>
               </div>
             )
           })}
@@ -769,7 +737,7 @@ function EmptyRules({ onCreate }: { onCreate: () => void }) {
     <section style={{ ...card, padding: '52px 20px', textAlign: 'center' }}>
       <DcIcon name="icon-zap" size={24} color="var(--violet)" />
       <h2 style={{ margin: '12px 0 7px', font: `600 15px/1 ${FONT}`, color: 'var(--ink)' }}>No rules defined</h2>
-      <p style={{ margin: '0 auto 15px', maxWidth: 380, font: `400 12px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
+      <p style={{ margin: '0 auto 15px', maxWidth: 380, font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
         Create trigger-to-action rule. Server stores state and logs every run.
       </p>
       <button
@@ -779,11 +747,11 @@ function EmptyRules({ onCreate }: { onCreate: () => void }) {
           height: 34,
           padding: '0 14px',
           border: '1px solid var(--violet-solid)',
-          borderRadius: 9,
+          borderRadius: 999,
           background: 'var(--violet-solid)',
           color: 'var(--on-violet)',
           cursor: 'pointer',
-          font: `600 12px/1 ${FONT}`,
+          font: `700 13px/1 ${FONT}`,
         }}
       >
         New rule
@@ -823,12 +791,12 @@ function CreateRuleModal({
     width: '100%',
     minHeight: 34,
     padding: '7px 10px',
-    border: '1px solid var(--line)',
+    border: '1px solid transparent',
     borderRadius: 8,
     outline: 0,
-    background: 'var(--surface-2)',
+    background: 'var(--dc-field-fill)',
     color: 'var(--ink)',
-    font: `400 12px/1.4 ${FONT}`,
+    font: `400 12.5px/1.4 ${FONT}`,
     boxSizing: 'border-box' as const,
   }
 
@@ -980,7 +948,7 @@ function CreateRuleModal({
           }}
         >
           <span style={{ ...capsLabel, color: 'var(--violet)' }}>Rule flow preview</span>
-          <div style={{ font: `500 11.5px/1.45 ${FONT}`, color: 'var(--ink)' }}>
+          <div style={{ font: `500 12px/1.45 ${FONT}`, color: 'var(--ink)' }}>
             <strong>WHEN</strong> {TRIGGER_LABELS[form.trigger] ?? form.trigger}{' '}
             <strong>IF</strong>{' '}
             {form.conditions.length
@@ -1003,12 +971,12 @@ function CreateRuleModal({
               type="button"
               onClick={addCondition}
               style={{
-                border: '1px solid var(--line-2)',
-                borderRadius: 6,
-                background: 'var(--surface-2)',
+                border: '1px solid transparent',
+                borderRadius: 999,
+                background: 'var(--dc-btn-fill)',
                 color: 'var(--ink)',
                 padding: '3px 8px',
-                font: `600 11px/1 ${FONT}`,
+                font: `600 12px/1 ${FONT}`,
                 cursor: 'pointer',
               }}
             >
@@ -1023,7 +991,7 @@ function CreateRuleModal({
                 border: '1px dashed var(--line)',
                 borderRadius: 8,
                 background: 'var(--surface)',
-                font: `400 11px/1.4 ${FONT}`,
+                font: `400 12px/1.4 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -1074,9 +1042,9 @@ function CreateRuleModal({
                   onClick={() => removeCondition(idx)}
                   style={{
                     height: 32,
-                    border: '1px solid var(--line)',
-                    borderRadius: 6,
-                    background: 'var(--surface-2)',
+                    border: '1px solid transparent',
+                    borderRadius: 999,
+                    background: 'var(--surface-3)',
                     color: 'var(--bad)',
                     cursor: 'pointer',
                     display: 'grid',
@@ -1098,12 +1066,12 @@ function CreateRuleModal({
               type="button"
               onClick={addAction}
               style={{
-                border: '1px solid var(--violet-bd)',
-                borderRadius: 6,
+                border: '1px solid transparent',
+                borderRadius: 999,
                 background: 'var(--violet-soft)',
                 color: 'var(--violet)',
                 padding: '3px 8px',
-                font: `600 11px/1 ${FONT}`,
+                font: `600 12px/1 ${FONT}`,
                 cursor: 'pointer',
               }}
             >
@@ -1133,7 +1101,7 @@ function CreateRuleModal({
                     background: 'var(--surface-3)',
                     display: 'grid',
                     placeItems: 'center',
-                    font: `600 10.5px/1 ${MONO}`,
+                    font: `600 11.5px/1 ${MONO}`,
                     color: 'var(--ink-2)',
                   }}
                 >
@@ -1159,9 +1127,9 @@ function CreateRuleModal({
                     style={{
                       width: 28,
                       height: 28,
-                      border: '1px solid var(--line)',
-                      borderRadius: 6,
-                      background: 'var(--surface-2)',
+                      border: '1px solid transparent',
+                      borderRadius: 999,
+                      background: 'var(--surface-3)',
                       color: idx === 0 ? 'var(--ink-4)' : 'var(--ink-2)',
                       cursor: idx === 0 ? 'not-allowed' : 'pointer',
                       display: 'grid',
@@ -1178,9 +1146,9 @@ function CreateRuleModal({
                     style={{
                       width: 28,
                       height: 28,
-                      border: '1px solid var(--line)',
-                      borderRadius: 6,
-                      background: 'var(--surface-2)',
+                      border: '1px solid transparent',
+                      borderRadius: 999,
+                      background: 'var(--surface-3)',
                       color: idx === form.actions.length - 1 ? 'var(--ink-4)' : 'var(--ink-2)',
                       cursor: idx === form.actions.length - 1 ? 'not-allowed' : 'pointer',
                       display: 'grid',
@@ -1197,9 +1165,9 @@ function CreateRuleModal({
                     style={{
                       width: 28,
                       height: 28,
-                      border: '1px solid var(--line)',
-                      borderRadius: 6,
-                      background: 'var(--surface-2)',
+                      border: '1px solid transparent',
+                      borderRadius: 999,
+                      background: 'var(--surface-3)',
                       color: form.actions.length <= 1 ? 'var(--ink-4)' : 'var(--bad)',
                       cursor: form.actions.length <= 1 ? 'not-allowed' : 'pointer',
                       display: 'grid',
@@ -1238,7 +1206,7 @@ function CreateRuleModal({
                 />
               ) : act.action === 'BOOK_COURIER' ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>Provider:</span>
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Provider:</span>
                   <select
                     value={String(act.params['provider'] ?? 'STEADFAST')}
                     onChange={(e) => updateActionParam(idx, 'provider', e.target.value)}
@@ -1253,7 +1221,7 @@ function CreateRuleModal({
                 </div>
               ) : act.action === 'UPDATE_ORDER_STATUS' ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>New Status:</span>
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>New Status:</span>
                   <select
                     value={String(act.params['status'] ?? 'CONFIRMED')}
                     onChange={(e) => updateActionParam(idx, 'status', e.target.value)}

@@ -48,9 +48,7 @@ export function BrandSelectChips({ brands, brandId, onBrandId }: BrandSelectChip
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <span
         style={{
-          font: '600 10.5px/1 var(--font-ui, inherit)',
-          letterSpacing: '.09em',
-          textTransform: 'uppercase',
+          font: '600 11.5px/1 var(--font-ui, inherit)',
           color: 'var(--ink-3)',
         }}
       >
@@ -63,6 +61,23 @@ export function BrandSelectChips({ brands, brandId, onBrandId }: BrandSelectChip
             on={brandId === row.id}
             onClick={() => onBrandId(brandId === row.id ? '' : row.id)}
           >
+            {row.logo ? (
+              <span
+                aria-hidden
+                style={{
+                  display: 'inline-block',
+                  width: 28,
+                  height: 11,
+                  marginRight: 5,
+                  verticalAlign: '-1px',
+                  backgroundColor: 'transparent',
+                  backgroundImage: `url(${JSON.stringify(row.logo)})`,
+                  backgroundRepeat: 'no-repeat',
+                  backgroundPosition: 'center',
+                  backgroundSize: 'contain',
+                }}
+              />
+            ) : null}
             {row.name}
           </DcChip>
         ))}
@@ -72,13 +87,13 @@ export function BrandSelectChips({ brands, brandId, onBrandId }: BrandSelectChip
           <span
             aria-hidden
             style={{
-              width: 88,
-              height: 28,
+              width: 72,
+              height: 24,
               flex: 'none',
               backgroundColor: 'var(--surface-2)',
               backgroundImage: `url(${JSON.stringify(selected.logo)})`,
               backgroundRepeat: 'no-repeat',
-              backgroundPosition: 'left center',
+              backgroundPosition: 'center',
               backgroundSize: 'contain',
               border: '1px solid var(--line)',
               borderRadius: 6,
@@ -96,13 +111,13 @@ export function BrandSelectChips({ brands, brandId, onBrandId }: BrandSelectChip
             fileRef.current?.click()
           }}
           style={{
-            height: 30,
-            padding: '0 12px',
-            borderRadius: 8,
-            border: '1px solid var(--line-2)',
-            background: 'var(--surface)',
-            color: 'var(--ink-2)',
-            font: `600 11.5px/30px ${FONT}`,
+            height: 34,
+            padding: '0 14px',
+            borderRadius: 999,
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
+            color: 'var(--ink)',
+            font: `700 13px/30px ${FONT}`,
             cursor: uploading ? 'wait' : 'pointer',
           }}
         >

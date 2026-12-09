@@ -1,6 +1,6 @@
 import { Building2 } from 'lucide-react'
 import { AdminButton } from '@/components/ui/AdminButton'
-import { SectionCard, SectionPageHeader, FieldGrid, Field, SaveBar, type SectionProps } from './shared'
+import { SectionCard, SectionPageHeader, FieldGrid, Field, SaveBar, Toggle, type SectionProps } from './shared'
 
 const CURRENCIES = ['BDT', 'USD', 'EUR', 'GBP', 'AED', 'SAR']
 const TIMEZONES = ['Asia/Dhaka', 'Asia/Kolkata', 'Asia/Dubai', 'Europe/London', 'America/New_York', 'UTC']
@@ -131,25 +131,16 @@ export function GeneralSection({ draft, setDraft, save, saving, apiOnline }: Sec
         title="Catalog & SKU policy"
         subtitle="Live launch: type your own SKU codes. Auto-generate stays off unless you enable it."
       >
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-black/8 bg-white/50 p-3 dark:border-white/10 dark:bg-white/5">
-          <input
-            type="checkbox"
-            checked={draft.catalog.autoGenerateSku}
-            onChange={(e) =>
-              setDraft((p) => ({
-                ...p,
-                catalog: { ...p.catalog, autoGenerateSku: e.target.checked },
-              }))
-            }
-            className="mt-1"
-          />
-          <div>
-            <p className="text-sm font-bold text-[var(--admin-text-primary)]">Auto-generate SKUs</p>
-            <p className="mt-1 text-xs font-medium text-[var(--admin-text-muted)]">
-              Off (recommended): you write SKU on each variant in product edit. On: admin can bulk-fill empty variant SKUs.
-            </p>
-          </div>
-        </label>
+        <Toggle
+          label="Auto-generate SKUs"
+          checked={draft.catalog.autoGenerateSku}
+          onChange={() =>
+            setDraft((p) => ({
+              ...p,
+              catalog: { ...p.catalog, autoGenerateSku: !p.catalog.autoGenerateSku },
+            }))
+          }
+        />
         <SaveBar
           label="Save catalog policy"
           saving={saving}

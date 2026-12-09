@@ -1,7 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import {
   Building2,
+  Search,
   CreditCard,
   Globe,
   Home,
@@ -15,7 +17,7 @@ import {
   Cloud,
 } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
-import { FONT, MONO } from '@/components/dc/tokens'
+import { FONT } from '@/components/dc/tokens'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 export type SettingsSection =
@@ -41,18 +43,22 @@ function isSettingsSection(value: string | null): value is SettingsSection {
 
 export { isSettingsSection }
 
+/**
+ * `desc` doubles as search words: typing "bkash", "pixel" or "logo" in the
+ * rail's search finds the section that holds it.
+ */
 const SECTIONS: { id: SettingsSection; label: string; icon: typeof Globe; desc: string }[] = [
-  { id: 'general', label: 'General', icon: Building2, desc: 'Store name, currency, SKU' },
+  { id: 'general', label: 'General', icon: Building2, desc: 'Store name, email, phone, currency, timezone, SKU' },
   { id: 'branding', label: 'Branding', icon: Palette, desc: 'Logo, favicon, footer' },
   { id: 'contact', label: 'Contact & Social', icon: Globe, desc: 'Phone, email, socials' },
-  { id: 'homepage', label: 'Homepage', icon: Home, desc: 'Hero, marquee, offers' },
+  { id: 'homepage', label: 'Homepage', icon: Home, desc: 'Hero, marquee, offers, sections, newsletter' },
   { id: 'navigation', label: 'Navigation', icon: Navigation, desc: 'Header & footer menus' },
   { id: 'payments', label: 'Payments', icon: CreditCard, desc: 'bKash, Nagad, COD, SSL' },
   { id: 'shipping', label: 'Shipping', icon: Truck, desc: 'Dhaka & outside charges' },
-  { id: 'notifications', label: 'Notifications', icon: Mail, desc: 'SMTP, Telegram, newsletter' },
-  { id: 'marketing', label: 'Marketing', icon: BarChart3, desc: 'Meta Pixel, GA4' },
+  { id: 'notifications', label: 'Notifications', icon: Mail, desc: 'Email, SMTP, Telegram, newsletter subscribers' },
+  { id: 'marketing', label: 'Marketing', icon: BarChart3, desc: 'Meta Pixel, Facebook, Google Analytics, GA4' },
   { id: 'infrastructure', label: 'Infrastructure', icon: Cloud, desc: 'R2 storage, Steadfast' },
-  { id: 'domain', label: 'Domain & SEO', icon: Wifi, desc: 'Domain, store identity, default meta' },
+  { id: 'domain', label: 'Domain & SEO', icon: Wifi, desc: 'Domain, store identity, meta title, Google Search Console' },
 ]
 
 interface Props {
@@ -68,6 +74,9 @@ function ConnectionStatus({ settingsLoaded }: { settingsLoaded: boolean }) {
   const firstCheck = checking && api.pulse === 'checking'
   const confirmedOffline = api.pulse === 'offline'
   const online = settingsLoaded && (apiReachable || (checking && !confirmedOffline && api.pulse !== 'checking'))
+
+  // A healthy connection needs no card; it only appears when something is wrong.
+  if (online || firstCheck) return null
 
   return (
     <div
@@ -86,11 +95,11 @@ function ConnectionStatus({ settingsLoaded }: { settingsLoaded: boolean }) {
       </span>
       <div className="settings-nav-status__body">
         <p className="settings-nav-status__title">
-          {firstCheck ? 'Checking API…' : online ? 'API connected' : 'API unreachable'}
+          {firstCheck ? 'Checking…' : online ? 'Connected' : 'Offline'}
         </p>
         <p className="settings-nav-status__sub">
           {firstCheck
-            ? 'Pinging backend health…'
+            ? 'One moment'
             : !settingsLoaded
               ? 'Settings not loaded — retry or start API'
               : confirmedOffline
@@ -106,13 +115,13 @@ function ConnectionStatus({ settingsLoaded }: { settingsLoaded: boolean }) {
             disabled={checking}
             style={{
               marginTop: 8,
-              height: 26,
-              padding: '0 10px',
-              borderRadius: 7,
-              border: '1px solid var(--line-2)',
-              background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
-              font: `600 11px/1 ${FONT}`,
+              height: 34,
+              padding: '0 14px',
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
+              font: `700 13px/1 ${FONT}`,
               cursor: checking ? 'wait' : 'pointer',
             }}
           >
@@ -139,6 +148,15 @@ const SET_GROUPS: Array<[string, SettingsSection[]]> = [
 ]
 
 export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const visible = (id: SettingsSection) => {
+    if (!q) return true
+    const s = SECTIONS.find((x) => x.id === id)
+    return Boolean(s && `${s.label} ${s.desc}`.toLowerCase().includes(q))
+  }
+  const firstMatch = SECTIONS.find((s) => visible(s.id))
+
   return (
     <>
       <div className="settings-mobile-nav">
@@ -169,7 +187,24 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
       <nav className="settings-sidebar-rail" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <ConnectionStatus settingsLoaded={settingsLoaded} />
 
-        {SET_GROUPS.map(([groupLabel, ids]) => (
+        <label className="settings-search">
+          <Search aria-hidden style={{ height: 15, width: 15 }} strokeWidth={1.75} />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && firstMatch) onChange(firstMatch.id)
+              if (e.key === 'Escape') setQuery('')
+            }}
+            placeholder="Search settings"
+            aria-label="Search settings"
+          />
+        </label>
+
+        {q && !firstMatch ? <p className="settings-search__empty">Nothing matches.</p> : null}
+
+        {SET_GROUPS.filter(([, ids]) => ids.some(visible)).map(([groupLabel, ids]) => (
           <div key={groupLabel} className="settings-sidebar-rail__group" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <div
               className="settings-sidebar-rail__label"
@@ -178,18 +213,14 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                 alignItems: 'center',
                 gap: 8,
                 padding: '4px 8px 6px',
-                font: `700 10px/1 ${FONT}`,
-                letterSpacing: '.14em',
-                textTransform: 'uppercase',
+                font: `700 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
               <span>{groupLabel}</span>
-              <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
-              <span style={{ font: `600 10px/1 ${MONO}`, opacity: 0.65 }}>{ids.length}</span>
             </div>
 
-            {ids.map((id) => {
+            {ids.filter(visible).map((id) => {
               const s = SECTIONS.find((x) => x.id === id)
               if (!s) return null
               const isActive = active === id
@@ -208,10 +239,14 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                     alignItems: 'center',
                     gap: 10,
                     width: '100%',
-                    padding: '8px 9px',
+                    minHeight: 34,
+                    padding: '0 10px',
+                    // Shopify settings list: plain rows on the grey page, the open
+                    // section lifts out as a white pill — same as the main menu.
                     borderRadius: 9,
-                    border: `1px solid ${isActive ? 'var(--violet-bd)' : 'var(--line)'}`,
-                    background: isActive ? 'var(--violet-soft)' : 'var(--surface)',
+                    border: '1px solid transparent',
+                    background: isActive ? 'var(--surface)' : 'transparent',
+                    boxShadow: isActive ? 'var(--dc-card-shadow)' : 'none',
                     cursor: 'pointer',
                     textAlign: 'left',
                   }}
@@ -221,38 +256,24 @@ export function SettingsSidebar({ active, onChange, settingsLoaded }: Props) {
                     style={{
                       display: 'grid',
                       placeItems: 'center',
-                      width: 26,
-                      height: 26,
+                      width: 18,
+                      height: 18,
                       flex: 'none',
-                      borderRadius: 7,
-                      border: '1px solid var(--line)',
-                      background: isActive ? 'var(--surface)' : 'var(--surface-2)',
-                      color: isActive ? 'var(--violet)' : 'var(--ink-3)',
+                      color: isActive ? 'var(--ink)' : 'var(--ink-2)',
                     }}
                   >
-                    <s.icon style={{ height: 14, width: 14 }} strokeWidth={1.75} />
+                    <s.icon style={{ height: 18, width: 18 }} strokeWidth={2} />
                   </span>
                   <span
                     style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}
                   >
                     <span
                       style={{
-                        font: `600 12.5px/1.2 ${FONT}`,
-                        color: isActive ? 'var(--violet)' : 'var(--ink)',
+                        font: `${isActive ? 700 : 600} 13.5px/1.2 ${FONT}`,
+                        color: 'var(--ink)',
                       }}
                     >
                       {s.label}
-                    </span>
-                    <span
-                      style={{
-                        font: `400 11px/1.3 ${FONT}`,
-                        color: 'var(--ink-3)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {s.desc}
                     </span>
                   </span>
                 </button>

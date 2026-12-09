@@ -104,7 +104,8 @@ function publicUrl(storedPath: string): string {
   return `${resolvePublicSiteUrl()}${storedPath}`
 }
 
-function uploadRoot(): string {
+/** Shared with the platform media listing, which enriches derived rows from disk. */
+export function uploadRoot(): string {
   if (process.env.UPLOAD_DIR?.trim()) return path.resolve(process.env.UPLOAD_DIR.trim())
   if (process.env.NODE_ENV === 'production') return '/var/www/splaro-shared/uploads'
   return path.resolve(process.cwd(), '..', 'web', 'public', 'uploads')
@@ -570,11 +571,31 @@ export class MediaService {
    */
   async orphans(storeIdOrSlug: string, options?: { refresh?: boolean; limit?: number }) {
     const storeId = await resolveStoreId(this.prisma, storeIdOrSlug)
-    const [rows, scan] = await Promise.all([
+    const [
+      rows,
+      productImgRows,
+      variantRows,
+      bannerRows,
+      categoryRows,
+      collectionRows,
+      scan,
+    ] = await Promise.all([
       this.prisma.mediaAsset.findMany({ where: { storeId }, select: { path: true } }),
+      this.prisma.productImage.findMany({ where: { product: { storeId } }, select: { url: true } }),
+      this.prisma.productVariant.findMany({ where: { product: { storeId } }, select: { image: true } }),
+      this.prisma.banner.findMany({ where: { storeId }, select: { image: true, mobileImage: true } }),
+      this.prisma.category.findMany({ where: { storeId }, select: { image: true } }),
+      this.prisma.collection.findMany({ where: { storeId }, select: { image: true } }),
       this.diskScan(options?.refresh === true),
     ])
-    const claimed = new Set(rows.map((row) => mediaFamilyKey(row.path)))
+    const claimed = new Set([
+      ...rows.map((row) => mediaFamilyKey(row.path)),
+      ...productImgRows.map((r) => mediaFamilyKey(r.url)),
+      ...variantRows.filter((r) => r.image).map((r) => mediaFamilyKey(r.image!)),
+      ...bannerRows.flatMap((r) => [r.image, r.mobileImage]).filter(Boolean).map((u) => mediaFamilyKey(u!)),
+      ...categoryRows.filter((r) => r.image).map((r) => mediaFamilyKey(r.image!)),
+      ...collectionRows.filter((r) => r.image).map((r) => mediaFamilyKey(r.image!)),
+    ])
 
     const families = new Map<
       string,
@@ -784,6 +805,44 @@ export class MediaService {
     const storeId = await resolveStoreId(this.prisma, storeIdOrSlug)
     const mediaPath = storedUploadPath(inputPath)
     return { path: mediaPath, usage: await this.usage(storeId, mediaPath) }
+  }
+
+  /**
+   * Every image URL the catalogue currently points at, draft products included.
+   * `usage()` answers "who uses this one file"; a picker needs the inverse in a
+   * single round trip, so it can grey out photos that already belong somewhere.
+   * URLs are returned exactly as stored — absolute and root-relative forms are
+   * reconciled by the caller, which compares pathnames.
+   */
+  async productUsagePaths(storeIdOrSlug: string, exceptProductId?: string) {
+    const storeId = await resolveStoreId(this.prisma, storeIdOrSlug)
+    // The product being edited is left out: its own photos are handled by the
+    // form, which knows about slots the operator has emptied but not yet saved.
+    const scope = exceptProductId?.trim()
+      ? { storeId, id: { not: exceptProductId.trim() } }
+      : { storeId }
+    const [images, variants] = await Promise.all([
+      this.prisma.productImage.findMany({
+        where: { product: scope },
+        select: { url: true },
+        distinct: ['url'],
+      }),
+      this.prisma.productVariant.findMany({
+        where: { product: scope, image: { not: null } },
+        select: { image: true },
+        distinct: ['image'],
+      }),
+    ])
+    const paths = new Set<string>()
+    for (const row of images) {
+      const url = row.url?.trim()
+      if (url) paths.add(url)
+    }
+    for (const row of variants) {
+      const url = row.image?.trim()
+      if (url) paths.add(url)
+    }
+    return { paths: [...paths] }
   }
 
   async renameFolder(storeIdOrSlug: string, rawSlug: string, rawLabel: string) {
@@ -1187,7 +1246,11 @@ export class MediaService {
         /\.(?:original|upscaled)\.[a-z0-9]+$/i.test(file)
         || /\.w[0-9]+(?:\.tmp)?\.(?:webp|avif)$/i.test(file)
         || /^([0-9]+-[a-z0-9]+)\.pending$/i.test(file)
-        || /^([0-9]+-[a-z0-9]+)\.(?:jpg|jpeg|png|webp|gif)$/i.test(file),
+        // The staging file the upload route writes before it publishes. It was
+        // not in this list, so a deleted upload left its .upload.tmp behind and
+        // those were still on disk months later.
+        || /^([0-9]+-[a-z0-9]+)\.upload\.tmp$/i.test(file)
+        || /^([0-9]+-[a-z0-9]+)\.(?:jpg|jpeg|png|webp|avif|gif)$/i.test(file),
       )
       .map((file) => `${storedDirectory}/${file}`)
     return [...new Set([storedPath, ...siblings])]

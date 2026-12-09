@@ -10,6 +10,7 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatTaka } from '@/components/dc/tokens'
 import { fetchPartners, fetchProfitLoss, type ProfitLossSummary } from '@/lib/api/finance'
 import { isProfitLossEmpty } from '@/lib/finance/profit-loss-view'
@@ -19,17 +20,11 @@ import { toastOk, toastWarn } from '@/lib/admin/feedback'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 type Period = 'daily' | 'weekly' | 'monthly' | 'yearly'
 
@@ -212,18 +207,19 @@ function DcProfitLossBody() {
           const active = p.id === period
           return (
             <button
+              aria-pressed={active}
               key={p.id}
               type="button"
               onClick={() => setPeriod(p.id)}
               style={{
-                height: 32,
+                height: 34,
                 padding: '0 13px',
                 borderRadius: 99,
-                border: `1px solid ${active ? 'var(--violet-solid)' : 'var(--line)'}`,
-                background: active ? 'var(--violet-solid)' : 'var(--surface)',
-                color: active ? 'var(--on-violet)' : 'var(--ink-2)',
+                border: '1px solid transparent',
+                background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                color: active ? 'var(--on-violet)' : 'var(--ink)',
                 cursor: 'pointer',
-                font: `600 12px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
               }}
             >
               {p.label}
@@ -251,7 +247,6 @@ function DcProfitLossBody() {
           <div
             style={{
               ...card,
-              borderLeft: `3px solid ${verdict.tone}`,
               padding: '14px 16px',
               display: 'flex',
               gap: 12,
@@ -278,7 +273,7 @@ function DcProfitLossBody() {
                 {verdict.head}
               </span>
               <span
-                style={{ font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+                style={{ font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
               >
                 {verdict.body}
               </span>
@@ -321,11 +316,11 @@ function DcProfitLossBody() {
               }}
             >
               <span
-                style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
               >
                 Profit &amp; loss
               </span>
-              <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {orderCount} order{orderCount === 1 ? '' : 's'} in this period
               </span>
             </div>
@@ -386,13 +381,13 @@ function DcProfitLossBody() {
                     style={{
                       flex: 1,
                       minWidth: 140,
-                      font: `600 13.5px/1.3 ${FONT}`,
+                      font: `700 15px/1.25 ${FONT}`,
                       color: 'var(--ink)',
                     }}
                   >
                     Where the money goes
                   </span>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     from {formatTaka(gross)} gross
                   </span>
                 </div>
@@ -415,7 +410,7 @@ function DcProfitLossBody() {
                           style={{
                             flex: 1,
                             minWidth: 100,
-                            font: `500 12.5px/1.3 ${FONT}`,
+                            font: `500 13px/1.3 ${FONT}`,
                             color: 'var(--ink)',
                           }}
                         >
@@ -428,7 +423,7 @@ function DcProfitLossBody() {
                           style={{
                             width: 50,
                             textAlign: 'right',
-                            font: `500 11.5px/1 ${MONO}`,
+                            font: `500 12px/1 ${MONO}`,
                             color: 'var(--ink-3)',
                           }}
                         >
@@ -453,7 +448,7 @@ function DcProfitLossBody() {
                           }}
                         />
                       </div>
-                      <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                      <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                         {r.why}
                       </span>
                     </div>
@@ -489,7 +484,7 @@ function DcProfitLossBody() {
                       style={{
                         width: 50,
                         textAlign: 'right',
-                        font: `600 11.5px/1 ${MONO}`,
+                        font: `600 12px/1 ${MONO}`,
                         color: 'var(--ink-3)',
                       }}
                     >
@@ -522,11 +517,11 @@ function DcProfitLossBody() {
                   }}
                 >
                   <span
-                    style={{ flex: 1, minWidth: 110, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}
+                    style={{ flex: 1, minWidth: 110, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}
                   >
                     Partner share of net
                   </span>
-                  <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                     not a payout
                   </span>
                 </div>
@@ -535,7 +530,7 @@ function DcProfitLossBody() {
                     style={{
                       padding: '20px 0',
                       borderTop: '1px solid var(--line)',
-                      font: `400 11.5px/1.5 ${MONO}`,
+                      font: `400 12px/1.5 ${MONO}`,
                       color: 'var(--bad)',
                       wordBreak: 'break-word',
                     }}
@@ -549,7 +544,7 @@ function DcProfitLossBody() {
                       padding: '22px 0',
                       textAlign: 'center',
                       borderTop: '1px solid var(--line)',
-                      font: `400 12px/1.55 ${FONT}`,
+                      font: `400 12.5px/1.55 ${FONT}`,
                       color: 'var(--ink-3)',
                     }}
                   >
@@ -561,7 +556,7 @@ function DcProfitLossBody() {
                       padding: '22px 0',
                       textAlign: 'center',
                       borderTop: '1px solid var(--line)',
-                      font: `400 12px/1.55 ${FONT}`,
+                      font: `400 12.5px/1.55 ${FONT}`,
                       color: 'var(--ink-3)',
                     }}
                   >
@@ -606,17 +601,17 @@ function DcProfitLossBody() {
                               gap: 3,
                             }}
                           >
-                            <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                            <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                               {p.name}
                             </span>
-                            <span style={{ font: `400 11px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
                               {pct.toFixed(1)}% share
                             </span>
                           </span>
                           <span
                             style={{
                               flex: 'none',
-                              font: `600 12.5px/1 ${MONO}`,
+                              font: `600 13px/1 ${MONO}`,
                               color: net >= 0 ? 'var(--ink)' : 'var(--bad)',
                             }}
                           >
@@ -632,7 +627,7 @@ function DcProfitLossBody() {
                         borderRadius: 9,
                         border: '1px solid var(--line)',
                         background: 'var(--surface-2)',
-                        font: `400 11.5px/1.55 ${FONT}`,
+                        font: `400 12px/1.55 ${FONT}`,
                         color: 'var(--ink-3)',
                       }}
                     >
@@ -646,7 +641,7 @@ function DcProfitLossBody() {
 
               <div style={{ ...card, padding: '6px 16px 10px' }}>
                 <div style={{ padding: '12px 0 9px' }}>
-                  <span style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     How this is computed
                   </span>
                 </div>
@@ -668,7 +663,7 @@ function DcProfitLossBody() {
                   >
                     <span
                       style={{
-                        font: `600 10.5px/1.6 ${MONO}`,
+                        font: `600 11.5px/1.6 ${MONO}`,
                         color: 'var(--ink-3)',
                         flex: 'none',
                       }}
@@ -679,7 +674,7 @@ function DcProfitLossBody() {
                       style={{
                         flex: 1,
                         minWidth: 0,
-                        font: `400 12px/1.5 ${FONT}`,
+                        font: `400 12.5px/1.5 ${FONT}`,
                         color: 'var(--ink-2)',
                         textWrap: 'pretty',
                       }}
@@ -700,9 +695,7 @@ function DcProfitLossBody() {
 const plTh = {
   textAlign: 'left' as const,
   padding: '9px 15px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -729,14 +722,14 @@ function LedgerRow({
         <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <span
             style={{
-              font: `${strong ? 600 : 400} 12.5px/1.35 ${FONT}`,
+              font: `${strong ? 600 : 400} 13px/1.35 ${FONT}`,
               color: strong ? 'var(--ink)' : 'var(--ink-2)',
             }}
           >
             {label}
           </span>
           {hint ? (
-            <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{hint}</span>
+            <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{hint}</span>
           ) : null}
         </span>
       </td>
@@ -755,7 +748,7 @@ function LedgerRow({
         style={{
           padding: '10px 15px',
           textAlign: 'right',
-          font: `500 12px/1 ${MONO}`,
+          font: `500 12.5px/1 ${MONO}`,
           color: 'var(--ink-3)',
           whiteSpace: 'nowrap',
         }}
@@ -772,28 +765,3 @@ function fmtDate(iso: string): string {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string | undefined
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

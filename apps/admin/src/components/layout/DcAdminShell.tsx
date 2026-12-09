@@ -29,6 +29,7 @@ import type { AdminNavSession } from '@/lib/navigation/admin-nav-permissions'
 import { canEditAdminProfile, formatAdminDisplayName, formatAdminRoleLabel } from '@/lib/auth/role-label'
 import { useAdminUiStore } from '@/store/uiStore'
 import { useAdminOrdersRealtime } from '@/lib/realtime/useAdminOrdersRealtime'
+import { isHiddenModuleHref } from '@/lib/navigation/hidden-modules'
 
 /** Quick actions in the right rail — the six the design pins there. */
 // Violet is reserved for active nav and primary buttons, so these icons use the
@@ -89,9 +90,13 @@ export function DcAdminShell({ banner, children }: DcAdminShellProps) {
   const [onlineOpen, setOnlineOpen] = useState(false)
   const [connOpen, setConnOpen] = useState(false)
   const setAgentChatOpen = useAdminUiStore((s) => s.setAgentChatOpen)
+  // Kept in the store, not local state, so opening the assistant from anywhere
+  // closes the tray and vice versa — the two float over the same corner.
+  const notifOpen = useAdminUiStore((s) => s.notificationsOpen)
+  const setNotifOpen = useAdminUiStore((s) => s.setNotificationsOpen)
+  const toggleNotifOpen = useAdminUiStore((s) => s.toggleNotifications)
   const insights = useDashboardInsights('7 Days')
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [notifOpen, setNotifOpen] = useState(false)
   const [notifUnread, setNotifUnread] = useState(0)
   const [notifUrgent, setNotifUrgent] = useState(0)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -162,8 +167,8 @@ export function DcAdminShell({ banner, children }: DcAdminShellProps) {
   const commandItems = useMemo(() => getCommandItems(navSession), [navSession])
 
   const openPalette = useCallback(() => setPaletteOpen(true), [])
-  const toggleNotifs = useCallback(() => setNotifOpen((v) => !v), [])
-  const closeNotifs = useCallback(() => setNotifOpen(false), [])
+  const toggleNotifs = useCallback(() => toggleNotifOpen(), [toggleNotifOpen])
+  const closeNotifs = useCallback(() => setNotifOpen(false), [setNotifOpen])
   const openOnline = useCallback(() => setOnlineOpen(true), [])
   const closeOnline = useCallback(() => setOnlineOpen(false), [])
   const openConnection = useCallback(() => setConnOpen(true), [])
@@ -262,7 +267,7 @@ export function DcAdminShell({ banner, children }: DcAdminShellProps) {
 
   const quickActions: DcQuickAction[] = useMemo(
     () =>
-      QUICK_ACTIONS.map(({ href, ...q }) => ({
+      QUICK_ACTIONS.filter(({ href }) => !isHiddenModuleHref(href)).map(({ href, ...q }) => ({
         ...q,
         onClick: () => router.push(href),
       })),

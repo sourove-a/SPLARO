@@ -7,12 +7,12 @@ import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { dcConnectionChip } from '@/components/dc/page-status'
 import { ProductCreatePanel } from '@/components/modules/ProductCreatePanel'
-import { toastFail, toastInfo } from '@/lib/admin/feedback'
+import { toastFail } from '@/lib/admin/feedback'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 /**
  * Add-product screen — handoff layout lives inside ProductCreatePanel.
- * Head CTAs never fake success: Preview = draft card only; Save = verified create.
+ * Head CTAs never fake success: Preview scrolls to the shop card; Save = verified create.
  */
 export function DcProductNew({ moduleHref }: { moduleHref: string }) {
   const router = useRouter()
@@ -20,21 +20,19 @@ export function DcProductNew({ moduleHref }: { moduleHref: string }) {
   const connChip = dcConnectionChip(api.pulse)
 
   const previewDraft = useCallback(() => {
-    toastInfo('Draft card preview only — product is not live until verified create succeeds.')
-    document.getElementById('np-publish')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById('np-preview')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [])
 
   const triggerSave = useCallback(() => {
     if (api.pulse === 'offline') {
-      toastFail('API offline — cannot create product until :4000 is up.')
+      toastFail('You are offline, so the product cannot be saved yet.')
       return
     }
     const btn = document.querySelector(
       '.dc-product-create [data-dc-publish-primary="1"]',
     ) as HTMLButtonElement | null
-    if (!btn || btn.disabled) {
-      toastFail('Clear readiness blockers first — name, category, price, sizes required.')
-      document.getElementById('np-publish')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (!btn) {
+      toastFail('পণ্য ফর্মটি লোড হওয়া পর্যন্ত অপেক্ষা করুন...')
       return
     }
     btn.click()
@@ -45,9 +43,9 @@ export function DcProductNew({ moduleHref }: { moduleHref: string }) {
       <DcPageHead
         crumbGroup="Catalog · Products"
         title="Add product"
-        statusLabel={connChip?.label ?? 'DRAFT'}
+        statusLabel={connChip?.label ?? 'Draft'}
         statusTone={connChip?.tone ?? 'mute'}
-        syncLabel="Not saved until verified create"
+        syncLabel="Not saved yet"
         onBack={() => router.push(moduleHref)}
         actions={[
           { label: 'Preview', icon: 'icon-eye', onClick: previewDraft },

@@ -1,13 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Eye, EyeOff, Save, RotateCcw, ExternalLink, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
+import { Save, RotateCcw, ExternalLink, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
 import { AdminButton } from '@/components/ui/AdminButton'
 import { toastApiSaved, toastFail } from '@/lib/admin/feedback'
 import { deepEqual } from '@/lib/admin/settings-save'
 import { fetchFootwearConfig, saveFootwearConfig } from '@/lib/api/footwear-config'
 import { revalidateWebCache } from '@/lib/api/revalidate'
 import { getStorefrontOrigin } from '@/lib/storefront-origin'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 import { cn } from '@/lib/utils/cn'
 
 interface CategoryItem {
@@ -65,24 +66,11 @@ function ToggleSwitch({
 }) {
   return (
     <label className="footwear-toggle">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={cn(
-          'footwear-toggle__track',
-          checked ? 'footwear-toggle__track--on' : 'footwear-toggle__track--off',
-        )}
-      >
-        <span
-          className={cn(
-            'footwear-toggle__thumb',
-            checked && 'footwear-toggle__thumb--on',
-          )}
-        />
-      </button>
+      <DcSwitch
+        checked={checked}
+        onChange={() => onChange(!checked)}
+        label={label}
+      />
       <span className="footwear-toggle__label">{label}</span>
     </label>
   )
@@ -235,7 +223,7 @@ export function FootwearPagePanel() {
   return (
     <div className="footwear-panel">
       <p className="footwear-panel__notice">
-        Visibility toggles save immediately. Text/title edits still need Save Changes.
+        Switches save right away. Text changes need Save.
       </p>
 
       <div className="footwear-panel__toolbar">
@@ -256,14 +244,14 @@ export function FootwearPagePanel() {
         ) : null}
         <AdminButton variant="accent" onClick={save} disabled={!dirty || saving}>
           {saving ? <Loader2 size={13} className="mr-1.5 animate-spin" /> : <Save size={13} className="mr-1.5" />}
-          {saving ? 'Saving…' : 'Save Changes'}
+          {saving ? 'Saving…' : 'Save'}
         </AdminButton>
       </div>
 
       {dirty ? (
         <div className="footwear-panel__dirty">
           <span className="footwear-panel__dirty-dot" />
-          Unsaved changes — click Save to publish
+          Unsaved changes
         </div>
       ) : null}
 
@@ -337,10 +325,11 @@ export function FootwearPagePanel() {
                     <span className={cn('footwear-section__dot shrink-0', cat.visible ? 'footwear-section__dot--on' : 'footwear-section__dot--off')} />
                     <span className="footwear-list-item__label">{cat.label}</span>
                     <span className="footwear-list-item__meta">{cat.href}</span>
-                    <button
-                      type="button"
+                    <DcSwitch
+                      checked={cat.visible}
                       disabled={saving}
-                      onClick={() =>
+                      label={`Show ${cat.label}`}
+                      onChange={() =>
                         toggleVisibility(
                           (c) => ({
                             ...c,
@@ -354,14 +343,7 @@ export function FootwearPagePanel() {
                           cat.visible ? `${cat.label} hidden` : `${cat.label} shown`,
                         )
                       }
-                      className={cn(
-                        'footwear-visibility-btn',
-                        cat.visible ? 'footwear-visibility-btn--on' : 'footwear-visibility-btn--off',
-                      )}
-                    >
-                      {cat.visible ? <Eye size={11} /> : <EyeOff size={11} />}
-                      {cat.visible ? 'Visible' : 'Hidden'}
-                    </button>
+                    />
                   </div>
                 ))}
               </div>

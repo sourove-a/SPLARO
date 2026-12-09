@@ -6,7 +6,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { DcIcon } from '@/components/dc/DcIcon'
 import { FONT, MONO } from '@/components/dc/tokens'
 import { downloadCsv } from '@/lib/admin/admin-actions'
-import { CATALOG_HEADERS } from '@/lib/admin/product-catalog-sheet'
+import { downloadFacebookCatalogCsv } from '@/lib/admin/facebook-catalog-export'
+import { CATALOG_HEADERS, fetchAllProductsForCatalog } from '@/lib/admin/product-catalog-sheet'
 import { downloadSheet } from '@/lib/admin/sheet-io'
 import { toastOk, toastFail, toastWarn } from '@/lib/admin/feedback'
 import { isNetworkOrServerError } from '@/lib/api/offline-defaults'
@@ -15,10 +16,11 @@ import { fetchExportHistory, logExport, type ExportFormat, type ExportKind } fro
 import { fetchOrders } from '@/lib/api/orders'
 import { fetchProductsExport } from '@/lib/api/products'
 import { useAdminNavigate } from '@/lib/navigation/client-nav'
+import { DcDatePicker } from '@/components/dc/primitives/DcDatePicker'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -77,7 +79,7 @@ export function DcExportCenterBody() {
 
   const exportDataset = async (kind: ExportKind, format: ExportFormat = 'csv') => {
     if (apiOffline) {
-      toastFail('Export unavailable — API offline.', 'export-offline')
+      toastFail('Export is not available right now.', 'export-offline')
       return
     }
     setBusy(`${kind}-${format}`)
@@ -151,6 +153,15 @@ export function DcExportCenterBody() {
           `export-customers-${format}`,
         )
         return
+      } else if (kind === 'facebook-catalog') {
+        const products = await fetchAllProductsForCatalog()
+        downloadFacebookCatalogCsv(products)
+        await recordExport(kind, 'csv', products.length)
+        toastOk(
+          `Meta Catalog exported — ${products.length} product${products.length === 1 ? '' : 's'} (CSV).`,
+          'export-facebook-catalog',
+        )
+        return
       } else {
         const data = await fetchProductsExport(dates)
         const rows: string[][] = [
@@ -170,7 +181,7 @@ export function DcExportCenterBody() {
         return
       }
     } catch {
-      toastFail('Export failed — is the API running?', 'export-fail')
+      toastFail('Export failed. Please try again.', 'export-fail')
     } finally {
       setBusy(null)
     }
@@ -198,6 +209,13 @@ export function DcExportCenterBody() {
       icon: 'icon-package',
       excel: true,
     },
+    {
+      label: 'Meta / Facebook Catalog',
+      kind: 'facebook-catalog' as const,
+      desc: 'Ready to upload to Facebook and Instagram shops',
+      icon: 'icon-share-2',
+      excel: false,
+    },
   ]
 
   const historyItems = history.data?.items ?? []
@@ -211,11 +229,11 @@ export function DcExportCenterBody() {
             padding: '12px 14px',
             borderColor: 'var(--warn-bd)',
             background: 'var(--warn-soft)',
-            font: `600 12.5px/1.4 ${FONT}`,
+            font: `600 13px/1.4 ${FONT}`,
             color: 'var(--ink-2)',
           }}
         >
-          API offline — exports will fail until :4000 is up.
+          You are offline, so exports will not work until the connection is back.
         </div>
       ) : null}
 
@@ -229,23 +247,13 @@ export function DcExportCenterBody() {
           alignItems: 'end',
         }}
       >
-        <label style={{ display: 'grid', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+        <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           From
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className="admin-input"
-          />
+          <DcDatePicker value={from} onChange={setFrom} max={to || undefined} ariaLabel="From" />
         </label>
-        <label style={{ display: 'grid', gap: 4, font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+        <label style={{ display: 'grid', gap: 4, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           To
-          <input
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="admin-input"
-          />
+          <DcDatePicker value={to} onChange={setTo} min={from || undefined} ariaLabel="To" />
         </label>
         {from || to ? (
           <button
@@ -256,19 +264,19 @@ export function DcExportCenterBody() {
             }}
             style={{
               height: 34,
-              padding: '0 12px',
-              borderRadius: 9,
-              border: '1px solid var(--line-2)',
-              background: 'var(--surface-2)',
+              padding: '0 14px',
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
-              font: `600 12px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >
             Clear dates
           </button>
         ) : null}
-        <p style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0, flex: '1 1 180px' }}>
+        <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0, flex: '1 1 180px' }}>
           Asia/Dhaka. Leave empty to export every row.
         </p>
       </div>
@@ -281,10 +289,10 @@ export function DcExportCenterBody() {
         }}
       >
         {[
-          { label: 'Datasets', value: '3' },
+          { label: 'Datasets', value: String(exports.length) },
           { label: 'Format', value: 'CSV + Excel' },
           {
-            label: 'API',
+            label: 'Connection',
             value: apiProbe.isLoading ? '…' : apiOffline ? 'Offline' : 'Live',
           },
           { label: 'Range', value: from || to ? `${from || '…'} → ${to || '…'}` : 'All rows' },
@@ -292,9 +300,7 @@ export function DcExportCenterBody() {
           <div key={k.label} style={{ ...card, padding: '12px 14px' }}>
             <div
               style={{
-                font: `600 10.5px/1 ${FONT}`,
-                letterSpacing: '.08em',
-                textTransform: 'uppercase',
+                font: `600 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
                 marginBottom: 6,
               }}
@@ -333,8 +339,8 @@ export function DcExportCenterBody() {
                 <DcIcon name={ex.icon} size={15} />
               </span>
               <div>
-                <p style={{ font: `600 13.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{ex.label}</p>
-                <p style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{ex.desc}</p>
+                <p style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>{ex.label}</p>
+                <p style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{ex.desc}</p>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -349,11 +355,11 @@ export function DcExportCenterBody() {
                   gap: 8,
                   flex: 1,
                   height: 36,
-                  borderRadius: 9,
+                  borderRadius: 999,
                   border: 0,
                   background: 'var(--violet-solid)',
                   color: 'var(--on-violet)',
-                  font: `600 12.5px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
                   cursor: busy || apiOffline ? 'not-allowed' : 'pointer',
                   opacity: busy || apiOffline ? 0.55 : 1,
                 }}
@@ -373,11 +379,11 @@ export function DcExportCenterBody() {
                     gap: 8,
                     flex: 1,
                     height: 36,
-                    borderRadius: 9,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface-2)',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
-                    font: `600 12.5px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                     cursor: busy || apiOffline ? 'not-allowed' : 'pointer',
                     opacity: busy || apiOffline ? 0.55 : 1,
                   }}
@@ -392,22 +398,22 @@ export function DcExportCenterBody() {
       </div>
 
       <section style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <p style={{ font: `600 13.5px/1.2 ${FONT}`, color: 'var(--ink)', margin: 0 }}>Export history</p>
+        <p style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', margin: 0 }}>Export history</p>
         {history.isError ? (
-          <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
+          <p style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
             History unavailable — {history.error instanceof Error ? history.error.message : 'request failed'}.
           </p>
         ) : history.isLoading ? (
-          <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>Loading history…</p>
+          <p style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>Loading history…</p>
         ) : historyItems.length === 0 ? (
-          <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
+          <p style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink-3)', margin: 0 }}>
             No exports logged yet. A row appears after a successful download.
           </p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', font: `500 12.5px/1.4 ${FONT}` }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', font: `500 13px/1.4 ${FONT}` }}>
               <thead>
-                <tr style={{ textAlign: 'left', color: 'var(--ink-3)', font: `600 10.5px/1 ${FONT}`, letterSpacing: '.06em', textTransform: 'uppercase' }}>
+                <tr style={{ textAlign: 'left', color: 'var(--ink-3)', font: `600 11.5px/1 ${FONT}` }}>
                   <th style={{ padding: '8px 10px 8px 0' }}>Date</th>
                   <th style={{ padding: '8px 10px' }}>Type</th>
                   <th style={{ padding: '8px 10px' }}>Rows</th>
@@ -424,7 +430,7 @@ export function DcExportCenterBody() {
                       {row.kind}
                       {row.format ? ` · ${row.format.toUpperCase()}` : ''}
                     </td>
-                    <td style={{ padding: '9px 10px', font: `600 12.5px/1.4 ${MONO}`, color: 'var(--ink)' }}>
+                    <td style={{ padding: '9px 10px', font: `600 13px/1.4 ${MONO}`, color: 'var(--ink)' }}>
                       {row.rowCount}
                     </td>
                     <td style={{ padding: '9px 0 9px 10px', color: 'var(--ink-2)' }}>{row.triggeredBy}</td>
@@ -436,7 +442,7 @@ export function DcExportCenterBody() {
         )}
       </section>
 
-      <p style={{ font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+      <p style={{ font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
         Product import (create/update) lives under Catalog → Bulk & CSV. PDF invoices use Orders →
         Print. Google Sheets sync lives under Integrations → Google Sheets.
       </p>
@@ -446,12 +452,12 @@ export function DcExportCenterBody() {
           onClick={() => navigate('/dashboard/bulk')}
           style={{
             height: 34,
-            padding: '0 12px',
-            borderRadius: 9,
-            border: '1px solid var(--line-2)',
-            background: 'var(--surface-2)',
+            padding: '0 14px',
+            borderRadius: 999,
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
-            font: `600 12.5px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
             cursor: 'pointer',
           }}
         >
@@ -462,12 +468,12 @@ export function DcExportCenterBody() {
           onClick={() => navigate('/dashboard/automation/google-sheets-sync')}
           style={{
             height: 34,
-            padding: '0 12px',
-            borderRadius: 9,
-            border: '1px solid var(--line-2)',
-            background: 'var(--surface-2)',
+            padding: '0 14px',
+            borderRadius: 999,
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
-            font: `600 12.5px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
             cursor: 'pointer',
           }}
         >

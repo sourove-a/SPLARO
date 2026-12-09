@@ -7,8 +7,8 @@ import { DcModal } from '@/components/dc/DcModal'
 import { FONT } from '@/components/dc/tokens'
 import { heroMediaPreviewSrc } from '@splaro/config'
 import { MEDIA_DEPT_FOLDERS } from '@/lib/admin/size-presets'
-import { useMedia } from '@/lib/api/hooks'
-import { resolveMediaUrl } from '@/lib/media-url'
+import { useMedia, useProductUsagePaths } from '@/lib/api/hooks'
+import { hiddenMediaKeys, mediaIdentity, resolveMediaUrl } from '@/lib/media-url'
 import { DcIcon } from '@/components/dc/DcIcon'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 
@@ -20,6 +20,9 @@ const PICKER_FOLDERS = [
     label: folder.label,
   })),
 ] as const
+
+/** How many 60-photo pages the picker will skip through on its own. */
+const AUTO_PAGE_LIMIT = 5
 
 interface MediaAsset {
   id: string
@@ -35,35 +38,88 @@ export function DcMediaPickModal({
   onClose,
   onPick,
   preferredFolder,
+  excludeUrls = [],
+  productId,
 }: {
   open: boolean
   onClose: () => void
   onPick: (url: string) => void
   preferredFolder?: string
+  excludeUrls?: string[]
+  /** Saved product being edited — its own photos are not counted as used. */
+  productId?: string
 }) {
   const preferredKey = preferredFolder === 'media'
     ? 'media'
     : MEDIA_DEPT_FOLDERS.find((folder) => folder.folder === preferredFolder)?.key ?? 'all'
   const [folderKey, setFolderKey] = useState(preferredKey)
   const [query, setQuery] = useState('')
+  const [showUsed, setShowUsed] = useState(false)
   const deferredQuery = useDebouncedValue(query)
   const media = useMedia({
     limit: 60,
     q: deferredQuery,
     folder: folderKey as 'all' | 'media' | 'men' | 'women' | 'kids' | 'footwear' | 'accessories',
   })
+  const productUsage = useProductUsagePaths(open, productId)
 
   useEffect(() => {
     if (!open) return
     setFolderKey(preferredKey)
     setQuery('')
+    setShowUsed(false)
   }, [open, preferredKey])
 
-  const assets = useMemo(
+  const usedPaths = productUsage.data?.paths
+  const excludedKeys = useMemo(
+    () => hiddenMediaKeys(excludeUrls, usedPaths ?? [], showUsed),
+    [excludeUrls, showUsed, usedPaths],
+  )
+  const fetchedAssets = useMemo(
     () => (media.data?.pages.flatMap((page) => page.assets) ?? []).filter((a) => Boolean(a.url)) as MediaAsset[],
     [media.data],
   )
+  const assets = useMemo(
+    () => fetchedAssets.filter((asset) => !excludedKeys.has(mediaIdentity(asset.url))),
+    [excludedKeys, fetchedAssets],
+  )
   const folderLabel = PICKER_FOLDERS.find((f) => f.key === folderKey)?.label ?? 'All media'
+  const hasFetchedAssets = fetchedAssets.length > 0
+  // A page whose photos are all used filters down to nothing. Keep paging so
+  // the unused photos further down stay reachable instead of the modal
+  // reporting the folder as exhausted — but stop after a few pages rather than
+  // walking a whole library of used photos behind a skeleton.
+  const pagesLoaded = media.data?.pages.length ?? 0
+  const fetchingHiddenPage =
+    assets.length === 0 &&
+    pagesLoaded > 0 &&
+    pagesLoaded < AUTO_PAGE_LIMIT &&
+    media.hasNextPage &&
+    !media.isLoading &&
+    !media.isFetchNextPageError
+
+  let emptyTitle = `${folderLabel} has no photos yet`
+  let emptyBody = 'Upload from Media Library, or drop a file straight onto the product slot.'
+  if (media.isError || productUsage.isError) {
+    emptyTitle = 'Media library did not load'
+    emptyBody = 'Photos could not be loaded. Try again in a moment.'
+  } else if (query) {
+    emptyTitle = 'No unused photo matches that search'
+    emptyBody = 'Clear the search, or switch to another folder tab.'
+  } else if (hasFetchedAssets) {
+    emptyTitle = `All ${folderLabel.toLowerCase()} photos are already used`
+    emptyBody = showUsed
+      ? 'Choose another folder or upload a new photo.'
+      : media.hasNextPage
+        ? 'Search for the photo you want, choose another folder, or turn on Show used.'
+        : 'Choose another folder, upload a new photo, or turn on Show used.'
+  }
+
+  const { fetchNextPage, isFetchingNextPage } = media
+  useEffect(() => {
+    if (!open || !fetchingHiddenPage || isFetchingNextPage) return
+    void fetchNextPage()
+  }, [fetchNextPage, fetchingHiddenPage, isFetchingNextPage, open])
 
   return (
     <DcModal
@@ -89,13 +145,13 @@ export function DcMediaPickModal({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 7,
-                  height: 30,
+                  height: 34,
                   padding: '0 12px',
                   borderRadius: 999,
-                  border: `1px solid ${on ? 'var(--violet-bd)' : 'var(--line)'}`,
-                  background: on ? 'var(--violet-soft)' : 'var(--surface-2)',
-                  color: on ? 'var(--violet)' : 'var(--ink-2)',
-                  font: `600 11.5px/1 ${FONT}`,
+                  border: '1px solid transparent',
+                  background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                  color: on ? 'var(--on-violet)' : 'var(--ink)',
+                  font: `600 13px/1 ${FONT}`,
                   cursor: 'pointer',
                 }}
               >
@@ -103,6 +159,27 @@ export function DcMediaPickModal({
               </button>
             )
           })}
+          <button
+            type="button"
+            onClick={() => setShowUsed((on) => !on)}
+            aria-pressed={showUsed}
+            title="Photos already on another product are hidden by default"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 7,
+              height: 34,
+              padding: '0 12px',
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: showUsed ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+              color: showUsed ? 'var(--on-violet)' : 'var(--ink)',
+              font: `600 13px/1 ${FONT}`,
+              cursor: 'pointer',
+            }}
+          >
+            <span>Show used</span>
+          </button>
         </div>
 
         <label style={{ position: 'relative', display: 'block' }}>
@@ -130,10 +207,10 @@ export function DcMediaPickModal({
               height: 38,
               padding: '0 34px 0 32px',
               borderRadius: 9,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-field-fill)',
               color: 'var(--ink)',
-              font: `500 12.5px/1 ${FONT}`,
+              font: `500 13px/1 ${FONT}`,
               outline: 'none',
               boxSizing: 'border-box',
             }}
@@ -164,7 +241,7 @@ export function DcMediaPickModal({
           ) : null}
         </label>
 
-        {media.isLoading ? (
+        {media.isLoading || productUsage.isLoading || fetchingHiddenPage ? (
           <div className="dc-media-pick__grid" aria-busy="true">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="dc-skeleton dc-media-pick__skeleton" />
@@ -199,20 +276,38 @@ export function DcMediaPickModal({
               <DcIcon name={query ? 'icon-search-x' : 'icon-image-off'} size={19} />
             </span>
             <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
-              {query ? 'No photo matches that search' : `${folderLabel} has no photos yet`}
+              {emptyTitle}
             </span>
             <span
               style={{
-                font: `400 11.5px/1.5 ${FONT}`,
+                font: `400 12px/1.5 ${FONT}`,
                 color: 'var(--ink-3)',
                 maxWidth: 360,
                 textWrap: 'pretty',
               }}
             >
-              {query
-                ? 'Clear the search, or switch to another folder tab.'
-                : 'Upload from Media Library, or drop a file straight onto the product slot.'}
+              {emptyBody}
             </span>
+            {media.hasNextPage && !media.isError ? (
+              <button
+                type="button"
+                disabled={media.isFetchingNextPage}
+                onClick={() => void media.fetchNextPage()}
+                className="dc-hover-line"
+                style={{
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 999,
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
+                  cursor: media.isFetchingNextPage ? 'wait' : 'pointer',
+                  font: `700 13px/1 ${FONT}`,
+                }}
+              >
+                {media.isFetchingNextPage ? 'Loading…' : 'Keep looking'}
+              </button>
+            ) : null}
           </div>
         ) : (
           <>
@@ -221,7 +316,7 @@ export function DcMediaPickModal({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
-                font: `500 11px/1 ${FONT}`,
+                font: `500 12px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -287,14 +382,14 @@ export function DcMediaPickModal({
                 className="dc-hover-line"
                 style={{
                   alignSelf: 'center',
-                  height: 32,
+                  height: 34,
                   padding: '0 14px',
-                  borderRadius: 9,
-                  border: '1px solid var(--line-2)',
-                  background: 'var(--surface-2)',
-                  color: 'var(--ink-2)',
+                  borderRadius: 999,
+                  border: '1px solid transparent',
+                  background: 'var(--dc-btn-fill)',
+                  color: 'var(--ink)',
                   cursor: media.isFetchingNextPage ? 'wait' : 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `700 13px/1 ${FONT}`,
                 }}
               >
                 {media.isFetchingNextPage ? 'Loading…' : 'Load more media'}

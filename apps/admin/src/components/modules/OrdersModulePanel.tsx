@@ -9,7 +9,6 @@ import {
   toastApiSaved,
 } from '@/lib/admin/feedback'
 import {
-  verifyDeleteSuccess,
   verifyOrderStatus,
   verifyPaymentStatus,
   verifyCodRisk,
@@ -18,7 +17,7 @@ import {
   verifyOrderPaymentPersisted,
 } from '@/lib/admin/mutation-verify'
 import { confirmCourierBookingSaved } from '@/lib/admin/courier-save'
-import { collectPaymentEvidence } from '@/lib/admin/payment-save'
+import { validatePaymentEvidence } from '@/lib/admin/payment-save'
 import {
   ArrowLeft, MapPin, Phone, CreditCard, Truck, Bot,
   MessageSquare, RefreshCw, XCircle, Trash2, AlertTriangle, RotateCcw,
@@ -26,13 +25,16 @@ import {
 import { AdminButton, AdminLinkButton } from '@/components/ui/AdminButton'
 import { AdminStatusBadge, type AdminBadgeTone } from '@/components/ui/AdminStatusBadge'
 import { OrderFulfillmentStepper } from '@/components/orders/OrderFulfillmentStepper'
+import { OrderEditModal } from '@/components/orders/OrderEditModal'
 import { InvoiceActionsBar } from '@/components/modules/InvoiceActionsBar'
+import { DcField, DcModal } from '@/components/dc/DcModal'
+import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import {
   useOrder,
   useUpdateOrderStatus,
-  useDeleteOrder,
   useBookCourier,
   usePermission,
+  usePurgeOrders,
   useSetOrderCodRisk,
   useAddOrderNote,
   useUpdateOrderPayment,
@@ -91,9 +93,7 @@ function SideCard({ title, icon: Icon, children }: { title: string; icon: React.
         <p
           style={{
             margin: 0,
-            font: '600 10.5px/1 var(--dc-font, inherit)',
-            letterSpacing: '0.09em',
-            textTransform: 'uppercase',
+            font: '600 11.5px/1 var(--dc-font, inherit)',
             color: 'var(--ink-3)',
           }}
         >
@@ -116,10 +116,16 @@ const PAYMENT_STATUS_OPTIONS: { value: OrderPaymentStatus; label: string }[] = [
 
 export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; moduleHref: string }) {
   const { navigate } = useAdminNavigate()
+  const { confirm, confirmDialog } = useDcConfirm()
+  const [purgeOpen, setPurgeOpen] = useState(false)
+  const [purgeTyped, setPurgeTyped] = useState('')
+  const [paidOpen, setPaidOpen] = useState(false)
+  const [paidRef, setPaidRef] = useState('')
+  const [paidAmount, setPaidAmount] = useState('')
   const { data: order, isLoading, isError, refetch } = useOrder(recordId)
   const { data: steadfast } = useInfrastructureConfig('steadfast')
   const updateStatus = useUpdateOrderStatus()
-  const deleteOrderMutation = useDeleteOrder()
+  const purge = usePurgeOrders()
   const setCodRisk = useSetOrderCodRisk()
   const addNote = useAddOrderNote()
   const updatePayment = useUpdateOrderPayment()
@@ -128,11 +134,17 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
   const canEditOrders = usePermission('orders', 'edit')
   const bookCourier = useBookCourier()
   const openAgentChat = useAdminUiStore((s) => s.openAgentChat)
+  const [showEditOrder, setShowEditOrder] = useState(false)
   const courierReady = Boolean(steadfast?.configured)
   const [noteDraft, setNoteDraft] = useState('')
   const [returnReason, setReturnReason] = useState('')
   const [showReturnForm, setShowReturnForm] = useState(false)
   const [requireAdvance, setRequireAdvance] = useState(false)
+
+  const canEditOrder =
+    canEditOrders &&
+    ['PENDING', 'CONFIRMED', 'PROCESSING', 'PACKED'].includes(order?.status ?? '') &&
+    !order?.courier?.consignmentId
 
   useEffect(() => {
     setRequireAdvance(Boolean(order?.requireAdvancePayment))
@@ -172,7 +184,13 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
   const payment = mapPaymentMethod(order.paymentMethod)
 
   const handleCancelOrder = async () => {
-    if (!window.confirm(`Cancel order ${order.invoiceNumber}?`)) return
+    const ok = await confirm({
+      title: `Cancel order ${order.invoiceNumber}?`,
+      subtitle: 'The order is marked CANCELLED. It stays in the list and can be deleted after.',
+      confirmLabel: 'Cancel order',
+      danger: true,
+    })
+    if (!ok) return
     try {
       const saved = await updateStatus.mutateAsync({
         id: order.id,
@@ -187,21 +205,33 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
     }
   }
 
+  /**
+   * Destroy a cancelled order for good.
+   *
+   * This button used to call the cancel endpoint, which is why a fake order
+   * could be "deleted" over and over and never leave the list. Cancelling is
+   * the Cancel button above; this is only offered once the order is already
+   * cancelled, and it does not come back.
+   */
   const handleDeleteOrder = async () => {
-    if (
-      !window.confirm(
-        `Cancel ${order.invoiceNumber}? It stays on file as CANCELLED and the number will not be reused.`,
-      )
-    ) {
+    if (purgeTyped.trim() !== order.invoiceNumber) {
+      toastFail('Confirmation did not match — nothing was deleted.')
       return
     }
+    setPurgeOpen(false)
     try {
-      const result = await deleteOrderMutation.mutateAsync(order.id)
-      if (!verifyDeleteSuccess(result)) return
-      toastOk(`${order.invoiceNumber} cancelled — number retired`)
-      void refetch()
+      const result = await purge.mutateAsync([order.id])
+      // The server refuses with a reason and a 200, so an empty `deleted` is
+      // the failure case rather than a thrown error.
+      if (result.deleted.length === 0) {
+        toastFail(result.skipped[0]?.reason ?? 'The order was not deleted.')
+        return
+      }
+      toastOk(`${order.invoiceNumber} deleted permanently`)
+      setPurgeTyped('')
+      navigate(moduleHref)
     } catch (err) {
-      toastFail(err instanceof Error ? err.message : 'Could not cancel order.')
+      toastFail(err instanceof Error ? err.message : 'Could not delete order.')
     }
   }
 
@@ -255,15 +285,19 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
     }
   }
 
-  const handlePaymentStatusChange = async (paymentStatus: OrderPaymentStatus) => {
+  const handlePaymentStatusChange = async (
+    paymentStatus: OrderPaymentStatus,
+    evidence?: { reference?: string; amount?: number },
+  ) => {
     if (paymentStatus === order.paymentStatus) return
+    // Marking PAID records money received, so it always carries evidence.
+    if (paymentStatus === 'PAID' && !evidence) {
+      setPaidRef('')
+      setPaidAmount(String(order.total))
+      setPaidOpen(true)
+      return
+    }
     try {
-      let evidence: { reference?: string; amount?: number } | undefined
-      if (paymentStatus === 'PAID') {
-        const collected = collectPaymentEvidence(Number(order.total))
-        if (!collected) return
-        evidence = collected
-      }
       const saved = await updatePayment.mutateAsync({
         id: order.id,
         paymentStatus,
@@ -354,6 +388,11 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                   Confirm order
                 </AdminButton>
               ) : null}
+              {canEditOrder ? (
+                <AdminButton variant="ghost" onClick={() => setShowEditOrder(true)}>
+                  Edit order
+                </AdminButton>
+              ) : null}
               {canEditOrders && !order.courier?.consignmentId && order.status !== 'CANCELLED' ? (
                 <AdminButton
                   variant="accent"
@@ -385,9 +424,9 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                   <XCircle style={{ width: 16, height: 16 }} /> Cancel
                 </AdminButton>
               ) : null}
-              {canDeleteOrders && (
-                <AdminButton variant="danger" loading={deleteOrderMutation.isPending} onClick={() => void handleDeleteOrder()}>
-                  <Trash2 style={{ width: 16, height: 16 }} /> Delete
+              {canDeleteOrders && order.status === 'CANCELLED' && (
+                <AdminButton variant="danger" loading={purge.isPending} onClick={() => setPurgeOpen(true)}>
+                  <Trash2 style={{ width: 16, height: 16 }} /> Delete permanently
                 </AdminButton>
               )}
             </div>
@@ -410,9 +449,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                       style={{
                         textAlign: 'left',
                         padding: '9px 14px',
-                        font: '600 10.5px/1 var(--dc-font, inherit)',
-                        letterSpacing: '0.09em',
-                        textTransform: 'uppercase',
+                        font: '600 11.5px/1 var(--dc-font, inherit)',
                         color: 'var(--ink-3)',
                         borderBottom: '1px solid var(--line)',
                       }}
@@ -425,7 +462,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
               <tbody>
                 {items.length === 0 ? (
                   <tr>
-                    <td colSpan={4} style={{ padding: '14px', fontSize: 12, fontWeight: 600, color: 'var(--ink-3)' }}>
+                    <td colSpan={4} style={{ padding: '14px', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-3)' }}>
                       No line items on this order.
                     </td>
                   </tr>
@@ -464,7 +501,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
 
           <SideCard title="Customer" icon={Phone}>
             <p style={{ fontSize: 14, fontWeight: 800, color: 'var(--ink)', margin: 0 }}>{order.shippingName}</p>
-            <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ink-3)', margin: '6px 0 0' }}>
+            <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--ink-3)', margin: '6px 0 0' }}>
               <Phone style={{ width: 12, height: 12 }} />{formatBdPhone(order.shippingPhone)}
             </p>
             <button
@@ -477,11 +514,11 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
           </SideCard>
 
           <SideCard title="Shipping" icon={MapPin}>
-            <p style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
+            <p style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
               <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--violet)]" />
               {formatCleanAddress(order.shippingAddress, order.shippingCity, order.shippingDistrict)}
             </p>
-            <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ink-3)', margin: '8px 0 0' }}>
+            <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--ink-3)', margin: '8px 0 0' }}>
               <Truck style={{ width: 12, height: 12 }} />
               {order.courier?.provider ?? 'Not assigned'}
               {order.courier?.consignmentId ? ` · ${order.courier.consignmentId}` : ''}
@@ -489,7 +526,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
             {!order.courier?.consignmentId ? (
               <>
                 {!courierReady ? (
-                  <p className="mt-3 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                  <p className="mt-3 text-[12px] font-bold text-amber-700 dark:text-amber-300">
                     Steadfast not configured — save keys in Settings → Infrastructure before booking.
                   </p>
                 ) : null}
@@ -513,7 +550,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
             </p>
             {canEditOrders ? (
               <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <label style={{ fontSize: 10, fontWeight: 800, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <label style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--ink-3)' }}>
                   Payment status
                 </label>
                 <select
@@ -523,10 +560,10 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                   style={{
                     width: '100%',
                     borderRadius: 9,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-field-fill)',
                     padding: '8px 10px',
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: 700,
                     color: 'var(--ink)',
                   }}
@@ -537,21 +574,21 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                 </select>
               </div>
             ) : (
-              <p style={{ fontSize: 12, color: 'var(--ink-3)', margin: '4px 0 0' }}>Status: {order.paymentStatus}</p>
+              <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '4px 0 0' }}>Status: {order.paymentStatus}</p>
             )}
           </SideCard>
 
           {(order.paymentMethod === 'CASH_ON_DELIVERY' || order.isCodRisk) && canEditOrders ? (
             <SideCard title="COD risk" icon={AlertTriangle}>
-              <p style={{ fontSize: 12, color: 'var(--ink-3)', margin: '0 0 10px' }}>
+              <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 10px' }}>
                 Flag high-risk COD orders and optionally require advance payment before fulfillment.
               </p>
               {order.customer?.codRiskScore !== undefined ? (
-                <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)', margin: '0 0 10px' }}>
+                <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink)', margin: '0 0 10px' }}>
                   Customer COD score: {order.customer.codRiskScore}/100
                 </p>
               ) : null}
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 10 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 10 }}>
                 <input
                   type="checkbox"
                   checked={requireAdvance}
@@ -571,7 +608,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                 {order.isCodRisk ? 'Clear COD risk flag' : 'Flag as COD risk'}
               </AdminButton>
               {order.requireAdvancePayment ? (
-                <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--warn)', margin: '8px 0 0' }}>
+                <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--warn)', margin: '8px 0 0' }}>
                   Advance payment required on this order
                 </p>
               ) : null}
@@ -582,13 +619,13 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
             {order.internalNotes?.length ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: canEditOrders ? 12 : 0 }}>
                 {order.internalNotes.map((note) => (
-                  <div key={note.id} style={{ padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 10, background: 'var(--surface-2)' }}>
+                  <div key={note.id} style={{ padding: '8px 12px', fontSize: 12.5, fontWeight: 600, color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 10, background: 'var(--surface-2)' }}>
                     {note.body}
                   </div>
                 ))}
               </div>
             ) : (
-              <p style={{ fontSize: 12, color: 'var(--ink-3)', margin: canEditOrders ? '0 0 12px' : 0 }}>
+              <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: canEditOrders ? '0 0 12px' : 0 }}>
                 No internal notes yet.
               </p>
             )}
@@ -602,10 +639,10 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                   style={{
                     width: '100%',
                     borderRadius: 9,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-field-fill)',
                     padding: '8px 10px',
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: 600,
                     color: 'var(--ink)',
                     resize: 'vertical',
@@ -626,7 +663,7 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
 
           {canEditOrders && order.status !== 'CANCELLED' ? (
             <SideCard title="Returns & refunds" icon={RotateCcw}>
-              <p style={{ fontSize: 12, color: 'var(--ink-3)', margin: '0 0 10px' }}>
+              <p style={{ fontSize: 12.5, color: 'var(--ink-3)', margin: '0 0 10px' }}>
                 Open an RMA linked to this order. Refund workflow continues in Finance → Returns.
               </p>
               {showReturnForm ? (
@@ -639,10 +676,10 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
                     style={{
                       width: '100%',
                       borderRadius: 9,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface-2)',
+                      border: '1px solid transparent',
+                      background: 'var(--dc-field-fill)',
                       padding: '8px 10px',
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: 600,
                       color: 'var(--ink)',
                     }}
@@ -676,6 +713,71 @@ export function OrderDetailPanel({ recordId, moduleHref }: { recordId: string; m
           ) : null}
         </div>
       </div>
+      <OrderEditModal
+        open={showEditOrder}
+        order={order}
+        onClose={() => setShowEditOrder(false)}
+        onSaved={() => void refetch()}
+      />
+      {confirmDialog}
+      <DcModal
+        open={paidOpen}
+        title={`Mark ${order.invoiceNumber} as paid?`}
+        subtitle="The reference and the amount are stored with the order, so a payment can be traced back later."
+        confirmLabel="Mark paid"
+        disabled={paidRef.trim().length < 3 || !paidAmount.trim()}
+        disabledLabel="Add the reference"
+        busy={updatePayment.isPending}
+        busyLabel="Saving…"
+        onClose={() => setPaidOpen(false)}
+        onConfirm={() => {
+          const evidence = validatePaymentEvidence(paidRef, paidAmount)
+          if (!evidence) return
+          setPaidOpen(false)
+          void handlePaymentStatusChange('PAID', evidence)
+        }}
+      >
+        <DcField
+          label="Payment reference"
+          value={paidRef}
+          onChange={setPaidRef}
+          placeholder="trx id / bKash / Nagad number"
+          hint="At least 3 characters — this is what a dispute is traced by."
+          mono
+        />
+        <DcField
+          label="Amount received (BDT)"
+          value={paidAmount}
+          onChange={setPaidAmount}
+          placeholder={String(order.total)}
+          hint={`Order total is ${formatBDT(Number(order.total))}.`}
+          mono
+        />
+      </DcModal>
+      <DcModal
+        open={purgeOpen}
+        title={`Permanently delete ${order.invoiceNumber}?`}
+        subtitle="This erases the order, its items, payments, invoice and courier record. It cannot be undone."
+        confirmLabel="Delete permanently"
+        danger
+        disabled={purgeTyped.trim() !== order.invoiceNumber}
+        disabledLabel="Type the invoice number"
+        busy={purge.isPending}
+        busyLabel="Deleting…"
+        onClose={() => {
+          setPurgeOpen(false)
+          setPurgeTyped('')
+        }}
+        onConfirm={() => void handleDeleteOrder()}
+      >
+        <DcField
+          label={`Type ${order.invoiceNumber} to confirm`}
+          value={purgeTyped}
+          onChange={setPurgeTyped}
+          placeholder={order.invoiceNumber}
+          mono
+        />
+      </DcModal>
       <style>{`
         @media (max-width: 900px) {
           .dc-order-detail-grid { grid-template-columns: 1fr !important; }

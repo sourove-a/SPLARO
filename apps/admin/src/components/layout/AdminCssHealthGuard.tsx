@@ -132,7 +132,7 @@ export function AdminCssHealthGuard() {
         </strong>
         Stale dev cache — CSS/chunk 404. Terminal-এ চালান:
         <br />
-        <code style={{ display: 'inline-block', marginTop: '10px', padding: '4px 8px', background: 'var(--admin-c-fef3c7)', borderRadius: '6px', fontSize: '12px' }}>
+        <code style={{ display: 'inline-block', marginTop: '10px', padding: '4px 8px', background: 'var(--admin-c-fef3c7)', borderRadius: '6px', fontSize: '12.5px' }}>
           pnpm css:fix:admin && pnpm dev:admin
         </code>
         <br />
@@ -147,7 +147,7 @@ export function AdminCssHealthGuard() {
             border: '1px solid var(--admin-c-d97706)',
             background: 'var(--admin-color-white)',
             fontWeight: 700,
-            fontSize: '12px',
+            fontSize: '12.5px',
             cursor: 'pointer',
           }}
           onClick={() => window.location.reload()}

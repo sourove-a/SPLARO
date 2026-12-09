@@ -10,7 +10,8 @@ import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import {
@@ -37,15 +38,13 @@ import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -298,7 +297,7 @@ function DcAdminUsersBody() {
         <DcEmptyState
           icon="icon-users"
           title="No admin users returned"
-          body="GET /admin/security answered with an empty staff list. You are signed in, so at least one account must exist — this usually means the request resolved a different store. Retry, and check the store scope if it persists."
+          body="You are signed in, so at least one account should be here. Retry, and check the store scope if it persists."
         />
       ) : (
         <>
@@ -323,12 +322,12 @@ function DcAdminUsersBody() {
           >
             <Kpi
               label="Admin users"
-              value={String(rows.length)}
+              value={formatCount(rows.length)}
               sub={`${activeCount} active account${activeCount === 1 ? '' : 's'}`}
             />
             <Kpi
               label="Owners"
-              value={String(ownerCount)}
+              value={formatCount(ownerCount)}
               sub="Owner and Super Admin access"
             />
             <Kpi
@@ -339,7 +338,7 @@ function DcAdminUsersBody() {
             />
             <Kpi
               label="Active sessions"
-              value={String(security.data?.kpis.activeSessions ?? 0)}
+              value={formatCount(security.data?.kpis.activeSessions ?? 0)}
               sub="verified server sessions"
             />
           </div>
@@ -429,7 +428,7 @@ function InfoBanner({
         style={{
           flex: 1,
           minWidth: 0,
-          font: `400 12px/1.5 ${FONT}`,
+          font: `400 12.5px/1.5 ${FONT}`,
           color: 'var(--ink-2)',
         }}
       >
@@ -441,7 +440,7 @@ function InfoBanner({
         ) : (
           <>
             <strong style={{ color: 'var(--ink)', fontWeight: 600 }}>Telegram not linked.</strong>
-            {' '}Generate a one-time code, send <code style={{ font: `600 11px/1 ${MONO}` }}>/login CODE</code> to the SPLARO bot, then refresh this page.
+            {' '}Generate a one-time code, send <code style={{ font: `600 12px/1 ${MONO}` }}>/login CODE</code> to the SPLARO bot, then refresh this page.
           </>
         )}
       </span>
@@ -453,12 +452,12 @@ function InfoBanner({
             height: 31,
             padding: '0 11px',
             flex: 'none',
-            borderRadius: 8,
+            borderRadius: 999,
             border: '1px solid var(--info-bd)',
             background: 'var(--surface)',
             color: 'var(--info)',
             cursor: 'pointer',
-            font: `600 11.5px/1 ${FONT}`,
+            font: `600 12px/1 ${FONT}`,
           }}
         >
           {action.label}
@@ -468,33 +467,6 @@ function InfoBanner({
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{
-          font: `700 25px/1 ${FONT}`,
-          letterSpacing: '-.025em',
-          color: color ?? 'var(--ink)',
-        }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}
 
 function AdminUsersTable({
   rows,
@@ -536,9 +508,9 @@ function AdminUsersTable({
           flexWrap: 'wrap',
         }}
       >
-        <span style={{ flex: 1, minWidth: 150, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+        <span style={{ flex: 1, minWidth: 150, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
           Admin users
-          <span style={{ marginLeft: 8, font: `500 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+          <span style={{ marginLeft: 8, font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
             {total}
           </span>
         </span>
@@ -550,9 +522,9 @@ function AdminUsersTable({
             alignItems: 'center',
             gap: 8,
             padding: '0 10px',
-            border: '1px solid var(--line)',
+            border: '1px solid transparent',
             borderRadius: 8,
-            background: 'var(--surface-2)',
+            background: 'var(--dc-field-fill)',
             color: 'var(--ink-3)',
           }}
         >
@@ -577,7 +549,7 @@ function AdminUsersTable({
               outline: 0,
               background: 'transparent',
               color: 'var(--ink)',
-              font: `400 11.5px/1 ${FONT}`,
+              font: `400 12px/1 ${FONT}`,
             }}
           />
         </label>
@@ -596,7 +568,7 @@ function AdminUsersTable({
                       borderBottom: '1px solid var(--line)',
                       textAlign: index === 6 ? 'right' : 'left',
                       ...capsLabel,
-                      fontSize: 10.5,
+                      fontSize: 11.5,
                     }}
                   >
                     {label}
@@ -609,7 +581,7 @@ function AdminUsersTable({
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={7} style={{ padding: '38px 16px', textAlign: 'center' }}>
-                  <span style={{ font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <span style={{ font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                     {total === 0 ? 'No admin users returned by server.' : 'No users match this search.'}
                   </span>
                 </td>
@@ -634,16 +606,16 @@ function AdminUsersTable({
                             borderRadius: 8,
                             background: 'var(--violet-soft)',
                             color: 'var(--violet)',
-                            font: `700 10px/1 ${FONT}`,
+                            font: `700 11.5px/1 ${FONT}`,
                           }}
                         >
                           {initials(row.name)}
                         </span>
                         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                          <span style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>
+                          <span style={{ font: `600 12.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>
                             {row.name}
                           </span>
-                          <span style={{ font: `400 10.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
+                          <span style={{ font: `400 11.5px/1.2 ${FONT}`, color: 'var(--ink-3)' }}>
                             {row.email}
                           </span>
                         </span>
@@ -651,7 +623,7 @@ function AdminUsersTable({
                     </td>
                     <td style={cellStyle}>
                       {isCeo ? (
-                        <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink)' }}>Owner</span>
+                        <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink)' }}>Owner</span>
                       ) : (
                         <select
                           value={value}
@@ -660,12 +632,12 @@ function AdminUsersTable({
                           style={{
                             height: 30,
                             maxWidth: 126,
-                            border: '1px solid var(--line)',
+                            border: '1px solid transparent',
                             borderRadius: 8,
-                            background: 'var(--surface-2)',
+                            background: 'var(--dc-field-fill)',
                             color: 'var(--ink)',
                             padding: '0 8px',
-                            font: `600 11px/1 ${FONT}`,
+                            font: `600 12px/1 ${FONT}`,
                             opacity: actorRole === 'SUPER_ADMIN' ? 1 : 0.75,
                           }}
                         >
@@ -678,12 +650,12 @@ function AdminUsersTable({
                       )}
                     </td>
                     <td style={cellStyle}>
-                      <span style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
+                      <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
                         {roleScope(value)}
                       </span>
                     </td>
                     <td style={cellStyle}>
-                      <span style={{ font: `400 11px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                      <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                         {row.lastLogin}
                       </span>
                     </td>
@@ -691,7 +663,7 @@ function AdminUsersTable({
                       {row.telegramLinked ? (
                         <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 4 }}>
                           <MiniBadge label="Linked" tone="ok" />
-                          <span style={{ font: `500 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                          <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                             {row.telegramUsername ? `@${row.telegramUsername}` : 'Personal chat'}
                           </span>
                         </span>
@@ -772,10 +744,10 @@ function MiniBadge({ label, tone }: { label: string; tone: DcTone }) {
         height: 22,
         padding: '0 7px',
         border: `1px solid ${colors.bd}`,
-        borderRadius: 6,
+        borderRadius: 99,
         background: colors.bg,
         color: colors.fg,
-        font: `600 10px/1 ${FONT}`,
+        font: `600 11.5px/1 ${FONT}`,
         textTransform: 'capitalize',
       }}
     >
@@ -810,8 +782,8 @@ function IconButton({
         height: 29,
         display: 'grid',
         placeItems: 'center',
-        border: `1px solid ${danger ? 'var(--bad-bd)' : 'var(--line)'}`,
-        borderRadius: 8,
+        border: '1px solid transparent',
+        borderRadius: 999,
         background: danger ? 'var(--bad-soft)' : 'var(--surface-2)',
         color: danger ? 'var(--bad)' : 'var(--ink-2)',
         cursor: disabled ? 'not-allowed' : 'pointer',
@@ -925,12 +897,12 @@ const fieldStyle = {
   width: '100%',
   height: 36,
   padding: '0 10px',
-  border: '1px solid var(--line)',
+  border: '1px solid transparent',
   borderRadius: 9,
   outline: 0,
-  background: 'var(--surface-2)',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
-  font: `400 12px/1 ${FONT}`,
+  font: `400 12.5px/1 ${FONT}`,
 } as const
 
 function ConfirmStaffModal({
@@ -977,7 +949,7 @@ function ConfirmStaffModal({
       onClose={onClose}
       onConfirm={onConfirm}
     >
-      <span style={{ font: `400 12px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
+      <span style={{ font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
         Server response and persisted state will be verified before success appears.
       </span>
     </DcModal>
@@ -1020,7 +992,7 @@ function TelegramLinkModal({
       onConfirm={onRefresh}
     >
       <div style={{ display: 'grid', gap: 12 }}>
-        <ol style={{ margin: 0, paddingLeft: 18, font: `500 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
+        <ol style={{ margin: 0, paddingLeft: 18, font: `500 13px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
           <li>Open the SPLARO bot in Telegram on your phone.</li>
           <li>
             Send this exact command:
@@ -1048,19 +1020,19 @@ function TelegramLinkModal({
           style={{
             justifySelf: 'start',
             height: 34,
-            padding: '0 12px',
-            borderRadius: 9,
-            border: '1px solid var(--line)',
-            background: 'var(--surface)',
+            padding: '0 14px',
+            borderRadius: 999,
+            border: '1px solid transparent',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
             cursor: command ? 'pointer' : 'not-allowed',
-            font: `600 12px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
           }}
         >
           Copy /login command
         </button>
         {token?.email ? (
-          <span style={{ font: `500 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `500 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
             Linking account: {token.email}
           </span>
         ) : null}

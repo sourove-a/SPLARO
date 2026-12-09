@@ -27,7 +27,7 @@ interface DailyClosingRow {
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -110,7 +110,7 @@ function DcDailyClosingBody() {
       toast(
         'bad',
         'Could not lock the day',
-        err instanceof Error ? err.message : 'POST /daily-closing/run failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     } finally {
       setLocking(false)
@@ -189,7 +189,7 @@ function DcDailyClosingBody() {
                   borderBottom: '1px solid var(--line)',
                 }}
               >
-                <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+                <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                   Collections ·{' '}
                   {latest
                     ? new Date(latest.closingDate).toLocaleDateString('en-GB', {
@@ -247,7 +247,7 @@ function DcDailyClosingBody() {
                 style={{
                   padding: '12px 15px',
                   borderBottom: '1px solid var(--line)',
-                  font: `600 13.5px/1 ${FONT}`,
+                  font: `700 15px/1.25 ${FONT}`,
                   color: 'var(--ink)',
                 }}
               >
@@ -258,7 +258,7 @@ function DcDailyClosingBody() {
                   style={{
                     padding: '46px 20px',
                     textAlign: 'center',
-                    font: `400 12.5px/1.5 ${FONT}`,
+                    font: `400 13px/1.5 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -277,7 +277,7 @@ function DcDailyClosingBody() {
                     }}
                   >
                     <span
-                      style={{ font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)', width: 74 }}
+                      style={{ font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-3)', width: 74 }}
                     >
                       {new Date(r.closingDate).toLocaleDateString('en-GB', {
                         day: '2-digit',
@@ -285,11 +285,11 @@ function DcDailyClosingBody() {
                       })}
                     </span>
                     <span
-                      style={{ flex: 1, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}
+                      style={{ flex: 1, font: `500 13px/1 ${FONT}`, color: 'var(--ink-2)' }}
                     >
                       {r.totalOrders} orders · closed by {r.closedBy ?? 'system'}
                     </span>
-                    <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
+                    <span style={{ font: `600 13px/1 ${MONO}`, color: 'var(--ink)' }}>
                       {formatTaka(Number(r.netProfit))}
                     </span>
                     <StatusChip status={r.status} />
@@ -318,16 +318,14 @@ function DcDailyClosingBody() {
                 gap: 12,
               }}
             >
-              <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+              <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 Cash reconciliation
               </span>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span
                   style={{
-                    font: `600 11px/1 ${FONT}`,
-                    letterSpacing: '.07em',
-                    textTransform: 'uppercase',
+                    font: `600 12px/1 ${FONT}`,
                     color: 'var(--ink-3)',
                   }}
                 >
@@ -342,8 +340,8 @@ function DcDailyClosingBody() {
                     height: 40,
                     padding: '0 12px',
                     borderRadius: 9,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface-2)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-field-fill)',
                     outline: 'none',
                     color: 'var(--ink)',
                     font: `600 14px/1 ${MONO}`,
@@ -352,10 +350,10 @@ function DcDailyClosingBody() {
               </label>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ flex: 1, font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ flex: 1, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                   System expects
                 </span>
-                <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
+                <span style={{ font: `600 13px/1 ${MONO}`, color: 'var(--ink-2)' }}>
                   {formatTaka(expected)}
                 </span>
               </div>
@@ -377,7 +375,7 @@ function DcDailyClosingBody() {
                     size={14}
                     color={variance < 0 ? 'var(--bad)' : 'var(--warn)'}
                   />
-                  <span style={{ flex: 1, font: `500 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+                  <span style={{ flex: 1, font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                     {variance < 0 ? 'Short by' : 'Over by'}
                   </span>
                   <span
@@ -399,12 +397,12 @@ function DcDailyClosingBody() {
                 style={{
                   padding: '10px 12px',
                   borderRadius: 9,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   outline: 'none',
                   resize: 'vertical',
                   color: 'var(--ink)',
-                  font: `400 12.5px/1.5 ${FONT}`,
+                  font: `400 13px/1.5 ${FONT}`,
                 }}
               />
             </div>
@@ -419,9 +417,9 @@ function DcDailyClosingBody() {
                 justifyContent: 'center',
                 gap: 8,
                 height: 42,
-                borderRadius: 11,
-                border: `1px solid ${dayLocked ? 'var(--line)' : 'var(--violet-solid)'}`,
-                background: dayLocked ? 'var(--surface-2)' : 'var(--violet-solid)',
+                borderRadius: 999,
+                border: '1px solid transparent',
+                background: dayLocked ? 'var(--dc-btn-fill)' : 'var(--violet-solid)',
                 color: dayLocked ? 'var(--ink-3)' : 'var(--on-violet)',
                 cursor: locking || dayLocked ? 'not-allowed' : 'pointer',
                 font: `600 13px/1 ${FONT}`,
@@ -434,7 +432,7 @@ function DcDailyClosingBody() {
 
             <span
               style={{
-                font: `400 11.5px/1.5 ${FONT}`,
+                font: `400 12px/1.5 ${FONT}`,
                 color: 'var(--ink-3)',
                 textWrap: 'pretty',
               }}
@@ -468,10 +466,9 @@ function StatusChip({ status }: { status: string }) {
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        padding: '3px 8px',
-        borderRadius: 6,
-        font: `600 10.5px/1 ${FONT}`,
-        letterSpacing: '.05em',
+        padding: '4px 10px',
+        borderRadius: 99,
+        font: `600 11.5px/1 ${FONT}`,
         border: `1px solid ${tone.bd}`,
         background: tone.bg,
         color: tone.fg,
@@ -523,8 +520,8 @@ function MoneyRow({
         <DcIcon name={icon} size={13} />
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{label}</span>
-        <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
+        <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{label}</span>
+        <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
       </span>
       <span style={{ font: `600 13px/1 ${MONO}`, color: 'var(--ink)', whiteSpace: 'nowrap' }}>
         {amount}

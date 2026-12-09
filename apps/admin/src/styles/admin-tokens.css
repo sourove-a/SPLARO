@@ -4,61 +4,76 @@
 
 :root {
   /* Handoff canvas (design_handoff_splaro_admin) */
-  --admin-foundation-canvas: #f7f7fa;
+  --admin-foundation-canvas: #f7f7f7;
   --admin-foundation-canvas-raised: #ffffff;
   --admin-foundation-surface: #ffffff;
-  --admin-foundation-surface-2: #f4f4f8;
-  --admin-foundation-surface-3: #e9e9ef;
-  --admin-foundation-surface-translucent: rgba(255, 255, 255, 0.96);
-  --admin-foundation-ink: #0b0b12;
-  --admin-foundation-ink-secondary: #4f4f5c;
-  --admin-foundation-ink-muted: #6b6b74;
-  --admin-foundation-border: rgba(16, 16, 38, 0.085);
-  --admin-foundation-border-strong: rgba(16, 16, 38, 0.155);
-  --admin-foundation-card-sheen: linear-gradient(180deg, rgba(16, 16, 38, 0.016), rgba(16, 16, 38, 0) 44%);
+  --admin-foundation-surface-2: #fafafa;
+  --admin-foundation-surface-3: #f0f0f0;
+  --admin-foundation-surface-translucent: rgba(255, 255, 255, 0.86);
+  --admin-foundation-ink: #111111;
+  --admin-foundation-ink-secondary: #545454;
+  --admin-foundation-ink-muted: #6b6b6b;
+  --admin-foundation-border: rgba(17, 17, 17, 0.07);
+  --admin-foundation-border-strong: rgba(17, 17, 17, 0.12);
+  --admin-foundation-card-sheen: linear-gradient(180deg, rgba(17, 17, 17, 0.014), rgba(17, 17, 17, 0) 44%);
 
-  /* Design Monks violet — primary brand accent (active nav + primary buttons only) */
-  --admin-foundation-primary: #712eff;
-  --admin-foundation-primary-hover: #5b1fd9;
-  --admin-foundation-primary-pressed: #4a18b5;
-  --admin-foundation-primary-soft: rgba(113, 46, 255, 0.09);
-  --admin-foundation-primary-border: rgba(113, 46, 255, 0.28);
+  /* Monochrome: the accent IS the primary. Black carries both the fill and the
+     text, so nothing on this surface needs a second hue. */
+  --admin-foundation-primary: #111111;
+  --admin-foundation-primary-hover: #2a2a2a;
+  --admin-foundation-primary-pressed: #000000;
+  --admin-foundation-primary-soft: rgba(17, 17, 17, 0.06);
+  --admin-foundation-primary-border: rgba(17, 17, 17, 0.18);
   --admin-foundation-primary-glow: transparent; /* no glow bleed */
-  --admin-foundation-primary-solid: #712eff;
+  --admin-foundation-primary-solid: #111111;
   --admin-foundation-on-primary: #ffffff;
 
-  /* Status (handoff) */
-  --admin-foundation-ok: #15803d;
-  --admin-foundation-ok-soft: rgba(22, 163, 74, 0.1);
-  --admin-foundation-warn: #b45309;
-  --admin-foundation-warn-soft: rgba(217, 119, 6, 0.1);
-  --admin-foundation-bad: #b91c1c;
-  --admin-foundation-bad-soft: rgba(220, 38, 38, 0.08);
-  --admin-foundation-info: #0369a1;
-  --admin-foundation-info-soft: rgba(2, 132, 199, 0.09);
+  /* Accent — fill / text / icon, plus soft tint and outline. All graphite.
+     --admin-accent-on-dark is what the accent becomes on a dark bar, where a
+     black fill would disappear. */
+  /* Soft fills and hairlines mix from this channel, so one rule serves both
+     themes: ink on the light canvas, white on the dark one. */
+  --admin-tint: 17, 17, 17;
+  --admin-accent-fill: #111111;
+  --admin-accent-ink: #111111;
+  --admin-accent-icon: #3f3f3f;
+  --admin-accent-soft: rgba(17, 17, 17, 0.06);
+  --admin-accent-border: rgba(17, 17, 17, 0.18);
+  --admin-accent-on-dark: #ffffff;
 
-  /* Nav — violet-soft active (handoff), not solid fill */
-  --admin-nav-active-rail: #712eff;
+  /* Status (handoff) */
+  --admin-foundation-ok: #2f7a4e;
+  --admin-foundation-ok-soft: rgba(47, 122, 78, 0.09);
+  --admin-foundation-warn: #95600f;
+  --admin-foundation-warn-soft: rgba(149, 96, 15, 0.09);
+  --admin-foundation-bad: #b13a2e;
+  --admin-foundation-bad-soft: rgba(177, 58, 46, 0.08);
+  --admin-foundation-info: #33629c;
+  --admin-foundation-info-soft: rgba(51, 98, 156, 0.09);
+
+  /* Nav — graphite-soft active fill with black ink and a black rail */
+  --admin-nav-active-rail: #111111;
   --admin-nav-active-rail-glow: none;
-  --admin-nav-active-bg: rgba(113, 46, 255, 0.09);
+  --admin-nav-active-bg: rgba(17, 17, 17, 0.06);
   --admin-nav-active-border: transparent;
-  --admin-nav-active-ink: #712eff;
-  --admin-nav-icon-idle-bg: rgba(16, 16, 38, 0.04);
-  --admin-nav-icon-idle-color: #6b6b74;
+  --admin-nav-active-ink: #111111;
+  --admin-nav-icon-idle-bg: rgba(17, 17, 17, 0.04);
+  --admin-nav-icon-idle-color: #6b6b6b;
   --admin-nav-icon-active-bg: transparent;
-  --admin-nav-icon-active-color: #712eff;
+  --admin-nav-icon-active-color: #111111;
   --admin-sidebar-width: 248px;
   --admin-sidebar-collapsed-width: 62px;
   --admin-header-height: 56px;
   --admin-intel-width: 272px;
 
-  /* Clean radii (handoff: 6 / 8 / 9 / 10–12) */
-  --admin-radius-control: 9px;
-  --admin-radius-card: 12px;
-  --admin-radius-panel: 12px;
-  --admin-radius-compact: 8px;
+  /* Radii (handoff: 9 nav · 10 control · 14 panel · 16 card · 18 drawer · 99 pill) */
+  --admin-radius-control: 10px;
+  --admin-radius-card: 16px;
+  --admin-radius-panel: 14px;
+  --admin-radius-compact: 9px;
   --admin-radius-tiny: 6px;
-  --admin-radius-round: 999px;
+  --admin-radius-drawer: 18px;
+  --admin-radius-round: 99px;
 
   /* Density — single control height truth */
   --admin-control-height-sm: 32px;
@@ -70,10 +85,12 @@
   --admin-elevation-card: none;
   --admin-elevation-panel: none;
   --admin-elevation-float: none;
-  --admin-focus-ring: 0 0 0 2px var(--admin-foundation-surface), 0 0 0 4px rgba(113, 46, 255, 0.35);
-  --admin-motion-fast: 100ms;
-  --admin-motion-base: 150ms;
-  --admin-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --admin-focus-ring: 0 0 0 2px var(--admin-foundation-surface), 0 0 0 4px rgba(17, 17, 17, 0.4);
+  --admin-focus-ring-color: #111111;
+  --admin-motion-fast: 160ms;
+  --admin-motion-base: 200ms;
+  --admin-motion-slow: 240ms;
+  --admin-motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --admin-press-scale: 0.98;
 
   /* ─── Auto palette: sole hex source (generated) ─── */
@@ -91,8 +108,13 @@
   --admin-c-050507: #050507;
   --admin-c-050608: #050608;
   --admin-c-050a14: #050a14;
+  --admin-c-05120d: #05120d;
   --admin-c-059669: #059669;
   --admin-c-065f46: #065f46;
+  --admin-c-06b6d4: #06b6d4;
+  --admin-c-070b14: #070b14;
+  --admin-c-07120c: #07120c;
+  --admin-c-080808: #080808;
   --admin-c-08080b: #08080b;
   --admin-c-09090b: #09090b;
   --admin-c-0a0a0a: #0a0a0a;
@@ -105,9 +127,11 @@
   --admin-c-0b0c0e: #0b0c0e;
   --admin-c-0b0c10: #0b0c10;
   --admin-c-0c4a6e: #0c4a6e;
+  --admin-c-0d0f12: #0d0f12;
   --admin-c-0d9488: #0d9488;
   --admin-c-0e0e12: #0e0e12;
   --admin-c-0e0e13: #0e0e13;
+  --admin-c-0e1014: #0e1014;
   --admin-c-0ea5e9: #0ea5e9;
   --admin-c-0f172a: #0f172a;
   --admin-c-0f766e: #0f766e;
@@ -131,6 +155,7 @@
   --admin-c-121214: #121214;
   --admin-c-121319: #121319;
   --admin-c-137333: #137333;
+  --admin-c-14110f: #14110f;
   --admin-c-141414: #141414;
   --admin-c-141417: #141417;
   --admin-c-141418: #141418;
@@ -233,6 +258,7 @@
   --admin-c-86d4a8: #86d4a8;
   --admin-c-86efac: #86efac;
   --admin-c-888888: #888888;
+  --admin-c-8b5cf6: #8b5cf6;
   --admin-c-8b5cff: #8b5cff;
   --admin-c-8b6914: #8b6914;
   --admin-c-8d8d98: #8d8d98;
@@ -257,6 +283,7 @@
   --admin-c-a78bfa: #a78bfa;
   --admin-c-a7a8ad: #a7a8ad;
   --admin-c-b45309: #b45309;
+  --admin-c-b5f527: #b5f527;
   --admin-c-b91c1c: #b91c1c;
   --admin-c-bae6fd: #bae6fd;
   --admin-c-bbbbbb: #bbbbbb;
@@ -277,6 +304,8 @@
   --admin-c-cccccc: #cccccc;
   --admin-c-ccfbf1: #ccfbf1;
   --admin-c-d1d5db: #d1d5db;
+  --admin-c-d49a6a: #d49a6a;
+  --admin-c-d4af37: #d4af37;
   --admin-c-d4b896: #d4b896;
   --admin-c-d4d4d8: #d4d4d8;
   --admin-c-d5d7dc: #d5d7dc;
@@ -300,6 +329,7 @@
   --admin-c-e8eef7: #e8eef7;
   --admin-c-e9e0ff: #e9e0ff;
   --admin-c-e9e9ef: #e9e9ef;
+  --admin-c-eab308: #eab308;
   --admin-c-ebe2ff: #ebe2ff;
   --admin-c-ebe4ff: #ebe4ff;
   --admin-c-ebebed: #ebebed;
@@ -317,6 +347,7 @@
   --admin-c-f3eeff: #f3eeff;
   --admin-c-f3f3f5: #f3f3f5;
   --admin-c-f3f4f8: #f3f4f8;
+  --admin-c-f43f5e: #f43f5e;
   --admin-c-f4eeff: #f4eeff;
   --admin-c-f4f4f5: #f4f4f5;
   --admin-c-f4f4f6: #f4f4f6;
@@ -378,6 +409,61 @@
   --admin-c-fffdf8: #fffdf8;
   --admin-c-ffffff: #ffffff;
 
+  /* Shopify Magic — AI surfaces only (Polaris magic palette, 2026-12-09). */
+  --admin-c-5700d1: #5700d1;
+  --admin-c-8051ff: #8051ff;
+  --admin-c-b8a3ff: #b8a3ff;
+  --admin-c-e4deff: #e4deff;
+  --admin-c-f8f7ff: #f8f7ff;
+
+  /* Monochrome 2026-12 — neutral canvas, solid black accent. */
+  --admin-c-0e0e0e: #0e0e0e;
+  --admin-c-121212: #121212;
+  --admin-c-161616: #161616;
+  --admin-c-1c1c1c: #1c1c1c;
+  --admin-c-242424: #242424;
+  --admin-c-3f3f3f: #3f3f3f;
+  --admin-c-545454: #545454;
+  --admin-c-8a8a8a: #8a8a8a;
+  --admin-c-a1a1a1: #a1a1a1;
+  --admin-c-a8a8a8: #a8a8a8;
+  --admin-c-d4d4d4: #d4d4d4;
+  --admin-c-f0f0f0: #f0f0f0;
+  --admin-c-ebebeb: #ebebeb;
+  --admin-c-f1f1f1: #f1f1f1;
+  --admin-c-e3e3e3: #e3e3e3;
+  --admin-c-f2f2f2: #f2f2f2;
+
+  /* Redesign 2026-12 — ivory canvas, gold accent, black primary. */
+  --admin-c-0f0e0c: #0f0e0c;
+  --admin-c-171614: #171614;
+  --admin-c-1d1b18: #1d1b18;
+  --admin-c-131210: #131210;
+  --admin-c-262320: #262320;
+  --admin-c-2b2925: #2b2925;
+  --admin-c-2f7a4e: #2f7a4e;
+  --admin-c-33629c: #33629c;
+  --admin-c-57534c: #57534c;
+  --admin-c-6cc08f: #6cc08f;
+  --admin-c-6e6961: #6e6961;
+  --admin-c-7a5b30: #7a5b30;
+  --admin-c-8cb2e6: #8cb2e6;
+  --admin-c-95600f: #95600f;
+  --admin-c-9a7748: #9a7748;
+  --admin-c-9a9488: #9a9488;
+  --admin-c-a39e95: #a39e95;
+  --admin-c-b13a2e: #b13a2e;
+  --admin-c-b8b2a7: #b8b2a7;
+  --admin-c-d9c29e: #d9c29e;
+  --admin-c-dcc7a4: #dcc7a4;
+  --admin-c-dcd6cc: #dcd6cc;
+  --admin-c-e3a951: #e3a951;
+  --admin-c-e6d3b3: #e6d3b3;
+  --admin-c-f08a7e: #f08a7e;
+  --admin-c-f3efe8: #f3efe8;
+  --admin-c-f4f1eb: #f4f1eb;
+  --admin-c-fcfbf9: #fcfbf9;
+
   /* ─── Semantic aliases → palette ─── */
   --admin-color-ink-elevated: var(--admin-c-101114);
   --admin-color-ink-near: var(--admin-c-111111);
@@ -386,8 +472,6 @@
   --admin-color-zinc-100: var(--admin-c-f4f4f5);
   --admin-color-zinc-900: var(--admin-c-18181b);
   --admin-color-zinc-950: var(--admin-c-09090b);
-  --admin-color-violet-bright: var(--admin-c-8b5cff);
-  --admin-color-violet-soft: var(--admin-c-a078ff);
   --admin-success-strong: var(--admin-c-16a34a);
   --admin-success-ink: var(--admin-c-15803d);
   --admin-danger-strong: var(--admin-c-b91c1c);
@@ -412,72 +496,84 @@
   --admin-page-pad-y: clamp(1rem, 1.8vw, 1.35rem);
   --admin-section-gap: clamp(1rem, 1.6vw, 1.35rem);
 
-  /* Compatibility aliases */
-  --admin-brand-gold: var(--admin-foundation-primary);
-  --admin-brand-gold-rgb: 113 46 255;
-  --admin-brand-gold-strong: var(--admin-foundation-primary-hover);
-  --admin-brand-gold-muted: var(--admin-foundation-primary-soft);
-  --admin-brand-gold-border: var(--admin-foundation-primary-border);
-  --admin-brand-gold-glow: var(--admin-foundation-primary-glow);
-  --admin-brand-gold-ink: var(--admin-foundation-primary);
+  /* Compatibility aliases — graphite under the monochrome redesign. */
+  --admin-brand-gold: var(--admin-accent-fill);
+  --admin-brand-gold-rgb: 17 17 17;
+  --admin-brand-gold-strong: var(--admin-accent-icon);
+  --admin-brand-gold-muted: var(--admin-accent-soft);
+  --admin-brand-gold-border: var(--admin-accent-border);
+  --admin-brand-gold-glow: transparent;
+  --admin-brand-gold-ink: var(--admin-accent-ink);
   --admin-brand-gold-contrast: #ffffff;
 }
 
 .dark {
-  --admin-foundation-canvas: #08080b;
-  --admin-foundation-canvas-raised: #101015;
-  --admin-foundation-surface: #101015;
-  --admin-foundation-surface-2: #17171d;
-  --admin-foundation-surface-3: #20202a;
-  --admin-foundation-surface-translucent: rgba(11, 11, 14, 0.92);
-  --admin-foundation-ink: #f5f5f8;
-  --admin-foundation-ink-secondary: #a5a5b2;
-  --admin-foundation-ink-muted: #8d8d98;
-  --admin-foundation-border: rgba(255, 255, 255, 0.075);
-  --admin-foundation-border-strong: rgba(255, 255, 255, 0.15);
-  --admin-foundation-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.032), rgba(255, 255, 255, 0) 44%);
-  /* Lifted violet for nav/text; button fill stays brand solid */
-  --admin-foundation-primary: #8b5cff;
-  --admin-foundation-primary-hover: #9d76ff;
-  --admin-foundation-primary-pressed: #712eff;
-  --admin-foundation-primary-soft: rgba(139, 92, 255, 0.14);
-  --admin-foundation-primary-border: rgba(139, 92, 255, 0.34);
+  /* Neutral near-black — the light theme's counterpart, no colour cast. */
+  --admin-foundation-canvas: #0e0e0e;
+  --admin-foundation-canvas-raised: #161616;
+  --admin-foundation-surface: #161616;
+  --admin-foundation-surface-2: #1c1c1c;
+  --admin-foundation-surface-3: #242424;
+  --admin-foundation-surface-translucent: rgba(22, 22, 22, 0.86);
+  /* 16.6 / 12.5 / 7.6 on canvas */
+  --admin-foundation-ink: #f2f2f2;
+  --admin-foundation-ink-secondary: #d4d4d4;
+  --admin-foundation-ink-muted: #a8a8a8;
+  --admin-foundation-border: rgba(255, 255, 255, 0.07);
+  --admin-foundation-border-strong: rgba(255, 255, 255, 0.12);
+  --admin-foundation-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 44%);
+  /* Primary inverts to white on ink. */
+  --admin-foundation-primary: #f2f2f2;
+  --admin-foundation-primary-hover: #ffffff;
+  --admin-foundation-primary-pressed: #d4d4d4;
+  --admin-foundation-primary-soft: rgba(255, 255, 255, 0.08);
+  --admin-foundation-primary-border: rgba(255, 255, 255, 0.2);
   --admin-foundation-primary-glow: transparent;
-  --admin-foundation-primary-solid: #712eff;
-  --admin-foundation-on-primary: #ffffff;
-  --admin-foundation-ok: #4ade80;
-  --admin-foundation-ok-soft: rgba(74, 222, 128, 0.11);
-  --admin-foundation-warn: #fbbf24;
-  --admin-foundation-warn-soft: rgba(251, 191, 36, 0.11);
-  --admin-foundation-bad: #f87171;
-  --admin-foundation-bad-soft: rgba(248, 113, 113, 0.11);
-  --admin-foundation-info: #38bdf8;
-  --admin-foundation-info-soft: rgba(56, 189, 248, 0.11);
-  --admin-focus-ring: 0 0 0 2px var(--admin-foundation-surface), 0 0 0 4px rgba(139, 92, 255, 0.4);
+  --admin-foundation-primary-solid: #f2f2f2;
+  --admin-foundation-on-primary: #111111;
 
-  --admin-nav-active-rail: #8b5cff;
+  --admin-tint: 255, 255, 255;
+  --admin-accent-fill: #f2f2f2;
+  --admin-accent-ink: #f2f2f2;
+  --admin-accent-icon: #d4d4d4;
+  --admin-accent-soft: rgba(255, 255, 255, 0.08);
+  --admin-accent-border: rgba(255, 255, 255, 0.2);
+  --admin-accent-on-dark: #ffffff;
+
+  --admin-foundation-ok: #6cc08f;
+  --admin-foundation-ok-soft: rgba(108, 192, 143, 0.14);
+  --admin-foundation-warn: #e3a951;
+  --admin-foundation-warn-soft: rgba(227, 169, 81, 0.14);
+  --admin-foundation-bad: #f08a7e;
+  --admin-foundation-bad-soft: rgba(240, 138, 126, 0.14);
+  --admin-foundation-info: #8cb2e6;
+  --admin-foundation-info-soft: rgba(140, 178, 230, 0.14);
+  --admin-focus-ring: 0 0 0 2px var(--admin-foundation-surface), 0 0 0 4px rgba(255, 255, 255, 0.45);
+  --admin-focus-ring-color: #f2f2f2;
+
+  --admin-nav-active-rail: #f2f2f2;
   --admin-nav-active-rail-glow: none;
-  --admin-nav-active-bg: rgba(139, 92, 255, 0.14);
+  --admin-nav-active-bg: rgba(255, 255, 255, 0.08);
   --admin-nav-active-border: transparent;
-  --admin-nav-active-ink: #8b5cff;
+  --admin-nav-active-ink: #f2f2f2;
   --admin-nav-icon-idle-bg: rgba(255, 255, 255, 0.05);
-  --admin-nav-icon-idle-color: rgba(255, 255, 255, 0.55);
+  --admin-nav-icon-idle-color: #8a8a8a;
   --admin-nav-icon-active-bg: transparent;
-  --admin-nav-icon-active-color: #8b5cff;
+  --admin-nav-icon-active-color: #f2f2f2;
 
   --admin-elevation-0: none;
   --admin-elevation-card: none;
   --admin-elevation-panel: none;
   --admin-elevation-float: none;
 
-  --admin-brand-gold: var(--admin-foundation-primary);
-  --admin-brand-gold-rgb: 139 92 255;
-  --admin-brand-gold-strong: var(--admin-foundation-primary-hover);
-  --admin-brand-gold-muted: var(--admin-foundation-primary-soft);
-  --admin-brand-gold-border: var(--admin-foundation-primary-border);
-  --admin-brand-gold-glow: var(--admin-foundation-primary-glow);
-  --admin-brand-gold-ink: var(--admin-foundation-primary);
-  --admin-brand-gold-contrast: #11131a;
+  --admin-brand-gold: var(--admin-accent-fill);
+  --admin-brand-gold-rgb: 242 242 242;
+  --admin-brand-gold-strong: var(--admin-accent-icon);
+  --admin-brand-gold-muted: var(--admin-accent-soft);
+  --admin-brand-gold-border: var(--admin-accent-border);
+  --admin-brand-gold-glow: transparent;
+  --admin-brand-gold-ink: var(--admin-accent-ink);
+  --admin-brand-gold-contrast: #111111;
 }
 
 .admin-module-page {
@@ -504,10 +600,8 @@
 
 .admin-module-hero__eyebrow {
   margin: 0;
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--admin-label-ink, var(--admin-text-secondary));
 }
 
@@ -549,10 +643,8 @@
 
 .admin-module-section__title {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--admin-text);
 }
 
@@ -599,7 +691,7 @@
   border-radius: 999px;
   border: 1px solid var(--admin-glass-border-subtle);
   padding: 0.25rem 0.625rem;
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 700;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
@@ -659,10 +751,8 @@
 
 .admin-conn-strip__title {
   margin: 0 0 0.45rem;
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--admin-text-muted);
 }
 
@@ -688,7 +778,7 @@
   border: 1px solid var(--admin-glass-border-subtle);
   background: var(--admin-glass-sheen);
   padding: 0.35rem 0.65rem;
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: var(--admin-text-secondary);
   transition: background 0.15s ease;
@@ -711,7 +801,7 @@
   border: 1px solid var(--admin-glass-border-subtle);
   background: var(--admin-glass-sheen);
   padding: 0.3rem 0.55rem;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--admin-text-secondary);
   text-decoration: none;
@@ -804,7 +894,7 @@
 }
 
 .admin-conn-chip__hint {
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 600;
   opacity: 0.75;
 }
@@ -827,16 +917,14 @@
 
 .admin-conn-platform__title {
   margin: 0;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--admin-text);
 }
 
 .admin-conn-platform__sub {
   margin: 0.2rem 0 0;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--admin-text-muted);
 }
@@ -849,7 +937,7 @@
 }
 
 .admin-conn-platform__link {
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #101114;
   text-decoration: underline;
@@ -925,10 +1013,8 @@
 
 .admin-conn-card__label {
   margin: 0;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--admin-text-secondary);
 }
 
@@ -941,14 +1027,14 @@
 
 .admin-conn-card__meta {
   margin: 0.15rem 0 0;
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--admin-text-muted);
 }
 
 .admin-conn-card__hint {
   margin: 0.35rem 0 0;
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: #52525b;
 }

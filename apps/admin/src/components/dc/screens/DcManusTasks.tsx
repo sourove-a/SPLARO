@@ -71,8 +71,8 @@ function DcManusTasksBody() {
     () =>
       (tasks.data?.tasks ?? []).map((task) => [
         <span key="title" style={{ display: 'grid', gap: 2 }}>
-          <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{task.title}</span>
-          <span style={{ font: `500 11px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>{task.id}</span>
+          <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{task.title}</span>
+          <span style={{ font: `500 12px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>{task.id}</span>
         </span>,
         <span
           key="status"
@@ -83,8 +83,7 @@ function DcManusTasksBody() {
             border: `1px solid var(--${STATUS_TONE[task.status]}-bd)`,
             background: `var(--${STATUS_TONE[task.status]}-soft)`,
             color: `var(--${STATUS_TONE[task.status]})`,
-            font: `700 10px/1.5 ${FONT}`,
-            letterSpacing: '.1em',
+            font: `700 11.5px/1.5 ${FONT}`,
           }}
         >
           {task.status.toUpperCase()}
@@ -166,7 +165,7 @@ function DcManusTasksBody() {
 
       <section style={{ ...hubCard, padding: 16 }}>
         <p style={{ ...hubCaps, margin: 0 }}>Delegate a job to Manus</p>
-        <p style={{ margin: '8px 0 12px', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
+        <p style={{ margin: '8px 0 12px', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
           Manus is a separate autonomous agent with its own browser and sandbox. It has no access to
           SPLARO data — for orders, stock or finance questions use{' '}
           <strong>Ask SPLARO</strong> instead. Tasks run asynchronously; progress is polled, not streamed.
@@ -181,10 +180,10 @@ function DcManusTasksBody() {
             width: '100%',
             padding: '10px 12px',
             borderRadius: 9,
-            border: '1px solid var(--line)',
-            background: 'var(--surface-2)',
+            border: '1px solid transparent',
+            background: 'var(--dc-field-fill)',
             color: 'var(--ink)',
-            font: `400 12.5px/1.6 ${FONT}`,
+            font: `400 13px/1.6 ${FONT}`,
             resize: 'vertical',
           }}
         />
@@ -197,10 +196,10 @@ function DcManusTasksBody() {
               height: 34,
               padding: '0 10px',
               borderRadius: 9,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
+              border: '1px solid transparent',
+              background: 'var(--dc-field-fill)',
               color: 'var(--ink)',
-              font: `500 12.5px/1 ${FONT}`,
+              font: `500 13px/1 ${FONT}`,
             }}
           >
             {(status.data?.agentProfiles ?? ['manus-1.6']).map((id) => (
@@ -209,7 +208,7 @@ function DcManusTasksBody() {
               </option>
             ))}
           </select>
-          <span style={{ flex: 1, minWidth: 180, font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ flex: 1, minWidth: 180, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             {PROFILE_HINT[profile]}
           </span>
           <button
@@ -219,11 +218,11 @@ function DcManusTasksBody() {
             style={{
               height: 34,
               padding: '0 15px',
-              borderRadius: 9,
+              borderRadius: 999,
               border: '1px solid transparent',
               background: prompt.trim() ? 'var(--violet)' : 'var(--surface-3)',
               color: prompt.trim() ? 'var(--on-violet)' : 'var(--ink-3)',
-              font: `600 12.5px/1 ${FONT}`,
+              font: `600 13px/1 ${FONT}`,
               cursor: submitting || !prompt.trim() ? 'not-allowed' : 'pointer',
             }}
           >
@@ -309,7 +308,7 @@ function ManusTaskLog({
             borderRadius: 9,
             border: '1px solid var(--bad-bd)',
             background: 'var(--bad-soft)',
-            font: `500 12px/1.55 ${MONO}`,
+            font: `500 12.5px/1.55 ${MONO}`,
             color: 'var(--ink)',
           }}
         >
@@ -318,7 +317,7 @@ function ManusTaskLog({
       ) : null}
 
       {loading && !events.length ? (
-        <p style={{ margin: '12px 0 0', font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: '12px 0 0', font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
           Loading messages…
         </p>
       ) : null}
@@ -328,11 +327,11 @@ function ManusTaskLog({
           .filter((event) => event.content || event.attachments.length)
           .map((event) => (
             <li key={event.id} style={{ display: 'grid', gap: 4 }}>
-              <span style={{ font: `700 10px/1 ${FONT}`, letterSpacing: '.12em', color: 'var(--ink-3)' }}>
+              <span style={{ font: `700 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {event.type.replace(/_/g, ' ').toUpperCase()}
               </span>
               {event.content ? (
-                <span style={{ font: `400 12.5px/1.6 ${FONT}`, color: 'var(--ink)', whiteSpace: 'pre-wrap' }}>
+                <span style={{ font: `400 13px/1.6 ${FONT}`, color: 'var(--ink)', whiteSpace: 'pre-wrap' }}>
                   {event.content}
                 </span>
               ) : null}
@@ -342,7 +341,7 @@ function ManusTaskLog({
                   href={file.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ font: `600 12px/1.4 ${MONO}`, color: 'var(--info)' }}
+                  style={{ font: `600 12.5px/1.4 ${MONO}`, color: 'var(--info)' }}
                 >
                   {file.filename}
                 </a>
@@ -357,10 +356,10 @@ function ManusTaskLog({
 const logButton = {
   height: 30,
   padding: '0 12px',
-  borderRadius: 8,
-  border: '1px solid var(--line-2)',
-  background: 'var(--surface-2)',
-  color: 'var(--ink-2)',
-  font: `600 11.5px/1 ${FONT}`,
+  borderRadius: 999,
+  border: '1px solid transparent',
+  background: 'var(--dc-btn-fill)',
+  color: 'var(--ink)',
+  font: `700 12px/1 ${FONT}`,
   cursor: 'pointer',
 } as const

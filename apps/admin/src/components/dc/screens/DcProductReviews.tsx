@@ -11,7 +11,8 @@ import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import { DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount, sentenceCase, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { downloadCsv } from '@/lib/admin/admin-actions'
 import { verifyPersisted } from '@/lib/admin/mutation-verify'
@@ -26,17 +27,11 @@ import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
-const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
-  color: 'var(--ink-3)',
-}
 
 const STATUS_TONE: Record<string, DcTone> = {
   PENDING: 'warn',
@@ -247,7 +242,7 @@ function DcProductReviewsBody() {
           >
             <Kpi
               label="Awaiting moderation"
-              value={String(queue.length)}
+              value={formatCount(queue.length)}
               sub={
                 oldestWaiting
                   ? `oldest waiting ${daysAgo(oldestWaiting.createdAt)} day${daysAgo(oldestWaiting.createdAt) === 1 ? '' : 's'}`
@@ -257,7 +252,7 @@ function DcProductReviewsBody() {
             />
             <Kpi
               label="Published"
-              value={String(published.length)}
+              value={formatCount(published.length)}
               sub={`on ${productCount} product${productCount === 1 ? '' : 's'}`}
             />
             <Kpi
@@ -268,19 +263,19 @@ function DcProductReviewsBody() {
             />
             <Kpi
               label="Flagged"
-              value={String(flagged.length)}
+              value={formatCount(flagged.length)}
               sub="held back by moderation"
               color={flagged.length > 0 ? 'var(--bad)' : 'var(--ink)'}
             />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-            <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+            <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
               Awaiting moderation
             </span>
             {queue.length === 0 ? (
               <div style={{ ...card, padding: '44px 20px', textAlign: 'center' }}>
-                <span style={{ font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-3)' }}>
                   Moderation queue is clear. Every review has been actioned.
                 </span>
               </div>
@@ -315,10 +310,10 @@ function DcProductReviewsBody() {
                 padding: '11px 0 9px',
               }}
             >
-              <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+              <span style={{ flex: 1, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 Rating spread
               </span>
-              <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {published.length} published review{published.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -359,10 +354,10 @@ function DcProductReviewsBody() {
                       gap: 4,
                     }}
                   >
-                    <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                    <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                       {b.label}
                     </span>
-                    <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>
                       {b.count} review{b.count === 1 ? '' : 's'}
                     </span>
                   </span>
@@ -392,7 +387,7 @@ function DcProductReviewsBody() {
                       flex: 'none',
                       width: 42,
                       textAlign: 'right',
-                      font: `600 12.5px/1 ${MONO}`,
+                      font: `600 13px/1 ${MONO}`,
                       color: 'var(--ink)',
                     }}
                   >
@@ -457,11 +452,11 @@ function ReviewCard({
           style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}
         >
           <span
-            style={{ font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
+            style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)', textWrap: 'pretty' }}
           >
             {review.product?.name ?? 'Unknown product'}
           </span>
-          <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             {customerLine(review)}
           </span>
         </span>
@@ -470,17 +465,16 @@ function ReviewCard({
             flex: 'none',
             display: 'inline-flex',
             alignItems: 'center',
-            padding: '3px 8px',
-            borderRadius: 6,
-            font: `600 10.5px/1 ${FONT}`,
-            letterSpacing: '.04em',
+            padding: '4px 10px',
+            borderRadius: 99,
+            font: `600 11.5px/1 ${FONT}`,
             border: `1px solid ${tone.bd}`,
             background: tone.bg,
             color: tone.fg,
             whiteSpace: 'nowrap',
           }}
         >
-          {review.status}
+          {sentenceCase(review.status)}
         </span>
       </div>
 
@@ -490,18 +484,19 @@ function ReviewCard({
             key={n}
             name="icon-star"
             size={12}
-            color={n <= review.rating ? 'var(--warn)' : 'var(--surface-3)'}
+            color={n <= review.rating ? 'var(--ink)' : 'var(--line-2)'}
+            style={{ fill: n <= review.rating ? 'var(--ink)' : 'var(--line-2)' }}
           />
         ))}
         <span
-          style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)', marginLeft: 5 }}
+          style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)', marginLeft: 5 }}
         >
           {review.rating.toFixed(1)}
         </span>
       </span>
 
       {review.title ? (
-        <span style={{ font: `600 12.5px/1.35 ${FONT}`, color: 'var(--ink)' }}>
+        <span style={{ font: `600 13px/1.35 ${FONT}`, color: 'var(--ink)' }}>
           {review.title}
         </span>
       ) : null}
@@ -509,7 +504,7 @@ function ReviewCard({
       <p
         style={{
           margin: 0,
-          font: `400 12.5px/1.55 ${FONT}`,
+          font: `400 13px/1.55 ${FONT}`,
           color: 'var(--ink-2)',
           textWrap: 'pretty',
         }}
@@ -527,12 +522,12 @@ function ReviewCard({
               style={{
                 height: 30,
                 padding: '0 12px',
-                borderRadius: 8,
+                borderRadius: 999,
                 border: '1px solid var(--bad-bd)',
                 background: 'var(--bad-soft)',
                 color: 'var(--bad)',
                 cursor: busy ? 'not-allowed' : 'pointer',
-                font: `600 11.5px/1 ${FONT}`,
+                font: `600 12px/1 ${FONT}`,
               }}
             >
               Delete
@@ -542,14 +537,14 @@ function ReviewCard({
               disabled={busy}
               onClick={onReject}
               style={{
-                height: 30,
-                padding: '0 12px',
-                borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface-2)',
-                color: 'var(--ink-2)',
+                height: 34,
+                padding: '0 14px',
+                borderRadius: 999,
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: busy ? 'not-allowed' : 'pointer',
-                font: `600 11.5px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               Keep hidden
@@ -562,14 +557,14 @@ function ReviewCard({
               disabled={busy}
               onClick={onPublish}
               style={{
-                height: 30,
-                padding: '0 12px',
-                borderRadius: 8,
+                height: 34,
+                padding: '0 15px',
+                borderRadius: 999,
                 border: '1px solid var(--violet-solid)',
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
                 cursor: busy ? 'not-allowed' : 'pointer',
-                font: `600 11.5px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               Publish
@@ -579,14 +574,14 @@ function ReviewCard({
               disabled={busy}
               onClick={onReject}
               style={{
-                height: 30,
-                padding: '0 12px',
-                borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface-2)',
-                color: 'var(--ink-2)',
+                height: 34,
+                padding: '0 14px',
+                borderRadius: 999,
+                border: '1px solid transparent',
+                background: 'var(--dc-btn-fill)',
+                color: 'var(--ink)',
                 cursor: busy ? 'not-allowed' : 'pointer',
-                font: `600 11.5px/1 ${FONT}`,
+                font: `700 13px/1 ${FONT}`,
               }}
             >
               Reject
@@ -598,28 +593,3 @@ function ReviewCard({
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span style={capsLabel}>{label}</span>
-      <span
-        style={{ font: `700 25px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

@@ -158,6 +158,35 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(target, 301)
   }
 
+  // D2C Funnel Universe: Standalone wildcard subdomains (lifestyle.splaro.co, ls.splaro.co) or custom domains
+  const isFunnelHost =
+    Boolean(host) &&
+    host !== 'splaro.co' &&
+    host !== 'localhost' &&
+    host !== '127.0.0.1' &&
+    !host?.startsWith('192.168.') &&
+    !pathname.startsWith('/api') &&
+    !pathname.startsWith('/_next') &&
+    !pathname.startsWith('/funnel')
+
+  if (isFunnelHost && (pathname === '/' || pathname === '')) {
+    const rewrite = request.nextUrl.clone()
+    rewrite.pathname = '/funnel/drop'
+    rewrite.searchParams.set('host', host!)
+    // Behind nginx, prefer http on loopback so standalone rewrite does not TLS-fail
+    if (rewrite.hostname === 'localhost' || rewrite.hostname === '127.0.0.1') {
+      rewrite.protocol = 'http:'
+    }
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set('x-splaro-funnel', '1')
+    requestHeaders.set('x-splaro-host', host!)
+    return NextResponse.rewrite(rewrite, {
+      request: {
+        headers: requestHeaders,
+      },
+    })
+  }
+
   // Legacy chunk-recovery used ?_splaro=1 — strip so it never indexes / shares.
   if (request.nextUrl.searchParams.has('_splaro')) {
     const clean = publicRedirectUrl(request, request.nextUrl.pathname, '')

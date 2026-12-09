@@ -148,11 +148,11 @@ function DcToaster({
             <span
               style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}
             >
-              <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{t.title}</span>
+              <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{t.title}</span>
               {t.body ? (
                 <span
                   style={{
-                    font: `400 11.5px/1.45 ${FONT}`,
+                    font: `400 12px/1.45 ${FONT}`,
                     color: 'var(--ink-3)',
                     textWrap: 'pretty',
                   }}

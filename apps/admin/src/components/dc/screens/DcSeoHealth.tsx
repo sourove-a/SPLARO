@@ -11,7 +11,7 @@ import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { HubTabs } from '@/components/dc/screens/DcHubKit'
 import { DcSearchConsolePanel, type SeoGscTab } from '@/components/dc/screens/DcSearchConsolePanel'
-import { FONT, MONO, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { FONT, MONO, formatCount, toneStyle, type DcTone } from '@/components/dc/tokens'
 import { toastFail, toastOk } from '@/lib/admin/feedback'
 import { useAuditProductSeo, useFixMissingProductSeo, useSeoOverview } from '@/lib/api/hooks'
 import type { SeoOverview } from '@/lib/api/admin-hub'
@@ -21,15 +21,13 @@ type SeoHealthTab = 'overview' | 'technical' | SeoGscTab
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.085em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -150,7 +148,7 @@ function DcSeoHealthBody() {
       ) : seo.isOffline ? (
         <DcErrorState
           error="GET /admin/hub/seo/overview → API offline"
-          hint="Catalog SEO data was not changed. Restore API connection, then retry."
+          hint="Nothing was changed. Try again in a moment."
           onRetry={refresh}
         />
       ) : (
@@ -180,7 +178,7 @@ function DcSeoHealthBody() {
                     borderColor: 'var(--warn-bd)',
                     background: 'var(--warn-soft)',
                     color: 'var(--warn)',
-                    font: `500 11.5px/1.45 ${FONT}`,
+                    font: `500 12px/1.45 ${FONT}`,
                   }}
                 >
                   <strong>
@@ -280,7 +278,7 @@ function ScoreOverview({ data, needsMeta }: { data: SeoOverview; needsMeta: numb
           <strong style={{ font: `700 20px/1.1 ${FONT}`, color: 'var(--ink)' }}>
             {score >= 80 ? 'Search ready' : score >= 60 ? 'Needs focused work' : 'Critical fixes needed'}
           </strong>
-          <span style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
             Live product metadata, schema, sitemap, and index readiness.
           </span>
         </span>
@@ -293,10 +291,10 @@ function ScoreOverview({ data, needsMeta }: { data: SeoOverview; needsMeta: numb
           gap: 10,
         }}
       >
-        <Metric label="Products checked" value={String(data.summary.products)} sub="published catalog" tone="info" />
+        <Metric label="Products checked" value={formatCount(data.summary.products)} sub="published catalog" tone="info" />
         <Metric label="Index ready" value={`${indexReady}/${data.indexPages.length}`} sub="metadata complete" tone="ok" />
-        <Metric label="Missing meta" value={String(needsMeta)} sub="server-fixable" tone={needsMeta ? 'warn' : 'ok'} />
-        <Metric label="Schema errors" value={String(schemaErrors)} sub="structured data" tone={schemaErrors ? 'bad' : 'ok'} />
+        <Metric label="Missing meta" value={formatCount(needsMeta)} sub="server-fixable" tone={needsMeta ? 'warn' : 'ok'} />
+        <Metric label="Schema errors" value={formatCount(schemaErrors)} sub="structured data" tone={schemaErrors ? 'bad' : 'ok'} />
       </div>
     </section>
   )
@@ -329,7 +327,7 @@ function Metric({
     >
       <span style={capsLabel}>{label}</span>
       <strong style={{ font: `700 22px/1 ${FONT}`, color: 'var(--ink)' }}>{value}</strong>
-      <span style={{ font: `400 10.5px/1.2 ${FONT}`, color: colors.fg }}>{sub}</span>
+      <span style={{ font: `400 11.5px/1.2 ${FONT}`, color: colors.fg }}>{sub}</span>
     </div>
   )
 }
@@ -362,9 +360,9 @@ function IssueTable({
           borderBottom: '1px solid var(--line)',
         }}
       >
-        <span style={{ flex: 1, minWidth: 150, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+        <span style={{ flex: 1, minWidth: 150, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
           Page issues
-          <span style={{ marginLeft: 8, font: `500 10.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{total}</span>
+          <span style={{ marginLeft: 8, font: `500 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{total}</span>
         </span>
         <label
           style={{
@@ -374,9 +372,9 @@ function IssueTable({
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            border: '1px solid var(--line)',
+            border: '1px solid transparent',
             borderRadius: 8,
-            background: 'var(--surface-2)',
+            background: 'var(--dc-field-fill)',
           }}
         >
           <DcIcon name="icon-search" size={13} color="var(--ink-3)" />
@@ -400,13 +398,13 @@ function IssueTable({
               outline: 0,
               background: 'transparent',
               color: 'var(--ink)',
-              font: `400 11.5px/1 ${FONT}`,
+              font: `400 12px/1 ${FONT}`,
             }}
           />
         </label>
       </div>
       {rows.length === 0 ? (
-        <div style={{ padding: '42px 18px', textAlign: 'center', font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+        <div style={{ padding: '42px 18px', textAlign: 'center', font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
           {total === 0 ? 'No published products available for SEO audit.' : 'No pages match this search.'}
         </div>
       ) : (
@@ -426,14 +424,14 @@ function IssueTable({
                   <tr key={row.id}>
                     <td style={cellStyle}>
                       <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                        <strong style={{ font: `600 11.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{row.name}</strong>
-                        <span style={{ font: `400 10px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>/products/{row.slug}</span>
+                        <strong style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>{row.name}</strong>
+                        <span style={{ font: `400 11.5px/1.2 ${MONO}`, color: 'var(--ink-3)' }}>/products/{row.slug}</span>
                       </span>
                     </td>
                     <td style={cellStyle}><StatusDot ok={row.hasMetaTitle} /></td>
                     <td style={cellStyle}><StatusDot ok={row.hasMetaDescription} /></td>
                     <td style={cellStyle}>
-                      <span style={{ font: `500 11px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>{primaryIssue(row)}</span>
+                      <span style={{ font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>{primaryIssue(row)}</span>
                     </td>
                     <td style={cellStyle}><Badge label={`${row.score}/100`} tone={tone} /></td>
                     <td style={{ ...cellStyle, textAlign: 'right' }}>
@@ -514,7 +512,7 @@ function TechnicalChecks({ data }: { data: SeoOverview }) {
   return (
     <section style={{ ...card, minWidth: 0, overflow: 'hidden' }}>
       <div style={{ minHeight: 50, padding: '0 14px', display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--line)' }}>
-        <span style={{ font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>Technical checks</span>
+        <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>Technical checks</span>
       </div>
       <div style={{ padding: '4px 14px' }}>
         {checks.map((check, index) => {
@@ -545,10 +543,10 @@ function TechnicalChecks({ data }: { data: SeoOverview }) {
                 <DcIcon name={check.icon} size={14} />
               </span>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <strong style={{ font: `600 11.5px/1.2 ${FONT}`, color: 'var(--ink)' }}>{check.label}</strong>
-                <span style={{ font: `400 10.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{check.sub}</span>
+                <strong style={{ font: `600 12px/1.2 ${FONT}`, color: 'var(--ink)' }}>{check.label}</strong>
+                <span style={{ font: `400 11.5px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{check.sub}</span>
               </span>
-              <span style={{ font: `600 9.5px/1 ${MONO}`, color: colors.fg }}>{check.value}</span>
+              <span style={{ font: `600 11px/1 ${MONO}`, color: colors.fg }}>{check.value}</span>
             </div>
           )
         })}
@@ -559,7 +557,7 @@ function TechnicalChecks({ data }: { data: SeoOverview }) {
 
 function StatusDot({ ok }: { ok: boolean }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: `500 10.5px/1 ${FONT}`, color: ok ? 'var(--ok)' : 'var(--bad)' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: `500 11.5px/1 ${FONT}`, color: ok ? 'var(--ok)' : 'var(--bad)' }}>
       <DcIcon name={ok ? 'icon-circle-check' : 'icon-circle-x'} size={13} />
       {ok ? 'Ready' : 'Missing'}
     </span>
@@ -576,10 +574,10 @@ function Badge({ label, tone }: { label: string; tone: DcTone }) {
         height: 22,
         padding: '0 8px',
         border: `1px solid ${colors.bd}`,
-        borderRadius: 6,
+        borderRadius: 99,
         background: colors.bg,
         color: colors.fg,
-        font: `600 10px/1 ${MONO}`,
+        font: `600 11.5px/1 ${MONO}`,
       }}
     >
       {label}
@@ -597,6 +595,6 @@ function smallButton(busy: boolean) {
     color: 'var(--ink-2)',
     cursor: busy ? 'wait' : 'pointer',
     opacity: busy ? 0.7 : 1,
-    font: `600 10.5px/1 ${FONT}`,
+    font: `600 11.5px/1 ${FONT}`,
   } as const
 }

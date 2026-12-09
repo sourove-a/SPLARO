@@ -17,7 +17,7 @@ export const EMPTY_SEO_OVERVIEW: SeoOverview = {
   searchConsole: {
     connected: false,
     status: 'not_connected',
-    message: 'Search Console status unavailable while API is offline.',
+    message: 'Search Console status shows once the connection is back.',
     property: null,
     lastSuccessAt: null,
   },

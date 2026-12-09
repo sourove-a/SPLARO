@@ -1,6 +1,7 @@
 'use client'
 
-import { Loader2 } from 'lucide-react'
+import { ArrowRight, Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils/cn'
 
 interface AuthSubmitButtonProps {
   loading: boolean
@@ -8,6 +9,8 @@ interface AuthSubmitButtonProps {
   children: React.ReactNode
   type?: 'submit' | 'button'
   disabled?: boolean
+  /** Compact pill with an arrow, for the footer of a step. */
+  compact?: boolean
 }
 
 /**
@@ -20,12 +23,13 @@ export function AuthSubmitButton({
   children,
   type = 'submit',
   disabled = false,
+  compact = false,
 }: AuthSubmitButtonProps) {
   return (
     <button
       type={type}
       disabled={disabled || loading}
-      className="auth-submit auth-submit--primary"
+      className={cn('auth-submit auth-submit--primary', compact && 'auth-submit--compact')}
       data-no-press
       aria-busy={loading || undefined}
     >
@@ -35,7 +39,12 @@ export function AuthSubmitButton({
           <span>{loadingLabel}</span>
         </>
       ) : (
-        <span>{children}</span>
+        <>
+          <span>{children}</span>
+          {compact ? (
+            <ArrowRight className="auth-submit__arrow h-5 w-5" strokeWidth={2} aria-hidden />
+          ) : null}
+        </>
       )}
     </button>
   )

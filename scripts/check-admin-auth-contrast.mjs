@@ -2,7 +2,7 @@
 /**
  * Admin auth contrast + regression gate (CI-safe, no browser).
  *
- * 1) WCAG AA ratios for locked auth pairs (dark glass + DM violet CTA).
+ * 1) WCAG AA ratios for locked auth pairs (dark glass + inverted CTA).
  * 2) Source guard: never paint .admin-auth-card with light foundation surface
  *    while auth type stays light-on-dark.
  */
@@ -69,7 +69,7 @@ const PAIRS = [
   { name: 'auth title on dark card', fg: 'rgba(255,255,255,0.96)', bg: 'rgba(12,14,20,0.92)', under: '#04070d', min: 4.5 },
   { name: 'auth label on dark card', fg: 'rgba(255,255,255,0.62)', bg: 'rgba(12,14,20,0.92)', under: '#04070d', min: 4.5 },
   { name: 'auth subtitle on dark card', fg: 'rgba(255,255,255,0.55)', bg: 'rgba(12,14,20,0.92)', under: '#04070d', min: 3 },
-  { name: 'submit white on DM violet', fg: '#ffffff', bg: '#712eff', min: 4.5 },
+  { name: 'submit ink on white', fg: '#111111', bg: '#ffffff', min: 4.5 },
 ]
 
 function effectiveBg(bg, under) {
@@ -108,8 +108,8 @@ if (!existsSync(surfacesPath)) {
   if (!/background:\s*rgba\(12,\s*14,\s*20/.test(surfaces)) {
     failures.push('admin-surfaces.css missing dark auth card background rgba(12, 14, 20, …)')
   }
-  if (!/\.admin-auth-submit[\s\S]{0,300}(--admin-c-712eff|--admin-foundation-primary)/.test(surfaces)) {
-    failures.push('admin-surfaces.css missing flat DM violet token on .admin-auth-submit')
+  if (!/\.admin-auth-submit[\s\S]{0,300}(--admin-accent-on-dark|--admin-foundation-primary)/.test(surfaces)) {
+    failures.push('admin-surfaces.css missing flat accent token on .admin-auth-submit')
   }
 }
 

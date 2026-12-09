@@ -91,7 +91,14 @@ export function DcHomepageCatalogTiles({
   const [categorySlug, setCategorySlug] = useState<string>('')
   const [catQuery, setCatQuery] = useState('')
   const [prodQuery, setProdQuery] = useState('')
+  const [browseAll, setBrowseAll] = useState(false)
   const [dropSlug, setDropSlug] = useState<string | null>(null)
+
+  useEffect(() => {
+    void tree.refetch()
+    void productsQuery.refetch()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const stored = sessionStorage.getItem(DEPT_STORAGE)
@@ -101,14 +108,53 @@ export function DcHomepageCatalogTiles({
     sessionStorage.setItem(DEPT_STORAGE, department)
   }, [department])
 
-  const deptRow = useMemo(
-    () => picker.departments.find((d) => d.slug === department),
-    [picker, department],
-  )
-  const subcats = useMemo(
-    () => (deptRow ? picker.subcategoriesForDepartment(deptRow.id) : []),
-    [deptRow, picker],
-  )
+  // Automatically prune orphaned tiles whose category was deleted or renamed in the DB
+  useEffect(() => {
+    if (!tree.data?.categories?.length || !value.tiles?.length) return
+    const validSlugs = new Set(
+      tree.data.categories.map((c) => c.slug?.trim().toLowerCase()).filter(Boolean),
+    )
+    const pruned = value.tiles.filter((t) => validSlugs.has(t.categorySlug.trim().toLowerCase()))
+    if (pruned.length !== value.tiles.length) {
+      onChange({ ...value, tiles: pruned })
+    }
+  }, [tree.data?.categories, value, onChange])
+
+  const deptRow = useMemo(() => {
+    const dTarget = department.toLowerCase().trim()
+    return (
+      picker.departments.find((d) => d.slug.toLowerCase().trim() === dTarget) ??
+      picker.departments.find((d) => d.name.toLowerCase().trim() === dTarget) ??
+      picker.departments.find((d) => {
+        const s = d.slug.toLowerCase()
+        const n = d.name.toLowerCase()
+        if (dTarget === 'men') return (s === 'men' || n === 'men' || s.startsWith('men') || n.startsWith('men')) && !s.includes('women') && !n.includes('women')
+        if (dTarget === 'women') return s.includes('women') || n.includes('women')
+        if (dTarget === 'kids') return s.includes('kid') || n.includes('kid') || s.includes('child') || n.includes('child')
+        if (dTarget === 'footwear') return s.includes('foot') || n.includes('foot') || s.includes('shoe') || n.includes('shoe')
+        if (dTarget === 'accessories') return s.includes('accessor') || n.includes('accessor')
+        return false
+      })
+    )
+  }, [picker, department])
+
+  const subcats = useMemo(() => {
+    if (deptRow) {
+      return picker.allSubcategoriesForDepartment(deptRow.id)
+    }
+    const all = tree.data?.categories ?? []
+    return all.filter((c) => {
+      const s = c.slug.toLowerCase()
+      const n = c.name.toLowerCase()
+      if (department === 'men') return (s.includes('men') || n.includes('men')) && !s.includes('women') && !n.includes('women')
+      if (department === 'women') return s.includes('women') || n.includes('women')
+      if (department === 'kids') return s.includes('kid') || n.includes('kid') || s.includes('child') || n.includes('child')
+      if (department === 'footwear') return s.includes('foot') || n.includes('foot') || s.includes('shoe') || n.includes('shoe')
+      if (department === 'accessories') return s.includes('accessor') || n.includes('accessor')
+      return false
+    })
+  }, [deptRow, picker, tree.data?.categories, department])
+
   const deptTiles = useMemo(
     () => tiles.filter((tile) => tile.department === department),
     [tiles, department],
@@ -118,17 +164,31 @@ export function DcHomepageCatalogTiles({
     for (const cat of subcats) map.set(cat.slug, matchedInCategory(products, cat).length)
     return map
   }, [subcats, products])
-  const selectableSubcats = useMemo(
-    () =>
-      subcats.filter(
-        (c) => (taggedBySlug.get(c.slug) ?? 0) > 0 || deptTiles.some((t) => t.categorySlug === c.slug),
-      ),
-    [subcats, taggedBySlug, deptTiles],
-  )
+
+  const orderedSubcats = useMemo(() => {
+    const q = catQuery.trim().toLowerCase()
+    // Auto-hide empty categories: only show categories where merchant added products, or categories already live on homepage.
+    // If the merchant explicitly searches, search across all subcategories.
+    const eligible = q
+      ? subcats
+      : subcats.filter(
+          (c) =>
+            deptTiles.some((t) => t.categorySlug === c.slug) ||
+            (taggedBySlug.get(c.slug) ?? 0) > 0,
+        )
+
+    const live = deptTiles
+      .map((t) => eligible.find((c) => c.slug === t.categorySlug))
+      .filter((c): c is CategoryPickerRow => Boolean(c))
+    const rest = eligible.filter((c) => !deptTiles.some((t) => t.categorySlug === c.slug))
+    const list = [...live, ...rest]
+    return q ? list.filter((c) => c.name.toLowerCase().includes(q) || c.slug.includes(q)) : list
+  }, [subcats, deptTiles, catQuery, taggedBySlug])
+
   const selectedCat =
-    selectableSubcats.find((c) => c.slug === categorySlug) ??
-    selectableSubcats.find((c) => deptTiles.some((t) => t.categorySlug === c.slug)) ??
-    selectableSubcats[0] ??
+    orderedSubcats.find((c) => c.slug === categorySlug) ??
+    orderedSubcats.find((c) => deptTiles.some((t) => t.categorySlug === c.slug)) ??
+    orderedSubcats[0] ??
     null
   const activeSlug = selectedCat?.slug ?? ''
   const activeTile = deptTiles.find((t) => t.categorySlug === activeSlug)
@@ -137,10 +197,15 @@ export function DcHomepageCatalogTiles({
     [products, selectedCat],
   )
   const categoryProducts = useMemo(() => categoryMatch?.items ?? [], [categoryMatch])
+  const candidateProducts = useMemo(() => {
+    if (browseAll || categoryProducts.length === 0) return products
+    return categoryProducts
+  }, [browseAll, categoryProducts, products])
+
   const visibleProducts = useMemo(() => {
     const q = prodQuery.trim().toLowerCase()
-    if (!q) return categoryProducts
-    return categoryProducts.filter(
+    if (!q) return candidateProducts
+    return candidateProducts.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         (p.sku ?? '').toLowerCase().includes(q) ||
@@ -150,16 +215,8 @@ export function DcHomepageCatalogTiles({
             (v.sku ?? '').toLowerCase().includes(q) || (v.barcode ?? '').toLowerCase().includes(q),
         ),
     )
-  }, [categoryProducts, prodQuery])
+  }, [candidateProducts, prodQuery])
   const selectedProduct = products.find((p) => p.id === activeTile?.productId) ?? null
-  const orderedSubcats = useMemo(() => {
-    const q = catQuery.trim().toLowerCase()
-    const live = deptTiles
-      .map((t) => selectableSubcats.find((c) => c.slug === t.categorySlug))
-      .filter((c): c is CategoryPickerRow => Boolean(c))
-    const rest = selectableSubcats.filter((c) => !deptTiles.some((t) => t.categorySlug === c.slug))
-    return [...live, ...rest].filter((c) => !q || c.name.toLowerCase().includes(q) || c.slug.includes(q))
-  }, [selectableSubcats, deptTiles, catQuery])
 
   const setCurated = (next: boolean) => onChange({ ...value, curated: next })
 
@@ -246,34 +303,36 @@ export function DcHomepageCatalogTiles({
         }}
       >
         <span style={{ flex: 1, minWidth: 220 }}>
-          <span style={{ display: 'block', font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+          <span style={{ display: 'block', font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
             Homepage tiles
           </span>
-          <span style={{ display: 'block', marginTop: 6, font: `400 12px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ display: 'block', marginTop: 6, font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
             Menu → category → product photo. Drag the rail to reorder. Save to go live on the
             storefront.
           </span>
         </span>
-        <button
-          type="button"
-          onClick={() => setCurated(!curated)}
-          style={{
-            height: 32,
-            padding: '0 12px',
-            borderRadius: 8,
-            cursor: 'pointer',
-            font: `600 12px/1 ${FONT}`,
-            border: `1px solid ${curated ? 'var(--violet-solid)' : 'var(--line)'}`,
-            background: curated ? 'var(--violet-solid)' : 'var(--surface-2)',
-            color: curated ? 'var(--on-violet)' : 'var(--ink-2)',
-          }}
-        >
-          {curated ? 'Custom on homepage' : 'Auto (all categories)'}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => setCurated(!curated)}
+            style={{
+              height: 34,
+              padding: '0 12px',
+              borderRadius: 999,
+              cursor: 'pointer',
+              font: `600 13px/1 ${FONT}`,
+              border: '1px solid transparent',
+              background: curated ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+              color: curated ? 'var(--on-violet)' : 'var(--ink)',
+            }}
+          >
+            {curated ? 'Custom on homepage' : 'Auto (all categories)'}
+          </button>
+        </div>
       </div>
 
       {!curated ? (
-        <p style={{ margin: 0, padding: '16px', font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+        <p style={{ margin: 0, padding: '16px', font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
           Storefront is automatic right now. Turn custom on, then pick a menu, a category, and the
           exact product photo for that tile.
         </p>
@@ -290,9 +349,7 @@ export function DcHomepageCatalogTiles({
               style={{
                 display: 'block',
                 margin: '2px 8px 10px',
-                font: `600 10.5px/1 ${FONT}`,
-                letterSpacing: '.09em',
-                textTransform: 'uppercase',
+                font: `600 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -329,7 +386,7 @@ export function DcHomepageCatalogTiles({
                 >
                   <DcIcon name={menuIconFor(DEPT_LABEL[slug])} size={14} />
                   <span style={{ flex: 1, textAlign: 'left' }}>{DEPT_LABEL[slug]}</span>
-                  <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>{count}</span>
+                  <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>{count}</span>
                 </button>
               )
             })}
@@ -340,9 +397,7 @@ export function DcHomepageCatalogTiles({
               style={{
                 display: 'block',
                 margin: '2px 8px 10px',
-                font: `600 10.5px/1 ${FONT}`,
-                letterSpacing: '.09em',
-                textTransform: 'uppercase',
+                font: `600 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -355,20 +410,17 @@ export function DcHomepageCatalogTiles({
               style={{ height: 32, marginBottom: 10 }}
             />
             {subcats.length === 0 ? (
-              <p style={{ margin: '8px', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+              <p style={{ margin: '8px', font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
                 No categories under this menu yet. Add them in Categories first.
               </p>
-            ) : selectableSubcats.length === 0 ? (
-              <p style={{ margin: '8px', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-                No published products in this menu yet. Empty categories stay hidden.
+            ) : orderedSubcats.length === 0 ? (
+              <p style={{ margin: '8px', font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                {catQuery.trim()
+                  ? 'No categories match that search.'
+                  : 'No categories with published products yet. Add products to your categories first.'}
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {orderedSubcats.length === 0 ? (
-                  <p style={{ margin: '8px', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-                    No categories match that search.
-                  </p>
-                ) : null}
                 {orderedSubcats.map((cat) => {
                   const on = activeSlug === cat.slug
                   const live = deptTiles.some((t) => t.categorySlug === cat.slug)
@@ -382,8 +434,8 @@ export function DcHomepageCatalogTiles({
                         alignItems: 'center',
                         gap: 4,
                         borderRadius: 10,
-                        border: `1px solid ${on ? 'var(--violet-bd)' : 'var(--line)'}`,
-                        background: on ? 'var(--violet-soft)' : 'var(--surface-2)',
+                        border: '1px solid transparent',
+                        background: on ? 'var(--violet-soft)' : 'var(--dc-btn-fill)',
                       }}
                     >
                       <button
@@ -391,6 +443,7 @@ export function DcHomepageCatalogTiles({
                         onClick={() => {
                           setCategorySlug(cat.slug)
                           setProdQuery('')
+                          setBrowseAll(false)
                         }}
                         style={{
                           flex: 1,
@@ -410,7 +463,7 @@ export function DcHomepageCatalogTiles({
                           style={{
                             flex: 1,
                             minWidth: 0,
-                            font: `600 12.5px/1.2 ${FONT}`,
+                            font: `600 13px/1.2 ${FONT}`,
                             color: on ? 'var(--violet)' : 'var(--ink)',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
@@ -419,7 +472,7 @@ export function DcHomepageCatalogTiles({
                         >
                           {cat.name}
                         </span>
-                        <span style={{ flex: 'none', font: `600 10.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                        <span style={{ flex: 'none', font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                           {tagged}
                         </span>
                         {live ? (
@@ -430,7 +483,7 @@ export function DcHomepageCatalogTiles({
                               borderRadius: 99,
                               background: 'var(--ok-soft)',
                               color: 'var(--ok)',
-                              font: `600 10px/1.4 ${FONT}`,
+                              font: `600 11.5px/1.4 ${FONT}`,
                             }}
                           >
                             Live
@@ -504,7 +557,7 @@ export function DcHomepageCatalogTiles({
             {selectedCat ? (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                  <span style={{ flex: 1, minWidth: 140, font: `600 13.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                  <span style={{ flex: 1, minWidth: 140, font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                     {selectedCat.name}
                   </span>
                   {visibleProducts[0] ? (
@@ -512,26 +565,63 @@ export function DcHomepageCatalogTiles({
                       type="button"
                       onClick={() => selectProduct(visibleProducts[0]!.id)}
                       style={{
-                        height: 30,
-                        padding: '0 10px',
-                        borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface-2)',
-                        color: 'var(--ink-2)',
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 999,
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
+                        color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `600 11.5px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       Use first product
                     </button>
                   ) : null}
                 </div>
-                <p style={{ margin: '0 0 10px', font: `400 12px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-                  Only products tagged to this category. Click one to show it on the homepage.
-                </p>
-                {selectedProduct && !categoryProducts.some((p) => p.id === selectedProduct.id) ? (
-                  <p style={{ margin: '0 0 10px', font: `500 12px/1.45 ${FONT}`, color: 'var(--warn)' }}>
-                    Current homepage pick is not in this category — choose another product.
+                {categoryProducts.length > 0 ? (
+                  <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => setBrowseAll(false)}
+                      style={{
+                        height: 34,
+                        padding: '0 10px',
+                        borderRadius: 999,
+                        border: '1px solid transparent',
+                        background: !browseAll ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: !browseAll ? 'var(--on-violet)' : 'var(--ink)',
+                        font: `600 13px/1 ${FONT}`,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Tagged in {selectedCat.name} ({categoryProducts.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBrowseAll(true)}
+                      style={{
+                        height: 34,
+                        padding: '0 10px',
+                        borderRadius: 999,
+                        border: '1px solid transparent',
+                        background: browseAll ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                        color: browseAll ? 'var(--on-violet)' : 'var(--ink)',
+                        font: `600 13px/1 ${FONT}`,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      All catalog products ({products.length})
+                    </button>
+                  </div>
+                ) : (
+                  <p style={{ margin: '0 0 10px', font: `400 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                    No products tagged to <strong>{selectedCat.name}</strong> yet. You can pick any published product below to use its photo for this homepage tile:
+                  </p>
+                )}
+                {selectedProduct && categoryProducts.length > 0 && !categoryProducts.some((p) => p.id === selectedProduct.id) ? (
+                  <p style={{ margin: '0 0 10px', font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
+                    Tile photo is set from another product in the catalog.
                   </p>
                 ) : null}
                 <DcInput
@@ -570,16 +660,16 @@ export function DcHomepageCatalogTiles({
                       <span style={{ display: 'block', font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         On homepage · {selectedProduct.name}
                       </span>
-                      <span style={{ display: 'block', marginTop: 4, font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                      <span style={{ display: 'block', marginTop: 4, font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                         {formatTaka(Number(selectedProduct.basePrice) || 0)} · {variantStock(selectedProduct)} in stock
                       </span>
                     </span>
                   </div>
                 ) : null}
                 {visibleProducts.length === 0 ? (
-                  <p style={{ margin: 0, font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
-                    {categoryProducts.length === 0
-                      ? 'No published products in this category.'
+                  <p style={{ margin: 0, font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+                    {candidateProducts.length === 0
+                      ? 'No published products found in catalog.'
                       : 'No products match that search.'}
                   </p>
                 ) : (
@@ -643,7 +733,7 @@ export function DcHomepageCatalogTiles({
                                   borderRadius: 99,
                                   background: 'var(--violet-solid)',
                                   color: 'var(--on-violet)',
-                                  font: `600 10px/1 ${FONT}`,
+                                  font: `600 11.5px/1 ${FONT}`,
                                 }}
                               >
                                 <DcIcon name="icon-check" size={11} />
@@ -660,7 +750,7 @@ export function DcHomepageCatalogTiles({
                                   borderRadius: 99,
                                   background: stock <= 0 ? 'var(--bad-soft)' : 'var(--warn-soft)',
                                   color: stock <= 0 ? 'var(--bad)' : 'var(--warn)',
-                                  font: `600 10px/1 ${FONT}`,
+                                  font: `600 11.5px/1 ${FONT}`,
                                 }}
                               >
                                 {stock <= 0 ? 'Out' : 'Low'}
@@ -670,7 +760,7 @@ export function DcHomepageCatalogTiles({
                           <span style={{ padding: '8px 9px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                             <span
                               style={{
-                                font: `600 12px/1.3 ${FONT}`,
+                                font: `600 12.5px/1.3 ${FONT}`,
                                 color: 'var(--ink)',
                                 display: '-webkit-box',
                                 WebkitLineClamp: 2,
@@ -680,7 +770,7 @@ export function DcHomepageCatalogTiles({
                             >
                               {product.name}
                             </span>
-                            <span style={{ font: `600 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+                            <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                               {formatTaka(Number(product.basePrice) || 0)}
                             </span>
                           </span>
@@ -691,7 +781,7 @@ export function DcHomepageCatalogTiles({
                 )}
               </>
             ) : (
-              <p style={{ margin: 0, font: `400 12.5px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
+              <p style={{ margin: 0, font: `400 13px/1.5 ${FONT}`, color: 'var(--ink-3)' }}>
                 Choose a category on the left.
               </p>
             )}
@@ -705,9 +795,7 @@ export function DcHomepageCatalogTiles({
             style={{
               display: 'block',
               marginBottom: 10,
-              font: `600 10.5px/1 ${FONT}`,
-              letterSpacing: '.09em',
-              textTransform: 'uppercase',
+              font: `600 11.5px/1 ${FONT}`,
               color: 'var(--ink-3)',
             }}
           >
@@ -768,7 +856,7 @@ export function DcHomepageCatalogTiles({
                         borderRadius: 99,
                         background: 'color-mix(in srgb, var(--ink) 72%, transparent)',
                         color: 'var(--surface)',
-                        font: `600 11px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',

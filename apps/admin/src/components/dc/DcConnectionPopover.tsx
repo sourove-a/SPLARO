@@ -52,7 +52,7 @@ function Row({ name, conn }: { name: string; conn: ServiceConnection }) {
       />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{name}</span>
+          <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{name}</span>
           <span
             style={{
               padding: '1px 7px',
@@ -60,17 +60,17 @@ function Row({ name, conn }: { name: string; conn: ServiceConnection }) {
               border: `1px solid ${t.bd}`,
               background: t.bg,
               color: t.fg,
-              font: `600 10px/1.4 ${FONT}`,
+              font: `600 11.5px/1.4 ${FONT}`,
             }}
           >
             {labelOf(conn.pulse)}
           </span>
           {conn.latencyMs != null ? (
-            <span style={{ font: `500 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{conn.latencyMs}ms</span>
+            <span style={{ font: `500 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>{conn.latencyMs}ms</span>
           ) : null}
         </div>
         {conn.message ? (
-          <div style={{ marginTop: 2, font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+          <div style={{ marginTop: 2, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
             {conn.message}
           </div>
         ) : null}
@@ -142,14 +142,14 @@ export function DcConnectionPopover({
             disabled={retrying}
             className="dc-hover-ink"
             style={{
-              height: 26,
-              padding: '0 9px',
-              borderRadius: 7,
-              border: '1px solid var(--line)',
-              background: 'transparent',
-              color: 'var(--ink-2)',
+              height: 34,
+              padding: '0 14px',
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
               cursor: retrying ? 'not-allowed' : 'pointer',
-              font: `600 11px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
               opacity: retrying ? 0.6 : 1,
             }}
           >
@@ -163,12 +163,12 @@ export function DcConnectionPopover({
             style={{
               display: 'none',
               placeItems: 'center',
-              width: 28,
-              height: 28,
-              borderRadius: 7,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
+              width: 32,
+              height: 32,
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
               cursor: 'pointer',
             }}
           >

@@ -222,7 +222,7 @@ export function DcAdminProfilePopover({
             <div
               style={{
                 marginTop: 3,
-                font: `500 11.5px/1.3 ${FONT}`,
+                font: `500 12px/1.3 ${FONT}`,
                 color: 'var(--ink-3)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -240,12 +240,12 @@ export function DcAdminProfilePopover({
             style={{
               display: 'none',
               placeItems: 'center',
-              width: 28,
-              height: 28,
-              borderRadius: 7,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
-              color: 'var(--ink-2)',
+              width: 32,
+              height: 32,
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
+              color: 'var(--ink)',
               cursor: 'pointer',
             }}
           >
@@ -258,7 +258,7 @@ export function DcAdminProfilePopover({
               border: '1px solid var(--violet-bd)',
               background: 'var(--violet-soft)',
               color: 'var(--violet)',
-              font: `700 10.5px/1 ${FONT}`,
+              font: `700 11.5px/1 ${FONT}`,
             }}
           >
             {role}
@@ -274,7 +274,7 @@ export function DcAdminProfilePopover({
               gap: 8,
             }}
           >
-            <div style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink)' }}>Display name</div>
+            <div style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Display name</div>
             <ProfileInput
               type="text"
               placeholder="Your name"
@@ -288,11 +288,11 @@ export function DcAdminProfilePopover({
               onClick={() => void submitName()}
               style={{
                 height: 34,
-                borderRadius: 9,
+                borderRadius: 999,
                 border: 0,
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
                 cursor: saving ? 'wait' : 'pointer',
                 opacity: saving ? 0.7 : 1,
               }}
@@ -314,9 +314,7 @@ export function DcAdminProfilePopover({
           >
             <span
               style={{
-                font: `700 10px/1 ${FONT}`,
-                letterSpacing: '.12em',
-                textTransform: 'uppercase',
+                font: `700 11.5px/1 ${FONT}`,
                 color: 'var(--ink-3)',
               }}
             >
@@ -327,7 +325,7 @@ export function DcAdminProfilePopover({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
-                font: `700 10px/1 ${FONT}`,
+                font: `700 11.5px/1 ${FONT}`,
                 color: presence ? 'var(--ok)' : 'var(--ink-3)',
               }}
             >
@@ -386,7 +384,7 @@ export function DcAdminProfilePopover({
               gap: 8,
             }}
           >
-            <div style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink)' }}>Change password</div>
+            <div style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Change password</div>
             <ProfileInput
               type="password"
               placeholder="Current password"
@@ -414,11 +412,11 @@ export function DcAdminProfilePopover({
               onClick={() => void submitPassword()}
               style={{
                 height: 34,
-                borderRadius: 9,
+                borderRadius: 999,
                 border: 0,
                 background: 'var(--violet-solid)',
                 color: 'var(--on-violet)',
-                font: `600 12.5px/1 ${FONT}`,
+                font: `600 13px/1 ${FONT}`,
                 cursor: saving ? 'wait' : 'pointer',
                 opacity: saving ? 0.7 : 1,
               }}
@@ -454,13 +452,13 @@ export function DcAdminProfilePopover({
               <DcIcon name="icon-shield-check" size={14} />
             </span>
             <div style={{ minWidth: 0 }}>
-              <div style={{ font: `700 11.5px/1.25 ${FONT}`, color: 'var(--ink)' }}>
+              <div style={{ font: `700 12px/1.25 ${FONT}`, color: 'var(--ink)' }}>
                 Telegram-protected access
               </div>
               <div
                 style={{
                   marginTop: 3,
-                  font: `500 10.8px/1.45 ${FONT}`,
+                  font: `500 12px/1.45 ${FONT}`,
                   color: 'var(--ink-3)',
                 }}
               >
@@ -484,11 +482,11 @@ export function DcAdminProfilePopover({
             style={{
               flex: 1,
               height: 38,
-              borderRadius: 11,
-              border: '1px solid var(--line-2)',
-              background: 'var(--surface-2)',
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
-              font: `650 12.5px/1 ${FONT}`,
+              font: `650 13px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >
@@ -504,11 +502,11 @@ export function DcAdminProfilePopover({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 7,
-              borderRadius: 11,
+              borderRadius: 999,
               border: '1px solid color-mix(in srgb, var(--bad) 35%, var(--line))',
               background: 'var(--surface)',
               color: 'var(--bad)',
-              font: `650 12.5px/1 ${FONT}`,
+              font: `650 13px/1 ${FONT}`,
               cursor: 'pointer',
             }}
           >
@@ -567,9 +565,7 @@ function ProfileRow({
       <div style={{ minWidth: 0, flex: 1 }}>
         <div
           style={{
-            font: `600 10.5px/1 ${FONT}`,
-            letterSpacing: '.08em',
-            textTransform: 'uppercase',
+            font: `600 11.5px/1 ${FONT}`,
             color: 'var(--ink-3)',
             marginBottom: 3,
           }}
@@ -589,7 +585,7 @@ function ProfileRow({
           <div
             style={{
               marginTop: 2,
-              font: `500 10.5px/1.35 ${FONT}`,
+              font: `500 11.5px/1.35 ${FONT}`,
               color: 'var(--ink-3)',
               wordBreak: 'break-word',
             }}
@@ -626,10 +622,10 @@ function ProfileInput({
         height: 34,
         padding: '0 11px',
         borderRadius: 9,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
+        border: '1px solid transparent',
+        background: 'var(--dc-field-fill)',
         color: 'var(--ink)',
-        font: `500 12.5px/1 ${FONT}`,
+        font: `500 13px/1 ${FONT}`,
         outline: 'none',
       }}
     />

@@ -15,7 +15,13 @@ import {
   loadUpscalePreview,
   uploadRoot,
 } from '@/lib/upload/product-ai-upscale'
-import { withProductPipelineSlot } from '@/lib/upload/product-pipeline-queue'
+import {
+  ARCHIVE_QUALITY,
+  archiveMaxWidth,
+  archivePlan,
+  envKeepRawOriginal,
+} from '@/lib/upload/archive-original'
+import { withImagePipelineSlot } from '@/lib/upload/product-pipeline-queue'
 import { deleteProductPipelineFiles } from '@/lib/upload/product-pipeline-cleanup'
 
 /**
@@ -51,6 +57,7 @@ const ALLOWED_FOLDERS = new Set([
   'products-accessories',
   'partners',
   'banners',
+  'brands',
   'media',
   'wholesale',
   'expenses',
@@ -60,8 +67,21 @@ function isProductFolder(folder: string): boolean {
   return folder === 'products' || folder.startsWith('products-')
 }
 const PRODUCT_VARIANT_WIDTHS = [160, 480, 828, 1200, 1600] as const
+/** Above this an opaque PNG is a photograph, not a logo — see writeProcessedRaster. */
+const PNG_PHOTO_MIN_BYTES = 300 * 1024
+/*
+ * Measured on a detail-heavy 828px product photo against a lossless encode at
+ * the same width (RMSE, lower is closer):
+ *   webp q82 220KB / 4.98    webp q90 313KB / 3.94
+ *   avif q58 101KB / 5.89    avif q80 224KB / 3.52
+ * The storefront's <picture> offers AVIF first, so AVIF is held to the tighter
+ * of the two numbers — a slacker AVIF would be what most visitors actually see.
+ */
+const LIBRARY_WEBP_QUALITY = 90
+const LIBRARY_AVIF_QUALITY = 80
 const DISPLAY_WIDTH = 1200
 const QUALITY_WARN_BELOW = 1200
+
 
 /** Mild sharpen after downscale only — never applied to the original file. */
 function sharpenForWidth(width: number): { sigma: number; m1: number; m2: number } {
@@ -157,6 +177,70 @@ function envPipelineEnabled(): boolean {
 }
 
 /**
+ * Write the copy of the upload that outlives the request.
+ *
+ * Squeezing it is the whole saving, so the one thing this must never do is
+ * fail the upload to get it: a sharp that cannot read the file, a master that
+ * comes out no smaller than the raw bytes, a photo already small enough to be
+ * cheap — every one of those falls back to copying what was uploaded, which is
+ * exactly the behaviour this replaced.
+ *
+ * Returns the file name written into `dir`.
+ */
+async function writeArchivedOriginal(
+  srcPath: string,
+  dir: string,
+  id: string,
+  ext: string,
+  sourceWidth: number,
+): Promise<string> {
+  const rawName = `${id}.original.${ext}`
+  const copyRaw = async () => {
+    await copyFile(srcPath, path.join(dir, rawName))
+    return rawName
+  }
+  if (envKeepRawOriginal()) return copyRaw()
+
+  const maxWidth = archiveMaxWidth()
+  let rawBytes = 0
+  try {
+    rawBytes = (await stat(srcPath)).size
+  } catch {
+    return copyRaw()
+  }
+  if (archivePlan({ ext, rawBytes, sourceWidth, maxWidth }).strategy === 'raw') {
+    return copyRaw()
+  }
+
+  const masterName = `${id}.original.webp`
+  // Named `.original.tmp` rather than `.original.tmp.webp` so that a crash
+  // between encode and rename leaves something both `deleteProductPipelineFiles`
+  // and the storage sweep recognise as a derivative. sharp writes WebP here
+  // because `.webp()` is set explicitly, not because of the extension.
+  const masterTmp = path.join(dir, `${id}.original.tmp`)
+  try {
+    const sharp = await loadSharp()
+    await sharp(srcPath, SHARP_READ)
+      .rotate()
+      .resize(maxWidth, maxWidth, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: ARCHIVE_QUALITY, effort: 5 })
+      .toFile(masterTmp)
+    const masterBytes = (await stat(masterTmp)).size
+    // A small PNG logo or an already-tuned WebP can encode larger than it
+    // arrived. Keeping the bigger file would be the opposite of the point.
+    if (masterBytes >= rawBytes) {
+      await removeQuiet(masterTmp)
+      return copyRaw()
+    }
+    await rename(masterTmp, path.join(dir, masterName))
+    return masterName
+  } catch {
+    await removeQuiet(masterTmp)
+    return copyRaw()
+  }
+}
+
+/**
  * Resize and/or watermark a raster in a single sharp pass, straight from the
  * staged file to its final name.
  *
@@ -181,7 +265,24 @@ async function writeProcessedRaster(
 
   try {
     const sharp = await loadSharp()
-    const outExt = ext === 'png' ? 'png' : 'webp'
+    /*
+     * PNG stays PNG for logos and flat art — lossy WebP is at its worst on hard
+     * edges and a brand mark is made of them. A photograph someone exported as
+     * PNG is the opposite case: it has no transparency to protect and costs ten
+     * times its WebP, so that one is converted.
+     */
+    let outExt = ext === 'png' ? 'png' : 'webp'
+    if (ext === 'png' && options.optimize) {
+      try {
+        const [meta, srcStat] = await Promise.all([
+          sharp(srcPath, SHARP_READ).metadata(),
+          stat(srcPath),
+        ])
+        if (!meta.hasAlpha && srcStat.size > PNG_PHOTO_MIN_BYTES) outExt = 'webp'
+      } catch {
+        /* metadata unreadable — keep the conservative PNG path */
+      }
+    }
     const outFile = `${id}.${outExt}`
     const outPath = path.join(destDir, outFile)
 
@@ -199,9 +300,79 @@ async function writeProcessedRaster(
         { input: await watermarkOverlay(finalWidth), gravity: 'southeast', blend: 'over' },
       ])
     }
-    const encoded = outExt === 'png' ? pipe.png({ compressionLevel: 8 }) : pipe.webp({ quality: 82 })
+    const encoded = outExt === 'png' ? pipe.png({ compressionLevel: 8 }) : pipe.webp({ quality: LIBRARY_WEBP_QUALITY })
     await encoded.toFile(outPath)
     return { ext: outExt, file: outFile, watermarked: applyMark }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Sized WebP siblings for a library master: `<id>.w828.webp` and friends.
+ * Returns the file name the record should point at (the widest kept variant,
+ * capped at the display width), or null when nothing could be written.
+ */
+async function writeLibraryVariants(
+  masterPath: string,
+  destDir: string,
+  id: string,
+  folder: string,
+): Promise<{ display: string; files: Array<{ localPath: string; storedUrl: string; contentType?: string }> } | null> {
+  try {
+    const sharp = await loadSharp()
+    const meta = await sharp(masterPath, SHARP_READ).metadata()
+    const sourceWidth = meta.width ?? 0
+    // Never upscale — a 900px master gets 160/480/828 and stops there.
+    const widths = PRODUCT_VARIANT_WIDTHS.filter((width) => width <= sourceWidth)
+    if (!widths.length) return null
+
+    const files: Array<{ localPath: string; storedUrl: string; contentType?: string }> = []
+
+    for (const width of widths) {
+      const { sigma, m1, m2 } = sharpenForWidth(width)
+      // Sharpening compensates for the downscale; at full width there is no
+      // downscale to compensate for, so it would only add crunch.
+      const resized = () => {
+        const pipe = sharp(masterPath, SHARP_READ).resize(width, null, {
+          fit: 'inside',
+          withoutEnlargement: true,
+        })
+        return width >= sourceWidth ? pipe : pipe.sharpen({ sigma, m1, m2 })
+      }
+
+      const webpName = `${id}.w${width}.webp`
+      const webpPath = path.join(destDir, webpName)
+      await resized().webp({ quality: LIBRARY_WEBP_QUALITY }).toFile(webpPath)
+      files.push({
+        localPath: webpPath,
+        storedUrl: `/uploads/${folder}/${webpName}`,
+        contentType: 'image/webp',
+      })
+
+      // Both formats, always. The storefront renders <picture> with an AVIF
+      // source first, and a <source> that 404s does not fall back — it just
+      // leaves a broken image. AVIF is also what most visitors end up
+      // downloading, so it is never allowed to be the heavier of the two.
+      const avifName = `${id}.w${width}.avif`
+      const avifPath = path.join(destDir, avifName)
+      const webpSize = (await stat(webpPath)).size
+      for (const quality of [LIBRARY_AVIF_QUALITY, 65, 50]) {
+        await resized().avif({ quality }).toFile(avifPath)
+        if ((await stat(avifPath)).size <= webpSize) break
+      }
+      files.push({
+        localPath: avifPath,
+        storedUrl: `/uploads/${folder}/${avifName}`,
+        contentType: 'image/avif',
+      })
+    }
+
+    const display = Math.min(DISPLAY_WIDTH, widths[widths.length - 1]!)
+    return {
+      display: `${id}.w${display}.webp`,
+      files,
+    }
   } catch {
     return null
   }
@@ -260,9 +431,7 @@ async function runProductPipeline(
     )
   }
 
-  const originalName = `${id}.original.${ext}`
-  const originalPath = path.join(dir, originalName)
-  await copyFile(srcPath, originalPath)
+  const originalName = await writeArchivedOriginal(srcPath, dir, id, ext, width)
   const originalUrl = `${urlBase}/${originalName}`
 
   const qualityNote =
@@ -452,7 +621,14 @@ function readParams(source: URLSearchParams | FormData, declaredType: string): U
   const pipeline = value('pipeline')
   return {
     folder,
-    optimize: value('optimize') === '1',
+    /*
+     * Library uploads are optimised unless the caller opts out. This used to be
+     * opt-in and nothing opted in, so the media library stored camera-sized
+     * masters: the storefront was serving a 1.98MB PNG and a 490KB WebP into a
+     * 427px card. `optimize=0` still forces the raw file through for the cases
+     * that need the untouched pixels.
+     */
+    optimize: value('optimize') !== '0' && value('optimize') !== 'false',
     watermark: value('watermark') === '1' || value('watermark') === 'true',
     pipelineRequested: pipeline !== '0' && pipeline !== 'false',
     upscalePreviewId: value('upscalePreviewId').trim(),
@@ -539,7 +715,7 @@ export async function POST(request: Request) {
 
     if (useProductPipeline) {
       try {
-        const result = await withProductPipelineSlot(async () => {
+        const result = await withImagePipelineSlot(async () => {
           let variantSource: Buffer | undefined
           if (upscalePreviewId) {
             const preview = await loadUpscalePreview(upscalePreviewId)
@@ -610,7 +786,11 @@ export async function POST(request: Request) {
     // Library path — banners / partners / media / pipeline OFF / gif / files.
     // Anything sharp has no work to do on is published by renaming the staged
     // file, so a 100MB video is written to disk exactly once.
-    const processed = raster ? await writeProcessedRaster(tmpPath, dir, id, ext, { optimize, watermark }) : null
+    const processed = raster
+      ? await withImagePipelineSlot(() =>
+          writeProcessedRaster(tmpPath, dir, id, ext, { optimize, watermark }),
+        )
+      : null
     let safeName: string
     let watermarked = false
     if (processed) {
@@ -627,7 +807,24 @@ export async function POST(request: Request) {
       await removeQuiet(outputFile)
       return NextResponse.json({ error: 'Upload cancelled' }, { status: 499 })
     }
-    const url = `/uploads/${folder}/${safeName}`
+    /*
+     * Library rasters get the same sized siblings the product pipeline writes,
+     * and the stored URL points at the display width rather than the master.
+     * That `.wN.` segment is what `pickProductUploadVariant` on the storefront
+     * keys off — without it a 1600px master was being sent into a 427px card.
+     * Failure here is not fatal: the master stays published on its own URL.
+     */
+    let publishedName = safeName
+    if ((folder === 'media' || folder === 'banners') && (ext === 'webp' || ext === 'jpg' || ext === 'jpeg' || ext === 'png')) {
+      const result = await withImagePipelineSlot(() => writeLibraryVariants(outputFile, dir, id, folder))
+      if (result?.display) {
+        publishedName = result.display
+        if (result.files.length) {
+          syncManyToR2(result.files).catch(() => {})
+        }
+      }
+    }
+    const url = `/uploads/${folder}/${publishedName}`
     let width: number | null = null
     let height: number | null = null
     let outputSize = staged.size

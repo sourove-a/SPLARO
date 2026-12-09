@@ -1,9 +1,12 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { DcIcon } from './DcIcon'
-import { FONT, toneStyle, type DcTone } from './tokens'
+import { DISPLAY, FONT, toneStyle, type DcTone } from './tokens'
+
+/** How many secondary actions sit in the open before the rest fold into “More”. */
+const INLINE_ACTIONS = 2
 
 /**
  * Dev-only preview toggle for a screen's four states.
@@ -42,6 +45,27 @@ export interface DcPageHeadProps {
   actions?: DcPageAction[]
   state?: DcModuleState
   onStateChange?: (state: DcModuleState) => void
+}
+
+/**
+ * Turns `GET /admin/settings · 2ms` into `Synced`.
+ *
+ * Forty-eight screens pass their freshness label in that shape. Neither the
+ * endpoint nor the milliseconds mean anything to the person running the shop;
+ * "Synced" says the numbers are live. Screens that pass a sentence of their
+ * own are left alone.
+ */
+function humaniseSyncLabel(label: string): string {
+  const match = /^(?:GET|POST|PATCH|PUT|DELETE)\s+\S+(?:\s*·\s*(.+))?$/.exec(label.trim())
+  if (!match) return label
+  return 'Synced'
+}
+
+/** `API OFFLINE` → `API offline`. The chips arrive in capitals; the screen does not shout. */
+function chipText(label: string): string {
+  if (label !== label.toUpperCase()) return label
+  const lower = label.toLowerCase()
+  return (lower.charAt(0).toUpperCase() + lower.slice(1)).replace(/\bapi\b/i, 'API')
 }
 
 export function DcPageHead({
@@ -96,10 +120,21 @@ export function DcPageHead({
     }
   }, [title, actions.length])
 
+  // The screen being fine is the normal case and says nothing. Only a state the
+  // operator should know about earns a chip.
+  const showStatus = Boolean(statusLabel) && statusTone !== 'ok' && statusLabel !== 'SYNCING'
+  const primaries = actions.filter((a) => a.variant === 'primary')
+  const secondaries = actions.filter((a) => a.variant !== 'primary')
+  // Folding a single action away hides it without saving any room.
+  const fold = secondaries.length > INLINE_ACTIONS + 1
+  const inline = fold ? secondaries.slice(0, INLINE_ACTIONS) : secondaries
+  const folded = fold ? secondaries.slice(INLINE_ACTIONS) : []
+
   return (
     <div
       ref={headRef}
       className="dc-page-head"
+      data-section={crumbGroup}
       data-has-actions={actions.length > 0 ? 'true' : 'false'}
       data-has-back={onBack ? 'true' : 'false'}
       style={{
@@ -107,127 +142,73 @@ export function DcPageHead({
         top: 56,
         zIndex: 20,
         display: 'flex',
-        alignItems: 'flex-end',
+        alignItems: 'center',
         gap: 18,
-        padding: '16px 24px 14px',
-        borderBottom: '1px solid var(--line)',
-        background: 'var(--headerbg)',
-        backdropFilter: 'blur(12px)',
         flexWrap: 'wrap',
       }}
     >
       <div
         className="dc-page-head__identity"
-        style={{
-          flex: 1,
-          minWidth: 260,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 5,
-        }}
+        style={{ flex: 1, minWidth: 260, display: 'flex', alignItems: 'center', gap: 12 }}
       >
-        <div
-          className="dc-page-head__crumb"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            font: `500 11.5px/1 ${FONT}`,
-            color: 'var(--ink-3)',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <span>{crumbGroup}</span>
-          <DcIcon name="icon-chevron-right" size={11} />
-          <span style={{ color: 'var(--ink-2)' }}>{title}</span>
-        </div>
-        <div
-          className="dc-page-head__title-row"
-          style={{ display: 'flex', alignItems: 'center', gap: 11, flexWrap: 'wrap' }}
-        >
-          {onBack ? (
-            <button
-              type="button"
-              className="dc-page-head__back dc-hover-ink"
-              onClick={onBack}
-              title="Back"
+        {onBack ? (
+          <button
+            type="button"
+            className="dc-page-head__back dc-icon-btn"
+            onClick={onBack}
+            title="Back"
+            aria-label="Back"
+          >
+            <DcIcon name="icon-arrow-left" size={17} />
+          </button>
+        ) : null}
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div
+            className="dc-page-head__title-row"
+            style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}
+          >
+            <h1
+              className="dc-page-head__title"
               style={{
-                display: 'grid',
-                placeItems: 'center',
-                width: 30,
-                height: 30,
-                borderRadius: 8,
-                border: '1px solid var(--line)',
-                background: 'var(--surface-2)',
-                color: 'var(--ink-2)',
-                cursor: 'pointer',
+                margin: 0,
+                // Shopify keeps the page title small; the content carries the page.
+                font: `700 21px/1.25 ${DISPLAY}`,
+                letterSpacing: '-.018em',
+                color: 'var(--ink)',
               }}
             >
-              <DcIcon name="icon-arrow-left" size={15} />
-            </button>
-          ) : null}
-          <h1
-            className="dc-page-head__title"
-            style={{
-              margin: 0,
-              font: `700 21px/1.15 ${FONT}`,
-              letterSpacing: '-.022em',
-              color: 'var(--ink)',
-            }}
-          >
-            {title}
-          </h1>
-          <div
-            className="dc-page-head__status"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              height: 22,
-              padding: '0 8px',
-              borderRadius: 6,
-              border: `1px solid ${status.bd}`,
-              background: status.bg,
-              font: `600 10.5px/1 ${FONT}`,
-              letterSpacing: '.05em',
-              color: status.fg,
-            }}
-          >
-            <span style={{ width: 5, height: 5, borderRadius: 99, background: 'currentColor' }} />
-            <span>{statusLabel}</span>
+              {title}
+            </h1>
+            {showStatus ? (
+              <span
+                className="dc-page-head__status dc-chip"
+                style={{ background: status.bg, color: status.fg }}
+              >
+                {chipText(statusLabel)}
+              </span>
+            ) : null}
           </div>
           <span
             className="dc-page-head__sync"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 24 }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 20 }}
           >
             <span
               className="dc-page-head__sync-label"
-              style={{ font: `400 12px/24px ${FONT}`, color: 'var(--ink-3)' }}
+              style={{ font: `400 13px/20px ${FONT}`, color: 'var(--ink-3)' }}
             >
-              {syncLabel}
+              {humaniseSyncLabel(syncLabel)}
             </span>
             {onSync ? (
               <button
                 type="button"
                 onClick={onSync}
-                title="Sync"
-                className="dc-hover-ink"
-                style={{
-                  display: 'grid',
-                  placeItems: 'center',
-                  width: 24,
-                  height: 24,
-                  flex: 'none',
-                  borderRadius: 6,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
-                  color: 'var(--ink-3)',
-                  cursor: 'pointer',
-                }}
+                title="Refresh"
+                aria-label="Refresh"
+                className="dc-page-head__refresh"
               >
                 <DcIcon
                   name="icon-refresh-cw"
-                  size={12}
+                  size={13}
                   style={syncing ? { animation: 'dc-spin .8s linear infinite' } : undefined}
                 />
               </button>
@@ -258,8 +239,7 @@ export function DcPageHead({
               gap: 3,
               padding: 3,
               borderRadius: 9,
-              border: '1px solid var(--line)',
-              background: 'var(--surface-2)',
+              background: 'var(--surface-3)',
               flex: 'none',
             }}
           >
@@ -277,7 +257,7 @@ export function DcPageHead({
                     width: 27,
                     height: 26,
                     border: 0,
-                    borderRadius: 6,
+                    borderRadius: 999,
                     cursor: 'pointer',
                     background: on ? 'var(--surface)' : 'transparent',
                     color: on ? 'var(--violet)' : 'var(--ink-3)',
@@ -290,33 +270,84 @@ export function DcPageHead({
           </div>
         ) : null}
 
-        {actions.map((a) => {
-          const primary = a.variant === 'primary'
-          return (
+        {inline.map((a) => (
+          <HeadAction key={a.label} action={a} />
+        ))}
+        {folded.length > 0 ? <MoreActions actions={folded} /> : null}
+        {/* The primary is always last, so it is always in the same place. */}
+        {primaries.map((a) => (
+          <HeadAction key={a.label} action={a} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function HeadAction({ action }: { action: DcPageAction }) {
+  return (
+    <button
+      type="button"
+      onClick={action.onClick}
+      className={action.variant === 'primary' ? 'dc-btn dc-btn--primary' : 'dc-btn'}
+    >
+      <DcIcon name={action.icon} size={15} />
+      <span>{action.label}</span>
+    </button>
+  )
+}
+
+/** The actions a screen offers but nobody reaches for every day. */
+function MoreActions({ actions }: { actions: DcPageAction[] }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (e.target instanceof Node && !ref.current?.contains(e.target)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('pointerdown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div ref={ref} className="dc-more" style={{ position: 'relative' }}>
+      <button
+        type="button"
+        className="dc-btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>More</span>
+        <DcIcon name="icon-chevron-down" size={15} />
+      </button>
+      {open ? (
+        <div className="dc-menu" role="menu">
+          {actions.map((a) => (
             <button
               key={a.label}
               type="button"
-              onClick={a.onClick}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 7,
-                height: 34,
-                padding: '0 13px',
-                borderRadius: 9,
-                cursor: 'pointer',
-                font: `600 12.5px/1 ${FONT}`,
-                border: `1px solid ${primary ? 'var(--violet-solid)' : 'var(--line)'}`,
-                background: primary ? 'var(--violet-solid)' : 'var(--surface-2)',
-                color: primary ? 'var(--on-violet)' : 'var(--ink-2)',
+              role="menuitem"
+              className="dc-menu__item"
+              onClick={() => {
+                setOpen(false)
+                a.onClick?.()
               }}
             >
-              <DcIcon name={a.icon} size={14} />
+              <DcIcon name={a.icon} size={15} />
               <span>{a.label}</span>
             </button>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }

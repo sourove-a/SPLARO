@@ -37,7 +37,7 @@ export function DcOrderDetail({
         statusTone={status.tone}
         syncLabel={
           api.pulse === 'offline'
-            ? 'API offline — order may be unavailable'
+            ? 'Offline — this order may not load'
             : orderQuery.isLoading
               ? 'Loading order…'
               : api.latencyMs != null

@@ -1120,3 +1120,359 @@ export const mediaOrphans = {
   available: true,
   truncated: false,
 }
+
+/** Two universes for the funnel list, and the catalogue the editor picks from. */
+export const funnelUniverses = [
+  {
+    id: 'fun-1',
+    name: 'SPLARO Lifestyle Drop',
+    slug: 'lifestyle',
+    subdomain: 'lifestyle',
+    domain: null,
+    isActive: true,
+    themePreset: 'imperial-purple',
+    themeName: 'Imperial Violet Matrix',
+    activeProductId: 'prd-1',
+    headline: 'STEP OUT OF THE ORDINARY',
+    subheadline: 'Limited Edition Masterpiece Drop · Only 100 Pieces Worldwide',
+    ctaText: 'অর্ডার কনফার্ম করুন (ক্যাশ অন ডেলিভারি)',
+    bulletPoints: ['100% original fabric', '3-day easy return', 'Cash on delivery'],
+    whatsappNumber: '01905010205',
+    deliveryInsideDhaka: 60,
+    deliveryOutsideDhaka: 120,
+    ordersCount: 148,
+    productsCount: 1,
+  },
+  {
+    id: 'fun-2',
+    name: 'Eid Edit Drop',
+    slug: 'eid-edit',
+    subdomain: null,
+    domain: 'eidedit.shop',
+    isActive: false,
+    themePreset: 'cyber-lime',
+    activeProductId: 'prd-2',
+    headline: 'THE EID EDIT',
+    bulletPoints: [],
+    ordersCount: 0,
+    productsCount: 1,
+  },
+]
+
+export const funnelProductPicker = [
+  {
+    id: 'prd-1',
+    name: 'Meherjaan Silk Kaftan',
+    description: 'Hand-finished silk kaftan cut for Dhaka summers.',
+    schemaMarkup: { nameBn: 'মেহেরজান সিল্ক কাফতান' },
+    basePrice: 3450,
+    compareAtPrice: 4950,
+    status: 'ACTIVE',
+    sku: 'SPL-KFT-014',
+    productCode: 'KFT014',
+    images: [{ url: '/uploads/media/kaftan.webp' }],
+    variants: [{ id: 'v1', stock: 12, size: 'M' }],
+  },
+  {
+    id: 'prd-2',
+    name: 'Noor Embroidered Abaya',
+    description: 'Machine-embroidered abaya with a soft inner lining.',
+    schemaMarkup: { nameBn: 'নূর এমব্রয়ডারড আবায়া' },
+    basePrice: 5200,
+    compareAtPrice: null,
+    status: 'ACTIVE',
+    sku: 'SPL-ABY-221',
+    productCode: 'ABY221',
+    images: [{ url: '/uploads/media/abaya.webp' }],
+    variants: [{ id: 'v2', stock: 4, size: 'L' }],
+  },
+]
+
+/** Orders list — enough rows to exercise every stage, courier state and tone. */
+const ORDER_SEED: Array<[string, string, string, string, string, number, number, string | null]> = [
+  ['SPL-1042', 'Nusrat Jahan', '01711204556', 'bKash', 'PENDING', 12400, 0, null],
+  ['SPL-1041', 'Rumana Akter', '01822903661', 'COD', 'CONFIRMED', 2890, 0, null],
+  ['SPL-1040', 'Tanvir Hasan', '01933115578', 'COD', 'PROCESSING', 8600, 1, null],
+  ['SPL-1039', 'Sadia Islam', '01644220097', 'Nagad', 'PACKED', 14050, 1, null],
+  ['SPL-1038', 'Mehedi Hasan', '01577881203', 'COD', 'SHIPPED', 9260, 2, 'STD-884102'],
+  ['SPL-1037', 'Farhana Yasmin', '01311447790', 'bKash', 'DELIVERED', 6400, 3, 'STD-884077'],
+  ['SPL-1036', 'Imran Kabir', '01799002244', 'COD', 'CANCELLED', 3200, 4, null],
+  ['SPL-1035', 'Shabnam Ara', '01855667711', 'SSLCommerz', 'RETURNED', 11800, 6, 'STD-883901'],
+]
+
+export const orders = {
+  orders: ORDER_SEED.map(([invoiceNumber, name, phone, pay, status, total, daysAgo, track], i) => ({
+    id: `ord-${i + 1}`,
+    invoiceNumber,
+    shippingName: name,
+    shippingPhone: phone,
+    shippingAddress: 'Mirpur 10, Dhaka',
+    paymentMethod: pay,
+    paymentStatus: status === 'DELIVERED' ? 'PAID' : 'PENDING',
+    status,
+    total,
+    subtotal: total - 80,
+    deliveryCharge: 80,
+    createdAt: iso(daysAgo),
+    trafficSource: i === 0 ? 'D2C_FUNNEL' : 'ORGANIC',
+    landingPage: i === 0 ? 'Lifestyle Drop' : null,
+    items: [],
+    courier: track ? { provider: 'Steadfast', consignmentId: track, trackingCode: track } : null,
+  })),
+  total: 1274,
+  page: 1,
+  limit: 25,
+}
+
+export const orderStats: { total: number; byStatus: Record<string, number> } = {
+  total: 1274,
+  byStatus: {
+    PENDING: 9,
+    CONFIRMED: 14,
+    PROCESSING: 7,
+    PACKED: 12,
+    SHIPPED: 59,
+    DELIVERED: 1121,
+    CANCELLED: 34,
+    RETURNED: 18,
+  },
+}
+
+/** A session with full rights, so permission-gated controls are visible. */
+export const adminSession = {
+  id: 'harness-admin',
+  email: 'harness@splaro.local',
+  name: 'Harness Owner',
+  role: 'SUPER_ADMIN',
+  permissions: ['*'],
+}
+
+/** Tallies above the catalog table — matches `productsList` above. */
+export const productStats = {
+  total: 196,
+  published: 168,
+  draft: 24,
+  outOfStock: 4,
+  lowStock: 11,
+}
+
+/** Courier Hub — shipments, tallies and the provider list behind the strip. */
+export const courierShipments = {
+  items: [
+    ['cs1', 'SPL-1038', 'Mehedi Hasan', '01577881203', 'STEADFAST', 'IN_TRANSIT', 'STD-884102'],
+    ['cs2', 'SPL-1037', 'Farhana Yasmin', '01311447790', 'STEADFAST', 'DELIVERED', 'STD-884077'],
+    ['cs3', 'SPL-1035', 'Shabnam Ara', '01855667711', 'PATHAO', 'RETURNED', 'PTH-55120'],
+    ['cs4', 'SPL-1034', 'Jahirul Islam', '01722003311', 'REDX', 'PENDING', null],
+  ].map(([id, invoiceNumber, name, phone, provider, status, track]) => ({
+    id: id as string,
+    orderId: `ord-${id}`,
+    provider: provider as string,
+    status: status as string,
+    consignmentId: track as string | null,
+    trackingCode: track as string | null,
+    failureReason:
+      status === 'RETURNED'
+        ? 'Customer refused the parcel'
+        : status === 'IN_TRANSIT'
+          ? 'Held by Steadfast — usually an address or payment question. Contact their support.'
+          : null,
+    createdAt: iso(2),
+    updatedAt: iso(1),
+    order: {
+      invoiceNumber: invoiceNumber as string,
+      shippingName: name as string,
+      shippingPhone: phone as string,
+      shippingAddress: 'Mirpur 10, Dhaka',
+      status: 'SHIPPED',
+    },
+  })),
+  total: 4,
+  page: 1,
+  limit: 40,
+}
+
+
+export const courierProviders = {
+  providers: [
+    { value: 'STEADFAST', label: 'Steadfast Courier', recommended: true, configured: true },
+    { value: 'PATHAO', label: 'Pathao Courier', recommended: false, configured: true },
+    { value: 'REDX', label: 'REDX', recommended: false, configured: false },
+    { value: 'PAPERFLY', label: 'Paperfly', recommended: false, configured: false },
+    { value: 'SUNDARBAN', label: 'Sundarban Courier', recommended: false, configured: false },
+    { value: 'SA_PARIBAHAN', label: 'SA Paribahan', recommended: false, configured: false },
+  ],
+}
+
+/** Customer 360 — the profile component takes its customer as a prop. */
+export const customerProfile = {
+  id: 'cus-1',
+  customerCode: 'spl-c-0042',
+  firstName: 'Nusrat',
+  lastName: 'Jahan',
+  phone: '01711204556',
+  email: 'nusrat.jahan@example.com',
+  firstVisitDate: iso(210).slice(0, 10),
+  signupDate: iso(200).slice(0, 10),
+  lastLogin: iso(1),
+  lastDevice: 'iPhone 14 · Safari',
+  lastIp: '103.108.144.21',
+  fraudSignals: {
+    lastIp: '103.108.144.21',
+    lastDeviceIdMasked: 'd4•••••a7',
+    lastDeviceSummary: 'iPhone 14 · Safari 17',
+    sameIpOrderCount: 3,
+    sameDeviceOrderCount: 3,
+    distinctPhonesOnDevice: 1,
+    distinctPhonesOnIp: 2,
+    firstSeenAt: iso(200),
+    lastSeenAt: iso(1),
+    flags: ['Two phone numbers seen on this IP'],
+    captured: true,
+  },
+  totalOrders: 7,
+  totalSpent: 68400,
+  avgOrderValue: 9771,
+  lastOrderDate: iso(4),
+  loyaltyPoints: 1840,
+  loyaltyTier: 'GOLD',
+  vipScore: 84,
+  codRiskScore: 22,
+  tags: ['Regular Buyer', 'Prefers Phone Confirm'],
+  adminNotes: 'Always confirms on WhatsApp before dispatch.',
+  isBlocked: false,
+  authProvider: 'google',
+  googleLinked: true,
+  emailVerified: true,
+  addresses: [{ label: 'Home', city: 'Mirpur', district: 'Dhaka', division: 'Dhaka' }],
+  orders: [
+    { id: 'o1', invoiceNumber: 'SPL-1042', total: 12400, status: 'PENDING', paymentMethod: 'bKash', createdAt: iso(0) },
+    { id: 'o2', invoiceNumber: 'SPL-1012', total: 9260, status: 'DELIVERED', paymentMethod: 'COD', createdAt: iso(26) },
+    { id: 'o3', invoiceNumber: 'SPL-0988', total: 14050, status: 'DELIVERED', paymentMethod: 'COD', createdAt: iso(61) },
+  ],
+  activityNotes: [
+    { id: 'a1', body: 'Asked for Jamdani restock date.', createdAt: iso(3) },
+    { id: 'a2', body: 'Return collected for SPL-0975.', createdAt: iso(40) },
+  ],
+}
+
+/** Product editor — one product plus the catalog lists its form reads. */
+export const productDetail = {
+  id: 'pr1',
+  name: 'Meherjaan Silk Kaftan',
+  nameBn: 'মেহেরজান সিল্ক কাফতান',
+  slug: 'meherjaan-silk-kaftan',
+  description: 'Hand-finished silk kaftan with a relaxed drape.',
+  shortDescription: 'Hand-finished silk kaftan.',
+  schemaMarkup: { descriptionBn: 'হাতে ফিনিশ করা সিল্ক কাফতান।' },
+  sku: 'SPL-KFT-014',
+  productCode: '895765',
+  basePrice: 3680,
+  compareAtPrice: 4200,
+  costPrice: 1900,
+  status: 'PUBLISHED',
+  isPublished: true,
+  isFeatured: true,
+  lowStockThreshold: 5,
+  fabricContent: 'Mulberry silk',
+  fitType: 'Relaxed',
+  occasion: 'Eid',
+  categoryId: 'cat1',
+  category: { id: 'cat1', name: 'Kaftan · Eid Edit', slug: 'kaftan-eid-edit' },
+  brandId: null,
+  collections: [],
+  images: [
+    { id: 'i1', url: '/images/logo/splaro-logo-black-premium.webp', position: 0, alt: 'Front' },
+  ],
+  variants: [
+    { id: 'v1', size: 'M', color: 'var(--admin-c-111111)', colorName: 'Ink', stock: 12, price: 3680, sku: 'SPL-KFT-014-M', isActive: true },
+    { id: 'v2', size: 'L', color: 'var(--admin-c-111111)', colorName: 'Ink', stock: 9, price: 3680, sku: 'SPL-KFT-014-L', isActive: true },
+  ],
+  metaTitle: 'Meherjaan Silk Kaftan — SPLARO',
+  metaDescription: 'Hand-finished silk kaftan with a relaxed drape.',
+  tags: ['eid', 'silk'],
+  createdAt: iso(40),
+  updatedAt: iso(2),
+}
+
+export const productVersions = [
+  { id: 'pv2', version: 2, createdAt: iso(2), changeNote: 'Price updated', createdBy: 'admin' },
+  { id: 'pv1', version: 1, createdAt: iso(40), changeNote: 'Created', createdBy: 'admin' },
+]
+
+export const categoryTree = [
+  {
+    id: 'cat1',
+    name: 'Kaftan · Eid Edit',
+    slug: 'kaftan-eid-edit',
+    parentId: null,
+    children: [],
+  },
+  {
+    id: 'cat2',
+    name: 'Abaya · Signature',
+    slug: 'abaya-signature',
+    parentId: null,
+    children: [],
+  },
+]
+
+export const collectionsList = {
+  collections: [
+    { id: 'col1', name: 'Festive Edit', slug: 'festive-edit' },
+    { id: 'col2', name: 'Luxury Pret', slug: 'luxury-pret' },
+  ],
+  total: 2,
+}
+
+export const brandsList = {
+  brands: [{ id: 'br1', name: 'SPLARO', slug: 'splaro' }],
+  total: 1,
+}
+
+/** Product reviews — one waiting, one published, one turned down. */
+export const reviewsList = {
+  reviews: [
+    {
+      id: 'rv1',
+      productId: 'pr1',
+      status: 'PENDING' as const,
+      rating: 5,
+      title: 'Beautiful fabric',
+      body: 'The silk is soft and the colour is exactly like the photos. Arrived in two days.',
+      verifiedPurchase: true,
+      helpfulCount: 3,
+      createdAt: iso(1),
+      product: { id: 'pr1', name: 'Meherjaan Silk Kaftan', slug: 'meherjaan-silk-kaftan' },
+      customer: { firstName: 'Nusrat', lastName: 'Jahan', phone: '01711204556' },
+    },
+    {
+      id: 'rv2',
+      productId: 'pr2',
+      status: 'APPROVED' as const,
+      rating: 4,
+      title: 'Good fit',
+      body: 'Fits well. Sleeves a little long for me.',
+      verifiedPurchase: true,
+      helpfulCount: 1,
+      createdAt: iso(4),
+      product: { id: 'pr2', name: 'Noor Embroidered Abaya', slug: 'noor-embroidered-abaya' },
+      customer: { firstName: 'Farhana', lastName: 'Yasmin', phone: '01311447790' },
+    },
+    {
+      id: 'rv3',
+      productId: 'pr3',
+      status: 'REJECTED' as const,
+      rating: 2,
+      title: null,
+      body: null,
+      verifiedPurchase: false,
+      helpfulCount: 0,
+      createdAt: iso(9),
+      product: { id: 'pr3', name: 'Rangeen Cotton Kurti', slug: 'rangeen-cotton-kurti' },
+      customer: null,
+    },
+  ],
+  total: 3,
+  page: 1,
+  totalPages: 1,
+}

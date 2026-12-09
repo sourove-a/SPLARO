@@ -12,7 +12,7 @@ import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import { useSettings, useUpdateSettings } from '@/lib/api/hooks'
 import type { HomepageCatalogConfig, HomepageSectionsConfig } from '@/lib/api/settings'
 import { DEFAULT_HOMEPAGE_CATALOG, mergeHomepageCatalog, resolveHomepageSectionOrder, type HomepageSectionId } from '@splaro/config'
@@ -23,7 +23,7 @@ import { getStorefrontOrigin } from '@/lib/storefront-origin'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -141,7 +141,7 @@ function DcHomePageBody() {
           toast(
             'bad',
             'Could not save the order',
-            err instanceof Error ? err.message : 'PATCH /admin/settings failed',
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -184,7 +184,7 @@ function DcHomePageBody() {
           toast(
             'bad',
             'Could not save the layout',
-            err instanceof Error ? err.message : 'PATCH /admin/settings failed',
+            err instanceof Error ? err.message : 'That did not go through. Please try again.',
           ),
       },
     )
@@ -230,7 +230,7 @@ function DcHomePageBody() {
       ) : !draft ? (
         <DcErrorState
           error="GET /admin/settings → 200 without a homepage block"
-          hint="The payload has no homepage section config, so there is nothing to toggle."
+          hint="There are no homepage sections to show yet."
           onRetry={() => void settings.refetch()}
         />
       ) : (
@@ -263,7 +263,7 @@ function DcHomePageBody() {
               <span
                 style={{
                   flex: 1,
-                  font: `500 12.5px/1.5 ${FONT}`,
+                  font: `500 13px/1.5 ${FONT}`,
                   color: 'var(--ink-2)',
                   textWrap: 'pretty',
                 }}
@@ -288,7 +288,7 @@ function DcHomePageBody() {
                 style={{
                   flex: 1,
                   minWidth: 150,
-                  font: `600 13.5px/1.3 ${FONT}`,
+                  font: `700 15px/1.25 ${FONT}`,
                   color: 'var(--ink)',
                 }}
               >
@@ -300,7 +300,7 @@ function DcHomePageBody() {
             <p
               style={{
                 margin: 0,
-                font: `400 12px/1.55 ${FONT}`,
+                font: `400 12.5px/1.55 ${FONT}`,
                 color: 'var(--ink-3)',
                 paddingBottom: 10,
                 textWrap: 'pretty',
@@ -332,7 +332,7 @@ function DcHomePageBody() {
                       borderRadius: 8,
                       border: '1px solid var(--line)',
                       background: 'var(--surface-2)',
-                      font: `600 11px/1 ${MONO}`,
+                      font: `600 12px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                     }}
                   >
@@ -366,7 +366,7 @@ function DcHomePageBody() {
                   >
                     <span
                       style={{
-                        font: `500 12.5px/1.3 ${FONT}`,
+                        font: `500 13px/1.3 ${FONT}`,
                         color: on ? 'var(--ink)' : 'var(--ink-3)',
                       }}
                     >
@@ -374,7 +374,7 @@ function DcHomePageBody() {
                     </span>
                     <span
                       style={{
-                        font: `400 11.5px/1.4 ${FONT}`,
+                        font: `400 12px/1.4 ${FONT}`,
                         color: 'var(--ink-3)',
                         textWrap: 'pretty',
                       }}
@@ -390,14 +390,14 @@ function DcHomePageBody() {
                       className="dc-hover-ink"
                       style={{
                         flex: 'none',
-                        height: 30,
-                        padding: '0 11px',
-                        borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface-2)',
-                        color: 'var(--ink-2)',
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 999,
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
+                        color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `600 12px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       {s.editLabel}
@@ -412,9 +412,8 @@ function DcHomePageBody() {
                       gap: 5,
                       height: 24,
                       padding: '0 9px',
-                      borderRadius: 6,
-                      font: `600 10.5px/1 ${FONT}`,
-                      letterSpacing: '.05em',
+                      borderRadius: 99,
+                      font: `600 11.5px/1 ${FONT}`,
                       border: `1px solid ${t.bd}`,
                       background: t.bg,
                       color: t.fg,
@@ -437,11 +436,11 @@ function DcHomePageBody() {
                       gap: 6,
                       height: 30,
                       padding: '0 12px',
-                      borderRadius: 8,
+                      borderRadius: 999,
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
-                      border: `1px solid ${on ? 'var(--line)' : 'var(--violet-solid)'}`,
-                      background: on ? 'var(--surface-2)' : 'var(--violet-solid)',
+                      font: `600 12.5px/1 ${FONT}`,
+                      border: '1px solid transparent',
+                      background: on ? 'var(--dc-btn-fill)' : 'var(--violet-solid)',
                       color: on ? 'var(--ink-2)' : 'var(--on-violet)',
                     }}
                   >
@@ -465,7 +464,7 @@ function DcHomePageBody() {
               PATCH for each block — pointing there beats a second editor that
               could disagree with it. */}
           <div style={{ ...card, padding: '6px 16px 8px' }}>
-            <div style={{ padding: '11px 0 9px', font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
+            <div style={{ padding: '11px 0 9px', font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
               Section content lives elsewhere
             </div>
             <Where
@@ -530,13 +529,13 @@ function HomeIconBtn({ icon, title, onClick }: { icon: string; title: string; on
       style={{
         display: 'grid',
         placeItems: 'center',
-        width: 28,
-        height: 28,
+        width: 32,
+        height: 32,
         flex: 'none',
-        borderRadius: 8,
-        border: '1px solid var(--line)',
-        background: 'var(--surface-2)',
-        color: 'var(--ink-3)',
+        borderRadius: 999,
+        border: '1px solid transparent',
+        background: 'var(--dc-btn-fill)',
+        color: 'var(--ink)',
         cursor: 'pointer',
       }}
     >
@@ -548,7 +547,7 @@ function HomeIconBtn({ icon, title, onClick }: { icon: string; title: string; on
 function Dot({ color, label }: { color: string; label: string }) {
   return (
     <span
-      style={{ display: 'flex', alignItems: 'center', gap: 6, font: `600 11px/1 ${FONT}`, color }}
+      style={{ display: 'flex', alignItems: 'center', gap: 6, font: `600 12px/1 ${FONT}`, color }}
     >
       <span style={{ width: 6, height: 6, borderRadius: 99, background: color }} />
       {label}
@@ -601,9 +600,9 @@ function Where({
         <DcIcon name={icon} size={13} />
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
+        <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{title}</span>
         <span
-          style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
+          style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)', textWrap: 'pretty' }}
         >
           {sub}
         </span>

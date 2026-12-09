@@ -12,7 +12,7 @@ import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/bloc
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import {
   createBanner,
   deleteBanner,
@@ -32,7 +32,7 @@ const HERO_POSITION = 'hero'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -117,7 +117,7 @@ function DcHeroSliderBody() {
       toast(
         'bad',
         'Could not update the slide',
-        err instanceof Error ? err.message : 'PATCH /admin/banners/:id failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     },
   })
@@ -179,7 +179,7 @@ function DcHeroSliderBody() {
       toast(
         'bad',
         'Could not create the slide',
-        err instanceof Error ? err.message : 'POST /admin/banners failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     },
   })
@@ -219,7 +219,7 @@ function DcHeroSliderBody() {
       toast(
         'bad',
         'Could not save the slide',
-        err instanceof Error ? err.message : 'PATCH /admin/banners/:id failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     },
   })
@@ -244,7 +244,7 @@ function DcHeroSliderBody() {
       toast(
         'bad',
         'Could not delete the slide',
-        err instanceof Error ? err.message : 'DELETE /admin/banners/:id failed',
+        err instanceof Error ? err.message : 'That did not go through. Please try again.',
       )
     },
   })
@@ -328,7 +328,7 @@ function DcHeroSliderBody() {
             <span
               style={{
                 flex: 1,
-                font: `500 12.5px/1.5 ${FONT}`,
+                font: `500 13px/1.5 ${FONT}`,
                 color: 'var(--ink-2)',
                 textWrap: 'pretty',
               }}
@@ -352,7 +352,7 @@ function DcHeroSliderBody() {
                 style={{
                   flex: 1,
                   minWidth: 140,
-                  font: `600 13.5px/1.3 ${FONT}`,
+                  font: `700 15px/1.25 ${FONT}`,
                   color: 'var(--ink)',
                 }}
               >
@@ -398,7 +398,7 @@ function DcHeroSliderBody() {
                     {b.subtitle ? (
                       <span
                         style={{
-                          font: `400 11.5px/1.4 ${FONT}`,
+                          font: `400 12px/1.4 ${FONT}`,
                           color: 'var(--ink-3)',
                           textWrap: 'pretty',
                         }}
@@ -406,7 +406,7 @@ function DcHeroSliderBody() {
                         {b.subtitle}
                       </span>
                     ) : null}
-                    <span style={{ font: `400 11px/1.3 ${MONO}`, color: 'var(--ink-3)' }}>
+                    <span style={{ font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                       {b.linkUrl?.trim() || 'no link'}
                     </span>
                   </span>
@@ -432,9 +432,8 @@ function DcHeroSliderBody() {
                       gap: 5,
                       height: 24,
                       padding: '0 9px',
-                      borderRadius: 6,
-                      font: `600 10.5px/1 ${FONT}`,
-                      letterSpacing: '.05em',
+                      borderRadius: 99,
+                      font: `600 11.5px/1 ${FONT}`,
                       border: `1px solid ${tone.bd}`,
                       background: tone.bg,
                       color: tone.fg,
@@ -462,14 +461,14 @@ function DcHeroSliderBody() {
                       }}
                       className="dc-hover-ink"
                       style={{
-                        height: 30,
-                        padding: '0 11px',
-                        borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface-2)',
-                        color: 'var(--ink-2)',
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 999,
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
+                        color: 'var(--ink)',
                         cursor: 'pointer',
-                        font: `600 12px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       Edit
@@ -484,11 +483,11 @@ function DcHeroSliderBody() {
                         gap: 6,
                         height: 30,
                         padding: '0 12px',
-                        borderRadius: 8,
+                        borderRadius: 999,
                         cursor: busy ? 'not-allowed' : 'pointer',
-                        font: `600 12px/1 ${FONT}`,
-                        border: `1px solid ${b.isActive ? 'var(--line)' : 'var(--violet-solid)'}`,
-                        background: b.isActive ? 'var(--surface-2)' : 'var(--violet-solid)',
+                        font: `600 12.5px/1 ${FONT}`,
+                        border: '1px solid transparent',
+                        background: b.isActive ? 'var(--dc-btn-fill)' : 'var(--violet-solid)',
                         color: b.isActive ? 'var(--ink-2)' : 'var(--on-violet)',
                       }}
                     >
@@ -723,8 +722,7 @@ function HeroMediaPreview({
           borderRadius: 4,
           background: 'rgba(10,10,12,.78)',
           color: 'var(--on-violet)',
-          font: `700 9px/1 ${FONT}`,
-          letterSpacing: '.06em',
+          font: `700 11px/1 ${FONT}`,
         }}
       >
         {classified.kind === 'youtube'
@@ -738,7 +736,7 @@ function HeroMediaPreview({
   if (!url || failed) {
     return (
       <span role="img" aria-label={failed ? `${label} unavailable` : `${label} not selected`} style={frameStyle}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: `600 11px/1 ${FONT}` }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: `600 12px/1 ${FONT}` }}>
           <DcIcon name={isVideo ? 'icon-play' : 'icon-image'} size={14} />{' '}
           {failed ? 'Preview unavailable' : isVideo ? 'Video URL' : 'Choose image'}
         </span>
@@ -787,17 +785,17 @@ const pickerButton = {
   padding: '0 11px',
   marginTop: -5,
   borderRadius: 8,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
-  color: 'var(--ink-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-btn-fill)',
+  color: 'var(--ink)',
   cursor: 'pointer',
-  font: `600 11.5px/1 ${FONT}`,
+  font: `600 12px/1 ${FONT}`,
 } as const
 
 function Dot({ color, label }: { color: string; label: string }) {
   return (
     <span
-      style={{ display: 'flex', alignItems: 'center', gap: 6, font: `600 11px/1 ${FONT}`, color }}
+      style={{ display: 'flex', alignItems: 'center', gap: 6, font: `600 12px/1 ${FONT}`, color }}
     >
       <span style={{ width: 6, height: 6, borderRadius: 99, background: color }} />
       {label}
@@ -832,8 +830,8 @@ function IconBtn({
         width: 30,
         height: 30,
         flex: 'none',
-        borderRadius: 8,
-        border: `1px solid ${danger ? 'var(--bad-bd)' : 'var(--line)'}`,
+        borderRadius: 999,
+        border: '1px solid transparent',
         background: danger ? 'var(--bad-soft)' : 'var(--surface-2)',
         color: danger ? 'var(--bad)' : 'var(--ink-3)',
         cursor: disabled ? 'not-allowed' : 'pointer',

@@ -19,12 +19,12 @@ import { arrayMove, DcSortableList, useDcSortable } from '@/components/dc/DcSort
 const SLOT_RATIO = '4 / 5'
 
 const SLOT_META = [
-  { key: 'main', label: 'Main card thumbnail', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'front', label: 'Front', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'back', label: 'Back', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'cuff', label: 'Cuff detail', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'model', label: 'On model', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
-  { key: 'fabric', label: 'Fabric close-up', hint: 'Upload · URL · library', ratio: SLOT_RATIO },
+  { key: 'main', label: 'Main card thumbnail', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'front', label: 'Front', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'back', label: 'Back', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'cuff', label: 'Cuff detail', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'model', label: 'On model', hint: 'Add photo', ratio: SLOT_RATIO },
+  { key: 'fabric', label: 'Fabric close-up', hint: 'Add photo', ratio: SLOT_RATIO },
 ] as const
 
 function padSlots(urls: string[]): string[] {
@@ -47,6 +47,8 @@ export function DcProductMediaSlots({
   onAltChange,
   disabled,
   uploadFolder = 'products',
+  excludeUrls = imageUrls,
+  productId,
   categoryId,
   categoryName,
   categoryImage,
@@ -62,6 +64,10 @@ export function DcProductMediaSlots({
   disabled?: boolean
   /** Department folder e.g. products-men — keeps library organised. */
   uploadFolder?: string
+  /** Image URLs already assigned to this product, hidden from the picker. */
+  excludeUrls?: string[]
+  /** Saved product being edited — its own photos stay pickable while editing. */
+  productId?: string
   categoryId?: string
   categoryName?: string
   categoryImage?: string | null
@@ -78,7 +84,6 @@ export function DcProductMediaSlots({
   const [dropTarget, setDropTarget] = useState<number | null>(null)
   const inputRefs = useRef<Array<HTMLInputElement | null>>([])
   const slots = padSlots(imageUrls)
-  const filled = slots.filter(Boolean).length
   const homepageUrl = (categoryImage ?? '').trim()
 
   const emit = useCallback(
@@ -161,24 +166,6 @@ export function DcProductMediaSlots({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {filled === 0 ? (
-        <div
-          style={{
-            border: '1px solid var(--line)',
-            borderRadius: 12,
-            background: 'var(--surface-2)',
-            padding: '12px 14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 5,
-          }}
-        >
-          <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink)' }}>Start with the main card photo</span>
-          <span style={{ font: `400 11.5px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-            Fill the first slot first. The storefront card, product page lead image, and most shares all start from that photo.
-          </span>
-        </div>
-      ) : null}
       <DcSortableList
         ids={SLOT_META.map((slot) => slot.key)}
         layout="grid"
@@ -291,8 +278,7 @@ export function DcProductMediaSlots({
                           borderRadius: 6,
                           background: 'rgba(10,10,12,.78)',
                           color: 'var(--on-violet)',
-                          font: `700 9px/1 ${FONT}`,
-                          letterSpacing: '.06em',
+                          font: `700 11px/1 ${FONT}`,
                         }}
                       >
                         HOMEPAGE
@@ -359,19 +345,14 @@ export function DcProductMediaSlots({
                         <DcIcon name="icon-image-plus" size={16} />
                       )}
                     </span>
-                    <span style={{ font: `500 11px/1.35 ${FONT}`, color: 'var(--ink-3)', maxWidth: 120 }}>
-                      {busy ? 'Uploading…' : index === 0 ? 'Start here' : slot.hint}
+                    <span style={{ font: `500 12px/1.35 ${FONT}`, color: 'var(--ink-3)', maxWidth: 120 }}>
+                      {busy ? 'Uploading…' : index === 0 ? 'Add main photo' : slot.hint}
                     </span>
-                    {!busy ? (
-                      <span style={{ font: `400 10px/1.35 ${FONT}`, color: 'var(--ink-3)', maxWidth: 140, opacity: 0.78 }}>
-                        {index === 0 ? 'Main storefront thumbnail' : 'Optional detail angle'}
-                      </span>
-                    ) : null}
                   </span>
                 )}
               </button>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ flex: 1, minWidth: 0, font: `500 11px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
+                <span style={{ flex: 1, minWidth: 0, font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-2)' }}>
                   {slot.label}
                 </span>
                 <button
@@ -396,15 +377,15 @@ export function DcProductMediaSlots({
                   aria-label={`Move ${slot.label} earlier`}
                   onClick={() => reorderSlots(index, index - 1)}
                   style={{
-                    height: 30,
-                    width: 30,
+                    height: 32,
+                    width: 32,
                     display: 'grid',
                     placeItems: 'center',
-                    borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface)',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     cursor: disabled || !url || index === 0 ? 'default' : 'pointer',
-                    color: 'var(--ink-2)',
+                    color: 'var(--ink)',
                   }}
                 >
                   <DcIcon name="icon-chevron-up" size={12} />
@@ -415,15 +396,15 @@ export function DcProductMediaSlots({
                   aria-label={`Move ${slot.label} later`}
                   onClick={() => reorderSlots(index, index + 1)}
                   style={{
-                    height: 30,
-                    width: 30,
+                    height: 32,
+                    width: 32,
                     display: 'grid',
                     placeItems: 'center',
-                    borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface)',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     cursor: disabled || !url || index === SLOT_META.length - 1 ? 'default' : 'pointer',
-                    color: 'var(--ink-2)',
+                    color: 'var(--ink)',
                   }}
                 >
                   <DcIcon name="icon-chevron-down" size={12} />
@@ -439,10 +420,10 @@ export function DcProductMediaSlots({
                     height: 30,
                     padding: '0 6px',
                     borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-field-fill)',
                     color: 'var(--ink-2)',
-                    font: `600 10.5px/1 ${FONT}`,
+                    font: `600 11.5px/1 ${FONT}`,
                   }}
                 >
                   {SLOT_META.map((option, optionIndex) => (
@@ -462,14 +443,14 @@ export function DcProductMediaSlots({
                         : 'Use this photo as the homepage category tile'
                     }
                     style={{
-                      height: 30,
+                      height: 34,
                       padding: '0 8px',
-                      borderRadius: 8,
-                      border: `1px solid ${isHomepage ? 'var(--violet-solid)' : 'var(--line)'}`,
-                      background: isHomepage ? 'var(--violet-soft)' : 'var(--surface)',
+                      borderRadius: 999,
+                      border: '1px solid transparent',
+                      background: isHomepage ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
                       cursor: disabled || !url || isHomepage ? 'default' : 'pointer',
-                      font: `600 10px/1 ${FONT}`,
-                      color: isHomepage ? 'var(--violet)' : 'var(--ink-2)',
+                      font: `600 13px/1 ${FONT}`,
+                      color: isHomepage ? 'var(--on-violet)' : 'var(--ink)',
                       whiteSpace: 'nowrap',
                     }}
                   >
@@ -489,10 +470,10 @@ export function DcProductMediaSlots({
                     height: 30,
                     padding: '0 8px',
                     borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface)',
+                    border: '1px solid transparent',
+                    background: 'var(--dc-field-fill)',
                     color: 'var(--ink)',
-                    font: `400 11px/1 ${MONO}`,
+                    font: `400 12px/1 ${MONO}`,
                   }}
                 />
                 <button
@@ -501,14 +482,14 @@ export function DcProductMediaSlots({
                   onClick={() => applyUrl(index)}
                   title="Use link"
                   style={{
-                    height: 30,
-                    padding: '0 8px',
-                    borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface)',
+                    height: 34,
+                    padding: '0 14px',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     cursor: 'pointer',
-                    font: `600 10px/1 ${FONT}`,
-                    color: 'var(--ink-2)',
+                    font: `700 13px/1 ${FONT}`,
+                    color: 'var(--ink)',
                   }}
                 >
                   Link
@@ -519,15 +500,15 @@ export function DcProductMediaSlots({
                   onClick={() => setLibrarySlot(index)}
                   title="Pick from media library"
                   style={{
-                    height: 30,
-                    width: 30,
+                    height: 32,
+                    width: 32,
                     display: 'grid',
                     placeItems: 'center',
-                    borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface)',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     cursor: 'pointer',
-                    color: 'var(--ink-2)',
+                    color: 'var(--ink)',
                   }}
                 >
                   <DcIcon name="icon-folder-open" size={12} />
@@ -563,16 +544,15 @@ export function DcProductMediaSlots({
         </DcField>
       </div>
 
-      <span style={{ font: `400 11px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-        {filled} of 6 filled · first image is the shop card · drag the handle to reorder · tap ••• on a tile for move,
-        link, library and homepage
-        {categoryName ? ` · Set homepage saves the tile for ${categoryName}` : ''} · uploads go to{' '}
-        <code style={{ fontFamily: MONO }}>{uploadFolder}</code>
+      <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+        The first photo is the one shoppers see first. Drag to reorder.
       </span>
 
       <DcMediaPickModal
         open={librarySlot != null}
         preferredFolder={uploadFolder}
+        excludeUrls={excludeUrls}
+        {...(productId ? { productId } : {})}
         onClose={() => setLibrarySlot(null)}
         onPick={(picked) => {
           if (librarySlot != null) writeSlot(librarySlot, picked)

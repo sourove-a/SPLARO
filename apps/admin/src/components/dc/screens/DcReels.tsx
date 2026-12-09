@@ -11,7 +11,7 @@ import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import {
   verifyBannerDeleteSuccess,
   verifyBooleanEquals,
@@ -32,7 +32,7 @@ const REELS_POSITION = 'reels'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -185,8 +185,8 @@ function DcReelsBody() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 0 32px' }}>
         <DcContentNav active="reels" />
         <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-          Reels are banners with position <span style={{ fontFamily: MONO }}>reels</span>. Upload media,
-          then save — green only after the banners API confirms.
+          Reels are banners with position <span style={{ fontFamily: FONT }}>reels</span>. Upload media,
+          then save.
         </p>
 
         {banners.isLoading ? (
@@ -237,7 +237,7 @@ function DcReelsBody() {
                           ...toneStyle(row.isActive ? 'ok' : 'warn'),
                           padding: '3px 8px',
                           borderRadius: 999,
-                          font: `600 10px/1 ${FONT}`,
+                          font: `600 11.5px/1 ${FONT}`,
                           height: 'fit-content',
                         }}
                       >
@@ -263,7 +263,7 @@ function DcReelsBody() {
           </div>
         )}
 
-        <div style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+        <div style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           {active.length} live · {rows.length - active.length} hidden
         </div>
       </div>
@@ -321,10 +321,10 @@ function DcReelsBody() {
 const btn: CSSProperties = {
   height: 30,
   padding: '0 10px',
-  borderRadius: 8,
-  border: '1px solid var(--line)',
-  background: 'var(--bg)',
-  font: `600 12px/1 ${FONT}`,
-  color: 'var(--ink-2)',
+  borderRadius: 999,
+  border: '1px solid transparent',
+  background: 'var(--dc-btn-fill)',
+  font: `700 12.5px/1 ${FONT}`,
+  color: 'var(--ink)',
   cursor: 'pointer',
 }

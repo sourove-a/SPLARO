@@ -1,4 +1,6 @@
+import { uploadProgress } from '@/store/uploadProgressStore'
 import { uploadTimeoutMs } from '@/lib/media/upload-rules'
+import { compressImageForUpload } from '@/lib/media/compress-before-upload'
 
 export type UploadAdminImageOptions = {
   /** Product pipeline ON/OFF. Only applied when folder is `products`. Default true. */
@@ -15,6 +17,16 @@ export type UploadAdminImageOptions = {
   watermark?: boolean
   /** Requested unique upload ID to track pending processing marker. */
   uploadId?: string
+  /**
+   * Shrink a large JPEG in the browser first. Default true — see
+   * `compress-before-upload.ts` for what it costs and what it saves.
+   */
+  compress?: boolean
+  /**
+   * Keep this upload out of the shell's upload indicator. Set it where the
+   * screen already draws its own queue — the media library does.
+   */
+  silent?: boolean
 }
 
 export type UploadAdminImageResult = {
@@ -107,11 +119,52 @@ export async function uploadAdminImage(
   folder = 'products',
   options: UploadAdminImageOptions = {},
 ): Promise<UploadAdminImageResult> {
+  // Every upload reports to the shell indicator unless the screen draws its own
+  // queue. Without this, a product photo or a brand logo uploaded through a
+  // button that simply sat there.
+  const taskId = options.silent ? null : `up-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  if (taskId) uploadProgress.start(taskId, file.name)
+
+  try {
+    return await runUpload(file, folder, options, taskId)
+  } catch (err) {
+    if (taskId) {
+      uploadProgress.patch(taskId, {
+        phase: 'error',
+        error: err instanceof Error ? err.message : 'Upload failed',
+        endedAt: Date.now(),
+      })
+    }
+    throw err
+  }
+}
+
+async function runUpload(
+  file: File,
+  folder: string,
+  options: UploadAdminImageOptions,
+  taskId: string | null,
+): Promise<UploadAdminImageResult> {
+  // Before anything measures or sends it: a 13MB camera JPEG becomes roughly
+  // 1.2MB here, which is the difference between a minutes-long upload and a
+  // short one. Declines to touch anything it cannot improve, so `upload` is the
+  // original file whenever compression was skipped or came out no smaller.
+  const { file: upload } = options.compress === false
+    ? { file }
+    : await compressImageForUpload(file)
+
+  if (taskId) {
+    uploadProgress.patch(taskId, {
+      phase: 'uploading',
+      savedBytes: Math.max(0, file.size - upload.size),
+    })
+  }
+
   const params = new URLSearchParams({
     raw: '1',
     folder,
     optimize: options.optimize === false ? '0' : '1',
-    filename: file.name,
+    filename: upload.name,
   })
   if (options.watermark) params.set('watermark', '1')
   if (options.uploadId) params.set('uploadId', options.uploadId)
@@ -120,11 +173,23 @@ export async function uploadAdminImage(
     if (options.upscalePreviewId) params.set('upscalePreviewId', options.upscalePreviewId)
   }
   const url = `/api/upload?${params.toString()}`
-  const contentType = file.type || 'application/octet-stream'
-  const timeoutMs = uploadTimeoutMs(file.size)
+  const contentType = upload.type || 'application/octet-stream'
+  const timeoutMs = uploadTimeoutMs(upload.size)
+
+  const report = (percent: number) => {
+    options.onProgress?.(percent)
+    if (taskId) {
+      uploadProgress.patch(taskId, {
+        percent,
+        ...(percent >= 100 ? { phase: 'processing' as const } : {}),
+      })
+    }
+  }
 
   if (typeof XMLHttpRequest !== 'undefined') {
-    return uploadWithProgress(url, file, contentType, timeoutMs, options.onProgress, options.signal)
+    const done = await uploadWithProgress(url, upload, contentType, timeoutMs, report, options.signal)
+    if (taskId) uploadProgress.patch(taskId, { phase: 'done', percent: 100, endedAt: Date.now() })
+    return done
   }
 
   const controller = new AbortController()
@@ -134,13 +199,14 @@ export async function uploadAdminImage(
   try {
     const res = await fetch(url, {
       method: 'POST',
-      body: file,
+      body: upload,
       headers: { 'Content-Type': contentType },
       signal: controller.signal,
     })
     const data = (await res.json()) as UploadAdminImageResult & { error?: string }
     if (!res.ok) throw new Error(data.error ?? 'Upload failed')
     if (!data.url) throw new Error('Upload failed')
+    if (taskId) uploadProgress.patch(taskId, { phase: 'done', percent: 100, endedAt: Date.now() })
     return data
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {

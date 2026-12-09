@@ -1,13 +1,9 @@
 import { NextResponse } from 'next/server'
 import {
-  buildInvoiceAccessToken,
-} from '@splaro/config/invoice-access'
-import {
   apiTrackOrders,
   getPhoneAccessToken,
   getSessionToken,
 } from '@/lib/server/api-auth'
-import { getOrdersByPhone } from '@/lib/server/orders'
 import type { StoredOrder } from '@/lib/orders'
 import type { CartItem } from '@/store/cartStore'
 
@@ -43,17 +39,19 @@ function mapApiOrder(raw: Record<string, unknown>): StoredOrder | null {
   const publicId = String(raw.invoiceNumber ?? raw.orderCode ?? '').trim()
   if (!publicId || publicId === 'undefined') return null
 
+  // Pass on only the key the API chose to give. The API leaves it out when the
+  // asker has not shown the order is theirs; minting one here would hand them
+  // the invoice — full name and address — anyway.
   const accessKeyRaw = raw.invoiceAccessKey
   const invoiceAccessKey =
-    typeof accessKeyRaw === 'string' && accessKeyRaw.trim()
-      ? accessKeyRaw.trim()
-      : buildInvoiceAccessToken(publicId)
+    typeof accessKeyRaw === 'string' && accessKeyRaw.trim() ? accessKeyRaw.trim() : ''
 
   const rawItems = Array.isArray(raw.items) ? raw.items : []
   const mapped: StoredOrder = {
     id: publicId,
     invoiceNumber: publicId,
-    invoiceAccessKey,
+    ...(invoiceAccessKey ? { invoiceAccessKey } : {}),
+    ...(raw.detailsHidden === true ? { detailsHidden: true } : {}),
     createdAt: String(raw.createdAt),
     ...(raw.updatedAt ? { updatedAt: String(raw.updatedAt) } : {}),
     ...(raw.status ? { status: String(raw.status) } : {}),
@@ -118,60 +116,18 @@ export async function GET(request: Request) {
     ...(orderRef ? { invoice: orderRef } : {}),
   })
 
-  let orders: StoredOrder[] = []
-
-  if ('orders' in trackResult) {
-    orders = trackResult.orders
-      .map(mapApiOrder)
-      .filter((order): order is StoredOrder => Boolean(order))
-  } else {
+  if (!('orders' in trackResult)) {
     if (trackResult.requiresOtp) {
-      return NextResponse.json(
-        { error: trackResult.error, requiresOtp: true },
-        { status: 401 },
-      )
+      return NextResponse.json({ error: trackResult.error, requiresOtp: true }, { status: 401 })
     }
-    if (trackResult.status >= 500) {
-      return NextResponse.json({ error: trackResult.error }, { status: trackResult.status })
-    }
-    if (trackResult.status === 401 || trackResult.status === 403) {
-      return NextResponse.json({ error: trackResult.error }, { status: trackResult.status })
-    }
-
-    if (!phone) {
-      return NextResponse.json({ error: trackResult.error }, { status: trackResult.status })
-    }
-
-    const localOrders = await getOrdersByPhone(phone)
-    orders = localOrders.map((order) => ({
-      id: order.id,
-      invoiceNumber: order.invoiceNumber,
-      ...(order.invoiceAccessKey ? { invoiceAccessKey: order.invoiceAccessKey } : {}),
-      createdAt: order.createdAt,
-      updatedAt: order.updatedAt,
-      status: order.status,
-      customer: {
-        ...order.customer,
-        payment: order.payment.method,
-      },
-      items: order.items.map((item) => ({
-        productId: item.productId,
-        variantId: item.variantId ?? item.productId,
-        quantity: item.quantity,
-        name: item.name,
-        price: item.price,
-        image: item.image,
-        slug: item.slug,
-        ...(item.size ? { size: item.size } : {}),
-        ...(item.color ? { color: item.color } : {}),
-      })),
-      subtotal: order.subtotal,
-      delivery: order.delivery,
-      discount: order.discount,
-      total: order.total,
-      ...(order.tracking ? { tracking: order.tracking } : {}),
-    }))
+    // No second, unauthenticated lookup: the old fallback asked the same API
+    // again and re-minted the invoice keys the first answer withheld.
+    return NextResponse.json({ error: trackResult.error }, { status: trackResult.status })
   }
+
+  let orders = trackResult.orders
+    .map(mapApiOrder)
+    .filter((order): order is StoredOrder => Boolean(order))
 
   if (orderRef) {
     const needle = orderRef.toLowerCase()

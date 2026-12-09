@@ -1,5 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common'
+import { Injectable, NotFoundException, BadRequestException, Optional } from '@nestjs/common'
 import { PrismaService } from '../../common/prisma.service'
+import {
+  ProcurementMailerService,
+  toEmailLineItems,
+  type SupplierMailResult,
+} from './procurement-mailer.service'
 import { resolveStoreId } from '../../common/store.util'
 import { GoogleSearchConsoleService } from '../google-workspace/google-search-console.service'
 import {
@@ -12,10 +17,15 @@ import {
   applyPaymentToBalance,
   applyPurchaseToBalance,
   computePurchaseTotals,
+  describeEta,
   fromPaisa,
   nextSequenceCode,
   normalizePhone,
+  normalizeLeadTimeDays,
   normalizePurchaseItems,
+  resolveExpectedAt,
+  reversePurchaseFromBalance,
+  reverseStockDelta,
   splitStockableItems,
   type PurchaseItemInput,
 } from './procurement.core'
@@ -36,7 +46,20 @@ export class AdminHubService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly searchConsole: GoogleSearchConsoleService,
+    @Optional() private readonly supplierMail?: ProcurementMailerService,
   ) {}
+
+  /**
+   * Uniform answer when procurement is asked to email a supplier but the mailer
+   * is not wired in — so a caller never has to branch on the service existing.
+   */
+  private mailUnavailable(): SupplierMailResult {
+    return {
+      emailed: false,
+      reason: 'failed',
+      detail: 'The supplier mailer is not available on this deployment.',
+    }
+  }
 
   private sid(storeIdOrSlug: string) {
     return resolveStoreId(this.prisma, storeIdOrSlug)
@@ -188,7 +211,14 @@ export class AdminHubService {
 
   async createBlogPost(
     storeIdOrSlug: string,
-    body: { title: string; content?: string; excerpt?: string; status?: 'DRAFT' | 'PUBLISHED' },
+    body: {
+      title: string
+      content?: string
+      excerpt?: string
+      status?: 'DRAFT' | 'PUBLISHED'
+      metaTitle?: string
+      metaDesc?: string
+    },
   ) {
     const storeId = await this.sid(storeIdOrSlug)
     const slug = body.title
@@ -204,6 +234,8 @@ export class AdminHubService {
         slug: uniqueSlug,
         content: body.content ?? '',
         excerpt: body.excerpt,
+        ...(body.metaTitle?.trim() ? { metaTitle: body.metaTitle.trim() } : {}),
+        ...(body.metaDesc?.trim() ? { metaDesc: body.metaDesc.trim() } : {}),
         status: body.status ?? 'DRAFT',
         ...(body.status === 'PUBLISHED' ? { publishedAt: new Date() } : {}),
       },
@@ -694,6 +726,7 @@ export class AdminHubService {
       address?: string
       note?: string
       marketId?: string
+      leadTimeDays?: number | null
       categoryIds?: string[]
     },
   ) {
@@ -745,6 +778,7 @@ export class AdminHubService {
         address: body.address?.trim() || null,
         note: body.note?.trim() || null,
         marketId: body.marketId?.trim() || null,
+        leadTimeDays: normalizeLeadTimeDays(body.leadTimeDays),
         categories: categoryIds.length
           ? { create: categoryIds.map((categoryId) => ({ categoryId })) }
           : undefined,
@@ -769,6 +803,7 @@ export class AdminHubService {
       address?: string
       note?: string
       marketId?: string | null
+      leadTimeDays?: number | null
       categoryIds?: string[]
       isActive?: boolean
     },
@@ -825,6 +860,8 @@ export class AdminHubService {
           address: body.address?.trim() ?? undefined,
           note: body.note?.trim() ?? undefined,
           marketId: body.marketId === undefined ? undefined : body.marketId || null,
+          leadTimeDays:
+            body.leadTimeDays === undefined ? undefined : normalizeLeadTimeDays(body.leadTimeDays),
           isActive: body.isActive ?? undefined,
         },
         include: {
@@ -841,6 +878,9 @@ export class AdminHubService {
       supplierId: string
       marketId?: string
       purchasedAt?: string
+      expectedAt?: string | null
+      /** Send the supplier their copy of the order. Defaults to on. */
+      emailSupplier?: boolean
       notes?: string
       discount?: number
       transportCost?: number
@@ -901,6 +941,17 @@ export class AdminHubService {
       throw new BadRequestException('purchasedAt is not a valid date')
     }
 
+    if (body.expectedAt && Number.isNaN(new Date(body.expectedAt).getTime())) {
+      throw new BadRequestException('expectedAt is not a valid date')
+    }
+    // Falls back to the supplier's lead time, so a shop that has measured one
+    // gets an ETA on every PO without typing it.
+    const expectedAt = resolveExpectedAt({
+      ...(body.expectedAt === undefined ? {} : { expectedAt: body.expectedAt }),
+      purchasedAt,
+      leadTimeDays: supplier.leadTimeDays,
+    })
+
     const existingNumbers = await this.prisma.purchaseOrder.findMany({
       where: { storeId },
       select: { poNumber: true },
@@ -910,8 +961,8 @@ export class AdminHubService {
       existingNumbers.map((row) => row.poNumber),
     )
 
-    return this.prisma.$transaction(async (tx) => {
-      const created = await tx.purchaseOrder.create({
+    const created = await this.prisma.$transaction(async (tx) => {
+      const order = await tx.purchaseOrder.create({
         data: {
           storeId,
           supplierId: supplier.id,
@@ -919,6 +970,7 @@ export class AdminHubService {
           poNumber,
           status: 'DRAFT',
           purchasedAt,
+          expectedAt,
           subtotal: totals.subtotal,
           discount: totals.discount,
           transportCost: totals.transportCost,
@@ -977,7 +1029,7 @@ export class AdminHubService {
           data: {
             storeId,
             supplierId: supplier.id,
-            purchaseOrderId: created.id,
+            purchaseOrderId: order.id,
             amount: totals.paidAmount,
             method: body.paymentMethod?.trim() || null,
             note: `Paid at entry · ${poNumber}`,
@@ -986,19 +1038,66 @@ export class AdminHubService {
         })
       }
 
-      return created
+      return order
     })
+
+    // Sent after the transaction commits, never inside it: an email cannot be
+    // unsent, and a rollback would leave the supplier holding an order the
+    // shop has no record of.
+    const supplierEmail =
+      body.emailSupplier === false
+        ? (this.supplierMail?.skipped() ?? this.mailUnavailable())
+        : ((await this.supplierMail?.send(storeId, {
+            kind: 'purchase-order',
+            supplier: { name: supplier.name, email: supplier.email },
+            poNumber,
+            purchasedAt,
+            expectedAt,
+            items: toEmailLineItems(created.items),
+            totals,
+            notes: created.notes,
+          })) ?? this.mailUnavailable())
+
+    return { ...created, supplierEmail }
+  }
+
+  /**
+   * Send the supplier their copy of an order again.
+   *
+   * Its own endpoint because the first attempt fails for reasons an operator
+   * fixes afterwards — no address on the supplier, SMTP not yet configured —
+   * and re-raising the purchase order to trigger another send would double the
+   * money.
+   */
+  async emailPurchaseOrderToSupplier(storeIdOrSlug: string, purchaseOrderId: string) {
+    const storeId = await this.sid(storeIdOrSlug)
+    const po = await this.prisma.purchaseOrder.findFirst({
+      where: { id: purchaseOrderId, storeId },
+      select: { id: true, poNumber: true },
+    })
+    if (!po) throw new NotFoundException('Purchase order not found')
+
+    const supplierEmail =
+      (await this.supplierMail?.sendForPurchaseOrder(storeId, po.id, 'purchase-order')) ??
+      this.mailUnavailable()
+    return { poNumber: po.poNumber, supplierEmail }
   }
 
   async receiveGoodsGrn(
     storeIdOrSlug: string,
-    body: { purchaseOrderId?: string; notes?: string; receivedBy?: string },
+    body: {
+      purchaseOrderId?: string
+      notes?: string
+      receivedBy?: string
+      /** Confirm the counted quantities back to the supplier. Defaults to on. */
+      emailSupplier?: boolean
+    },
   ) {
     const storeId = await this.sid(storeIdOrSlug)
     const purchaseOrderId = body.purchaseOrderId?.trim()
     if (!purchaseOrderId) throw new BadRequestException('purchaseOrderId is required')
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const po = await tx.purchaseOrder.findFirst({
         where: { id: purchaseOrderId, storeId },
         include: { items: true },
@@ -1102,6 +1201,254 @@ export class AdminHubService {
         skippedLines: skipped.length + (stockable.length - stockedLines),
       }
     })
+
+    // A second receive of the same PO claims no rows and files no GRN, so it
+    // must not tell the supplier their goods were counted in twice.
+    if (result.alreadyReceived || body.emailSupplier === false) {
+      return { ...result, supplierEmail: this.supplierMail?.skipped() ?? this.mailUnavailable() }
+    }
+
+    const supplierEmail =
+      (await this.supplierMail?.sendForPurchaseOrder(storeId, purchaseOrderId, 'goods-received', {
+        grnNumber: result.grn?.grnNumber ?? null,
+        receivedAt: result.grn?.receivedAt ?? new Date(),
+      })) ?? this.mailUnavailable()
+
+    return { ...result, supplierEmail }
+  }
+
+  /**
+   * Move a purchase order's ETA.
+   *
+   * Its own endpoint rather than a general PO patch: the supplier ringing to
+   * say "two days late" is the one edit an operator makes to a raised PO, and
+   * it must not carry the risk of rewriting money fields.
+   */
+  async updatePurchaseOrderEta(
+    storeIdOrSlug: string,
+    purchaseOrderId: string,
+    body: { expectedAt?: string | null },
+  ) {
+    const storeId = await this.sid(storeIdOrSlug)
+    const po = await this.prisma.purchaseOrder.findFirst({
+      where: { id: purchaseOrderId, storeId },
+      select: { id: true, poNumber: true, expectedAt: true, status: true },
+    })
+    if (!po) throw new NotFoundException('Purchase order not found')
+
+    const raw = body.expectedAt
+    // An empty string is the date input cleared, which means "no ETA known" —
+    // not "today", which is what `new Date('')` would otherwise produce.
+    const expectedAt = raw === null || raw === undefined || raw === '' ? null : new Date(raw)
+    if (expectedAt && Number.isNaN(expectedAt.getTime())) {
+      throw new BadRequestException('expectedAt is not a valid date')
+    }
+
+    const updated = await this.prisma.purchaseOrder.update({
+      where: { id: po.id },
+      data: { expectedAt },
+      select: { id: true, poNumber: true, status: true, expectedAt: true },
+    })
+    // The caller gets the same "in 3 days / 2 days late" reading the screen
+    // shows, rather than each consumer re-deriving it from the raw timestamp.
+    return {
+      purchaseOrder: updated,
+      previousExpectedAt: po.expectedAt,
+      eta: describeEta(updated.expectedAt),
+    }
+  }
+
+  /**
+   * Delete a purchase order raised by mistake, unwinding everything it did.
+   *
+   * A PO is not an inert row: raising one moved the supplier balance and wrote
+   * a ledger entry, and receiving it added stock. Deleting the row alone would
+   * leave a supplier owed money for a purchase that no longer exists, so the
+   * whole chain is reversed inside one transaction — stock first, then the
+   * payments booked against it, then the balance.
+   */
+  async deletePurchaseOrder(
+    storeIdOrSlug: string,
+    purchaseOrderId: string,
+    options: { deletedBy?: string; emailSupplier?: boolean } = {},
+  ) {
+    const storeId = await this.sid(storeIdOrSlug)
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const po = await tx.purchaseOrder.findFirst({
+        where: { id: purchaseOrderId, storeId },
+        include: { items: true, supplier: true, grns: { select: { grnNumber: true } } },
+      })
+      if (!po) throw new NotFoundException('Purchase order not found')
+
+      const deletedBy = options.deletedBy?.trim() || null
+      const note = `PO ${po.poNumber} deleted${deletedBy ? ` by ${deletedBy}` : ''}`
+      let reversedLines = 0
+      let unreturnedUnits = 0
+
+      if (po.stockApplied) {
+        // Same variant resolution the receive used, so exactly the lines that
+        // added stock are the lines that give it back.
+        const { stockable } = splitStockableItems(po.items)
+        for (const item of stockable) {
+          const variant = item.variantId
+            ? await tx.productVariant.findFirst({
+                where: { id: item.variantId, product: { storeId } },
+                select: { id: true, sku: true, stock: true, productId: true },
+              })
+            : await tx.productVariant.findFirst({
+                where: { sku: item.sku ?? undefined, product: { storeId } },
+                select: { id: true, sku: true, stock: true, productId: true },
+              })
+          if (!variant) continue
+
+          const quantityBefore = variant.stock
+          const { quantityAfter, removed } = reverseStockDelta(quantityBefore, item.quantity)
+          unreturnedUnits += item.quantity - removed
+          if (removed === 0) continue
+
+          await tx.productVariant.update({
+            where: { id: variant.id },
+            data: { stock: quantityAfter },
+          })
+          await tx.stockMovementLog.create({
+            data: {
+              storeId,
+              variantId: variant.id,
+              sku: variant.sku,
+              // ADJUSTMENT, not PURCHASE: this is a correction of a mistaken
+              // entry, and reporting must not read it as buying goods back.
+              reason: 'ADJUSTMENT',
+              quantityBefore,
+              quantityAfter,
+              delta: -removed,
+              note,
+              changedBy: deletedBy,
+            },
+          })
+          await tx.inventoryLog.create({
+            data: {
+              productId: variant.productId,
+              variantId: variant.id,
+              action: 'ADJUSTMENT',
+              quantity: -removed,
+              stockBefore: quantityBefore,
+              stockAfter: quantityAfter,
+              note,
+              createdBy: deletedBy,
+            },
+          })
+          reversedLines += 1
+        }
+      }
+
+      const payments = await tx.supplierPayment.deleteMany({
+        where: { purchaseOrderId: po.id },
+      })
+
+      const balance = reversePurchaseFromBalance(
+        { dueAmount: Number(po.supplier.dueAmount), paidAmount: Number(po.supplier.paidAmount) },
+        { dueAmount: Number(po.dueAmount), paidAmount: Number(po.paidAmount) },
+      )
+      await tx.supplier.update({
+        where: { id: po.supplierId },
+        data: { dueAmount: balance.dueAmount, paidAmount: balance.paidAmount },
+      })
+      // The ledger keeps the reversal rather than dropping the PURCHASE row:
+      // the supplier's history has to explain why the balance moved back.
+      await tx.supplierLedgerEntry.create({
+        data: {
+          supplierId: po.supplierId,
+          type: 'REVERSAL',
+          amount: Number(po.total),
+          balance: balance.dueAmount,
+          // Spells out both halves: the earlier PURCHASE and PAYMENT rows stay
+          // in the ledger, so without this the balance appears to jump.
+          note: `${note} · reversed ${Number(po.dueAmount)} due and ${Number(po.paidAmount)} paid`,
+        },
+      })
+
+      // Items and GRNs cascade on the PO row.
+      await tx.purchaseOrder.delete({ where: { id: po.id } })
+
+      return {
+        deleted: true as const,
+        poNumber: po.poNumber,
+        supplier: { id: po.supplierId, name: po.supplier.name, ...balance },
+        reversedStockLines: reversedLines,
+        // Sold before the mistake was spotted, so the shelf cannot give it
+        // back. Surfaced instead of silently clamped.
+        unreturnedUnits,
+        deletedPayments: payments.count,
+        deletedGrns: po.grns.length,
+        // Captured inside the transaction because the row is gone by the time
+        // the cancellation notice goes out.
+        cancelledCopy: {
+          supplierEmailAddress: po.supplier.email,
+          purchasedAt: po.purchasedAt,
+          expectedAt: po.expectedAt,
+          notes: po.notes,
+          items: toEmailLineItems(po.items),
+          totals: {
+            subtotal: Number(po.subtotal),
+            discount: Number(po.discount),
+            transportCost: Number(po.transportCost),
+            otherCost: Number(po.otherCost),
+            total: Number(po.total),
+            paidAmount: Number(po.paidAmount),
+            dueAmount: Number(po.dueAmount),
+          },
+        },
+      }
+    })
+
+    const { cancelledCopy, ...deleted } = result
+    // A supplier who was told to supply has to be told to stop. Skipping this
+    // is how goods arrive against an order the shop has already erased.
+    const supplierEmail =
+      options.emailSupplier === false
+        ? (this.supplierMail?.skipped() ?? this.mailUnavailable())
+        : ((await this.supplierMail?.send(storeId, {
+            kind: 'purchase-cancelled',
+            supplier: { name: deleted.supplier.name, email: cancelledCopy.supplierEmailAddress },
+            poNumber: deleted.poNumber,
+            purchasedAt: cancelledCopy.purchasedAt,
+            expectedAt: cancelledCopy.expectedAt,
+            items: cancelledCopy.items,
+            totals: cancelledCopy.totals,
+            notes: cancelledCopy.notes,
+          })) ?? this.mailUnavailable())
+
+    return { ...deleted, supplierEmail }
+  }
+
+  /**
+   * Delete a supplier added by mistake.
+   *
+   * Only while nothing hangs off it. A supplier with purchase history is not a
+   * typo — deleting it would orphan the money already recorded against it — so
+   * that case is refused with the counts, and the caller archives instead.
+   */
+  async deleteSupplier(storeIdOrSlug: string, supplierId: string) {
+    const storeId = await this.sid(storeIdOrSlug)
+    const supplier = await this.prisma.supplier.findFirst({
+      where: { id: supplierId, storeId },
+      select: { id: true, name: true },
+    })
+    if (!supplier) throw new NotFoundException('Supplier not found')
+
+    const [purchaseOrders, payments] = await Promise.all([
+      this.prisma.purchaseOrder.count({ where: { storeId, supplierId: supplier.id } }),
+      this.prisma.supplierPayment.count({ where: { supplierId: supplier.id } }),
+    ])
+    if (purchaseOrders > 0 || payments > 0) {
+      throw new BadRequestException(
+        `"${supplier.name}" has ${purchaseOrders} purchase order(s) and ${payments} payment(s) on file. Delete those first, or archive the supplier instead.`,
+      )
+    }
+
+    await this.prisma.supplier.delete({ where: { id: supplier.id } })
+    return { deleted: true as const, id: supplier.id, name: supplier.name }
   }
 
   async recordSupplierPayment(
@@ -1115,6 +1462,8 @@ export class AdminHubService {
       note?: string
       paidAt?: string
       createdBy?: string
+      /** Send the supplier a receipt. Defaults to on. */
+      emailSupplier?: boolean
     },
   ) {
     const storeId = await this.sid(storeIdOrSlug)
@@ -1139,7 +1488,7 @@ export class AdminHubService {
       if (!po) throw new NotFoundException('Purchase order not found for this supplier')
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const balance = applyPaymentToBalance(
         { dueAmount: Number(supplier.dueAmount), paidAmount: Number(supplier.paidAmount) },
         amount,
@@ -1190,6 +1539,27 @@ export class AdminHubService {
 
       return { payment, balance }
     })
+
+    // A payment receipt is only meaningful against a specific order; a general
+    // on-account payment has no PO paperwork to attach it to.
+    if (body.emailSupplier === false || !purchaseOrderId) {
+      return { ...result, supplierEmail: this.supplierMail?.skipped() ?? this.mailUnavailable() }
+    }
+
+    const supplierEmail =
+      (await this.supplierMail?.sendForPurchaseOrder(storeId, purchaseOrderId, 'payment-receipt', {
+        payment: {
+          amount,
+          method: body.method?.trim() || null,
+          reference: body.reference?.trim() || null,
+          paidAt,
+          // The supplier cares what they are owed in total, not what is left on
+          // this one order.
+          balanceDue: result.balance.dueAmount,
+        },
+      })) ?? this.mailUnavailable()
+
+    return { ...result, supplierEmail }
   }
 
   async procurementSummary(storeIdOrSlug: string) {

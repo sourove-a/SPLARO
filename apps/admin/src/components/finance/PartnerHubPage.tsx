@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { AdminButton } from '@/components/ui/AdminButton'
 import { FONT } from '@/components/dc/tokens'
+import { DcField, DcModal } from '@/components/dc/DcModal'
 import { PartnerSetupCard } from '@/components/finance/PartnerSetupCard'
 import { toastFail, toastOk, toastApiSaved, toastWarn } from '@/lib/admin/feedback'
 import { verifyNumberEquals, verifyPersisted, verifyStringEquals } from '@/lib/admin/mutation-verify'
@@ -51,15 +52,13 @@ import { cn } from '@/lib/utils/cn'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
 
 const capsLabel = {
-  font: `600 11px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 12px/1 ${FONT}`,
   color: 'var(--ink-3)',
 }
 const EXPENSE_CATEGORIES = [
@@ -84,6 +83,12 @@ type HubTab =
   | 'invest'
   | 'withdraw'
 
+type PartnerProfilePatch = {
+  name: string
+  email: string
+  phone: string
+}
+
 function tabFromHref(href: string): HubTab {
   if (href.includes('/expenses')) return 'expenses'
   if (href.includes('/investments')) return 'invest'
@@ -91,6 +96,10 @@ function tabFromHref(href: string): HubTab {
   if (href.includes('/profit-loss')) return 'profit'
   if (href.includes('/daily-closing')) return 'ledger'
   return 'overview'
+}
+
+function hasPersistedInvite(partner: PartnerAccount): boolean {
+  return partner.inviteStatus?.toUpperCase() === 'INVITED' && Boolean(partner.inviteSentAt)
 }
 
 function PartnerAvatar({
@@ -135,7 +144,7 @@ function PartnerAvatar({
             className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center disabled:opacity-60"
             style={{
               borderRadius: 999,
-              border: '1px solid var(--line)',
+              border: '1px solid transparent',
               background: 'var(--violet-solid)',
               color: 'var(--on-violet)',
             }}
@@ -181,7 +190,7 @@ function KpiTile({
       </div>
       <p style={{ margin: '8px 0 0', font: `600 20px/1.2 ${FONT}`, color: 'var(--ink)' }}>{value}</p>
       {sub ? (
-        <p style={{ margin: '4px 0 0', font: `600 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</p>
+        <p style={{ margin: '4px 0 0', font: `600 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</p>
       ) : null}
     </div>
   )
@@ -209,6 +218,8 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
   const [apiOnline, setApiOnline] = useState(true)
   const [uploadingSlug, setUploadingSlug] = useState<string | null>(null)
   const [savingSlug, setSavingSlug] = useState<string | null>(null)
+  const [rejectTarget, setRejectTarget] = useState<string | null>(null)
+  const [rejectReason, setRejectReason] = useState('')
 
   const [expenseForm, setExpenseForm] = useState({
     category: 'MISC',
@@ -277,8 +288,8 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
       const url = uploaded.url
       const saved = await updatePartnerProfile(partner.slug, { avatarUrl: url })
       if (!verifyStringEquals(saved.avatarUrl, url, 'Partner photo')) return
-      toastApiSaved(`${partner.name} photo`)
-      loadAll()
+      toastOk(`${partner.name} photo updated`)
+      await loadAll()
     } catch (err) {
       toastFail(err instanceof Error ? err.message : 'Upload failed')
     } finally {
@@ -286,21 +297,26 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
     }
   }
 
-  const handleSaveProfile = async (partner: PartnerAccount, patch: { name: string; email: string; phone: string }) => {
+  const handleSaveProfile = async (partner: PartnerAccount, patch: PartnerProfilePatch) => {
     if (!canEditFinance) {
       toastFail(PERMISSION_DENIED_TITLE)
       return
     }
     setSavingSlug(partner.slug)
     try {
-      const saved = await updatePartnerProfile(partner.slug, patch)
-      if (!verifyStringEquals(saved.name, patch.name, 'Partner name')) return
-      if (!verifyStringEquals(saved.email ?? '', patch.email, 'Partner email')) return
-      if (!verifyStringEquals(saved.phone ?? '', patch.phone, 'Partner phone')) return
-      toastApiSaved(`${partner.name} profile`)
-      loadAll()
-    } catch {
-      toastFail('Could not save profile')
+      const normalizedPatch: PartnerProfilePatch = {
+        name: patch.name.trim(),
+        email: patch.email.trim().toLowerCase(),
+        phone: patch.phone.trim(),
+      }
+      const saved = await updatePartnerProfile(partner.slug, normalizedPatch)
+      if (!verifyStringEquals(saved.name, normalizedPatch.name, 'Partner name')) return
+      if (!verifyStringEquals(saved.email ?? '', normalizedPatch.email, 'Partner email')) return
+      if (!verifyStringEquals(saved.phone ?? '', normalizedPatch.phone, 'Partner phone')) return
+      toastOk(`${partner.name} profile updated`)
+      await loadAll()
+    } catch (err) {
+      toastFail(err instanceof Error ? err.message : 'Could not save profile')
     } finally {
       setSavingSlug(null)
     }
@@ -314,12 +330,16 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
     setSavingSlug(partner.slug)
     try {
       const result = await resendPartnerInvite(partner.slug)
+      if (!hasPersistedInvite(result.partner)) {
+        toastFail('Invite state did not persist on server')
+        return
+      }
       if (result.inviteEmailSent) {
         toastOk(`Invite resent to ${partner.email ?? 'partner'}`)
       } else {
         toastWarn('Invite regenerated but email was not sent — check SMTP in Settings')
       }
-      loadAll()
+      await loadAll()
     } catch (err) {
       toastFail(err instanceof Error ? err.message : 'Could not resend invite')
     } finally {
@@ -432,12 +452,20 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
     }
   }
 
-  const handleRejectTxn = async (id: string) => {
+  const handleRejectTxn = (id: string) => {
     if (!canEditFinance) {
       toastFail(`${PERMISSION_DENIED_TITLE} — rejection requires Admin or Owner`)
       return
     }
-    const reason = window.prompt('Reject reason (optional)') ?? 'Rejected by admin'
+    setRejectTarget(id)
+    setRejectReason('')
+  }
+
+  const submitRejectTxn = async () => {
+    const id = rejectTarget
+    if (!id) return
+    const reason = rejectReason.trim() || 'Rejected by admin'
+    setRejectTarget(null)
     try {
       const rejected = await rejectTransaction(id, reason, 'admin')
       if (!verifyPersisted(rejected.status === 'REJECTED', 'Transaction rejection did not persist on server')) return
@@ -486,9 +514,9 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
             backgroundImage: 'none',
           }}
         >
-          <p className="flex items-center gap-2" style={{ margin: 0, font: `600 12px/1.4 ${FONT}`, color: 'var(--warn)' }}>
+          <p className="flex items-center gap-2" style={{ margin: 0, font: `600 12.5px/1.4 ${FONT}`, color: 'var(--warn)' }}>
             <WifiOff className="h-4 w-4" />
-            API offline — start backend on port 4000. No fake data is shown.
+            You are offline, so partner figures cannot load right now.
           </p>
         </div>
       ) : null}
@@ -527,6 +555,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
           const active = tab === id
           return (
             <button
+              aria-pressed={active}
               key={id}
               type="button"
               onClick={() => setTab(id)}
@@ -536,11 +565,11 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                 gap: 6,
                 height: 34,
                 padding: '0 12px',
-                borderRadius: 9,
-                border: `1px solid ${active ? 'var(--violet-bd)' : 'var(--line)'}`,
-                background: active ? 'var(--violet-soft)' : 'var(--surface)',
-                color: active ? 'var(--violet)' : 'var(--ink-2)',
-                font: `600 12px/1 ${FONT}`,
+                borderRadius: 999,
+                border: '1px solid transparent',
+                background: active ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                color: active ? 'var(--on-violet)' : 'var(--ink)',
+                font: `600 13px/1 ${FONT}`,
                 cursor: 'pointer',
               }}
             >
@@ -564,7 +593,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                       <p style={{ margin: 0, font: `600 16px/1.3 ${FONT}`, color: 'var(--ink)' }}>{partner.name}</p>
                       <PartnerInviteStatus status={partner.inviteStatus} />
                     </div>
-                    <p style={{ margin: '4px 0 0', font: `500 12.5px/1.35 ${FONT}`, color: 'var(--ink-2)', wordBreak: 'break-word' }}>
+                    <p style={{ margin: '4px 0 0', font: `500 13px/1.35 ${FONT}`, color: 'var(--ink-2)', wordBreak: 'break-word' }}>
                       {partner.email?.trim() || 'No email on file'}
                     </p>
                     <p
@@ -574,7 +603,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                         padding: '4px 10px',
                         borderRadius: 999,
                         border: '1px solid var(--line)',
-                        font: `600 11px/1 ${FONT}`,
+                        font: `600 12px/1 ${FONT}`,
                         color: 'var(--ink-2)',
                         background: 'var(--surface-2)',
                       }}
@@ -583,7 +612,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                     </p>
                   </div>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-2" style={{ font: `500 12px/1.35 ${FONT}` }}>
+                <div className="mt-4 grid grid-cols-2 gap-2" style={{ font: `500 12.5px/1.35 ${FONT}` }}>
                   <div><p style={{ margin: 0, color: 'var(--ink-3)' }}>Balance</p><p style={{ margin: '2px 0 0', fontWeight: 600, color: 'var(--violet)' }}>{formatBDT(Number(partner.currentBalance))}</p></div>
                   <div><p style={{ margin: 0, color: 'var(--ink-3)' }}>Invested</p><p style={{ margin: '2px 0 0', fontWeight: 600, color: 'var(--ink)' }}>{formatBDT(Number(partner.totalInvestment))}</p></div>
                   <div><p style={{ margin: 0, color: 'var(--ink-3)' }}>Profit share</p><p style={{ margin: '2px 0 0', fontWeight: 600, color: 'var(--ok)' }}>{formatBDT(Number(partner.totalProfitShare))}</p></div>
@@ -608,7 +637,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                     >
                       <div>
                         <p style={{ margin: 0, font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>{row.partner?.name ?? '—'}</p>
-                        <p style={{ margin: '2px 0 0', font: `500 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{row.note ?? 'Investment'} · {new Date(row.date).toLocaleDateString('en-BD')}</p>
+                        <p style={{ margin: '2px 0 0', font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>{row.note ?? 'Investment'} · {new Date(row.date).toLocaleDateString('en-BD')}</p>
                       </div>
                       <p style={{ margin: 0, font: `600 13px/1 ${FONT}`, color: 'var(--ok)' }}>{formatBDT(row.amount)}</p>
                     </div>
@@ -702,11 +731,9 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                           <span
                             style={{
                               display: 'inline-block',
-                              borderRadius: 8,
-                              padding: '3px 8px',
-                              font: `600 10px/1 ${FONT}`,
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.06em',
+                              borderRadius: 99,
+                              padding: '4px 10px',
+                              font: `600 11.5px/1 ${FONT}`,
                               background: badge.bg,
                               color: badge.fg,
                               border: `1px solid ${badge.bd}`,
@@ -756,11 +783,9 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                         <span
                           style={{
                             display: 'inline-block',
-                            borderRadius: 8,
-                            padding: '3px 8px',
-                            font: `600 10px/1 ${FONT}`,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.06em',
+                            borderRadius: 99,
+                            padding: '4px 10px',
+                            font: `600 11.5px/1 ${FONT}`,
                             background: badge.bg,
                             color: badge.fg,
                             border: `1px solid ${badge.bd}`,
@@ -900,7 +925,7 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                         ) : row.status === 'APPROVED' ? (
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                         ) : (
-                          <span className="text-[10px] font-semibold uppercase text-[var(--ink-3)]">Pending</span>
+                          <span className="text-[11.5px] font-semibold text-[var(--ink-3)]">Pending</span>
                         )}
                       </td>
                     </tr>
@@ -1023,14 +1048,14 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
                         <div className="flex flex-wrap gap-1">
                           <button
                             type="button"
-                            className="rounded-lg bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-700"
+                            className="rounded-lg bg-emerald-500/15 px-2 py-1 text-[11.5px] font-bold text-emerald-700"
                             onClick={() => void handleApproveTxn(row.id)}
                           >
                             Approve
                           </button>
                           <button
                             type="button"
-                            className="rounded-lg bg-red-500/10 px-2 py-1 text-[10px] font-bold text-red-600"
+                            className="rounded-lg bg-red-500/10 px-2 py-1 text-[11.5px] font-bold text-red-600"
                             onClick={() => void handleRejectTxn(row.id)}
                           >
                             Reject
@@ -1049,6 +1074,22 @@ export function PartnerHubPage({ moduleHref = '/dashboard/finance/partner-accoun
           </div>
         </section>
       ) : null}
+      <DcModal
+        open={rejectTarget !== null}
+        title="Reject this transaction?"
+        subtitle="The partner sees the reason on their ledger. Rejecting does not move any money."
+        confirmLabel="Reject transaction"
+        danger
+        onClose={() => setRejectTarget(null)}
+        onConfirm={() => void submitRejectTxn()}
+      >
+        <DcField
+          label="Reject reason (optional)"
+          value={rejectReason}
+          onChange={setRejectReason}
+          placeholder="Rejected by admin"
+        />
+      </DcModal>
     </div>
   )
 }
@@ -1071,9 +1112,7 @@ function PartnerInviteStatus({ status }: { status?: string | null | undefined })
         borderRadius: 999,
         border: `1px solid ${border}`,
         color,
-        font: `600 10px/1 ${FONT}`,
-        letterSpacing: '0.04em',
-        textTransform: 'uppercase',
+        font: `600 11.5px/1 ${FONT}`,
       }}
     >
       {label}
@@ -1099,7 +1138,7 @@ function PartnerProfileCard({
   canEdit: boolean
   canResendInvite: boolean
   onUpload: (file: File) => void
-  onSave: (patch: { name: string; email: string; phone: string }) => void
+  onSave: (patch: PartnerProfilePatch) => void
   onResendInvite: () => void
 }) {
   const [name, setName] = useState(partner.name)
@@ -1120,13 +1159,13 @@ function PartnerProfileCard({
     <article className="dc-partner-card flex flex-col">
       <div className="mb-3 border-b border-black/5 pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-2xl font-semibold tracking-wide text-[var(--ink)]">{partner.name}</h2>
+          <h2 className="text-2xl font-semibold text-[var(--ink)]">{partner.name}</h2>
           <PartnerInviteStatus status={partner.inviteStatus} />
         </div>
         <p className="mt-1 text-sm font-medium text-[var(--ink-2)]">
           {partner.email?.trim() || 'No email on file'}
         </p>
-        <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-3)]">
+        <p className="mt-2 text-[12px] font-semibold text-[var(--ink-3)]">
           {Number(partner.sharePercent)}% equity share
         </p>
       </div>
@@ -1138,7 +1177,7 @@ function PartnerProfileCard({
           canUpload={canEdit}
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--violet)]">Current balance</p>
+          <p className="text-[11.5px] font-semibold text-[var(--violet)]">Current balance</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--violet)]">{formatBDT(Number(partner.currentBalance))}</p>
         </div>
       </div>
@@ -1202,7 +1241,7 @@ function PartnerProfileCard({
               <AdminButton
                 variant="accent"
                 disabled={saving}
-                onClick={() => onSave({ name: name.trim(), email: email.trim(), phone: phone.trim() })}
+                onClick={() => onSave({ name, email, phone })}
               >
                 {saving ? 'Saving…' : 'Save profile'}
               </AdminButton>

@@ -153,16 +153,17 @@ function DcSystemLogsBody() {
             const on = level === id
             return (
               <button
+                aria-pressed={on}
                 key={id}
                 type="button"
                 onClick={() => setLevel(id)}
                 style={{
-                  border: `1px solid ${on ? 'var(--ink)' : 'var(--line)'}`,
+                  border: '1px solid transparent',
                   borderRadius: 999,
-                  padding: '7px 12px',
-                  background: on ? 'var(--ink)' : 'transparent',
-                  color: on ? 'var(--surface)' : 'var(--ink-2)',
-                  font: `600 12px/1 ${FONT}`,
+                  padding: '9px 14px',
+                  background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
+                  color: on ? 'var(--on-violet)' : 'var(--ink)',
+                  font: `600 13px/1 ${FONT}`,
                   cursor: 'pointer',
                   textTransform: 'capitalize',
                 }}
@@ -195,19 +196,19 @@ function DcSystemLogsBody() {
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             style={{
               height: 34,
-              padding: '0 12px',
-              borderRadius: 9,
-              border: '1px solid var(--line-2)',
-              background: 'var(--surface-2)',
+              padding: '0 14px',
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
-              font: `600 12px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
               cursor: page <= 1 ? 'not-allowed' : 'pointer',
               opacity: page <= 1 ? 0.5 : 1,
             }}
           >
             Previous
           </button>
-          <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <span style={{ font: `500 13px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             Page {page} of {totalPages}
           </span>
           <button
@@ -216,19 +217,19 @@ function DcSystemLogsBody() {
             onClick={() => setPage((p) => p + 1)}
             style={{
               height: 34,
-              padding: '0 12px',
-              borderRadius: 9,
-              border: '1px solid var(--line-2)',
-              background: 'var(--surface-2)',
+              padding: '0 14px',
+              borderRadius: 999,
+              border: '1px solid transparent',
+              background: 'var(--dc-btn-fill)',
               color: 'var(--ink)',
-              font: `600 12px/1 ${FONT}`,
+              font: `700 13px/1 ${FONT}`,
               cursor: page >= totalPages ? 'not-allowed' : 'pointer',
               opacity: page >= totalPages ? 0.5 : 1,
             }}
           >
             Next
           </button>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, font: `600 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
             Per page
             <select
               className="admin-input"

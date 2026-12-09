@@ -43,6 +43,7 @@ export const TG_CALLBACK = {
   INVENTORY_LOOKUP_HELP: 'act:inventory_lookup_help',
   CUSTOMER_LOOKUP_HELP: 'act:customer_lookup_help',
   TOP_CUSTOMERS: 'act:top_customers',
+  CUSTOMERS_LIST: 'act:customers_list',
   ORDER_SEARCH_HELP: 'act:order_search_help',
   DELIVERY_DIAGNOSTICS: 'act:delivery_diagnostics',
   LINKED_ADMINS: 'act:linked_admins',
@@ -64,18 +65,48 @@ export const TG_CALLBACK = {
   SYNC_SHEETS: 'act:sync_sheets',
   LINK_GROUP: 'act:link_group',
   GROUP_INFO: 'act:group_info',
+  DATABASE_BACKUP: 'act:database_backup',
 } as const
 
-export type TelegramListKind = 'orders' | 'pending'
+export type TelegramListKind = 'orders' | 'pending' | 'customers'
 
 export function listCallback(kind: TelegramListKind, page: number): string {
   return `list:${kind}:${page}`
 }
 
 export function parseListCallback(data: string): { kind: TelegramListKind; page: number } | null {
-  const m = /^list:(orders|pending):(\d+)$/.exec(data)
+  const m = /^list:(orders|pending|customers):(\d+)$/.exec(data)
   if (!m) return null
   return { kind: m[1] as TelegramListKind, page: Number(m[2] ?? '0') || 0 }
+}
+
+export const CUSTOMER_ACTIONS = ['open', 'orders'] as const
+export type TelegramCustomerAction = (typeof CUSTOMER_ACTIONS)[number]
+
+/**
+ * Keyed by phone rather than customer id, because the two things a card is
+ * built from are keyed differently — an `Order` carries a phone, a `Customer`
+ * row may exist without a single order — and a phone identifies the person in
+ * both. It also keeps the payload far inside Telegram's 64-byte callback limit.
+ */
+export function customerCallback(
+  action: TelegramCustomerAction,
+  phone: string,
+  page = 0,
+): string {
+  return `cust:${action}:${phone.replace(/\D/g, '').slice(-14)}:${page}`
+}
+
+export function parseCustomerCallback(
+  data: string,
+): { action: TelegramCustomerAction; phone: string; page: number } | null {
+  const m = new RegExp(`^cust:(${CUSTOMER_ACTIONS.join('|')}):(\\d{1,14}):(\\d+)$`).exec(data)
+  if (!m) return null
+  return {
+    action: m[1] as TelegramCustomerAction,
+    phone: m[2]!,
+    page: Number(m[3] ?? '0') || 0,
+  }
 }
 
 export const ORDER_ACTIONS = [
@@ -218,7 +249,7 @@ export function inlineInventoryMenu(): InlineKeyboardMarkup {
         { text: 'Stock Snapshot', callback_data: TG_CALLBACK.INVENTORY_SNAPSHOT },
       ],
       [
-        { text: 'SKU Lookup', callback_data: TG_CALLBACK.INVENTORY_LOOKUP_HELP },
+        { text: 'Product Code Lookup', callback_data: TG_CALLBACK.INVENTORY_LOOKUP_HELP },
         { text: 'AI Stock Brief', callback_data: TG_CALLBACK.AI_PROMPT_STOCK },
       ],
       [{ text: '← Main', callback_data: TG_CALLBACK.MENU_MAIN }],
@@ -230,9 +261,10 @@ export function inlineCustomersMenu(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
       [
+        { text: 'All Customers', callback_data: TG_CALLBACK.CUSTOMERS_LIST },
         { text: 'Top Customers', callback_data: TG_CALLBACK.TOP_CUSTOMERS },
-        { text: 'Phone Lookup', callback_data: TG_CALLBACK.CUSTOMER_LOOKUP_HELP },
       ],
+      [{ text: 'Search Customer', callback_data: TG_CALLBACK.CUSTOMER_LOOKUP_HELP }],
       [
         { text: 'COD Risk Brief', callback_data: TG_CALLBACK.AI_PROMPT_RISK },
         { text: 'Find Order', callback_data: TG_CALLBACK.ORDER_SEARCH_HELP },
@@ -257,6 +289,9 @@ export function inlineAdminMenu(): InlineKeyboardMarkup {
       [
         { text: 'Link This Chat', callback_data: TG_CALLBACK.LINK_GROUP },
         { text: 'Live Status', callback_data: TG_CALLBACK.STATUS_SUMMARY },
+      ],
+      [
+        { text: '💾 Backup Database', callback_data: TG_CALLBACK.DATABASE_BACKUP },
       ],
       [{ text: '← Main', callback_data: TG_CALLBACK.MENU_MAIN }],
     ],
@@ -513,7 +548,9 @@ export function menuMessage(): string {
       '<code>/find 01712345678</code> — customer + orders',
       '<code>/invoice SPL-1001</code> — invoice link',
       '<code>/confirm</code> · <code>/courier</code> · <code>/cancel</code> — order actions',
-      '<code>/stock SKU123</code> — stock lookup',
+      '<code>/stock 895765</code> — stock by Product Code or SKU',
+      '<code>/backup</code> — safe database backup',
+      '<code>/ai pending orders?</code> — talk to SPLARO AI',
     ])}`,
   )
 }
@@ -522,15 +559,19 @@ export const BOT_COMMANDS: BotCommand[] = [
   { command: 'start', description: 'Welcome & open menu' },
   { command: 'menu', description: 'Control panel' },
   { command: 'status', description: 'API & order summary' },
+  { command: 'backup', description: 'Export safe read-only database backup' },
   { command: 'orders', description: 'Latest orders' },
   { command: 'order', description: 'Order details by invoice' },
-  { command: 'find', description: 'Find customer & orders by phone' },
+  { command: 'find', description: 'Find a customer by phone, name, email or code' },
+  { command: 'customers', description: 'Browse every customer' },
   { command: 'check', description: 'Check customer number & fraud score' },
   { command: 'invoice', description: 'View & share invoice' },
   { command: 'confirm', description: 'Confirm order' },
   { command: 'cancel', description: 'Cancel order' },
   { command: 'courier', description: 'Book courier' },
-  { command: 'stock', description: 'Stock by SKU' },
+  { command: 'stock', description: 'Stock by Product Code or SKU' },
+  { command: 'code', description: 'Stock by Product Code' },
+  { command: 'ai', description: 'Talk to SPLARO AI (admin)' },
   { command: 'login', description: 'Link this Telegram to an admin account' },
   { command: 'link_group', description: 'Link group for notifications' },
   { command: 'group_info', description: 'Show chat ID' },
@@ -609,7 +650,16 @@ export function telegramOpsHint(latestInvoice?: string | null): string {
 }
 
 export const TELEGRAM_AI_UNAVAILABLE =
-  'AI is not configured. Use Control Center for orders, or tap AI Chat after keys are set.'
+  'AI is not configured. Save a working OpenAI (or Claude/Gemini) key in Admin → AI Command Brain, then send /ai here.'
+
+export const TELEGRAM_AI_HINT =
+  'AI mode on. Type a question — orders, stock, courier, SEO. /menu to leave AI. Or send /ai your question.'
+
+export function parseTelegramAiCommand(text: string): { prompt: string } | null {
+  const m = text.trim().match(/^\/ai(?:@\w+)?(?:\s+([\s\S]+))?$/i)
+  if (!m) return null
+  return { prompt: (m[1] ?? '').trim() }
+}
 
 export function isTelegramAiAction(action: string): boolean {
   return action === TG_CALLBACK.MENU_AI || action.startsWith('act:ai_prompt')
@@ -622,6 +672,9 @@ export function shouldRouteUnmatchedTextToAi(opts: { aiMode: boolean; isGroup: b
 export function sanitizeTelegramAiError(raw: string): string {
   const t = (raw ?? '').trim()
   if (!t) return TELEGRAM_AI_UNAVAILABLE
+  if (/OpenAI API key invalid \(401\)|OpenAI rejected this key \(401\)/i.test(t)) {
+    return t
+  }
   if (
     /invalid bearer token|authentication_error|your request was blocked/i.test(t) ||
     /^\s*[{[]/.test(t) ||

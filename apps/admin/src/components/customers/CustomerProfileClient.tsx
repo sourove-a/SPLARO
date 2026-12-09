@@ -32,7 +32,7 @@ export function CustomerProfileClient({ customerId }: { customerId: string }) {
   if (isError || !data) {
     return (
       <div style={CARD} className="py-12 text-center text-sm text-[var(--warn)]">
-        Customer not found or API offline — start backend on :4000
+        This customer could not be found.
       </div>
     )
   }

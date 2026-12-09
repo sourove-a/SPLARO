@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { GoogleLogin, type CredentialResponse } from '@react-oauth/google'
+import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 import { ExternalLink, Loader2 } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils/cn'
 import { useAuthGoogleBridge } from '@/components/auth/auth-google-bridge'
 import { useStorefrontAuthConfig } from '@/hooks/useStorefrontAuthConfig'
@@ -11,109 +11,79 @@ import {
   copyTextToClipboard,
   detectInAppBrowser,
   openInExternalBrowser,
-  preferGoogleRedirectUx,
   type InAppBrowserInfo,
 } from '@/lib/auth/in-app-browser'
-import { writeGoogleReturnCookie } from '@/lib/auth/google-oauth-return'
-import { resolveGoogleLoginUri } from '@/lib/auth/google-login-uri'
-import { usePathname, useSearchParams } from 'next/navigation'
 
 const BAKED_GOOGLE =
   process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID?.trim() ||
   process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ||
   ''
 
-export function AuthGoogleGlassFooter({ placement = 'in-card' }: { placement?: 'in-card' }) {
-  const googleHostRef = useRef<HTMLDivElement>(null)
-  /** 0 until measured — avoids mounting GIS at a stale width (right-side gap in the pill). */
-  const [googleButtonWidth, setGoogleButtonWidth] = useState(0)
+/** Google's four-colour "G" — the mark their branding rules ask a custom button to carry. */
+function GoogleMark() {
+  return (
+    <svg className="auth-google-button__mark" viewBox="0 0 48 48" aria-hidden focusable="false">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  )
+}
+
+/**
+ * "Continue with Google" in SPLARO's own button — no Google iframe, so it takes
+ * the page's type, size and language like every other control.
+ *
+ * It is a plain link to /api/auth/google/start, which runs the authorization-code
+ * flow (PKCE) and comes back through /api/auth/google/callback. Nothing here
+ * waits on a Google script, so the button is usable the moment it paints.
+ */
+export function AuthGoogleGlassFooter({
+  placement = 'in-card',
+  hint,
+  divider = true,
+}: {
+  placement?: 'in-card'
+  /** Email to pre-select in Google's account chooser. */
+  hint?: string
+  /** "or" rule above the button — off when Google is the only way forward. */
+  divider?: boolean
+}) {
   const [inApp, setInApp] = useState<InAppBrowserInfo | null>(null)
-  const [useRedirectUx, setUseRedirectUx] = useState(false)
-  const [loginUri, setLoginUri] = useState('')
+  const [leaving, setLeaving] = useState(false)
   const [copied, setCopied] = useState(false)
-  const pathname = usePathname()
   const searchParams = useSearchParams()
   const {
     googleSignInEnabled,
     googleClientId: runtimeGoogleClientId,
     loaded: configLoaded,
   } = useStorefrontAuthConfig()
-  const { step, googleLoading, googleError, setGoogleError, runGoogleSignIn } =
-    useAuthGoogleBridge()
+  const { step, googleError } = useAuthGoogleBridge()
   const googleClientId = runtimeGoogleClientId || BAKED_GOOGLE
   const configured = Boolean(googleClientId)
   const originEligible = useGoogleOAuthOriginEligibility()
-  const googleButtonText = pathname === '/signup' ? 'signup_with' : 'continue_with'
 
   useEffect(() => {
     setInApp(detectInAppBrowser())
-    if (typeof window !== 'undefined') {
-      setUseRedirectUx(preferGoogleRedirectUx())
-      setLoginUri(resolveGoogleLoginUri(window.location.origin))
-    }
+    // Back from Google's screen restores this page from the back/forward cache
+    // exactly as it was left — spinner included. Put the button back.
+    const onPageShow = () => setLeaving(false)
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
   }, [])
-
-  // Redirect POST needs a safe return path after Google returns the credential.
-  useEffect(() => {
-    if (!useRedirectUx || !loginUri) return
-    const next = searchParams.get('next') || '/account'
-    writeGoogleReturnCookie(next)
-  }, [useRedirectUx, loginUri, searchParams, pathname])
-
-  useLayoutEffect(() => {
-    const host = googleHostRef.current
-    if (!host) return
-
-    /*
-     * Measure the parent, not the host.
-     *
-     * `googleButtonWidth` is the `key` on <GoogleLogin>, and GIS renders its
-     * iframe *inside* the host. Observing the host therefore let the button's
-     * own layout feed back into the key that remounts it: GIS mounts → host
-     * width shifts a pixel → key changes → GIS unmounts and remounts. That
-     * loop is why the button was slow to settle, and why a click could land on
-     * an iframe that was already being torn down.
-     *
-     * The parent is not touched by GIS, so its content box is a stable source
-     * of the available width.
-     */
-    const target = host.parentElement ?? host
-    const measure = () => {
-      const styles = getComputedStyle(target)
-      const inner =
-        target.clientWidth -
-        (parseFloat(styles.paddingLeft) || 0) -
-        (parseFloat(styles.paddingRight) || 0)
-      // GIS draws the pill at exactly `width` but its iframe carries ~10px of
-      // transparent bleed (hence margin-left:-10px), so asking for the full
-      // container width leaves the right cap outside the iframe and the outline
-      // never closes. Give that bleed its room.
-      const GIS_BLEED = 12
-      return Math.max(200, Math.min(400, Math.round(inner) - GIS_BLEED))
-    }
-    const updateWidth = () => {
-      const width = measure()
-      // Remount only on a real layout change. Sub-pixel jitter must never
-      // recreate a button the user may be in the middle of clicking.
-      setGoogleButtonWidth((prev) => (Math.abs(prev - width) < 8 ? prev : width))
-    }
-
-    updateWidth()
-    const observer = new ResizeObserver(updateWidth)
-    observer.observe(target)
-    return () => observer.disconnect()
-  }, [configured, originEligible, inApp?.inApp])
-
-  const handleCredential = useCallback(
-    (response: CredentialResponse) => {
-      if (!response.credential) {
-        setGoogleError('Google sign-in was cancelled or failed.')
-        return
-      }
-      void runGoogleSignIn(response.credential)
-    },
-    [runGoogleSignIn, setGoogleError],
-  )
 
   const handleOpenBrowser = useCallback(() => {
     openInExternalBrowser(window.location.href)
@@ -125,18 +95,31 @@ export function AuthGoogleGlassFooter({ placement = 'in-card' }: { placement?: '
     if (ok) window.setTimeout(() => setCopied(false), 2500)
   }, [])
 
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    // One trip to Google at a time — a second tap would start a second flow
+    // and overwrite the first one's state cookie.
+    if (leaving) {
+      event.preventDefault()
+      return
+    }
+    setLeaving(true)
+  }
+
   if (step === 'google-phone') return null
   // Hide ONLY when config confirms disabled AND no client id exists (baked or runtime).
   // Never unmount a visible button — flash-then-vanish is worse than a brief loading state.
   if (configLoaded && !googleSignInEnabled && !googleClientId) return null
 
-  // Loopback without LOCAL_ENABLED: honest hint (no GIS mount / no fake button / no console spam).
+  // Loopback whose callback is not registered with Google yet: say so instead of
+  // sending the shopper to Google's redirect_uri_mismatch page.
   const localBlocked = configured && originEligible === false
-  // Still resolving hostname — keep layout stable with measuring shell, no GIS yet.
-  const awaitingOrigin = configured && originEligible === null
-  // Never mount GIS inside WhatsApp / Instagram / Telegram WebViews — Google shows a blank white page.
+  // Google refuses sign-in inside WhatsApp / Instagram / Telegram WebViews.
   const blockedByInApp = Boolean(inApp?.inApp)
-  const showGoogle = configured && originEligible === true && !blockedByInApp
+  const showGoogle = configured && originEligible !== false && !blockedByInApp
+
+  const startQuery = new URLSearchParams({ next: searchParams.get('next') || '/account' })
+  if (hint?.includes('@')) startQuery.set('hint', hint.trim())
+  const startHref = `/api/auth/google/start?${startQuery.toString()}`
 
   const appLabel = inApp?.label ?? 'this app'
 
@@ -147,13 +130,19 @@ export function AuthGoogleGlassFooter({ placement = 'in-card' }: { placement?: '
         placement === 'in-card' && 'auth-google-glass-footer--in-card',
       )}
     >
-      <div className="auth-google__divider" aria-hidden>
-        <span />
-        <span>or</span>
-        <span />
-      </div>
+      {divider ? (
+        <div className="auth-google__divider" aria-hidden>
+          <span />
+          <span>or</span>
+          <span />
+        </div>
+      ) : null}
 
-      {googleError ? <p className="auth-google-glass__error">{googleError}</p> : null}
+      {googleError ? (
+        <p className="auth-google-glass__error" role="alert">
+          {googleError}
+        </p>
+      ) : null}
 
       {localBlocked ? (
         <p className="auth-google-glass__hint">
@@ -161,11 +150,11 @@ export function AuthGoogleGlassFooter({ placement = 'in-card' }: { placement?: '
           <a href="https://splaro.co/login" className="auth-google-glass__hint-link">
             splaro.co
           </a>
-          . For local GIS, open{' '}
+          . To use it here, open{' '}
           <a href="http://127.0.0.1:3000/login" className="auth-google-glass__hint-link">
             http://127.0.0.1:3000
           </a>
-          , register that origin + callback in Google Cloud, then set{' '}
+          , register its callback in Google Cloud, then set{' '}
           <code className="auth-google-glass__hint-code">NEXT_PUBLIC_GOOGLE_OAUTH_LOCAL_ENABLED=true</code>.
         </p>
       ) : null}
@@ -196,63 +185,21 @@ export function AuthGoogleGlassFooter({ placement = 'in-card' }: { placement?: '
       ) : null}
 
       {showGoogle ? (
-        <div
-          ref={googleHostRef}
-          className={cn(
-            'auth-google-glass__native',
-            googleLoading && 'auth-google-glass__native--loading',
-            googleButtonWidth <= 0 && 'auth-google-glass__native--measuring',
-          )}
+        <a
+          href={startHref}
+          className="auth-secondary auth-google-button"
+          onClick={handleClick}
+          aria-busy={leaving || undefined}
+          aria-disabled={leaving || undefined}
+          data-leaving={leaving ? '' : undefined}
         >
-          {googleButtonWidth > 0 && (!useRedirectUx || loginUri) ? (
-            useRedirectUx ? (
-              <GoogleLogin
-                key={`${googleButtonWidth}-redirect`}
-                onSuccess={handleCredential}
-                onError={() => setGoogleError('Google sign-in was cancelled or failed.')}
-                type="standard"
-                theme="outline"
-                size="large"
-                text={googleButtonText}
-                shape="pill"
-                logo_alignment="center"
-                width={googleButtonWidth}
-                locale="en"
-                ux_mode="redirect"
-                login_uri={loginUri}
-                use_fedcm_for_button={false}
-              />
-            ) : (
-              <GoogleLogin
-                key={`${googleButtonWidth}-popup`}
-                onSuccess={handleCredential}
-                onError={() => setGoogleError('Google sign-in was cancelled or failed.')}
-                type="standard"
-                theme="outline"
-                size="large"
-                text={googleButtonText}
-                shape="pill"
-                logo_alignment="center"
-                width={googleButtonWidth}
-                locale="en"
-                ux_mode="popup"
-                use_fedcm_for_button={false}
-              />
-            )
-          ) : null}
-          {googleLoading ? (
-            <span className="auth-google-glass__loading-cover" aria-live="polite">
-              <Loader2 className="auth-google-glass__spinner" strokeWidth={2.2} aria-hidden />
-              Signing in…
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-
-      {awaitingOrigin && !blockedByInApp ? (
-        <p className="auth-google-glass__hint auth-google-glass__hint--quiet" aria-live="polite">
-          Preparing Google sign-in…
-        </p>
+          {leaving ? (
+            <Loader2 className="auth-google-button__mark auth-submit__spinner" strokeWidth={2.2} aria-hidden />
+          ) : (
+            <GoogleMark />
+          )}
+          <span>{leaving ? 'Opening Google…' : 'Continue with Google'}</span>
+        </a>
       ) : null}
 
       {!configured ? (

@@ -1,7 +1,9 @@
 'use client'
 
+import { useState } from 'react'
+
 import { DcIcon } from '../DcIcon'
-import { FLEX, FONT, MONO } from '../tokens'
+import { FLEX, FONT } from '../tokens'
 import type { DcBlock } from './types'
 
 /** Rough block heights, so the skeleton is shaped like the screen it replaces. */
@@ -107,12 +109,12 @@ export function DcEmptyState({ icon, title, body, cta, onCta }: DcEmptyStateProp
           style={{
             height: 34,
             padding: '0 15px',
-            borderRadius: 9,
+            borderRadius: 999,
             border: '1px solid var(--violet-solid)',
             background: 'var(--violet-solid)',
             color: 'var(--on-violet)',
             cursor: 'pointer',
-            font: `600 12.5px/1 ${FONT}`,
+            font: `700 13px/1 ${FONT}`,
           }}
         >
           {cta}
@@ -129,65 +131,65 @@ export interface DcErrorStateProps {
   onRetry?: () => void
 }
 
+/**
+ * Splits `GET /admin/orders → Admin authentication required` into the sentence
+ * an operator can act on and the endpoint only a developer needs.
+ *
+ * Fifty screens pass their error in that shape. Showing the whole string made
+ * the admin look like a terminal; dropping the endpoint would have cost the
+ * one detail that makes a bug reportable. So the sentence leads and the
+ * endpoint waits behind a toggle.
+ */
+function splitApiError(error: string): { message: string; endpoint: string | null } {
+  const match = /^((?:GET|POST|PATCH|PUT|DELETE)\s+[^→]*?)\s*→\s*([\s\S]+)$/.exec(error.trim())
+  if (!match) return { message: error, endpoint: null }
+  return { message: match[2]!.trim(), endpoint: match[1]!.trim() }
+}
+
+/** A dropped session reads as a fault unless it is named for what it is. */
+function friendlyMessage(message: string): string {
+  if (/authentication required|unauthori[sz]ed|sign in required|\b401\b/i.test(message)) {
+    return 'You have been signed out. Sign in again to carry on.'
+  }
+  if (/failed to fetch|network ?error|load failed|timed? ?out/i.test(message)) {
+    return 'The connection dropped. Check your internet and try again.'
+  }
+  return message
+}
+
 export function DcErrorState({ error, hint, onRetry }: DcErrorStateProps) {
+  const { message, endpoint } = splitApiError(error)
+  const [showEndpoint, setShowEndpoint] = useState(false)
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        padding: '18px 18px 20px',
-        border: '1px solid var(--bad-bd)',
-        borderRadius: 14,
-        background: 'var(--bad-soft)',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <DcIcon name="icon-triangle-alert" size={16} color="var(--bad)" />
-        <span style={{ flex: 1, font: `600 13.5px/1 ${FONT}`, color: 'var(--ink)' }}>
-          This module could not load
-        </span>
-        {onRetry ? (
+    <div className="dc-error" role="alert">
+      <span className="dc-error__icon">
+        <DcIcon name="icon-cloud-off" size={24} />
+      </span>
+      <span className="dc-error__title">This page could not load</span>
+      <p className="dc-error__text">{friendlyMessage(message)}</p>
+      {hint ? <p className="dc-error__hint">{hint}</p> : null}
+      {onRetry ? (
+        <button type="button" onClick={onRetry} className="dc-btn dc-btn--primary">
+          <DcIcon name="icon-refresh-cw" size={15} />
+          <span>Try again</span>
+        </button>
+      ) : null}
+      {endpoint ? (
+        <>
           <button
             type="button"
-            onClick={onRetry}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 7,
-              height: 32,
-              padding: '0 13px',
-              borderRadius: 9,
-              border: '1px solid var(--bad-bd)',
-              background: 'transparent',
-              color: 'var(--bad)',
-              cursor: 'pointer',
-              font: `600 12.5px/1 ${FONT}`,
-            }}
+            className="dc-error__more"
+            aria-expanded={showEndpoint}
+            onClick={() => setShowEndpoint((v) => !v)}
           >
-            <DcIcon name="icon-refresh-cw" size={13} />
-            <span>Retry</span>
+            {showEndpoint ? 'Hide details' : 'Details for support'}
           </button>
-        ) : null}
-      </div>
-      <code
-        style={{
-          display: 'block',
-          padding: '10px 12px',
-          borderRadius: 9,
-          border: '1px solid var(--line)',
-          background: 'var(--surface)',
-          font: `500 12px/1.55 ${MONO}`,
-          color: 'var(--ink)',
-          overflowX: 'auto',
-        }}
-      >
-        {error}
-      </code>
-      {hint ? (
-        <span style={{ font: `400 12px/1.55 ${FONT}`, color: 'var(--ink-2)', textWrap: 'pretty' }}>
-          {hint}
-        </span>
+          {showEndpoint ? (
+            <code className="dc-error__code">
+              {endpoint} → {message}
+            </code>
+          ) : null}
+        </>
       ) : null}
     </div>
   )

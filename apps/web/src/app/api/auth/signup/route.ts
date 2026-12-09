@@ -32,14 +32,18 @@ export async function POST(request: Request) {
 
   const name = body.name?.trim()
   const email = body.email?.trim().toLowerCase()
+  // Optional: signing up by email asks for the number on the next screen.
   const phoneRaw = body.phone?.trim() ?? ''
-  const phoneError = getBdPhoneError(phoneRaw)
-  const phone = phoneError ? '' : normalizeBdPhone(phoneRaw)
+  const phoneError = phoneRaw ? getBdPhoneError(phoneRaw) : ''
+  const phone = phoneRaw && !phoneError ? normalizeBdPhone(phoneRaw) : ''
   const password = body.password
 
-  if (!name || !email || !phone || !password) {
+  if (phoneError) {
+    return NextResponse.json({ error: phoneError }, { status: 400 })
+  }
+  if (!name || !email || !password) {
     return NextResponse.json(
-      { error: phoneError || 'Name, email, phone, and password are required' },
+      { error: 'Name, email, and password are required' },
       { status: 400 },
     )
   }
@@ -52,7 +56,7 @@ export async function POST(request: Request) {
   }
 
   const result = await apiAuthSignup(
-    { name, email, phone, password },
+    { name, email, password, ...(phone ? { phone } : {}) },
     getTrustedClientIp(request),
   )
   if ('error' in result) {

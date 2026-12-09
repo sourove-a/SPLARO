@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcPageHead } from '@/components/dc/DcPageHead'
@@ -9,16 +9,19 @@ import { dcPageStatus } from '@/components/dc/page-status'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatTaka, toneStyle, type DcTone, sentenceCase } from '@/components/dc/tokens'
 import { downloadCsv } from '@/lib/admin/admin-actions'
+import { collectAllPages, exportedMessage } from '@/lib/admin/csv-export'
 import { toastOk, toastFail } from '@/lib/admin/feedback'
 import { verifyCustomerCreated } from '@/lib/admin/customer-mutation-verify'
-import { bulkDeleteCustomers, bulkAddCustomerTags, createCustomer, mergeCustomers } from '@/lib/api/customers'
-import { useCustomers } from '@/lib/api/hooks'
+import { bulkDeleteCustomers, bulkAddCustomerTags, createCustomer, fetchCustomers, mergeCustomers } from '@/lib/api/customers'
+import { useCustomerPresence, useCustomers } from '@/lib/api/hooks'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { formatBdPhone, phoneMatches } from '@/lib/format/bd-phone'
 import type { ApiCustomer } from '@/lib/api/customers'
 import { customerPublicId } from '@/lib/format/customer-code'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const SEGMENTS = ['All', 'VIP', 'Repeat', 'New', 'At risk', 'Blocked'] as const
 type Segment = (typeof SEGMENTS)[number]
@@ -34,7 +37,7 @@ const TIER_TONE: Record<string, DcTone> = {
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -42,9 +45,7 @@ const card = {
 const th = {
   textAlign: 'left' as const,
   padding: '9px 14px',
-  font: `600 10.5px/1 ${FONT}`,
-  letterSpacing: '.09em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1 ${FONT}`,
   color: 'var(--ink-3)',
   borderBottom: '1px solid var(--line)',
   whiteSpace: 'nowrap' as const,
@@ -58,6 +59,80 @@ function initials(c: ApiCustomer) {
   return (
     `${c.firstName.charAt(0)}${c.lastName.charAt(0)}`.toUpperCase() ||
     fullName(c).charAt(0).toUpperCase()
+  )
+}
+
+/**
+ * The shopper's own photo when they have one — Google sign-in supplies it, and
+ * showing initials over the top of a real face made every row look the same.
+ * `online` paints the presence dot; `null`-ish avatars fall back to initials.
+ */
+function CustomerAvatar({
+  customer,
+  online,
+  size = 30,
+  tone,
+}: {
+  customer: ApiCustomer
+  online: boolean
+  size?: number
+  tone: { bg: string; bd: string; fg: string }
+}) {
+  const [broken, setBroken] = useState(false)
+  const src = customer.avatar
+  const dot = Math.max(8, Math.round(size * 0.32))
+
+  return (
+    <span style={{ position: 'relative', flex: 'none', width: size, height: size }}>
+      <span
+        style={{
+          display: 'grid',
+          placeItems: 'center',
+          width: size,
+          height: size,
+          overflow: 'hidden',
+          borderRadius: 99,
+          border: `1px solid ${tone.bd}`,
+          background: tone.bg,
+          color: tone.fg,
+          font: `700 ${Math.round(size * 0.37)}px/1 ${FONT}`,
+        }}
+      >
+        {src && !broken ? (
+          // Avatars are remote Google URLs. next/image would need every
+          // provider host allow-listed in next.config and buys nothing at 30px.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src}
+            alt=""
+            width={size}
+            height={size}
+            referrerPolicy="no-referrer"
+            onError={() => setBroken(true)}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : (
+          initials(customer)
+        )}
+      </span>
+      {online ? (
+        <span
+          title="On the site now"
+          aria-label="Online now"
+          style={{
+            position: 'absolute',
+            right: -1,
+            bottom: -1,
+            width: dot,
+            height: dot,
+            borderRadius: 99,
+            background: 'var(--ok)',
+            // Rings against the row, not the avatar, so it reads at any tier colour.
+            border: '2px solid var(--surface)',
+          }}
+        />
+      ) : null}
+    </span>
   )
 }
 
@@ -97,6 +172,16 @@ function DcCustomersBody() {
   const [merging, setMerging] = useState(false)
 
   const customers = useCustomers({ limit: 200, staff: hideStaff ? 'hide' : 'include' })
+  const presence = useCustomerPresence()
+  const onlineIds = useMemo(
+    () => new Set(presence.data?.online ?? []),
+    [presence.data],
+  )
+  const onlineCount = useMemo(
+    () => (customers.data?.customers ?? []).filter((c) => onlineIds.has(c.id)).length,
+    [customers.data, onlineIds],
+  )
+  const staffHidden = customers.data?.staffHidden ?? 0
   const { api } = useAdminConnection(25_000)
   const pageStatus = dcPageStatus([customers], api.pulse)
   const all = useMemo(() => customers.data?.customers ?? [], [customers.data])
@@ -117,17 +202,74 @@ function DcCustomersBody() {
   )
   const atRisk = counts['At risk'] ?? 0
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return all.filter((c) => {
+  /** The table and the CSV share this, so an export can never disagree. */
+  const matchesFilter = useCallback(
+    (c: ApiCustomer) => {
+      const q = query.trim().toLowerCase()
       if (segment !== 'All' && segmentOf(c) !== segment) return false
       if (!q) return true
       if (phoneMatches(c.phone, q)) return true
       return fullName(c).toLowerCase().includes(q) ||
         c.id.toLowerCase().includes(q) ||
         (c.customerCode?.toLowerCase().includes(q) ?? false)
-    })
-  }, [all, segment, query])
+    },
+    [segment, query],
+  )
+
+  const isFiltered = segment !== 'All' || query.trim().length > 0
+  const [exporting, setExporting] = useState(false)
+
+  const rows = useMemo(() => all.filter(matchesFilter), [all, matchesFilter])
+
+  /**
+   * Exports every customer the filter matches, not the 200 the list query
+   * holds. The old file stopped at that cap and the toast still called the
+   * count "customers", so a 1,200-customer export went out at 200.
+   */
+  const runExport = async () => {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const everything = await collectAllPages<ApiCustomer>(async (page, limit) => {
+        const batch = await fetchCustomers({
+          page,
+          limit,
+          staff: hideStaff ? 'hide' : 'include',
+        })
+        return { items: batch.customers, total: batch.total }
+      })
+      const matched = everything.filter(matchesFilter)
+      if (matched.length === 0) {
+        toastFail('No customers match this filter.')
+        return
+      }
+      const date = new Date().toISOString().slice(0, 10)
+      downloadCsv(`splaro-customers-${date}.csv`, [
+        ['Name', 'Phone', 'Tier', 'Orders', 'Lifetime', 'AOV', 'COD risk', 'Blocked', 'Id'],
+        ...matched.map((c) => [
+          fullName(c),
+          c.phone,
+          c.loyaltyTier ?? '',
+          String(c.totalOrders ?? 0),
+          String(c.totalSpent ?? 0),
+          String(c.avgOrderValue ?? 0),
+          String(c.codRiskScore ?? 0),
+          c.isBlocked ? 'yes' : 'no',
+          c.id,
+        ]),
+      ])
+      toastOk(
+        exportedMessage('customer', matched.length, {
+          total: everything.length,
+          filtered: isFiltered,
+        }),
+      )
+    } catch (err) {
+      toastFail(err instanceof Error ? err.message : 'Could not export these customers.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const skeleton: DcBlock[] = [
     { t: 'kpis', items: [] },
@@ -222,7 +364,7 @@ function DcCustomersBody() {
         absorb.map((c) => c.id),
       )
       if (!result.ok) {
-        toastFail('Merge was not confirmed by the API.')
+        toastFail('The merge did not go through.')
         return
       }
       toastOk(`Merged ${absorb.length + 1} profiles into ${customerPublicId(result.customer)}.`)
@@ -268,30 +410,9 @@ function DcCustomersBody() {
         onSync={() => void customers.refetch()}
         actions={[
           {
-            label: 'Export CSV',
+            label: exporting ? 'Exporting…' : 'Export CSV',
             icon: 'icon-download',
-            onClick: () => {
-              if (rows.length === 0) {
-                toastFail('No customers to export — load live data first.')
-                return
-              }
-              const date = new Date().toISOString().slice(0, 10)
-              downloadCsv(`splaro-customers-${date}.csv`, [
-                ['Name', 'Phone', 'Tier', 'Orders', 'Lifetime', 'AOV', 'COD risk', 'Blocked', 'Id'],
-                ...rows.map((c) => [
-                  fullName(c),
-                  c.phone,
-                  c.loyaltyTier ?? '',
-                  String(c.totalOrders ?? 0),
-                  String(c.totalSpent ?? 0),
-                  String(c.avgOrderValue ?? 0),
-                  String(c.codRiskScore ?? 0),
-                  c.isBlocked ? 'yes' : 'no',
-                  c.id,
-                ]),
-              ])
-              toastOk(`Exported ${rows.length} customer${rows.length === 1 ? '' : 's'}.`)
-            },
+            onClick: () => void runExport(),
           },
           {
             label: 'Add customer',
@@ -307,14 +428,14 @@ function DcCustomersBody() {
       ) : customers.error ? (
         <DcErrorState
           error={`GET /admin/customers → ${customers.error instanceof Error ? customers.error.message : '500 Internal Server Error'}`}
-          hint="The shell is fine — only the customer list failed to load."
+          hint="Your customers are safe."
           onRetry={() => void customers.refetch()}
         />
       ) : all.length === 0 ? (
         <DcEmptyState
           icon="icon-users"
           title="No customers yet"
-          body="Guest checkout now creates a customer from the phone number. Staff test accounts stay hidden unless you show them."
+          body="Customers appear here after their first order."
           cta="Open Orders"
           onCta={() => router.push('/dashboard/orders')}
         />
@@ -325,6 +446,7 @@ function DcCustomersBody() {
             segment={segment}
             counts={counts}
             query={query}
+            onlineIds={onlineIds}
             onQuery={setQuery}
             onSegment={setSegment}
             onOpen={(id) => router.push(`/dashboard/customers/${encodeURIComponent(id)}`)}
@@ -401,28 +523,30 @@ function DcCustomersBody() {
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                 {SEGMENTS.map((s) => {
                   const on = s === segment
-                  const t = toneStyle('vio')
                   return (
                     <button
                       key={s}
                       type="button"
                       onClick={() => setSegment(s)}
+                      aria-pressed={on}
+                      // Shopify-style filter tab: chosen = soft grey fill, the rest plain text.
+                      className={on ? undefined : 'dc-hover-surface'}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: 6,
                         height: 30,
                         padding: '0 11px',
-                        borderRadius: 8,
+                        borderRadius: 9,
                         cursor: 'pointer',
-                        font: `600 12px/1 ${FONT}`,
-                        border: `1px solid ${on ? t.bd : 'var(--line)'}`,
-                        background: on ? t.bg : 'var(--surface-2)',
-                        color: on ? t.fg : 'var(--ink-2)',
+                        font: `600 12.5px/1 ${FONT}`,
+                        border: '1px solid transparent',
+                        background: on ? 'var(--dc-btn-fill)' : 'transparent',
+                        color: 'var(--ink)',
                       }}
                     >
                       <span>{s}</span>
-                      <span style={{ font: `600 11px/1 ${MONO}`, opacity: 0.65 }}>
+                      <span style={{ font: `600 12px/1 ${MONO}`, opacity: 0.65 }}>
                         {counts[s] ?? 0}
                       </span>
                     </button>
@@ -433,7 +557,7 @@ function DcCustomersBody() {
               <div style={{ flex: 1 }} />
               {selectedRows.length > 0 ? (
                 <>
-                  <span style={{ font: `600 12px/1 ${FONT}`, color: 'var(--ink-2)' }}>
+                  <span style={{ font: `600 12.5px/1 ${FONT}`, color: 'var(--ink-2)' }}>
                     {selectedRows.length} selected
                   </span>
                   <button
@@ -441,14 +565,14 @@ function DcCustomersBody() {
                     onClick={() => setSelected(new Set())}
                     className="dc-hover-ink"
                     style={{
-                      height: 30,
-                      padding: '0 11px',
-                      borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface-2)',
-                      color: 'var(--ink-2)',
+                      height: 34,
+                      padding: '0 14px',
+                      borderRadius: 999,
+                      border: '1px solid transparent',
+                      background: 'var(--dc-btn-fill)',
+                      color: 'var(--ink)',
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `700 13px/1 ${FONT}`,
                     }}
                   >
                     Clear
@@ -460,14 +584,14 @@ function DcCustomersBody() {
                       onClick={() => void runMerge()}
                       className="dc-hover-ink"
                       style={{
-                        height: 30,
-                        padding: '0 11px',
-                        borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface-2)',
+                        height: 34,
+                        padding: '0 14px',
+                        borderRadius: 999,
+                        border: '1px solid transparent',
+                        background: 'var(--dc-btn-fill)',
                         color: 'var(--ink)',
                         cursor: merging ? 'wait' : 'pointer',
-                        font: `600 12px/1 ${FONT}`,
+                        font: `700 13px/1 ${FONT}`,
                       }}
                     >
                       {merging ? 'Merging…' : `Merge ${selectedRows.length}`}
@@ -478,14 +602,14 @@ function DcCustomersBody() {
                     onClick={() => void runMarkStaff()}
                     className="dc-hover-ink"
                     style={{
-                      height: 30,
-                      padding: '0 11px',
-                      borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface-2)',
-                      color: 'var(--ink-2)',
+                      height: 34,
+                      padding: '0 14px',
+                      borderRadius: 999,
+                      border: '1px solid transparent',
+                      background: 'var(--dc-btn-fill)',
+                      color: 'var(--ink)',
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `700 13px/1 ${FONT}`,
                     }}
                   >
                     Mark as staff
@@ -499,12 +623,12 @@ function DcCustomersBody() {
                       gap: 6,
                       height: 30,
                       padding: '0 11px',
-                      borderRadius: 8,
+                      borderRadius: 999,
                       border: '1px solid var(--bad-bd)',
                       background: 'var(--bad-soft)',
                       color: 'var(--bad)',
                       cursor: 'pointer',
-                      font: `600 12px/1 ${FONT}`,
+                      font: `600 12.5px/1 ${FONT}`,
                     }}
                   >
                     <DcIcon name="icon-trash-2" size={13} />
@@ -512,29 +636,48 @@ function DcCustomersBody() {
                   </button>
                 </>
               ) : null}
-              <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {rows.length} of {all.length}
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={hideStaff}
-                aria-label="Hide staff test accounts"
-                onClick={() => setHideStaff((v) => !v)}
-                className="dc-hover-ink"
+              {onlineCount > 0 ? (
+                <span
+                  title="Customers on the site right now"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    font: `600 12.5px/1 ${FONT}`,
+                    color: 'var(--ink-2)',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: 99,
+                      background: 'var(--ok)',
+                    }}
+                  />
+                  {onlineCount} online
+                </span>
+              ) : null}
+              <label
                 style={{
-                  height: 30,
-                  padding: '0 11px',
-                  borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: hideStaff ? 'var(--surface-2)' : 'var(--surface)',
-                  color: 'var(--ink-2)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
                   cursor: 'pointer',
-                  font: `600 12px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
+                  color: 'var(--ink-2)',
                 }}
               >
-                {hideStaff ? 'Staff hidden' : 'Showing staff'}
-              </button>
+                <DcSwitch
+                  checked={hideStaff}
+                  onChange={() => setHideStaff((v) => !v)}
+                  label="Hide staff test accounts"
+                />
+                {hideStaff && staffHidden > 0 ? `Staff hidden (${staffHidden})` : 'Hide staff'}
+              </label>
             </div>
 
             {rows.length === 0 ? (
@@ -571,14 +714,14 @@ function DcCustomersBody() {
                     setQuery('')
                   }}
                   style={{
-                    height: 32,
+                    height: 34,
                     padding: '0 14px',
-                    borderRadius: 8,
-                    border: '1px solid var(--line-2)',
-                    background: 'var(--surface)',
+                    borderRadius: 999,
+                    border: '1px solid transparent',
+                    background: 'var(--dc-btn-fill)',
                     color: 'var(--ink)',
                     cursor: 'pointer',
-                    font: `600 12.5px/1 ${FONT}`,
+                    font: `700 13px/1 ${FONT}`,
                   }}
                 >
                   Clear filters
@@ -644,22 +787,11 @@ function DcCustomersBody() {
                         </td>
                         <td style={{ padding: '10px 14px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <span
-                              style={{
-                                display: 'grid',
-                                placeItems: 'center',
-                                width: 30,
-                                height: 30,
-                                flex: 'none',
-                                borderRadius: 99,
-                                border: `1px solid ${tierTone.bd}`,
-                                background: tierTone.bg,
-                                color: tierTone.fg,
-                                font: `700 11px/1 ${FONT}`,
-                              }}
-                            >
-                              {initials(c)}
-                            </span>
+                            <CustomerAvatar
+                              customer={c}
+                              online={onlineIds.has(c.id)}
+                              tone={tierTone}
+                            />
                             <span
                               style={{
                                 display: 'flex',
@@ -677,8 +809,7 @@ function DcCustomersBody() {
                                     style={{
                                       padding: '2px 6px',
                                       borderRadius: 5,
-                                      font: `700 9.5px/1 ${FONT}`,
-                                      letterSpacing: '.06em',
+                                      font: `700 11px/1 ${FONT}`,
                                       border: '1px solid var(--line)',
                                       background: 'var(--surface-2)',
                                       color: 'var(--ink-3)',
@@ -692,25 +823,24 @@ function DcCustomersBody() {
                                     style={{
                                       padding: '2px 6px',
                                       borderRadius: 5,
-                                      font: `700 9.5px/1 ${FONT}`,
-                                      letterSpacing: '.06em',
+                                      font: `700 11px/1 ${FONT}`,
                                       border: '1px solid var(--bad-bd)',
                                       background: 'var(--bad-soft)',
                                       color: 'var(--bad)',
                                     }}
                                   >
-                                    BLOCKED
+                                    Blocked
                                   </span>
                                 ) : null}
                               </span>
                               <span
-                                style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}
+                                style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}
                               >
                                 {formatBdPhone(c.phone)}
                               </span>
                               {c.customerCode ? (
                                 <span
-                                  style={{ font: `500 11px/1 ${MONO}`, color: 'var(--violet)' }}
+                                  style={{ font: `500 12px/1 ${MONO}`, color: 'var(--violet)' }}
                                 >
                                   {c.customerCode.toUpperCase()}
                                 </span>
@@ -723,16 +853,15 @@ function DcCustomersBody() {
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
-                              padding: '3px 8px',
-                              borderRadius: 6,
-                              font: `600 10.5px/1 ${FONT}`,
-                              letterSpacing: '.05em',
+                              padding: '4px 10px',
+                              borderRadius: 99,
+                              font: `600 11.5px/1 ${FONT}`,
                               border: `1px solid ${tierTone.bd}`,
                               background: tierTone.bg,
                               color: tierTone.fg,
                             }}
                           >
-                            {c.loyaltyTier}
+                            {sentenceCase(c.loyaltyTier)}
                           </span>
                         </td>
                         <td
@@ -759,7 +888,7 @@ function DcCustomersBody() {
                           style={{
                             padding: '10px 14px',
                             textAlign: 'right',
-                            font: `600 12.5px/1 ${MONO}`,
+                            font: `600 13px/1 ${MONO}`,
                             color: riskColor,
                           }}
                         >
@@ -771,9 +900,9 @@ function DcCustomersBody() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 5,
-                              padding: '3px 8px',
-                              borderRadius: 6,
-                              font: `600 11px/1 ${FONT}`,
+                              padding: '4px 10px',
+                              borderRadius: 99,
+                              font: `600 12px/1 ${FONT}`,
                               border: `1px solid ${segTone.bd}`,
                               background: segTone.bg,
                               color: segTone.fg,
@@ -795,7 +924,7 @@ function DcCustomersBody() {
                           style={{
                             padding: '10px 14px',
                             textAlign: 'right',
-                            font: `400 12px/1 ${FONT}`,
+                            font: `400 12.5px/1 ${FONT}`,
                             color: 'var(--ink-3)',
                           }}
                         >
@@ -819,12 +948,12 @@ function DcCustomersBody() {
                             style={{
                               display: 'grid',
                               placeItems: 'center',
-                              width: 28,
-                              height: 28,
-                              borderRadius: 8,
-                              border: '1px solid var(--line)',
-                              background: 'var(--surface-2)',
-                              color: 'var(--ink-3)',
+                              width: 32,
+                              height: 32,
+                              borderRadius: 999,
+                              border: '1px solid transparent',
+                              background: 'var(--dc-btn-fill)',
+                              color: 'var(--ink)',
                               cursor: 'pointer',
                             }}
                           >
@@ -861,7 +990,7 @@ function DcCustomersBody() {
                 Add customer
               </h2>
               <p className="mt-1 text-xs" style={{ color: 'var(--ink-3)' }}>
-                Creates a phone-only customer via POST /admin/customers
+                A phone number is all you need
               </p>
             </div>
             <div className="admin-modal__body space-y-3">
@@ -1040,6 +1169,7 @@ function MobileCustomersList({
   segment,
   counts,
   query,
+  onlineIds,
   onQuery,
   onSegment,
   onOpen,
@@ -1048,6 +1178,7 @@ function MobileCustomersList({
   segment: Segment
   counts: Record<string, number>
   query: string
+  onlineIds: Set<string>
   onQuery: (q: string) => void
   onSegment: (s: Segment) => void
   onOpen: (id: string) => void
@@ -1093,7 +1224,7 @@ function MobileCustomersList({
             background: 'var(--surface)',
             color: 'var(--ink-3)',
             textAlign: 'center',
-            font: `500 12.5px/1.5 ${FONT}`,
+            font: `500 13px/1.5 ${FONT}`,
           }}
         >
           No customers match current filters.
@@ -1110,12 +1241,7 @@ function MobileCustomersList({
                 className="dc-mobile-list-card"
                 onClick={() => onOpen(customerPublicId(c))}
               >
-                <span
-                  className="dc-mobile-list-card__icon"
-                  style={{ background: tone.bg, color: tone.fg }}
-                >
-                  {initials(c)}
-                </span>
+                <CustomerAvatar customer={c} online={onlineIds.has(c.id)} size={34} tone={tone} />
                 <span className="dc-mobile-list-card__copy">
                   <span className="dc-mobile-list-card__title">{fullName(c)}</span>
                   <span className="dc-mobile-list-card__sub">
@@ -1134,37 +1260,3 @@ function MobileCustomersList({
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div
-      style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
-      <span
-        style={{
-          font: `600 11px/1 ${FONT}`,
-          letterSpacing: '.09em',
-          textTransform: 'uppercase',
-          color: 'var(--ink-3)',
-        }}
-      >
-        {label}
-      </span>
-      <span
-        style={{ font: `700 26px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}
-      >
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

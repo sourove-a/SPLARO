@@ -132,22 +132,25 @@ export function ProductQuickView({ product, open, onClose, onAddToBag }: Product
   if (!mounted) return null
 
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence mode="sync">
       {open && product ? (
-        <>
-          <motion.button
-            type="button"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={MICRO}
-            className="pqv-backdrop fixed inset-0 z-[58] bg-luxury-black/42 backdrop-blur-[5px]"
-            aria-label="Close quick view"
-            onClick={onClose}
-          />
+        <motion.button
+          key="pqv-backdrop"
+          type="button"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={MICRO}
+          className="pqv-backdrop fixed inset-0 z-[58] bg-luxury-black/42 backdrop-blur-[5px]"
+          aria-label="Close quick view"
+          onClick={onClose}
+        />
+      ) : null}
 
-          <motion.aside
-            ref={panelRef}
+      {open && product ? (
+        <motion.aside
+          key="pqv-panel"
+          ref={panelRef}
             {...panelMotion}
             className="pqv-panel fixed right-0 top-0 z-[59] flex h-[100dvh] w-full max-w-[min(100vw,28rem)] flex-col border-l border-white/70 bg-white/[0.94] shadow-[-20px_0_72px_rgba(16,17,20,0.14)]"
             role="dialog"
@@ -313,7 +316,6 @@ export function ProductQuickView({ product, open, onClose, onAddToBag }: Product
               </div>
             </div>
           </motion.aside>
-        </>
       ) : null}
     </AnimatePresence>,
     document.body,

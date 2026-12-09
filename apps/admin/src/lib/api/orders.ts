@@ -2,6 +2,8 @@ import { apiFetch } from './client'
 
 export interface ApiOrderItem {
   id: string
+  productId?: string
+  variantId?: string | null
   quantity: number
   price?: number | string
   subtotal?: number | string
@@ -20,17 +22,24 @@ export interface ApiOrder {
   invoiceNumber: string
   shippingName: string
   shippingPhone: string
+  shippingEmail?: string | null
   shippingCity: string
   shippingAddress?: string
   shippingDistrict?: string
+  shippingDivision?: string
+  shippingPostal?: string | null
   subtotal?: number | string
   deliveryCharge?: number | string
+  discount?: number | string
   total: number | string
   status: string
   paymentMethod: string
   paymentStatus: string
   isCodRisk: boolean
   requireAdvancePayment?: boolean
+  trafficSource?: string | null
+  landingPage?: string | null
+  notes?: string | null
   createdAt: string
   updatedAt: string
   items: ApiOrderItem[]
@@ -102,6 +111,41 @@ export function fetchOrder(id: string) {
   return apiFetch<ApiOrder & { notes?: { body: string }[]; customer?: unknown }>(`/admin/orders/${id}`)
 }
 
+export interface EditOrderInput {
+  items?: Array<{ variantId: string; quantity: number }>
+  shipping?: {
+    name?: string
+    phone?: string
+    email?: string | null
+    address?: string
+    city?: string
+    district?: string
+    division?: string
+    postal?: string | null
+  }
+  note?: string
+}
+
+export interface EditOrderResult {
+  order: {
+    id: string
+    invoiceNumber: string
+    subtotal: number
+    deliveryCharge: number
+    discount: number
+    total: number
+  }
+  emailSent: boolean
+  changes: string[]
+}
+
+export function editOrder(id: string, input: EditOrderInput) {
+  return apiFetch<EditOrderResult>(`/admin/orders/${id}/edit`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
 export function updateOrderStatus(id: string, status: string, note?: string) {
   return apiFetch<ApiOrder>(`/admin/orders/${id}/status`, {
     method: 'PATCH',
@@ -161,8 +205,27 @@ export function updateOrderPaymentStatus(
   })
 }
 
+/** Despite the name this cancels — see `purgeOrders` for actual removal. */
 export function deleteOrder(id: string) {
   return apiFetch<{ success: boolean }>(`/admin/orders/${id}`, { method: 'DELETE' })
+}
+
+export interface PurgeOrdersResult {
+  success: boolean
+  deleted: Array<{ id: string; invoiceNumber: string }>
+  /** Ids the server refused, each with the reason to show the operator. */
+  skipped: Array<{ id: string; invoiceNumber?: string; reason: string }>
+}
+
+/**
+ * Destroy cancelled orders for good. Only orders already CANCELLED qualify, so
+ * this is always the second step after `deleteOrder`.
+ */
+export function purgeOrders(orderIds: string[]) {
+  return apiFetch<PurgeOrdersResult>('/admin/orders/purge', {
+    method: 'DELETE',
+    body: JSON.stringify({ orderIds }),
+  })
 }
 
 export interface CreateOrderInput {

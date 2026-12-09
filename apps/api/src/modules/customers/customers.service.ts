@@ -204,7 +204,51 @@ export class CustomersService implements OnModuleInit {
     }
   }
 
-  /** Finish Google signup — attach BD phone and create Customer row atomically. */
+  /**
+   * Email signup, first half: the login exists from here, and the Customer row
+   * waits until the phone step supplies the number (see completeGoogleSignup).
+   */
+  async registerWithoutPhone(input: { name: string; email: string; passwordHash: string }) {
+    const email = normalizeEmail(input.email)
+    const { firstName, lastName } = splitName(input.name)
+
+    const existing = await this.prisma.user.findUnique({
+      where: { email },
+      select: { googleId: true, authProvider: true, passwordHash: true },
+    })
+    if (existing) throw new ConflictException(accountExistsMessage(existing))
+
+    try {
+      return await this.prisma.user.create({
+        data: {
+          email,
+          passwordHash: input.passwordHash,
+          firstName,
+          lastName,
+          role: 'CUSTOMER',
+          isActive: true,
+          authProvider: 'password',
+        },
+        select: {
+          id: true,
+          email: true,
+          phone: true,
+          firstName: true,
+          lastName: true,
+          avatar: true,
+          phoneVerified: true,
+          emailVerified: true,
+        },
+      })
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictException('An account with this email already exists. Please sign in.')
+      }
+      throw err
+    }
+  }
+
+  /** Finish a signup that has no number yet — attach BD phone and create Customer row atomically. */
   async completeGoogleSignup(
     storeId: string,
     userId: string,
@@ -249,10 +293,12 @@ export class CustomersService implements OnModuleInit {
             email: true,
             firstName: true,
             lastName: true,
+            authProvider: true,
             customer: { select: { id: true, storeId: true } },
           },
         })
         if (!user) throw new BadRequestException('Account not found')
+        const source = user.authProvider === 'password' ? 'Website signup' : 'Google signup'
 
         await tx.user.update({
           where: { id: userId },
@@ -276,7 +322,7 @@ export class CustomersService implements OnModuleInit {
               phone,
             },
           })
-          return { customer, created: false as const }
+          return { customer, created: false as const, source }
         }
 
         const customer = await createCustomerWithCode(tx, {
@@ -286,9 +332,9 @@ export class CustomersService implements OnModuleInit {
           lastName: user.lastName,
           ...(email ? { email } : {}),
           phone,
-          tags: ['Google signup'],
+          tags: [source],
         })
-        return { customer, created: true as const }
+        return { customer, created: true as const, source }
       })
     } catch (err) {
       if (err instanceof BadRequestException) throw err

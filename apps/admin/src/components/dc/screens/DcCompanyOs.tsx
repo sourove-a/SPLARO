@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { DcField, DcModal } from '@/components/dc/DcModal'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcHubFrame, HubKpis, HubTable, HubTabs } from '@/components/dc/screens/DcHubKit'
-import { FONT, MONO, formatTaka } from '@/components/dc/tokens'
+import { FONT, MONO, formatTaka, sentenceCase } from '@/components/dc/tokens'
 import { toastApiSaved, toastFail, toastOk } from '@/lib/admin/feedback'
 import type { PayrollRunRow } from '@/lib/api/commerce-os'
 import {
@@ -26,9 +26,7 @@ const MONTHS = [
 
 const capsStyle = {
   display: 'block',
-  font: `600 10.5px/1.4 ${FONT}`,
-  letterSpacing: '.11em',
-  textTransform: 'uppercase' as const,
+  font: `600 11.5px/1.4 ${FONT}`,
   color: 'var(--ink-3)',
 }
 
@@ -36,10 +34,10 @@ const fieldStyle = {
   marginTop: 6,
   padding: '8px 10px',
   borderRadius: 9,
-  border: '1px solid var(--line)',
-  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  background: 'var(--dc-field-fill)',
   color: 'var(--ink)',
-  font: `500 12.5px/1.4 ${FONT}`,
+  font: `500 13px/1.4 ${FONT}`,
 } as const
 
 export function DcCompanyOs() {
@@ -193,13 +191,13 @@ function DcCompanyOsBody() {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background: e.status === 'ACTIVE' ? 'var(--ok-soft)' : 'var(--surface-2)',
             color: e.status === 'ACTIVE' ? 'var(--ok)' : 'var(--ink-2)',
           }}
         >
-          {e.status}
+          {sentenceCase(e.status)}
         </span>,
         formatBDT(Number(e.salary || 0)),
       ])
@@ -214,7 +212,7 @@ function DcCompanyOsBody() {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background: t.priority === 'HIGH' ? 'var(--bad-soft)' : 'var(--surface-2)',
             color: t.priority === 'HIGH' ? 'var(--bad)' : 'var(--ink-2)',
@@ -228,13 +226,13 @@ function DcCompanyOsBody() {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background: t.status === 'DONE' ? 'var(--ok-soft)' : 'var(--warn-soft)',
             color: t.status === 'DONE' ? 'var(--ok)' : 'var(--warn)',
           }}
         >
-          {t.status}
+          {sentenceCase(t.status)}
         </span>,
         t.dueDate ?? '—',
         <button
@@ -242,12 +240,12 @@ function DcCompanyOsBody() {
           type="button"
           onClick={() => void handleToggleTaskStatus(t.id, t.status)}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
+            border: '1px solid transparent',
+            borderRadius: 999,
             padding: '3px 8px',
-            background: 'var(--surface)',
+            background: 'var(--dc-btn-fill)',
             color: 'var(--ink)',
-            fontSize: 11,
+            fontSize: 12,
             cursor: 'pointer',
           }}
         >
@@ -265,13 +263,13 @@ function DcCompanyOsBody() {
           display: 'inline-flex',
           padding: '2px 8px',
           borderRadius: 6,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 600,
           background: 'var(--ok-soft)',
           color: 'var(--ok)',
         }}
       >
-        {run.status}
+        {sentenceCase(run.status)}
       </span>,
       formatBDT(Number(run.total || 0)),
     ])
@@ -344,7 +342,7 @@ function DcCompanyOsBody() {
             }}
           >
             <p style={capsStyle}>Run payroll</p>
-            <p style={{ margin: '8px 0 0', font: `400 12.5px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
+            <p style={{ margin: '8px 0 0', font: `400 13px/1.55 ${FONT}`, color: 'var(--ink-2)' }}>
               Drafts a run for every <strong>ACTIVE</strong> employee at their current salary. Bonus and
               deduction overrides can be applied after creating the draft.
             </p>
@@ -397,7 +395,7 @@ function DcCompanyOsBody() {
                 <span style={{ display: 'block', marginTop: 4, font: `700 14px/1 ${MONO}`, color: 'var(--ink)' }}>
                   {formatBDT(projectedTotal)}
                 </span>
-                <span style={{ display: 'block', marginTop: 3, font: `400 11px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+                <span style={{ display: 'block', marginTop: 3, font: `400 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
                   {activeEmployees.length} active employee{activeEmployees.length === 1 ? '' : 's'}
                 </span>
               </div>
@@ -409,11 +407,11 @@ function DcCompanyOsBody() {
                 style={{
                   height: 38,
                   padding: '0 16px',
-                  borderRadius: 9,
-                  border: '1px solid var(--primary-border, rgba(113,46,255,0.4))',
-                  background: 'var(--primary, var(--admin-c-712eff))',
+                  borderRadius: 999,
+                  border: '1px solid var(--primary-border, rgba(var(--admin-tint),0.4))',
+                  background: 'var(--primary, var(--violet-solid))',
                   color: 'var(--on-primary, var(--admin-color-white))',
-                  font: `600 12.5px/1 ${FONT}`,
+                  font: `600 13px/1 ${FONT}`,
                   cursor: runPayroll.isPending || activeEmployees.length === 0 || alreadyRun ? 'not-allowed' : 'pointer',
                   opacity: runPayroll.isPending || activeEmployees.length === 0 || alreadyRun ? 0.55 : 1,
                 }}
@@ -514,17 +512,17 @@ function DcCompanyOsBody() {
           />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink-3)' }}>Priority</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-3)' }}>Priority</label>
               <select
                 value={taskPriority}
                 onChange={(e) => setTaskPriority(e.target.value)}
                 style={{
                   padding: '7px 10px',
                   borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   color: 'var(--ink)',
-                  fontSize: 12,
+                  fontSize: 12.5,
                 }}
               >
                 <option value="LOW">Low</option>

@@ -8,7 +8,8 @@ import { DcPageHead } from '@/components/dc/DcPageHead'
 import { DcScreenProvider } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
-import { FONT, MONO } from '@/components/dc/tokens'
+import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
+import { FONT, MONO, formatCount } from '@/components/dc/tokens'
 import { DcTelegramSetupForm } from '@/components/dc/screens/DcTelegramSetupForm'
 import {
   confirmTelegramSettingsSaved,
@@ -24,10 +25,11 @@ import {
 } from '@/lib/api/integration-hooks'
 import type { TelegramIntegration } from '@/lib/api/integrations'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
+import { DcSwitch } from '@/components/dc/primitives/DcSwitch'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -235,7 +237,7 @@ function DcTelegramBotBody() {
 
   const toggleAlert = async (key: (typeof ALERT_TOGGLES)[number]['key']) => {
     if (!data) {
-      toastFail('Load Telegram config first — API offline or not configured.')
+      toastFail('Telegram is not set up yet, or you are offline.')
       return
     }
     if (!data.tokenConfigured || !data.chatId.trim()) {
@@ -363,23 +365,23 @@ function DcTelegramBotBody() {
           >
             <Kpi
               label="Messages · 24h"
-              value={String(kpis.messages)}
+              value={formatCount(kpis.messages)}
               sub={kpis.failed > 0 ? `${kpis.failed} failed` : 'all delivered'}
               color="var(--ok)"
             />
             <Kpi
               label="Subscribers"
-              value={String(kpis.linked + (kpis.ops ? 1 : 0))}
+              value={formatCount(kpis.linked + (kpis.ops ? 1 : 0))}
               sub={kpis.ops ? 'ops chat + linked admins' : 'linked admins only — no ops chat'}
             />
             <Kpi
               label="Login codes sent"
-              value={String(kpis.logins)}
+              value={formatCount(kpis.logins)}
               sub={kpis.loginFail === 0 ? 'all delivered · last 24h' : `${kpis.loginFail} failed · last 24h`}
             />
             <Kpi
               label="Failed sends"
-              value={String(kpis.failed)}
+              value={formatCount(kpis.failed)}
               sub={kpis.failed > 0 ? 'users who blocked the bot / API error' : 'none in last 24h'}
               color={kpis.failed > 0 ? 'var(--warn)' : 'var(--ink)'}
             />
@@ -443,59 +445,22 @@ function DcTelegramBotBody() {
                     }}
                   >
                     <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <span style={{ font: `500 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
+                      <span style={{ font: `500 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>
                         {row.label}
                       </span>
-                      <span style={{ font: `400 11.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                      <span style={{ font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                         {row.key === 'notifyStock' && data?.reportTime
                           ? `once a day at ${data.reportTime}, batched`
                           : row.sub}
                       </span>
                     </span>
-                    <span
-                      style={{
-                        flex: 'none',
-                        font: `600 11px/1 ${FONT}`,
-                        letterSpacing: '.06em',
-                        color: on ? 'var(--violet)' : 'var(--ink-3)',
-                      }}
-                    >
-                      {busy ? '…' : on ? 'ON' : 'OFF'}
-                    </span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={on}
-                      aria-label={row.label}
+                    <DcSwitch
+                      checked={on}
+                      onChange={() => void toggleAlert(row.key)}
+                      label={row.label}
                       disabled={busy || saveMutation.isPending}
-                      onClick={() => void toggleAlert(row.key)}
-                      style={{
-                        position: 'relative',
-                        display: 'block',
-                        width: 38,
-                        height: 21,
-                        flex: 'none',
-                        padding: 0,
-                        border: 0,
-                        cursor: busy ? 'wait' : 'pointer',
-                        borderRadius: 99,
-                        background: on ? 'var(--violet-solid)' : 'var(--surface-3)',
-                        opacity: busy ? 0.7 : 1,
-                      }}
-                    >
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: 2,
-                          left: on ? 19 : 2,
-                          width: 17,
-                          height: 17,
-                          borderRadius: 99,
-                          background: on ? 'var(--on-violet)' : 'var(--surface)',
-                          transition: 'left 120ms ease',
-                        }}
-                      />
-                    </button>
+                      busy={busy}
+                    />
                   </div>
                 )
               })}
@@ -512,7 +477,7 @@ function DcTelegramBotBody() {
                 }}
               >
                 <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>Bot commands</span>
-                <span style={{ font: `400 11.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>{botHandle}</span>
+                <span style={{ font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>{botHandle}</span>
               </div>
               {BOT_COMMANDS.map((cmd) => (
                 <div
@@ -540,14 +505,13 @@ function DcTelegramBotBody() {
                     <DcIcon name="icon-terminal" size={13} />
                   </span>
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <span style={{ font: `600 12.5px/1.25 ${MONO}`, color: 'var(--ink)' }}>{cmd.title}</span>
-                    <span style={{ font: `400 11.5px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{cmd.sub}</span>
+                    <span style={{ font: `600 13px/1.25 ${MONO}`, color: 'var(--ink)' }}>{cmd.title}</span>
+                    <span style={{ font: `400 12px/1.35 ${FONT}`, color: 'var(--ink-3)' }}>{cmd.sub}</span>
                   </span>
                   <span
                     style={{
                       flex: 'none',
-                      font: `700 10px/1 ${FONT}`,
-                      letterSpacing: '.06em',
+                      font: `700 11.5px/1 ${FONT}`,
                       color: 'var(--ink-3)',
                     }}
                   >
@@ -564,7 +528,7 @@ function DcTelegramBotBody() {
               Recent sends
             </div>
             {recent.length === 0 ? (
-              <p style={{ margin: 0, padding: '12px 15px 16px', font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+              <p style={{ margin: 0, padding: '12px 15px 16px', font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
                 No Telegram sends logged yet. Use Send test or wait for the next order alert.
               </p>
             ) : (
@@ -595,13 +559,13 @@ function DcTelegramBotBody() {
                     >
                       <DcIcon name={icon} size={13} />
                     </span>
-                    <span style={{ flex: 1, minWidth: 0, font: `500 12.5px/1.35 ${FONT}`, color: 'var(--ink)' }}>
+                    <span style={{ flex: 1, minWidth: 0, font: `500 13px/1.35 ${FONT}`, color: 'var(--ink)' }}>
                       {l.message || `${l.type}${l.command ? ` ${l.command}` : ''}`}
                       {!l.success ? (
                         <span style={{ color: 'var(--bad)', fontWeight: 600 }}> · failed</span>
                       ) : null}
                     </span>
-                    <span style={{ flex: 'none', font: `400 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                    <span style={{ flex: 'none', font: `400 12.5px/1 ${MONO}`, color: 'var(--ink-3)' }}>
                       {l.time ||
                         new Date(l.createdAt).toLocaleTimeString('en-GB', {
                           hour: '2-digit',
@@ -634,7 +598,7 @@ function DcTelegramBotBody() {
             >
               <DcIcon name="icon-settings" size={14} />
               <span style={{ flex: 1 }}>Bot setup · token, chat ID, admin linking</span>
-              <span style={{ font: `500 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+              <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                 {setupOpen ? 'Hide' : 'Show'}
               </span>
             </button>
@@ -656,33 +620,3 @@ function DcTelegramBotBody() {
   )
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  color?: string
-}) {
-  return (
-    <div style={{ ...card, padding: '14px 15px 13px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span
-        style={{
-          font: `600 11px/1 ${FONT}`,
-          letterSpacing: '.09em',
-          textTransform: 'uppercase',
-          color: 'var(--ink-3)',
-        }}
-      >
-        {label}
-      </span>
-      <span style={{ font: `700 26px/1 ${FONT}`, letterSpacing: '-.025em', color: color ?? 'var(--ink)' }}>
-        {value}
-      </span>
-      <span style={{ font: `400 11.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>{sub}</span>
-    </div>
-  )
-}

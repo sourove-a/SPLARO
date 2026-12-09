@@ -4,6 +4,7 @@ import { DcOrders } from '@/components/orders/DcOrders'
 import { DcProducts } from '@/components/products/DcProducts'
 import { DcCustomers } from '@/components/customers/DcCustomers'
 import { DcWholesaleLeads } from '@/components/dc/screens/DcWholesaleLeads'
+import { DcWholesaleProgramme } from '@/components/dc/screens/DcWholesaleProgramme'
 import { DcWholesaleStock } from '@/components/dc/screens/DcWholesaleStock'
 import { DcCustomer360 } from '@/components/dc/screens/DcCustomer360'
 import { DcProductEdit } from '@/components/dc/screens/DcProductEdit'
@@ -65,8 +66,10 @@ import { DcSystemLogs } from '@/components/dc/screens/DcSystemLogs'
 import { DcPlatformDev } from '@/components/dc/screens/DcPlatformDev'
 import { DcNotificationCenter } from '@/components/dc/screens/DcNotificationCenter'
 import { DcPosCounter } from '@/components/dc/screens/DcPosCounter'
+import { DcFunnelHub, DcFunnelOrders } from '@/components/dc/screens'
 import { resolveAliasRedirect } from '@/lib/navigation/alias-redirects'
 import { resolveNavRoute, getRecordIdFromSubPath } from '@/lib/navigation/admin-nav'
+import { isHiddenModuleHref } from '@/lib/navigation/hidden-modules'
 
 /**
  * Screens the design specifies as bespoke layouts rather than block lists.
@@ -77,6 +80,7 @@ const DC_BESPOKE: Record<string, () => React.ReactElement> = {
   '/dashboard/products': () => <DcProducts />,
   '/dashboard/customers': () => <DcCustomers />,
   '/dashboard/wholesale-leads': () => <DcWholesaleLeads />,
+  '/dashboard/wholesale-programme': () => <DcWholesaleProgramme />,
   '/dashboard/wholesale-stock': () => <DcWholesaleStock />,
   '/dashboard/packing-station': () => <DcPackingStation />,
   '/dashboard/courier-hub': () => <DcCourierHub />,
@@ -127,6 +131,8 @@ const DC_BESPOKE: Record<string, () => React.ReactElement> = {
   '/dashboard/blog': () => <DcBlog />,
   '/dashboard/cms': () => <DcCmsPages />,
   '/dashboard/landing-pages': () => <DcLandingPages />,
+  '/dashboard/funnels': () => <DcFunnelHub />,
+  '/dashboard/funnels/orders': () => <DcFunnelOrders />,
   // Thin API hubs (all-nav-live)
   '/dashboard/pos': () => <DcPosCounter />,
   '/dashboard/invoices': () => <DcCommerceExtras tab="invoices" />,
@@ -186,6 +192,11 @@ export default async function DashboardModulePage({ params }: DashboardModulePag
   }
 
   const { moduleHref, action } = resolved
+
+  // Switched-off screens (Partner Hub) open the dashboard instead.
+  if (isHiddenModuleHref(moduleHref)) {
+    redirect('/dashboard')
+  }
 
   if (action === 'create') {
     if (moduleHref === '/dashboard/products') {

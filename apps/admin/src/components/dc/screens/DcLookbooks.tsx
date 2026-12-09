@@ -11,7 +11,7 @@ import { DcScreenProvider, useDcScreen } from '@/components/dc/DcScreenContext'
 import { DcEmptyState, DcErrorState, DcLoadingState } from '@/components/dc/blocks/DcStates'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { dcPageStatus } from '@/components/dc/page-status'
-import { FONT, MONO, toneStyle } from '@/components/dc/tokens'
+import { FONT, toneStyle } from '@/components/dc/tokens'
 import {
   confirmCollectionSaved,
   confirmCollectionToggled,
@@ -29,7 +29,7 @@ import { resolveMediaUrl } from '@/lib/media-url'
 
 const card = {
   border: '1px solid var(--line)',
-  borderRadius: 14,
+  borderRadius: 16,
   background: 'var(--surface)',
   backgroundImage: 'var(--card-sheen)',
 } as const
@@ -225,18 +225,18 @@ function DcLookbooksBody() {
                           ...toneStyle(c.isActive ? 'ok' : 'warn'),
                           padding: '3px 8px',
                           borderRadius: 999,
-                          font: `600 10px/1 ${FONT}`,
+                          font: `600 11.5px/1 ${FONT}`,
                           flexShrink: 0,
                         }}
                       >
                         {c.isActive ? 'Live' : 'Off'}
                       </span>
                     </div>
-                    <div style={{ font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
+                    <div style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
                       {c._count?.products ?? 0} products · /{c.slug}
                     </div>
                     {c.description ? (
-                      <p style={{ margin: 0, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-2)' }}>
+                      <p style={{ margin: 0, font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-2)' }}>
                         {c.description.slice(0, 100)}
                         {c.description.length > 100 ? '…' : ''}
                       </p>
@@ -279,7 +279,7 @@ function DcLookbooksBody() {
           </div>
         )}
 
-        <div style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
+        <div style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
           {live.length} live · {rows.length - live.length} hidden
         </div>
       </div>
@@ -344,10 +344,10 @@ function LookbookFields({
 const btn: CSSProperties = {
   height: 30,
   padding: '0 10px',
-  borderRadius: 8,
-  border: '1px solid var(--line)',
-  background: 'var(--bg)',
-  font: `600 12px/1 ${FONT}`,
-  color: 'var(--ink-2)',
+  borderRadius: 999,
+  border: '1px solid transparent',
+  background: 'var(--dc-btn-fill)',
+  font: `700 12.5px/1 ${FONT}`,
+  color: 'var(--ink)',
   cursor: 'pointer',
 }

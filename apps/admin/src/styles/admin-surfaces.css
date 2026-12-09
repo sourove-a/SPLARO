@@ -108,10 +108,8 @@ html:not(.dark) .admin-sidebar .admin-nav-item__icon {
 }
 
 .admin-nav-maturity {
-  font-size: 0.5625rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
   border: 1px solid var(--admin-foundation-border);
@@ -131,9 +129,8 @@ html:not(.dark) .admin-sidebar .admin-nav-item__icon {
 
 html:not(.dark) .admin-sidebar__flat-section--expanded .admin-sidebar__flat-label {
   color: var(--admin-foundation-ink-muted);
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
 }
 
 /* ═══════════════════════════════════════════
@@ -295,12 +292,13 @@ html:not(.dark) .admin-sidebar__flat-section--expanded .admin-sidebar__flat-labe
   color: rgba(255, 255, 255, 0.55);
 }
 
-/* Flat Design Monks violet CTA — white on var(--admin-c-712eff) (WCAG AA) */
+/* Sign-in sits on the dark card, so its CTA inverts: white fill, ink type
+   (18.4:1). Everywhere else the primary fill is black. */
 .admin-auth-submit {
-  background: var(--admin-c-712eff) !important;
+  background: var(--admin-accent-on-dark) !important;
   background-image: none !important;
-  border-color: var(--admin-c-712eff) !important;
-  color: var(--admin-color-white) !important;
+  border-color: var(--admin-accent-on-dark) !important;
+  color: var(--admin-color-ink-near) !important;
   box-shadow: none !important;
   font-weight: 600 !important;
   backdrop-filter: none !important;
@@ -308,9 +306,9 @@ html:not(.dark) .admin-sidebar__flat-section--expanded .admin-sidebar__flat-labe
 }
 
 .admin-auth-submit:hover:not(:disabled) {
-  background: var(--admin-c-5b1fd9) !important;
+  background: var(--admin-c-d4d4d4) !important;
   background-image: none !important;
-  border-color: var(--admin-c-5b1fd9) !important;
+  border-color: var(--admin-c-d4d4d4) !important;
   box-shadow: none !important;
   transform: none !important;
 }

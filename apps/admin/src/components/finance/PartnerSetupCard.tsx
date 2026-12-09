@@ -7,6 +7,7 @@ import { toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import {
   createPartner,
   updatePartnerShares,
+  type CreatePartnerResult,
   type PartnerAccount,
 } from '@/lib/api/finance'
 import { useAdminSession, usePermission } from '@/lib/api/hooks'
@@ -19,8 +20,23 @@ import { cn } from '@/lib/utils/cn'
 
 interface PartnerSetupCardProps {
   partners: PartnerAccount[]
-  onUpdated: () => void
+  onUpdated: () => void | Promise<void>
   compact?: boolean
+}
+
+function matchesPersistedPartner(
+  result: CreatePartnerResult,
+  name: string,
+  email: string,
+  sharePercent: number,
+): boolean {
+  return (
+    result.partner.name.trim() === name &&
+    result.partner.email?.trim().toLowerCase() === email &&
+    Number(result.partner.sharePercent) === sharePercent &&
+    result.partner.inviteStatus?.toUpperCase() === 'INVITED' &&
+    Boolean(result.partner.inviteSentAt)
+  )
 }
 
 export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupCardProps) {
@@ -81,8 +97,8 @@ export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupC
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         createdBy: 'admin',
       })
-      if (result.partner.name.trim() !== name) {
-        toastFail('Partner save did not persist on server')
+      if (!matchesPersistedPartner(result, name, mail, share)) {
+        toastFail('Partner or invite state did not persist on server')
         return
       }
       toastOk(`${name} added to partner roster`)
@@ -96,7 +112,7 @@ export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupC
       setPhone('')
       setSharePercent('')
       setNotes('')
-      onUpdated()
+      await onUpdated()
     } catch (err) {
       toastFail(err instanceof Error ? err.message : 'Could not add partner')
     } finally {
@@ -132,7 +148,7 @@ export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupC
         return
       }
       toastOk('Equity shares saved')
-      onUpdated()
+      await onUpdated()
     } catch (err) {
       toastFail(err instanceof Error ? err.message : 'Could not save shares')
     } finally {
@@ -173,7 +189,7 @@ export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupC
         <>
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] pb-5">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--violet)]">
+              <p className="text-[11.5px] font-black text-[var(--violet)]">
                 Add partner
               </p>
               <h3 className="mt-1 text-xl font-semibold text-[var(--ink)]">Invite to the equity roster</h3>
@@ -194,7 +210,7 @@ export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupC
                 className="admin-input"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Md. Sourove Ahmed"
+                placeholder="Full name"
                 autoComplete="name"
               />
             </label>
@@ -256,7 +272,7 @@ export function PartnerSetupCard({ partners, onUpdated, compact }: PartnerSetupC
         <div className={cn(canAddPartner && 'mt-8 border-t border-[var(--line)] pt-5')}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--ink-3)]">
+              <p className="text-[11.5px] font-black text-[var(--ink-3)]">
                 Equity split
               </p>
               <p className="mt-1 text-sm font-medium text-[var(--ink-2)]">

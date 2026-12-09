@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getProductDetailBySlug } from '@/lib/catalog/server'
 import { PDP_REVIEWS_VISIBLE } from '@/lib/catalog/pdp-reviews-visibility'
 import { pageTitleSegment } from '@/lib/seo/page-title'
+import { tidyMetaDescription } from '@/lib/seo/meta-description'
 import { serializeJsonLd } from '@/lib/seo/json-ld'
 import ProductPageClient from './product-page-client'
 import { RelatedProducts } from './related-products'
@@ -50,18 +51,38 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   const { product } = result
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://splaro.co'
-  const safeDescription = sanitizeStorefrontDescription(
-    product.metaDescription ?? product.description,
-    `${product.name} from SPLARO.`,
+  const safeDescription = tidyMetaDescription(
+    sanitizeStorefrontDescription(
+      product.metaDescription ?? product.description,
+      `${product.name} from SPLARO.`,
+    ),
   )
   const safeOgDescription =
     sanitizeStorefrontShortDescription(product.shortDescription, safeDescription) ??
     safeDescription
   const rawImage = product.images[0]
-  const absoluteImageUrl = rawImage
+  const defaultImageUrl = rawImage
     ? (rawImage.startsWith('http') ? rawImage : `${siteUrl}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`)
-    : `${siteUrl}/og-image.jpg`
-  const ogImage = [{ url: absoluteImageUrl, alt: product.name }]
+    : `${siteUrl}/og-cover-v2.jpg`
+
+  const ogImages = (
+    product.images?.length
+      ? product.images
+          .slice(0, 3)
+          .map((img) => (img.startsWith('http') ? img : `${siteUrl}${img.startsWith('/') ? '' : '/'}${img}`))
+      : [defaultImageUrl]
+  ).map((url) => {
+    const isWp = url.toLowerCase().endsWith('.webp')
+    const type = isWp ? 'image/webp' : url.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg'
+    return {
+      url,
+      secureUrl: url.startsWith('https://') ? url : undefined,
+      width: 1200,
+      height: 1600,
+      alt: product.name,
+      type,
+    }
+  })
 
   return {
     title: pageTitleSegment(product.metaTitle) || product.name,
@@ -77,7 +98,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     openGraph: {
       title: product.name,
       description: safeOgDescription,
-      images: ogImage,
+      images: ogImages,
       url: `${siteUrl}/products/${product.slug}`,
       type: 'website',
     },
@@ -85,7 +106,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       card: 'summary_large_image',
       title: product.name,
       description: safeOgDescription,
-      images: ogImage.map((image) => image.url),
+      images: ogImages.map((image) => image.url),
     },
   }
 }
@@ -186,9 +207,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
         '@type': 'Product',
         '@id': `${siteUrl}/products/${product.slug}#product`,
         name: product.name,
-        description: sanitizeStorefrontDescription(
-          product.description,
-          `${product.name} from SPLARO.`,
+        description: tidyMetaDescription(
+          sanitizeStorefrontDescription(
+            product.description,
+            `${product.name} from SPLARO.`,
+          ),
         ),
         sku: product.sku,
         ...(product.sku ? { mpn: product.sku, productID: product.sku } : {}),

@@ -1,5 +1,6 @@
 'use client'
 
+import { sentenceCase } from '@/components/dc/tokens'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -96,10 +97,10 @@ function DcHelpdeskBody() {
             padding: '2px 6px',
             borderRadius: 4,
             background: 'var(--surface-2)',
-            fontSize: 11,
+            fontSize: 12,
           }}
         >
-          {t.channel}
+          {sentenceCase(t.channel)}
         </span>,
         <span
           key={`pr-${t.id}`}
@@ -107,7 +108,7 @@ function DcHelpdeskBody() {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background:
               t.priority === 'HIGH' || t.priority === 'CRITICAL'
@@ -127,7 +128,7 @@ function DcHelpdeskBody() {
             display: 'inline-flex',
             padding: '2px 8px',
             borderRadius: 6,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
             background:
               t.status === 'RESOLVED' || t.status === 'CLOSED'
@@ -139,7 +140,7 @@ function DcHelpdeskBody() {
                 : 'var(--warn)',
           }}
         >
-          {t.status}
+          {sentenceCase(t.status)}
         </span>,
         t.updatedAt ? new Date(t.updatedAt).toLocaleDateString() : '—',
         <button
@@ -147,13 +148,13 @@ function DcHelpdeskBody() {
           type="button"
           onClick={() => setReplyFor({ id: t.id, subject: t.subject })}
           style={{
-            border: '1px solid var(--line)',
-            borderRadius: 6,
-            padding: '4px 10px',
-            background: 'var(--surface)',
+            border: '1px solid transparent',
+            borderRadius: 999,
+            padding: '6px 10px',
+            background: 'var(--surface-3)',
             color: 'var(--ink)',
             cursor: 'pointer',
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 600,
           }}
         >
@@ -251,17 +252,17 @@ function DcHelpdeskBody() {
           />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink-3)' }}>Channel</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-3)' }}>Channel</label>
               <select
                 value={newChannel}
                 onChange={(e) => setNewChannel(e.target.value)}
                 style={{
                   padding: '7px 10px',
                   borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   color: 'var(--ink)',
-                  fontSize: 12,
+                  fontSize: 12.5,
                 }}
               >
                 <option value="LIVE_CHAT">Live chat</option>
@@ -273,17 +274,17 @@ function DcHelpdeskBody() {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink-3)' }}>Priority</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-3)' }}>Priority</label>
               <select
                 value={newPriority}
                 onChange={(e) => setNewPriority(e.target.value)}
                 style={{
                   padding: '7px 10px',
                   borderRadius: 8,
-                  border: '1px solid var(--line)',
-                  background: 'var(--surface-2)',
+                  border: '1px solid transparent',
+                  background: 'var(--dc-field-fill)',
                   color: 'var(--ink)',
-                  fontSize: 12,
+                  fontSize: 12.5,
                 }}
               >
                 <option value="LOW">Low</option>

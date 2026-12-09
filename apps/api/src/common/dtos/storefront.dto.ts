@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsInt,
   IsNumber,
@@ -225,10 +226,12 @@ export class StorefrontSignupDto {
   @MaxLength(160)
   email!: string
 
+  /** Left out when the shopper signs up by email — the number is asked for right after. */
+  @IsOptional()
   @IsString()
   @MinLength(6)
   @MaxLength(20)
-  phone!: string
+  phone?: string
 
   @IsString()
   @MinLength(8)
@@ -237,6 +240,33 @@ export class StorefrontSignupDto {
     message: 'Password must include at least one letter and one number',
   })
   password!: string
+}
+
+export class StorefrontAccountLookupDto {
+  /** Email or BD phone number. */
+  @IsString()
+  @MinLength(3)
+  @MaxLength(160)
+  identifier!: string
+}
+
+export class StorefrontGoogleCodeDto {
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2048)
+  code!: string
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(300)
+  redirectUri!: string
+
+  /** PKCE verifier (RFC 7636: 43–128 chars) from the browser that started sign-in. */
+  @IsOptional()
+  @IsString()
+  @MinLength(43)
+  @MaxLength(128)
+  codeVerifier?: string
 }
 
 export class StorefrontLoginDto {
@@ -323,6 +353,25 @@ export class WholesaleInquiryDto {
   @IsString()
   @MaxLength(80)
   monthlyQuantity?: string
+
+  /** Volume as a number — what the pipeline totals on. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10_000_000)
+  monthlyUnits?: number
+
+  /** Slug of a published tier; resolved against this store, never trusted as an id. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  @Matches(/^[a-z0-9-]+$/, { message: 'tierSlug must be a lowercase slug' })
+  tierSlug?: string
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  targetLaunch?: string
 
   @IsOptional()
   @IsString()
@@ -444,4 +493,137 @@ export class StorefrontSubmitReviewDto {
     message: 'Review photos must be uploaded through SPLARO',
   })
   images?: string[]
+}
+
+export class StorefrontReturnItemDto {
+  @IsString()
+  orderItemId!: string
+
+  @IsInt()
+  @Min(1)
+  @Max(999)
+  quantity!: number
+}
+
+export class StorefrontCreateReturnDto {
+  @IsString()
+  orderId!: string
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^(RETURN|EXCHANGE)$/, {
+    message: 'type must be RETURN or EXCHANGE',
+  })
+  type?: 'RETURN' | 'EXCHANGE'
+
+  @IsString()
+  @MinLength(4)
+  @MaxLength(200)
+  reason!: string
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string
+
+  /**
+   * Photo paths this store issued from its own return-photo upload route.
+   * Only our own upload paths are accepted — an arbitrary URL here would let a
+   * customer plant remote content in the admin's returns queue.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @IsString({ each: true })
+  @Matches(/^\/uploads\/returns\/[A-Za-z0-9._-]+$/, {
+    each: true,
+    message: 'Return photos must be uploaded through SPLARO',
+  })
+  images?: string[]
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => StorefrontReturnItemDto)
+  items!: StorefrontReturnItemDto[]
+}
+
+export class StorefrontStockAlertDto {
+  @IsString()
+  productId!: string
+
+  @IsOptional()
+  @IsString()
+  variantId?: string
+
+  /** One of email or phone. Which one is given picks the channel. */
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(200)
+  email?: string
+
+  @IsOptional()
+  @IsString()
+  @MinLength(6)
+  @MaxLength(20)
+  phone?: string
+}
+
+export class WholesaleTierDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(60)
+  name?: string
+
+  /** Only honoured on create — renaming a tier must not orphan filed leads. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  slug?: string
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
+  minUnits?: number
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(3650)
+  leadTimeDays?: number | null
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  summary?: string
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsString({ each: true })
+  @MaxLength(120, { each: true })
+  perks?: string[]
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(999)
+  sortOrder?: number
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean
+}
+
+/** POST needs a name; PATCH reuses WholesaleTierDto, where everything is optional. */
+export class WholesaleTierCreateDto extends WholesaleTierDto {
+  // Re-declared as required. `declare` keeps the base property's runtime
+  // decorators from being shadowed by an emitted field initialiser.
+  @IsString()
+  @MinLength(2)
+  @MaxLength(60)
+  declare name: string
 }

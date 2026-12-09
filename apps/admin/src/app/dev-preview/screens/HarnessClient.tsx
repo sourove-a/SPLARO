@@ -4,14 +4,25 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
+import { Customer360Profile } from '@/components/customers/Customer360Profile'
+import { ProductEditPanel } from '@/components/modules/ProductEditPanel'
 import { DcCustomers } from '@/components/customers/DcCustomers'
 import { DcDashboard } from '@/components/dashboard/DcDashboard'
+import { DcCourierHub } from '@/components/courier/DcCourierHub'
+import { DcShell } from '@/components/dc/DcShell'
+import { DcUploadIndicator } from '@/components/dc/DcUploadIndicator'
+import { useUploadProgressStore } from '@/store/uploadProgressStore'
+import { DcSidebar } from '@/components/dc/DcSidebar'
+import { getHandoffSidebarNavGroups } from '@/lib/navigation/handoff-sidebar'
+import { DcOrders } from '@/components/orders/DcOrders'
 import { DcProducts } from '@/components/products/DcProducts'
 import { DcNotificationsPopover } from '@/components/dc/DcNotificationsPopover'
 import { DcAiCommandBrain } from '@/components/dc/screens/DcAiCommandBrain'
 import { DcAnalytics } from '@/components/dc/screens/DcAnalytics'
 import { DcBulkCsv } from '@/components/dc/screens/DcBulkCsv'
 import { DcCampaigns } from '@/components/dc/screens/DcCampaigns'
+import { SettingsSidebar } from '@/components/settings/SettingsSidebar'
+import { DcCategories } from '@/components/dc/screens/DcCategories'
 import { DcCoupons } from '@/components/dc/screens/DcCoupons'
 import { DcFinanceOverview } from '@/components/dc/screens/DcFinanceOverview'
 import { DcGoogleSheets } from '@/components/dc/screens/DcGoogleSheets'
@@ -19,6 +30,7 @@ import { DcMediaLibrary } from '@/components/dc/screens/DcMediaLibrary'
 import { DcOperationsHub } from '@/components/dc/screens/DcOperationsHub'
 import { DcPosCounter } from '@/components/dc/screens/DcPosCounter'
 import { DcProfitLoss } from '@/components/dc/screens/DcProfitLoss'
+import { DcFunnelHub } from '@/components/dc/screens/DcFunnelHub'
 import { DcPurchaseOrders } from '@/components/dc/screens/DcPurchaseOrders'
 import { DcReturnsRma } from '@/components/dc/screens/DcReturnsRma'
 import { DcSmsCenter } from '@/components/dc/screens/DcSmsCenter'
@@ -26,6 +38,41 @@ import { DcWarehouseStock } from '@/components/dc/screens/DcWarehouseStock'
 import { EMPTY_SETTINGS } from '@/components/settings/SettingsShell'
 import { PaymentsSection } from '@/components/settings/sections/PaymentsSection'
 import type { AdminSettingsData } from '@/lib/api/settings'
+import { DcInventory } from '@/components/dc/screens/DcInventory'
+import { DcProductReviews } from '@/components/dc/screens/DcProductReviews'
+import { DcPackingStation } from '@/components/operations/DcPackingStation'
+import { DcAdminUsers } from '@/components/dc/screens/DcAdminUsers'
+import { DcHomePage } from '@/components/dc/screens/DcHomePage'
+import { DcWholesaleLeads } from '@/components/dc/screens/DcWholesaleLeads'
+import { DcAllIntegrations } from '@/components/dc/screens/DcAllIntegrations'
+import { DcSettings } from '@/components/settings/DcSettings'
+import { DcProductNew } from '@/components/dc/screens/DcProductNew'
+import { DcCollections } from '@/components/dc/screens/DcCollections'
+import { DcMobileScreens } from '@/components/dc/DcMobileScreens'
+import { DcNotificationCenter } from '@/components/dc/screens/DcNotificationCenter'
+import { DcFunnelOrders } from '@/components/dc/screens/DcFunnelOrders'
+import { DcWholesaleProgramme } from '@/components/dc/screens/DcWholesaleProgramme'
+import { DcWholesaleStock } from '@/components/dc/screens/DcWholesaleStock'
+import { DcOrderProfitability } from '@/components/dc/screens/DcOrderProfitability'
+import { DcExpenses } from '@/components/dc/screens/DcExpenses'
+import { DcDailyClosing } from '@/components/finance/DcDailyClosing'
+import { DcPartnerHub } from '@/components/finance/DcPartnerHub'
+import { DcHeroSlider } from '@/components/dc/screens/DcHeroSlider'
+import { DcMenuControl } from '@/components/dc/screens/DcMenuControl'
+import { DcLegalPages } from '@/components/dc/screens/DcLegalPages'
+import { DcFootwearPage } from '@/components/dc/screens/DcFootwearPage'
+import { DcThemeBuilder } from '@/components/dc/screens/DcThemeBuilder'
+import { DcLookbooks } from '@/components/dc/screens/DcLookbooks'
+import { DcReels } from '@/components/dc/screens/DcReels'
+import { DcBlog } from '@/components/dc/screens/DcBlog'
+import { DcCmsPages, DcLandingPages } from '@/components/dc/screens/DcSitePages'
+import { DcApiHealth } from '@/components/dc/screens/DcApiHealth'
+import { DcGoogleWorkspaceExtras } from '@/components/dc/screens/DcGoogleWorkspaceExtras'
+import { DcWebhooks } from '@/components/dc/screens/DcWebhooks'
+import { DcSeoHealth } from '@/components/dc/screens/DcSeoHealth'
+import { DcAutomationRules } from '@/components/dc/screens/DcAutomationRules'
+import { DcSecurityCenter } from '@/components/dc/screens/DcSecurityCenter'
+import { DcExports } from '@/components/dc/screens/DcExports'
 import * as fx from './fixtures'
 
 /** Every screen the harness can mount, keyed by the `?screen=` value. */
@@ -33,18 +80,76 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   dashboard: { label: 'Dashboard', render: () => <DcDashboard /> },
   customers: { label: 'Customers', render: () => <DcCustomers /> },
   products: { label: 'Products', render: () => <DcProducts /> },
+  orders: { label: 'Orders', render: () => <DcOrders /> },
+  courier: { label: 'Courier Hub', render: () => <DcCourierHub /> },
+  // The 360 takes its customer as a prop, so the harness hands it one directly
+  // rather than seeding a query.
+  productEdit: {
+    label: 'Product editor',
+    render: () => <ProductEditPanel productId="pr1" moduleHref="/dashboard/products" embedded />,
+  },
+  customer360: {
+    label: 'Customer 360',
+    render: () => <Customer360Profile customer={fx.customerProfile} />,
+  },
+  // The whole chrome — sidebar, header, page body — as an operator sees it,
+  // without a session. This is the view a screenshot of /dashboard shows.
+  shell: {
+    label: 'Shell + Dashboard',
+    render: () => (
+      <DcShell
+        groups={getHandoffSidebarNavGroups()}
+        activeHref="/dashboard"
+        user={{ name: 'Harness Owner', email: 'harness@splaro.local', role: 'OWNER', initials: 'HO' }}
+        header={{ apiLabel: 'LIVE · 12ms', apiTone: 'ok', onlineLabel: '1 user · 1 staff', notifications: 3 }}
+      >
+        <DcDashboard />
+      </DcShell>
+    ),
+  },
+  // Upload states are transient and need a live upload to see, so the harness
+  // seeds the store instead.
+  uploads: { label: 'Upload indicator', render: () => <UploadIndicatorHarness /> },
+  // The sidebar takes plain props, so it renders here without a shell.
+  sidebar: {
+    label: 'Sidebar',
+    render: () => (
+      <div style={{ display: 'flex', height: '78vh', border: '1px solid var(--line)' }}>
+        <DcSidebar
+          groups={getHandoffSidebarNavGroups()}
+          activeHref="/dashboard/courier-hub"
+          collapsed={false}
+          onToggleCollapsed={() => undefined}
+          user={{ name: 'Harness Owner', email: 'harness@splaro.local', role: 'OWNER', initials: 'HO' }}
+        />
+      </div>
+    ),
+  },
   notifications: {
     label: 'Notification tray',
     // Pinned open — the tray is normally a header popover with no route.
     render: () => <DcNotificationsPopover open onClose={() => undefined} />,
   },
   procurement: { label: 'Purchase Orders', render: () => <DcPurchaseOrders /> },
+  // Opens on the universe list; the '+ Launch New Universe' button in the
+  // page head switches it to the full-window editor.
+  funnel: { label: 'Funnel Universes', render: () => <DcFunnelHub /> },
   returns: { label: 'Returns / RMA', render: () => <DcReturnsRma /> },
   operations: { label: 'Operations Hub', render: () => <DcOperationsHub /> },
   wms: { label: 'Warehouse & Stock', render: () => <DcWarehouseStock /> },
   finance: { label: 'Profit & Cash Flow', render: () => <DcFinanceOverview /> },
   pl: { label: 'Profit & Loss', render: () => <DcProfitLoss /> },
   coupons: { label: 'Coupons', render: () => <DcCoupons /> },
+  categories: { label: 'Categories', render: () => <DcCategories /> },
+  // The settings rail takes plain props, so it renders without a session.
+  settingsNav: {
+    label: 'Settings nav',
+    render: () => (
+      <div style={{ width: 300, padding: 12 }}>
+        <SettingsSidebar active="general" onChange={() => undefined} settingsLoaded />
+      </div>
+    ),
+  },
   campaigns: { label: 'Campaigns', render: () => <DcCampaigns /> },
   sms: { label: 'SMS Center', render: () => <DcSmsCenter /> },
   sheets: { label: 'Google Sheets', render: () => <DcGoogleSheets /> },
@@ -54,6 +159,64 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   'ai-agent': { label: 'AI Command Brain', render: () => <DcAiCommandBrain /> },
   pos: { label: 'POS Counter', render: () => <DcPosCounter /> },
   payments: { label: 'Settings · Payments', render: () => <PaymentsHarness /> },
+  collections: { label: 'Collections', render: () => <DcCollections /> },
+  mobileScreens: { label: 'Mobile screens', render: () => <DcMobileScreens /> },
+  notificationCenter: { label: 'Notification center', render: () => <DcNotificationCenter /> },
+  funnelOrders: { label: 'Funnel orders', render: () => <DcFunnelOrders /> },
+  wholesaleProgramme: { label: 'Wholesale programme', render: () => <DcWholesaleProgramme /> },
+  wholesaleStock: { label: 'Wholesale stock', render: () => <DcWholesaleStock /> },
+  orderProfit: { label: 'Order profitability', render: () => <DcOrderProfitability /> },
+  expenses: { label: 'Expenses', render: () => <DcExpenses /> },
+  dailyClosing: { label: 'Daily closing', render: () => <DcDailyClosing /> },
+  partnerHub: { label: 'Partner hub', render: () => <DcPartnerHub /> },
+  heroSlider: { label: 'Hero slider', render: () => <DcHeroSlider /> },
+  menuControl: { label: 'Menu control', render: () => <DcMenuControl /> },
+  legalPages: { label: 'Legal pages', render: () => <DcLegalPages /> },
+  footwear: { label: 'Footwear page', render: () => <DcFootwearPage /> },
+  branding: { label: 'Branding', render: () => <DcThemeBuilder /> },
+  lookbooks: { label: 'Lookbooks', render: () => <DcLookbooks /> },
+  reels: { label: 'Reels', render: () => <DcReels /> },
+  blog: { label: 'Blog', render: () => <DcBlog /> },
+  cms: { label: 'CMS pages', render: () => <DcCmsPages /> },
+  landing: { label: 'Landing pages', render: () => <DcLandingPages /> },
+  apiHealth: { label: 'API health', render: () => <DcApiHealth /> },
+  workspace: { label: 'Google Workspace', render: () => <DcGoogleWorkspaceExtras tab="connect" /> },
+  webhooks: { label: 'Webhooks', render: () => <DcWebhooks /> },
+  seo: { label: 'SEO health', render: () => <DcSeoHealth /> },
+  automation: { label: 'Automation rules', render: () => <DcAutomationRules /> },
+  security: { label: 'Security center', render: () => <DcSecurityCenter /> },
+  exports: { label: 'Export center', render: () => <DcExports /> },
+  productNew: { label: 'Add product', render: () => <DcProductNew moduleHref="/dashboard/products" /> },
+  inventory: { label: 'Inventory', render: () => <DcInventory /> },
+  reviews: { label: 'Reviews', render: () => <DcProductReviews /> },
+  packing: { label: 'Packing Station', render: () => <DcPackingStation /> },
+  adminUsers: { label: 'Admin users', render: () => <DcAdminUsers /> },
+  homePage: { label: 'Home page', render: () => <DcHomePage /> },
+  wholesale: { label: 'Wholesale leads', render: () => <DcWholesaleLeads /> },
+  integrations: { label: 'Integrations', render: () => <DcAllIntegrations /> },
+  settings: { label: 'Settings', render: () => <DcSettings /> },
+}
+
+function UploadIndicatorHarness() {
+  useEffect(() => {
+    const store = useUploadProgressStore.getState()
+    store.start('h1', 'kaftan-front-13mb.jpg')
+    store.patch('h1', { phase: 'uploading', percent: 62, savedBytes: 11_800_000 })
+    store.start('h2', 'abaya-back.png')
+    store.patch('h2', { phase: 'processing', percent: 100, savedBytes: 0 })
+    store.start('h3', 'brand-mark.svg')
+    store.patch('h3', { phase: 'done', percent: 100, savedBytes: 240_000 })
+    store.start('h4', 'receipt-oct.heic')
+    store.patch('h4', { phase: 'error', percent: 40, error: 'HEIC is not supported — export as JPEG' })
+  }, [])
+  return (
+    <div style={{ minHeight: '60vh' }}>
+      <p style={{ padding: 16, color: 'var(--ink-3)' }}>
+        Four upload states, seeded. The indicator pins bottom-left.
+      </p>
+      <DcUploadIndicator />
+    </div>
+  )
 }
 
 /**
@@ -139,6 +302,59 @@ function buildClient(state: string): QueryClient {
     seed(['media-dupes', '', folder], fx.mediaDupes, { assets: [], total: 0 })
   }
 
+  // Orders: the list, the stage counts and a session with full rights so the
+  // selection bar's delete control is reachable.
+  seed(
+    ['orders', { sort: 'newest', page: 1, limit: 25 }],
+    fx.orders,
+    { orders: [], total: 0, page: 1, limit: 25 },
+  )
+  seed(['order-stats', ''], fx.orderStats, { total: 0, byStatus: {} })
+  // Order drawer: each row's detail with a line item, so the Shopify-style
+  // two-column order view has something to lay out.
+  if (!empty) {
+    for (const o of fx.orders.orders) {
+      client.setQueryData(['order', o.id], {
+        ...o,
+        updatedAt: o.createdAt,
+        items: [
+          {
+            id: `${o.id}-1`,
+            productName: 'Noor Embroidered Abaya',
+            productCode: 'SPL-ABY-221',
+            sku: 'ABY-221-M-BLK',
+            quantity: 1,
+            price: o.subtotal,
+            subtotal: o.subtotal,
+            variant: { size: 'M', color: 'Black' },
+          },
+        ],
+      })
+    }
+  }
+  // Courier Hub: first page of shipments, the tallies and the provider strip.
+  seed(
+    ['courier-shipments', { page: 1, limit: 40 }],
+    fx.courierShipments,
+    { ...fx.courierShipments, items: [], total: 0 },
+  )
+  client.setQueryData(['courier-providers'], fx.courierProviders)
+  // Product editor: the product plus the catalog lists its form reads.
+  client.setQueryData(['product', 'pr1'], fx.productDetail)
+  client.setQueryData(['product-versions', 'pr1'], fx.productVersions)
+  client.setQueryData(['categories', 'tree'], fx.categoryTree)
+  client.setQueryData(['collections'], fx.collectionsList)
+  client.setQueryData(['brands'], fx.brandsList)
+  client.setQueryData(['admin-session'], fx.adminSession)
+  // Settings: a filled-in store so every section renders with real-looking values.
+  client.setQueryData(['admin-settings'], {
+    ...EMPTY_SETTINGS,
+    store: { ...EMPTY_SETTINGS.store, name: 'SPLARO', email: 'hello@splaro.co', phone: '01700000000', domain: 'splaro.co' },
+    contact: { email: 'hello@splaro.co', phone: '01700000000', whatsapp: '01700000000', address: 'Dhaka' },
+    payments: { cod: true, bkash: true, sslcommerz: false, nagad: false },
+    marquee: { enabled: true, items: [] },
+  })
+
   seed(['procurement-overview'], fx.procurementOverview, { suppliers: [], orders: [], grns: [] })
   seed(['returns', undefined], fx.returns, [])
   seed(['returns'], fx.returns, [])
@@ -205,7 +421,23 @@ function buildClient(state: string): QueryClient {
   seed(['orders', { limit: 50 }], fx.ordersList, { ...fx.ordersList, orders: [], total: 0 })
   seed(['orders', { limit: 100 }], fx.ordersList, { ...fx.ordersList, orders: [], total: 0 })
   seed(['products', { limit: 200 }], fx.productsList, { ...fx.productsList, products: [], total: 0 })
-  seed(['customers', { limit: 200 }], fx.customersList, { customers: [], total: 0 })
+  // Inventory reads the same catalog at its own page size; reviews have their own list.
+  seed(['products', { limit: 100 }], fx.productsList, { ...fx.productsList, products: [], total: 0 })
+  seed(['reviews', 'all'], fx.reviewsList, { reviews: [], total: 0, page: 1, totalPages: 1 })
+  // Catalog screen: its own page params, plus the tallies above the table.
+  seed(
+    ['products', { sort: 'newest', page: 1, limit: 25 }],
+    fx.productsList,
+    { ...fx.productsList, products: [], total: 0 },
+  )
+  seed(['product-stats', '', ''], fx.productStats, {
+    total: 0,
+    published: 0,
+    draft: 0,
+    outOfStock: 0,
+    lowStock: 0,
+  })
+  seed(['customers', { limit: 200, staff: 'hide' }], fx.customersList, { customers: [], total: 0 })
   seed(['inventory-alerts'], fx.inventoryAlerts, { lowStock: 0, outOfStock: 0 })
   for (const p of ['7d', '30d', '90d']) {
     seed(['revenue-series', p], fx.revenueSeries, { ...fx.revenueSeries, data: [] })
@@ -228,6 +460,9 @@ function buildClient(state: string): QueryClient {
   })
   seed(['courier-stats'], fx.courierStats, { byStatus: [], byProvider: [], recentFailed: [] })
   seed(['payment-integrations'], fx.paymentIntegrations, { items: [] })
+  // Funnel hub: the universe list, plus the catalogue its editor picks from.
+  seed(['admin-funnels'], fx.funnelUniverses, [])
+  seed(['admin-products-picker'], fx.funnelProductPicker, [])
   seed(['notifications-overview'], fx.notificationsOverview, {
     logs: [],
     summary: { total: 0, sent: 0, failed: 0, pending: 0, critical: 0, deliveredRate: 0 },
