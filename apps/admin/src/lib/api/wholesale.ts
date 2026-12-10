@@ -24,6 +24,10 @@ export interface ApiWholesaleInquiry {
   monthlyUnits?: number | null
   message?: string | null
   imageUrls?: string[]
+  /** Outside links the buyer pasted on /wholesale. */
+  referenceLinks?: string[]
+  /** SPLARO products the buyer picked, resolved by the API (published only). */
+  products?: Array<{ id: string; name: string; slug: string; image: string | null }>
   status: WholesaleStatus
   adminNotes?: string | null
   handledAt?: string | null
@@ -33,6 +37,8 @@ export interface ApiWholesaleInquiry {
   targetLaunch?: string | null
   nextFollowUpAt?: string | null
   tier?: { id: string; name: string; slug: string } | null
+  /** Company created when this request was approved (Shopify B2B). */
+  companyId?: string | null
   createdAt: string
   updatedAt: string
 }

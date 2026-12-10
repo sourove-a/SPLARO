@@ -390,6 +390,22 @@ export class WholesaleInquiryDto {
   @IsString({ each: true })
   @MaxLength(500, { each: true })
   imageUrls?: string[]
+
+  /** Outside reference links (http/https), e.g. Instagram, Drive, a catalogue PDF. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  referenceLinks?: string[]
+
+  /** SPLARO products picked as references — re-checked against the store on submit. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  productIds?: string[]
 }
 
 export class StorefrontResetPasswordDto {

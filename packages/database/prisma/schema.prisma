@@ -602,6 +602,9 @@ model Store {
   googleAuditLogs    GoogleAuditLog[]
   stockAlerts        StockAlert[]
   wholesaleTiers     WholesaleTier[]
+  wholesaleCompanies WholesaleCompany[]
+  wholesaleCatalogs  WholesaleCatalog[]
+  wholesaleDraftOrders WholesaleDraftOrder[]
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
@@ -793,6 +796,8 @@ model Customer {
   referrals         Referral[]
   webPushTokens     WebPushToken[]
   couponRedemptions CouponRedemption[]
+  /// B2B: the company this customer buys for (one company per customer).
+  wholesaleContact  WholesaleCompanyContact?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
@@ -907,6 +912,7 @@ model Product {
   brand            Brand?              @relation(fields: [brandId], references: [id], onDelete: SetNull)
   collections      CollectionProduct[]
   variants         ProductVariant[]
+  wholesaleCatalogItems WholesaleCatalogItem[]
   images           ProductImage[]
   reviews          Review[]
   orderItems       OrderItem[]
@@ -1150,9 +1156,22 @@ model Order {
   couponRedemption  CouponRedemption?
   commerceEvents    CommerceEventOutbox[]
   rmas              RMA[]
+  /// B2B — set when the order was placed for a wholesale company (from a
+  /// wholesale draft order). Null on every retail order.
+  companyId         String?
+  companyLocationId String?
+  paymentTerms      WholesalePaymentTerms?
+  /// When payment falls due under `paymentTerms`. Null = due on fulfilment
+  /// or not a B2B order.
+  paymentDueAt      DateTime?
+  purchaseOrderNumber String?
+  company           WholesaleCompany?         @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  companyLocation   WholesaleCompanyLocation? @relation(fields: [companyLocationId], references: [id], onDelete: SetNull)
+  wholesaleDraft    WholesaleDraftOrder?
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
 
+  @@index([storeId, companyId])
   @@index([storeId, status])
   @@index([storeId, createdAt])
   @@index([storeId, trafficSource])
@@ -2301,6 +2320,11 @@ model WholesaleInquiry {
   message         String?
   /// Reference photos of products the buyer wants (storefront uploads).
   imageUrls       String[]               @default([])
+  /// Outside links the buyer pasted (Instagram post, Drive folder, catalogue PDF).
+  referenceLinks  String[]               @default([])
+  /// SPLARO products the buyer picked as references. Ids are checked against
+  /// this store's published catalog on submit.
+  productIds      String[]               @default([])
   /// Buyer-facing handle (WS-000001). Given back on submit so the buyer has
   /// something to quote, and searchable from the admin list.
   referenceCode   String?                @unique
@@ -2319,6 +2343,9 @@ model WholesaleInquiry {
   sourcePath      String?
   store           Store                  @relation(fields: [storeId], references: [id], onDelete: Cascade)
   tier            WholesaleTier?         @relation(fields: [tierId], references: [id], onDelete: SetNull)
+  /// Company created when this access request was approved.
+  companyId       String?
+  company         WholesaleCompany?      @relation(fields: [companyId], references: [id], onDelete: SetNull)
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
 
@@ -2328,6 +2355,7 @@ model WholesaleInquiry {
   @@index([storeId, monthlyUnits])
   @@index([tierId])
   @@index([phone])
+  @@index([companyId])
 }
 
 /// Admin-curated stock photos shown on /wholesale (not buyer enquiry uploads).
@@ -2370,6 +2398,209 @@ model WholesaleStockImage {
   updatedAt DateTime @updatedAt
 
   @@index([storeId, isActive, sortOrder])
+}
+
+// ── WHOLESALE B2B (Shopify-style companies, catalogs, terms) ──────────────
+
+/// Shopify B2B payment terms. NET_n = due n days after the order is placed.
+enum WholesalePaymentTerms {
+  DUE_ON_RECEIPT
+  DUE_ON_FULFILLMENT
+  NET_7
+  NET_15
+  NET_30
+  NET_45
+  NET_60
+  NET_90
+}
+
+enum WholesaleCompanyStatus {
+  ACTIVE
+  PAUSED
+}
+
+enum WholesaleContactRole {
+  ADMIN
+  ORDERING
+}
+
+enum WholesaleCatalogStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+enum WholesaleDraftStatus {
+  /// Buyer submitted it from the storefront; waits for staff review.
+  REQUESTED
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+/// A business that buys wholesale. Buyers (customers) are its contacts; it
+/// ships to one or more locations, each with its own terms and catalogs.
+model WholesaleCompany {
+  id             String                     @id @default(cuid())
+  storeId        String
+  name           String
+  /// Optional company ID from the shop's own books.
+  externalId     String?
+  note           String?
+  status         WholesaleCompanyStatus     @default(ACTIVE)
+  /// Default terms for every location that does not set its own.
+  paymentTerms   WholesalePaymentTerms      @default(DUE_ON_RECEIPT)
+  /// Share of the total collected up front (0 = no deposit).
+  depositPercent Int                        @default(0)
+  store          Store                      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  locations      WholesaleCompanyLocation[]
+  contacts       WholesaleCompanyContact[]
+  draftOrders    WholesaleDraftOrder[]
+  orders         Order[]
+  inquiries      WholesaleInquiry[]
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  @@index([storeId, status])
+  @@index([storeId, name])
+}
+
+model WholesaleCompanyLocation {
+  id             String                     @id @default(cuid())
+  companyId      String
+  name           String
+  phone          String?
+  recipient      String?
+  addressLine    String?
+  city           String?
+  district       String?
+  division       String?
+  postalCode     String?
+  country        String                     @default("Bangladesh")
+  /// BIN / VAT registration number.
+  taxId          String?
+  taxExempt      Boolean                    @default(false)
+  /// Null = use the company's terms.
+  paymentTerms   WholesalePaymentTerms?
+  depositPercent Int?
+  company        WholesaleCompany           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  catalogs       WholesaleCatalogLocation[]
+  contacts       WholesaleCompanyContact[]
+  draftOrders    WholesaleDraftOrder[]
+  orders         Order[]
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  @@index([companyId])
+}
+
+model WholesaleCompanyContact {
+  id         String                    @id @default(cuid())
+  companyId  String
+  customerId String                    @unique
+  /// Location this buyer orders for; null = any of the company's locations.
+  locationId String?
+  role       WholesaleContactRole      @default(ORDERING)
+  isMain     Boolean                   @default(false)
+  company    WholesaleCompany          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer   Customer                  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  location   WholesaleCompanyLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  createdAt  DateTime                  @default(now())
+  updatedAt  DateTime                  @updatedAt
+
+  @@index([companyId])
+}
+
+/// Shopify catalog + price list in one: which products a location may buy
+/// and at what price. `adjustmentPercent` takes that much off retail for
+/// every product; an item row can fix a price, add volume breaks and set
+/// quantity rules.
+model WholesaleCatalog {
+  id                String                     @id @default(cuid())
+  storeId           String
+  title             String
+  status            WholesaleCatalogStatus     @default(DRAFT)
+  adjustmentPercent Decimal                    @default(0) @db.Decimal(5, 2)
+  /// true = every published product; false = only the listed items.
+  allProducts       Boolean                    @default(true)
+  store             Store                      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items             WholesaleCatalogItem[]
+  locations         WholesaleCatalogLocation[]
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+
+  @@index([storeId, status])
+}
+
+model WholesaleCatalogLocation {
+  catalogId  String
+  locationId String
+  catalog    WholesaleCatalog         @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  location   WholesaleCompanyLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  createdAt  DateTime                 @default(now())
+
+  @@id([catalogId, locationId])
+  @@index([locationId])
+}
+
+model WholesaleCatalogItem {
+  id          String           @id @default(cuid())
+  catalogId   String
+  productId   String
+  /// Null = the row applies to every variant of the product.
+  variantId   String?
+  /// Fixed wholesale unit price; overrides the catalog percentage.
+  fixedPrice  Decimal?         @db.Decimal(10, 2)
+  minQty      Int              @default(1)
+  maxQty      Int?
+  increment   Int              @default(1)
+  /// Volume pricing: [{ "minQty": 50, "price": 700 }], lowest price wins
+  /// once the quantity reaches the break.
+  priceBreaks Json             @default("[]")
+  catalog     WholesaleCatalog @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  product     Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([catalogId])
+  @@index([productId])
+}
+
+/// Quote / order-in-progress for a company (Shopify draft order). Completing
+/// it creates a real Order with the company, terms and due date on it.
+model WholesaleDraftOrder {
+  id                String                    @id @default(cuid())
+  storeId           String
+  /// Human handle: WD-1001.
+  code              String                    @unique
+  companyId         String
+  locationId        String?
+  contactCustomerId String?
+  status            WholesaleDraftStatus      @default(OPEN)
+  /// ADMIN or STOREFRONT.
+  source            String                    @default("ADMIN")
+  paymentTerms      WholesalePaymentTerms     @default(DUE_ON_RECEIPT)
+  depositPercent    Int                       @default(0)
+  taxExempt         Boolean                   @default(false)
+  poNumber          String?
+  note              String?
+  /// Priced lines: [{ productId, variantId, name, variantName, sku, image,
+  /// quantity, unitPrice, retailPrice }]. Prices are server-computed.
+  lines             Json                      @default("[]")
+  subtotal          Decimal                   @default(0) @db.Decimal(12, 2)
+  shipping          Decimal                   @default(0) @db.Decimal(10, 2)
+  total             Decimal                   @default(0) @db.Decimal(12, 2)
+  orderId           String?                   @unique
+  completedAt       DateTime?
+  store             Store                     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  company           WholesaleCompany          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  location          WholesaleCompanyLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  order             Order?                    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  @@index([storeId, status])
+  @@index([companyId])
 }
 
 // ── AUDIT LOG ─────────────────────────────────────────────────

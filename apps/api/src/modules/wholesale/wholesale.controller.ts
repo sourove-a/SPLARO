@@ -48,10 +48,13 @@ export class WholesaleController {
         productInterest: body.productInterest,
         monthlyQuantity: body.monthlyQuantity,
         message: body.message,
-        photoCount: Array.isArray(body.imageUrls) ? body.imageUrls.length : 0,
         referenceCode: result.referenceCode,
         monthlyUnits: result.monthlyUnits,
         tierName: result.tierName,
+        targetLaunch: result.targetLaunch,
+        imageUrls: result.imageUrls,
+        referenceLinks: result.referenceLinks,
+        products: result.products,
       })
     }
 

@@ -118,19 +118,11 @@ export const adminNavGroups: AdminNavGroup[] = [
   {
     group: 'Wholesale',
     items: [
-      item('Wholesale Leads', 'wholesale-leads', 'Factory', 'Buyer enquiries from /wholesale'),
-      item(
-        'Wholesale Programme',
-        'wholesale-programme',
-        'Layers',
-        'Volume tiers published on /wholesale',
-      ),
-      item(
-        'Wholesale Stock',
-        'wholesale-stock',
-        'Image',
-        'Stock photos shown on the wholesale page',
-      ),
+      item('Companies', 'wholesale-companies', 'Building2', 'B2B companies, locations and buyers'),
+      item('Catalogs', 'wholesale-catalogs', 'BookOpen', 'Price lists, volume pricing and quantity rules'),
+      item('Orders', 'wholesale-orders', 'ClipboardList', 'Draft orders and wholesale orders'),
+      item('Access requests', 'wholesale-leads', 'Factory', 'Applications from /wholesale'),
+      item('Wholesale page', 'wholesale-storefront', 'Layers', 'Tiers and stock photos on /wholesale'),
     ],
   },
   {

@@ -20,6 +20,8 @@ export interface WholesaleInquiryInput {
   message?: string
   sourcePath?: string
   imageUrls?: string[]
+  referenceLinks?: string[]
+  productIds?: string[]
   /** Slug of a published tier, when the shop publishes any. */
   tierSlug?: string
   /** Monthly volume as a number, alongside whatever they typed. */
@@ -95,6 +97,33 @@ function sanitizeImageUrls(urls?: string[]): string[] {
   return out
 }
 
+/** http(s) links only, deduped, capped — anything else is dropped, not stored. */
+export function sanitizeReferenceLinks(links?: string[]): string[] {
+  if (!links?.length) return []
+  const out: string[] = []
+  for (const raw of links) {
+    const value = raw?.trim()
+    if (!value || value.length > 500) continue
+    try {
+      const url = new URL(value)
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') continue
+      const href = url.toString()
+      if (!out.includes(href)) out.push(href)
+    } catch {
+      continue
+    }
+    if (out.length >= 6) break
+  }
+  return out
+}
+
+export interface InquiryProductRef {
+  id: string
+  name: string
+  slug: string
+  image: string | null
+}
+
 @Injectable()
 export class WholesaleService {
   private readonly logger = new Logger(WholesaleService.name)
@@ -130,6 +159,7 @@ export class WholesaleService {
     const phone = this.normalizePhone(rawPhone, country)
     const email = clean(input.email)?.toLowerCase()
     const imageUrls = sanitizeImageUrls(input.imageUrls)
+    const referenceLinks = sanitizeReferenceLinks(input.referenceLinks)
 
     // Double submit (slow network, impatient tap) must not create a second lead.
     const recent = await this.prisma.wholesaleInquiry.findFirst({
@@ -165,6 +195,11 @@ export class WholesaleService {
 
     const monthlyUnits = toUnits(input.monthlyUnits)
     const targetLaunch = toFutureDate(input.targetLaunch)
+    // Picked products must be this store's published ones; a forged id is dropped.
+    const products = await this.productRefs(
+      storeId,
+      [...new Set((input.productIds ?? []).map((id) => clean(id)).filter((id): id is string => !!id))].slice(0, 12),
+    )
 
     const created = await this.prisma.$transaction(async (tx) => {
       const referenceCode = await reserveWholesaleReference(tx)
@@ -176,6 +211,8 @@ export class WholesaleService {
           country,
           phone,
           imageUrls,
+          referenceLinks,
+          productIds: products.map((product) => product.id),
           referenceCode,
           ...(tier ? { tierId: tier.id } : {}),
           ...(monthlyUnits ? { monthlyUnits } : {}),
@@ -221,6 +258,10 @@ export class WholesaleService {
       referenceCode: created.referenceCode,
       monthlyUnits: monthlyUnits ?? null,
       tierName: tier?.name ?? null,
+      targetLaunch: targetLaunch ?? null,
+      imageUrls,
+      referenceLinks,
+      products,
       duplicate: false as const,
     }
   }
@@ -266,6 +307,40 @@ export class WholesaleService {
       text: built.text,
       transactional: true,
     })
+  }
+
+  /** Published products of this store, in the order the ids were given. */
+  async productRefs(storeId: string, ids: string[]): Promise<InquiryProductRef[]> {
+    if (!ids.length) return []
+    const rows = await this.prisma.product.findMany({
+      where: { storeId, id: { in: ids }, isPublished: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
+      },
+    })
+    const byId = new Map(rows.map((row) => [row.id, row]))
+    return ids
+      .map((id) => byId.get(id))
+      .filter((row): row is NonNullable<typeof row> => !!row)
+      .map((row) => ({ id: row.id, name: row.name, slug: row.slug, image: row.images[0]?.url ?? null }))
+  }
+
+  /** Attaches the picked products to each lead with one query for the whole page. */
+  private async withProducts<T extends { productIds?: string[] | null }>(
+    storeId: string,
+    rows: T[],
+  ): Promise<Array<T & { products: InquiryProductRef[] }>> {
+    const refs = await this.productRefs(storeId, [...new Set(rows.flatMap((row) => row.productIds ?? []))])
+    const byId = new Map(refs.map((ref) => [ref.id, ref]))
+    return rows.map((row) => ({
+      ...row,
+      products: (row.productIds ?? [])
+        .map((id) => byId.get(id))
+        .filter((ref): ref is InquiryProductRef => !!ref),
+    }))
   }
 
   async list(
@@ -360,7 +435,7 @@ export class WholesaleService {
     const decided = counts.WON + counts.LOST
 
     return {
-      inquiries: rows,
+      inquiries: await this.withProducts(storeId, rows),
       total,
       page,
       limit,
@@ -414,7 +489,7 @@ export class WholesaleService {
               return Number.isNaN(date.getTime()) ? undefined : date
             })()
 
-    return this.prisma.wholesaleInquiry.update({
+    const updated = await this.prisma.wholesaleInquiry.update({
       where: { id },
       data: {
         ...(status ? { status } : {}),
@@ -433,6 +508,8 @@ export class WholesaleService {
       },
       include: { tier: { select: { id: true, name: true, slug: true } } },
     })
+    const [row] = await this.withProducts(storeId, [updated])
+    return row!
   }
 
   // ── Programme tiers ──────────────────────────────────────────────

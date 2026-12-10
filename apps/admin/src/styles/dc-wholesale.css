@@ -1,0 +1,812 @@
+/*
+ * Wholesale (Shopify B2B) — companies, catalogs, draft orders, requests.
+ * Shopify admin look only (docs/ADMIN-DESIGN-SHOPIFY.md): white 12px cards on
+ * the grey canvas, 10px buttons, 9px fields, grey table header, 8px badges.
+ * Tokens only — the hex gate rejects raw colours here.
+ */
+
+.ws-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--dc-font, inherit);
+  color: var(--ink);
+}
+
+.ws-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .ws-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ws-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ── card ── */
+.ws-card {
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--dc-card-shadow);
+  min-width: 0;
+}
+
+.ws-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 0;
+}
+
+.ws-card__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ws-card__body {
+  padding: 12px 16px 16px;
+}
+
+.ws-card__body--flush {
+  padding: 12px 0 0;
+}
+
+.ws-card__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ws-muted {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ws-strong {
+  font-weight: 650;
+}
+
+.ws-kv {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.ws-kv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ws-kv dt {
+  color: var(--ink-3);
+}
+
+.ws-kv dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 550;
+}
+
+/* ── metric strip ── */
+.ws-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--dc-card-shadow);
+  overflow: hidden;
+}
+
+.ws-metric {
+  padding: 12px 16px;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+
+.ws-metric:last-child {
+  border-right: 0;
+}
+
+.ws-metric__label {
+  display: block;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ink-3);
+}
+
+.ws-metric__value {
+  display: block;
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .ws-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ws-metric:nth-child(2) {
+    border-right: 0;
+  }
+  .ws-metric:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+/* ── list toolbar: filter tabs + search ── */
+.ws-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ws-tabs {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.ws-tab {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 13px/1 var(--dc-font, inherit);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ws-tab:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.ws-tab.is-on {
+  background: var(--dc-btn-fill);
+  color: var(--ink);
+}
+
+.ws-tab__count {
+  margin-left: 6px;
+  color: var(--ink-3);
+  font-weight: 550;
+}
+
+.ws-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--dc-field-line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+.ws-search:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.ws-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 13px/1 var(--dc-font, inherit);
+}
+
+/* ── table ── */
+.ws-table-wrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.ws-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ws-table th {
+  padding: 8px 12px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.ws-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.ws-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ws-table tbody tr.is-link {
+  cursor: pointer;
+}
+
+.ws-table tbody tr.is-link:hover td {
+  background: var(--surface-2);
+}
+
+.ws-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ws-table .ws-row-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.ws-table tr:hover .ws-row-tools,
+.ws-table tr:focus-within .ws-row-tools {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .ws-table .ws-row-tools {
+    opacity: 1;
+  }
+}
+
+.ws-cell-title {
+  display: block;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.ws-cell-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.ws-thumb {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ws-product {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* ── badge ── */
+.ws-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.ws-badge--ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.ws-badge--warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.ws-badge--bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.ws-badge--info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+/* ── buttons ── */
+.ws-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--dc-card-shadow);
+  color: var(--ink);
+  font: 650 13px/1 var(--dc-font, inherit);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.28s ease, background 0.12s ease;
+}
+
+.ws-card .ws-btn {
+  background: var(--surface-2);
+}
+
+.ws-btn:hover {
+  background: var(--surface-2);
+}
+
+.ws-card .ws-btn:hover {
+  background: var(--surface-3);
+}
+
+.ws-btn:active {
+  transform: scale(0.98);
+  transition-duration: 0.09s;
+}
+
+.ws-btn--primary,
+.ws-card .ws-btn--primary {
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+.ws-btn--primary:hover,
+.ws-card .ws-btn--primary:hover {
+  background: var(--ink-2);
+}
+
+.ws-btn--danger,
+.ws-card .ws-btn--danger {
+  color: var(--bad);
+}
+
+.ws-btn--plain,
+.ws-card .ws-btn--plain {
+  background: transparent;
+  box-shadow: none;
+  padding: 0 6px;
+}
+
+.ws-btn--plain:hover,
+.ws-card .ws-btn--plain:hover {
+  background: var(--surface-2);
+}
+
+.ws-btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ws-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.ws-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.ws-icon-btn:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+/* ── fields ── */
+.ws-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ws-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ws-grid .is-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .ws-grid,
+  .ws-grid--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ws-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ws-field__label {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink);
+}
+
+.ws-field__hint {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.ws-input,
+.ws-select,
+.ws-textarea {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--dc-field-line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 13px/1.3 var(--dc-font, inherit);
+  outline: none;
+}
+
+.ws-textarea {
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.ws-input:hover,
+.ws-select:hover,
+.ws-textarea:hover {
+  border-color: var(--dc-field-line-hover);
+}
+
+.ws-input:focus,
+.ws-select:focus,
+.ws-textarea:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.ws-input--sm {
+  height: 28px;
+  width: 84px;
+}
+
+.ws-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ws-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+}
+
+/* ── choice list (Shopify product Status style) ── */
+.ws-choice {
+  display: grid;
+  gap: 8px;
+}
+
+.ws-choice__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--dc-field-line);
+  cursor: pointer;
+  text-align: left;
+  border: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.ws-choice__row.is-on {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.ws-choice__dot {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--dc-field-line-hover);
+}
+
+.ws-choice__row.is-on .ws-choice__dot {
+  box-shadow: inset 0 0 0 5px var(--ink);
+}
+
+.ws-choice__title {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ws-choice__sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* ── detail header ── */
+.ws-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ws-detail-head__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.ws-detail-head__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ── list rows inside a card (locations, contacts) ── */
+.ws-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.ws-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ws-row:first-child {
+  border-top: 0;
+}
+
+.ws-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ws-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* ── picker results ── */
+.ws-pick {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow-y: auto;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ws-pick__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-pick__item:first-child {
+  border-top: 0;
+}
+
+.ws-pick__item:hover {
+  background: var(--surface-2);
+}
+
+.ws-pick__item[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ws-pick__variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 10px 10px 56px;
+}
+
+/* ── totals ── */
+.ws-totals {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ws-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-totals .is-total {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.ws-error {
+  font-size: 12px;
+  color: var(--bad);
+}
+
+.ws-empty {
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.ws-empty__title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ws-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.ws-gallery__item {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ws-gallery__item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.ws-gallery__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.ws-gallery__item.is-off img {
+  opacity: 0.45;
+}
+
+.ws-photos {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ws-photos img {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-btn {
+    transition: none;
+  }
+}
+
+/* ── request references (picked products, pasted links) ── */
+.ws-row--link {
+  align-items: center;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.ws-row--link:hover {
+  background: var(--surface-2);
+}
+
+.ws-linklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.ws-linklist a {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  text-decoration: underline;
+}

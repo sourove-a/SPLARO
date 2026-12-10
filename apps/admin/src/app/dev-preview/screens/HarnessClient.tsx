@@ -38,12 +38,16 @@ import { DcWarehouseStock } from '@/components/dc/screens/DcWarehouseStock'
 import { EMPTY_SETTINGS } from '@/components/settings/SettingsShell'
 import { PaymentsSection } from '@/components/settings/sections/PaymentsSection'
 import type { AdminSettingsData } from '@/lib/api/settings'
+import type { B2bOverview, CatalogRow, CompanyRow, DraftRow, DraftStatus, WholesaleOrderRow } from '@/lib/api/wholesale-b2b'
 import { DcInventory } from '@/components/dc/screens/DcInventory'
 import { DcProductReviews } from '@/components/dc/screens/DcProductReviews'
 import { DcPackingStation } from '@/components/operations/DcPackingStation'
 import { DcAdminUsers } from '@/components/dc/screens/DcAdminUsers'
 import { DcHomePage } from '@/components/dc/screens/DcHomePage'
-import { DcWholesaleLeads } from '@/components/dc/screens/DcWholesaleLeads'
+import { WholesaleRequestsScreen } from '@/components/wholesale/WholesaleRequestsScreen'
+import { WholesaleCompaniesScreen } from '@/components/wholesale/WholesaleCompaniesScreen'
+import { WholesaleCatalogsScreen } from '@/components/wholesale/WholesaleCatalogsScreen'
+import { WholesaleOrdersScreen } from '@/components/wholesale/WholesaleOrdersScreen'
 import { DcAllIntegrations } from '@/components/dc/screens/DcAllIntegrations'
 import { DcSettings } from '@/components/settings/DcSettings'
 import { DcProductNew } from '@/components/dc/screens/DcProductNew'
@@ -51,8 +55,7 @@ import { DcCollections } from '@/components/dc/screens/DcCollections'
 import { DcMobileScreens } from '@/components/dc/DcMobileScreens'
 import { DcNotificationCenter } from '@/components/dc/screens/DcNotificationCenter'
 import { DcFunnelOrders } from '@/components/dc/screens/DcFunnelOrders'
-import { DcWholesaleProgramme } from '@/components/dc/screens/DcWholesaleProgramme'
-import { DcWholesaleStock } from '@/components/dc/screens/DcWholesaleStock'
+import { WholesaleStorefrontScreen } from '@/components/wholesale/WholesaleStorefrontScreen'
 import { DcOrderProfitability } from '@/components/dc/screens/DcOrderProfitability'
 import { DcExpenses } from '@/components/dc/screens/DcExpenses'
 import { DcDailyClosing } from '@/components/finance/DcDailyClosing'
@@ -163,8 +166,10 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   mobileScreens: { label: 'Mobile screens', render: () => <DcMobileScreens /> },
   notificationCenter: { label: 'Notification center', render: () => <DcNotificationCenter /> },
   funnelOrders: { label: 'Funnel orders', render: () => <DcFunnelOrders /> },
-  wholesaleProgramme: { label: 'Wholesale programme', render: () => <DcWholesaleProgramme /> },
-  wholesaleStock: { label: 'Wholesale stock', render: () => <DcWholesaleStock /> },
+  wholesaleStorefront: { label: 'Wholesale page', render: () => <WholesaleStorefrontScreen /> },
+  wholesaleCompanies: { label: 'Wholesale companies', render: () => <WholesaleCompaniesScreen /> },
+  wholesaleCatalogs: { label: 'Wholesale catalogs', render: () => <WholesaleCatalogsScreen /> },
+  wholesaleOrders: { label: 'Wholesale orders', render: () => <WholesaleOrdersScreen /> },
   orderProfit: { label: 'Order profitability', render: () => <DcOrderProfitability /> },
   expenses: { label: 'Expenses', render: () => <DcExpenses /> },
   dailyClosing: { label: 'Daily closing', render: () => <DcDailyClosing /> },
@@ -192,7 +197,7 @@ const SCREENS: Record<string, { label: string; render: () => React.ReactElement 
   packing: { label: 'Packing Station', render: () => <DcPackingStation /> },
   adminUsers: { label: 'Admin users', render: () => <DcAdminUsers /> },
   homePage: { label: 'Home page', render: () => <DcHomePage /> },
-  wholesale: { label: 'Wholesale leads', render: () => <DcWholesaleLeads /> },
+  wholesale: { label: 'Wholesale access requests', render: () => <WholesaleRequestsScreen /> },
   integrations: { label: 'Integrations', render: () => <DcAllIntegrations /> },
   settings: { label: 'Settings', render: () => <DcSettings /> },
 }
@@ -493,6 +498,35 @@ function buildClient(state: string): QueryClient {
     logs: [],
     summary: { total: 0, sent: 0, failed: 0, pending: 0, critical: 0, deliveredRate: 0 },
   })
+
+  // Wholesale B2B: list views only (detail screens need the live API).
+  const b2bOverview: B2bOverview = {
+    activeCompanies: 2, pausedCompanies: 1, activeCatalogs: 2, requestedDrafts: 1, openDrafts: 1,
+    newRequests: 3, orders30d: 4, revenue30d: 486_000, overdueOrders: 1,
+  }
+  const b2bCompanies: CompanyRow[] = [
+    { id: 'c1', name: 'Aarong Fashion House', externalId: 'AFH-01', status: 'ACTIVE', paymentTerms: 'NET_30', depositPercent: 30, locationCount: 2, contactCount: 3, orderCount: 6, totalSpent: 912_000, mainContact: { name: 'Rafiq Hasan', phone: '01711000000' }, createdAt: '2026-11-02T10:00:00Z' },
+    { id: 'c2', name: 'Chittagong Boutique Co.', externalId: null, status: 'ACTIVE', paymentTerms: 'DUE_ON_RECEIPT', depositPercent: 0, locationCount: 1, contactCount: 1, orderCount: 1, totalSpent: 64_000, mainContact: { name: 'Nusrat Jahan', phone: '01811000000' }, createdAt: '2026-11-20T10:00:00Z' },
+    { id: 'c3', name: 'Dubai Modest Wear LLC', externalId: 'EXP-7', status: 'PAUSED', paymentTerms: 'NET_60', depositPercent: 50, locationCount: 1, contactCount: 0, orderCount: 0, totalSpent: 0, mainContact: null, createdAt: '2026-12-01T10:00:00Z' },
+  ]
+  const b2bCatalogs: CatalogRow[] = [
+    { id: 'k1', title: 'Retail partners — 25% off', status: 'ACTIVE', adjustmentPercent: 25, allProducts: true, itemCount: 4, locations: [{ id: 'l1', name: 'Gulshan store', companyId: 'c1', companyName: 'Aarong Fashion House' }], updatedAt: '2026-12-05T10:00:00Z' },
+    { id: 'k2', title: 'Export FOB list', status: 'DRAFT', adjustmentPercent: 35, allProducts: false, itemCount: 12, locations: [], updatedAt: '2026-12-08T10:00:00Z' },
+  ]
+  const b2bDrafts: DraftRow[] = [
+    { id: 'd1', code: 'WD-1003', status: 'REQUESTED', source: 'STOREFRONT', company: { id: 'c1', name: 'Aarong Fashion House' }, location: { id: 'l1', name: 'Gulshan store' }, order: null, poNumber: 'PO-5521', lineCount: 3, units: 120, total: 148_800, createdAt: '2026-12-09T10:00:00Z' },
+    { id: 'd2', code: 'WD-1002', status: 'OPEN', source: 'ADMIN', company: { id: 'c2', name: 'Chittagong Boutique Co.' }, location: { id: 'l3', name: 'GEC branch' }, order: null, poNumber: null, lineCount: 2, units: 40, total: 52_000, createdAt: '2026-12-07T10:00:00Z' },
+    { id: 'd3', code: 'WD-1001', status: 'COMPLETED', source: 'ADMIN', company: { id: 'c1', name: 'Aarong Fashion House' }, location: { id: 'l1', name: 'Gulshan store' }, order: { id: 'o1', invoiceNumber: 'SPL-1042' }, poNumber: 'PO-5510', lineCount: 4, units: 200, total: 236_000, createdAt: '2026-11-28T10:00:00Z' },
+  ]
+  const draftCounts: Record<DraftStatus, number> = { REQUESTED: 1, OPEN: 1, COMPLETED: 1, CANCELLED: 0 }
+  const b2bOrders: WholesaleOrderRow[] = [
+    { id: 'o1', invoiceNumber: 'SPL-1042', status: 'CONFIRMED', paymentStatus: 'UNPAID', total: 236_000, advanceAmount: 70_800, paymentTerms: 'NET_30', paymentDueAt: '2026-12-01T10:00:00Z', purchaseOrderNumber: 'PO-5510', overdue: true, createdAt: '2026-11-01T10:00:00Z', company: { id: 'c1', name: 'Aarong Fashion House' }, companyLocation: { id: 'l1', name: 'Gulshan store' }, _count: { items: 4 } },
+  ]
+  seed(['b2b', 'overview'], b2bOverview, { ...b2bOverview, activeCompanies: 0, pausedCompanies: 0, activeCatalogs: 0, requestedDrafts: 0, openDrafts: 0, newRequests: 0, orders30d: 0, revenue30d: 0, overdueOrders: 0 })
+  seed(['b2b', 'companies', 'all', ''], { companies: b2bCompanies }, { companies: [] })
+  seed(['b2b', 'catalogs'], { catalogs: b2bCatalogs }, { catalogs: [] })
+  seed(['b2b', 'drafts', 'all', ''], { drafts: b2bDrafts, counts: draftCounts }, { drafts: [], counts: { REQUESTED: 0, OPEN: 0, COMPLETED: 0, CANCELLED: 0 } })
+  seed(['b2b', 'orders', 'all', ''], { orders: b2bOrders }, { orders: [] })
 
   return client
 }

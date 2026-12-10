@@ -92,6 +92,8 @@ import { ProductTranslateService } from './modules/products/product-translate.se
 import { CustomersController } from './modules/customers/customers.controller'
 import { CustomersService } from './modules/customers/customers.service'
 import { WholesaleController } from './modules/wholesale/wholesale.controller'
+import { WholesaleB2bController } from './modules/wholesale/wholesale-b2b.controller'
+import { WholesaleB2bService } from './modules/wholesale/wholesale-b2b.service'
 import { WholesaleService } from './modules/wholesale/wholesale.service'
 import { SearchController } from './modules/search/search.controller'
 import { SeoController } from './modules/seo/seo.controller'
@@ -277,6 +279,7 @@ const queueWorkerProviders = redisQueuesEnabled()
     ProductsController,
     CustomersController,
     WholesaleController,
+    WholesaleB2bController,
     SearchController,
     SeoController,
     PaymentsController,
@@ -438,6 +441,7 @@ const queueWorkerProviders = redisQueuesEnabled()
     StorefrontOtpService,
     CustomersService,
     WholesaleService,
+    WholesaleB2bService,
     AdminHubService,
     ProcurementMailerService,
     AgentService,

@@ -3,9 +3,11 @@ import { notFound, redirect } from 'next/navigation'
 import { DcOrders } from '@/components/orders/DcOrders'
 import { DcProducts } from '@/components/products/DcProducts'
 import { DcCustomers } from '@/components/customers/DcCustomers'
-import { DcWholesaleLeads } from '@/components/dc/screens/DcWholesaleLeads'
-import { DcWholesaleProgramme } from '@/components/dc/screens/DcWholesaleProgramme'
-import { DcWholesaleStock } from '@/components/dc/screens/DcWholesaleStock'
+import { WholesaleCompaniesScreen } from '@/components/wholesale/WholesaleCompaniesScreen'
+import { WholesaleCatalogsScreen } from '@/components/wholesale/WholesaleCatalogsScreen'
+import { WholesaleOrdersScreen } from '@/components/wholesale/WholesaleOrdersScreen'
+import { WholesaleRequestsScreen } from '@/components/wholesale/WholesaleRequestsScreen'
+import { WholesaleStorefrontScreen } from '@/components/wholesale/WholesaleStorefrontScreen'
 import { DcCustomer360 } from '@/components/dc/screens/DcCustomer360'
 import { DcProductEdit } from '@/components/dc/screens/DcProductEdit'
 import { DcProductNew } from '@/components/dc/screens/DcProductNew'
@@ -79,9 +81,14 @@ const DC_BESPOKE: Record<string, () => React.ReactElement> = {
   '/dashboard/orders': () => <DcOrders />,
   '/dashboard/products': () => <DcProducts />,
   '/dashboard/customers': () => <DcCustomers />,
-  '/dashboard/wholesale-leads': () => <DcWholesaleLeads />,
-  '/dashboard/wholesale-programme': () => <DcWholesaleProgramme />,
-  '/dashboard/wholesale-stock': () => <DcWholesaleStock />,
+  '/dashboard/wholesale-companies': () => <WholesaleCompaniesScreen />,
+  '/dashboard/wholesale-catalogs': () => <WholesaleCatalogsScreen />,
+  '/dashboard/wholesale-orders': () => <WholesaleOrdersScreen />,
+  '/dashboard/wholesale-leads': () => <WholesaleRequestsScreen />,
+  '/dashboard/wholesale-storefront': () => <WholesaleStorefrontScreen />,
+  // Old bookmarks: tiers and stock photos now live on one "Wholesale page" screen.
+  '/dashboard/wholesale-programme': () => <WholesaleStorefrontScreen />,
+  '/dashboard/wholesale-stock': () => <WholesaleStorefrontScreen />,
   '/dashboard/packing-station': () => <DcPackingStation />,
   '/dashboard/courier-hub': () => <DcCourierHub />,
   '/dashboard/finance/partner-accounts': () => <DcPartnerHub />,

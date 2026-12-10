@@ -3,6 +3,7 @@ import { PrismaService } from '../../common/prisma.service'
 import { TelegramService } from '../telegram/telegram.service'
 import { formatBDT } from '../../common/utils/currency'
 import { escapeTelegramHtml } from '../telegram/telegram.util'
+import { resolveCustomerFacingSiteUrl } from '@splaro/config'
 import type { OrderStatus } from '@prisma/client'
 import { NotificationsService } from './notifications.service'
 
@@ -91,18 +92,29 @@ Total: <b>${formatBDT(Number(order.total))}</b>${note ? `\nNote: ${note}` : ''}
       productInterest?: string
       monthlyQuantity?: string
       message?: string
-      photoCount?: number
       referenceCode?: string | null
       monthlyUnits?: number | null
       tierName?: string | null
+      targetLaunch?: Date | null
+      imageUrls?: string[]
+      referenceLinks?: string[]
+      products?: Array<{ name: string; slug: string }>
     },
   ): Promise<void> {
     const who = input.companyName ? `${input.fullName} · ${input.companyName}` : input.fullName
     // Volume is the first thing worth knowing about a wholesale lead, so the
     // structured number wins over whatever free text the buyer typed.
-    const volume = input.monthlyUnits
-      ? `${input.monthlyUnits.toLocaleString('en-US')}/mo`
-      : input.monthlyQuantity
+    const volume = input.monthlyQuantity ?? (input.monthlyUnits ? `${input.monthlyUnits.toLocaleString('en-US')} pcs` : null)
+    const site = resolveCustomerFacingSiteUrl().replace(/\/+$/, '')
+    const admin = (process.env['ADMIN_URL'] || process.env['NEXT_PUBLIC_ADMIN_URL'] || 'https://admin.splaro.co').replace(/\/+$/, '')
+    const abs = (url: string) => (/^https?:\/\//i.test(url) ? url : `${site}/${url.replace(/^\/+/, '')}`)
+    const link = (href: string, label: string) => `<a href="${escapeTelegramHtml(href)}">${escapeTelegramHtml(label)}</a>`
+    const needBy = input.targetLaunch
+      ? input.targetLaunch.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' })
+      : null
+    // wa.me needs the country code — a local BD number (01XXXXXXXXX) gets 880.
+    const raw = input.phone.replace(/[^0-9]/g, '')
+    const digits = /^01\d{9}$/.test(raw) ? `88${raw}` : raw
 
     await this.notifications.notifyInApp({
       storeId,
@@ -115,27 +127,36 @@ Total: <b>${formatBDT(Number(order.total))}</b>${note ? `\nNote: ${note}` : ''}
       href: '/dashboard/wholesale-leads',
     })
 
+    const photos = input.imageUrls ?? []
+    const links = input.referenceLinks ?? []
+    const products = input.products ?? []
     const lines = [
-      '🏭 <b>New Wholesale / Export Enquiry</b>',
+      '🏭 <b>New wholesale application</b>',
+      ...(input.referenceCode ? [`<code>${escapeTelegramHtml(input.referenceCode)}</code>`] : []),
       '',
-      ...(input.referenceCode
-        ? [`Ref: <code>${escapeTelegramHtml(input.referenceCode)}</code>`]
+      `👤 ${escapeTelegramHtml(input.fullName)}${input.companyName ? ` · <b>${escapeTelegramHtml(input.companyName)}</b>` : ''}`,
+      `🏷 ${escapeTelegramHtml(input.industry)} · ${escapeTelegramHtml(input.country)}`,
+      `📞 <code>${escapeTelegramHtml(input.phone)}</code>${digits ? ` · ${link(`https://wa.me/${digits}`, 'WhatsApp')}` : ''}`,
+      ...(input.email ? [`✉️ <code>${escapeTelegramHtml(input.email)}</code>`] : []),
+      ...(volume ? [`📦 ${escapeTelegramHtml(volume)}`] : []),
+      ...(input.tierName ? [`⭐ ${escapeTelegramHtml(input.tierName)}`] : []),
+      ...(needBy ? [`📅 Needed by ${escapeTelegramHtml(needBy)}`] : []),
+      // The storefront fills productInterest from the picked products — don't list them twice.
+      ...(input.productInterest && !(input.products ?? []).length
+        ? [`🧵 ${escapeTelegramHtml(input.productInterest)}`]
         : []),
-      `Name: ${escapeTelegramHtml(input.fullName)}`,
-      ...(input.companyName ? [`Company: ${escapeTelegramHtml(input.companyName)}`] : []),
-      `Industry: ${escapeTelegramHtml(input.industry)}`,
-      `Country: ${escapeTelegramHtml(input.country)}`,
-      `Phone: <code>${escapeTelegramHtml(input.phone)}</code>`,
-      ...(input.email ? [`Email: <code>${escapeTelegramHtml(input.email)}</code>`] : []),
-      ...(input.productInterest
-        ? [`Interest: ${escapeTelegramHtml(input.productInterest)}`]
+      ...(products.length
+        ? ['', '<b>SPLARO products</b>', ...products.map((p) => `• ${link(`${site}/products/${p.slug}`, p.name)}`)]
         : []),
-      ...(volume ? [`Monthly qty: ${escapeTelegramHtml(volume)}`] : []),
-      ...(input.tierName ? [`Tier: ${escapeTelegramHtml(input.tierName)}`] : []),
-      ...(input.photoCount && input.photoCount > 0 ? [`Photos: ${input.photoCount}`] : []),
-      ...(input.message ? ['', escapeTelegramHtml(input.message.slice(0, 500))] : []),
+      ...(photos.length
+        ? ['', `<b>Photos</b> · ${photos.map((url, i) => link(abs(url), `Photo ${i + 1}`)).join(' · ')}`]
+        : []),
+      ...(links.length
+        ? ['', '<b>Links</b>', ...links.map((url) => `• ${link(url, url.replace(/^https?:\/\//, '').slice(0, 60))}`)]
+        : []),
+      ...(input.message ? ['', `💬 ${escapeTelegramHtml(input.message.slice(0, 800))}`] : []),
       '',
-      '<i>Admin → Wholesale → Wholesale Leads</i>',
+      link(`${admin}/dashboard/wholesale-leads`, 'Open in admin → Access requests'),
     ]
 
     await this.safeSend(storeId, lines.join('\n'))

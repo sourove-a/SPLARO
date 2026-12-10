@@ -19,6 +19,8 @@ interface WholesaleBody {
   message?: string
   sourcePath?: string
   imageUrls?: string[]
+  referenceLinks?: string[]
+  productIds?: string[]
 }
 
 export async function POST(request: Request) {
@@ -51,6 +53,14 @@ export async function POST(request: Request) {
     .map((url) => url.trim())
     .filter((url) => /^\/uploads\/wholesale\/[a-zA-Z0-9._-]+\.(jpe?g|png|webp)$/i.test(url))
     .slice(0, 4)
+  // The API re-validates both (http/https only; products must be published here).
+  const referenceLinks = (Array.isArray(body.referenceLinks) ? body.referenceLinks : [])
+    .filter((url): url is string => typeof url === 'string' && /^https?:\/\//i.test(url.trim()))
+    .map((url) => url.trim().slice(0, 500))
+    .slice(0, 6)
+  const productIds = (Array.isArray(body.productIds) ? body.productIds : [])
+    .filter((id): id is string => typeof id === 'string' && /^[a-z0-9]{8,40}$/i.test(id))
+    .slice(0, 12)
 
   try {
     const res = await fetch(
@@ -58,7 +68,15 @@ export async function POST(request: Request) {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...body, imageUrls }),
+        body: JSON.stringify({
+          // Older clients send '' for unset optionals; the API's slug rule rejects that.
+          ...Object.fromEntries(
+            Object.entries(body).filter(([, value]) => !(typeof value === 'string' && !value.trim())),
+          ),
+          imageUrls,
+          referenceLinks,
+          productIds,
+        }),
         cache: 'no-store',
         signal: AbortSignal.timeout(15_000),
       },

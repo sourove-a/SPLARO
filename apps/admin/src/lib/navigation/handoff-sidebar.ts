@@ -56,9 +56,11 @@ export const HANDOFF_SIDEBAR_GROUPS: ReadonlyArray<{ group: string; hrefs: reado
   {
     group: 'Wholesale',
     hrefs: [
+      '/dashboard/wholesale-companies',
+      '/dashboard/wholesale-catalogs',
+      '/dashboard/wholesale-orders',
       '/dashboard/wholesale-leads',
-      '/dashboard/wholesale-programme',
-      '/dashboard/wholesale-stock',
+      '/dashboard/wholesale-storefront',
     ],
   },
   {
@@ -140,9 +142,11 @@ const LABEL_OVERRIDES: Record<string, string> = {
   '/dashboard/automation/google-sheets-sync': 'Google Sheets',
   '/dashboard/ai-agent': 'AI Command Brain',
   '/dashboard/telegram-bot': 'Telegram Bot',
-  '/dashboard/wholesale-leads': 'Wholesale Leads',
-  '/dashboard/wholesale-programme': 'Wholesale Programme',
-  '/dashboard/wholesale-stock': 'Wholesale Stock',
+  '/dashboard/wholesale-companies': 'Companies',
+  '/dashboard/wholesale-catalogs': 'Catalogs',
+  '/dashboard/wholesale-orders': 'Wholesale orders',
+  '/dashboard/wholesale-leads': 'Access requests',
+  '/dashboard/wholesale-storefront': 'Wholesale page',
   '/dashboard/executive/export-center': 'Export Center',
 }
 
