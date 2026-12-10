@@ -46,6 +46,17 @@ describe('Telegram button aliases', () => {
     // The keyboard now shows emoji labels; a plain label is an older pinned keyboard.
     expect(isStaleTelegramKeyboardLabel(TG_BTN_LABEL.DASHBOARD)).toBe(false)
     expect(isStaleTelegramKeyboardLabel(TG_BTN.DASHBOARD)).toBe(true)
+    // With premium icons the emoji sits in the icon slot and a tap sends the
+    // bare label; the emoji label then marks an older keyboard.
+    expect(isStaleTelegramKeyboardLabel('Live Status', { iconKeyboard: true })).toBe(false)
+    expect(isStaleTelegramKeyboardLabel(TG_BTN_LABEL.DASHBOARD, { iconKeyboard: true })).toBe(true)
+    expect(isStaleTelegramKeyboardLabel('📊 Dashboard', { iconKeyboard: true })).toBe(true)
+    // Every bottom-keyboard button routes the same with or without its emoji.
+    for (const label of Object.values(TG_BTN_LABEL)) {
+      const bare = label.replace(/^\S+\s+/, '')
+      expect([bare, resolveTelegramButtonRoute(bare)]).toEqual([bare, resolveTelegramButtonRoute(label)])
+      expect(resolveTelegramButtonRoute(bare)).toBeTruthy()
+    }
     expect(resolveTelegramButtonRoute(TG_BTN_LABEL.PENDING)).toBe(TG_CALLBACK.PENDING)
     expect(resolveTelegramButtonRoute(TG_BTN_LABEL.MENU)).toBe(TG_CALLBACK.MENU_MAIN)
     expect(telegramOpsHint(null)).not.toMatch(/1881/)

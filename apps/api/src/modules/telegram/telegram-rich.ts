@@ -1,4 +1,4 @@
-import type { InlineKeyboardButton } from 'node-telegram-bot-api'
+import type { InlineKeyboardButton, KeyboardButton } from 'node-telegram-bot-api'
 
 /**
  * Screen look: one markup in, Telegram rich message or classic HTML out.
@@ -10,8 +10,8 @@ import type { InlineKeyboardButton } from 'node-telegram-bot-api'
  * back to `toClassicHtml` when a chat cannot take a rich message, so one
  * builder serves both.
  *
- * Button and heading icons are Telegram's forum-topic icons
- * (getForumTopicIconStickers), the colour icon set every bot may read.
+ * Button and heading icons are animated premium custom emoji
+ * (TG_PREMIUM_ICONS in telegram-icons.ts).
  * Showing one needs a Premium owner or a Fragment username; the engine checks
  * the first reply and turns icons off if Telegram dropped or refused them.
  *
@@ -19,7 +19,7 @@ import type { InlineKeyboardButton } from 'node-telegram-bot-api'
  */
 
 export interface TgIcon {
-  /** custom_emoji_id of the topic icon. */
+  /** custom_emoji_id of the icon. */
   id: string
   /** The icon's own emoji — sent as the fallback text Telegram requires. */
   emoji: string
@@ -46,48 +46,17 @@ export function splitLeadingEmoji(text: string): { emoji: string; rest: string }
 }
 
 /**
- * Bot emoji with no topic icon of their own → the topic icon that stands in.
- * Only icons for the shop's own desks; anything unlisted keeps its emoji.
+ * emoji → icon from a table such as TG_PREMIUM_ICONS. `keep` drops ids
+ * Telegram no longer knows, so one deleted icon cannot fail a whole screen.
  */
-export const TG_ICON_ALIASES: Readonly<Record<string, string>> = {
-  '🚚': '🚗',
-  '📦': '🧮',
-  '📊': '📈',
-  '💹': '📈',
-  '🛡': '🪪',
-  '🔐': '🪪',
-  '📂': '📁',
-  '👤': '🗣',
-  '👥': '🗣',
-  '🔄': '⚡',
-  '🧾': '📝',
-  '📑': '📝',
-  '📜': '📚',
-  '📅': '📆',
-  '🗓': '📆',
-  '🖼': '🎨',
-  '📡': '📣',
-  '📢': '📣',
-  '🔔': '📣',
-  '💵': '💰',
-  '📞': '📱',
-  '📲': '📱',
-  '🖥': '💻',
-}
-
-/** emoji → topic icon, with the aliases above folded in. */
-export function buildIconMap(
-  stickers: ReadonlyArray<{ emoji?: string | null; custom_emoji_id?: string | null }>,
+export function iconMapFrom(
+  table: Readonly<Record<string, { id: string; alt: string }>>,
+  keep: (id: string) => boolean = () => true,
 ): Map<string, TgIcon> {
-  const direct = new Map<string, TgIcon>()
-  for (const s of stickers) {
-    if (!s.emoji || !s.custom_emoji_id || !/^\d{5,25}$/.test(s.custom_emoji_id)) continue
-    direct.set(emojiKey(s.emoji), { id: s.custom_emoji_id, emoji: s.emoji })
-  }
-  const map = new Map(direct)
-  for (const [from, to] of Object.entries(TG_ICON_ALIASES)) {
-    const hit = direct.get(emojiKey(to))
-    if (hit && !map.has(emojiKey(from))) map.set(emojiKey(from), hit)
+  const map = new Map<string, TgIcon>()
+  for (const [emoji, icon] of Object.entries(table)) {
+    if (!/^\d{5,25}$/.test(icon.id) || !keep(icon.id)) continue
+    map.set(emojiKey(emoji), { id: icon.id, emoji: icon.alt })
   }
   return map
 }
@@ -104,7 +73,9 @@ export function tgIconHtml(emoji: string, icons: TgIconMap): string {
 
 // ── Buttons ────────────────────────────────────────────────────────────────
 
-function decorateButton(button: InlineKeyboardButton, icons: TgIconMap): InlineKeyboardButton {
+type IconButton = InlineKeyboardButton | KeyboardButton
+
+function decorateButton<B extends IconButton>(button: B, icons: TgIconMap): B {
   if (button.icon_custom_emoji_id) return button
   const split = splitLeadingEmoji(button.text)
   if (!split || !split.rest.trim()) return button
@@ -114,24 +85,30 @@ function decorateButton(button: InlineKeyboardButton, icons: TgIconMap): InlineK
 }
 
 /**
- * Move each inline button's leading emoji into Telegram's button icon slot.
+ * Move each button's leading emoji into Telegram's button icon slot.
  *
- * Reply keyboards are left alone: their button text is what a tap sends
- * back, and the bot tells a current keyboard from an old one by that text.
+ * Inline keyboards always. A reply keyboard only with `reply: true`: its
+ * button text is what a tap sends back, so the bot must expect the bare
+ * label ("Live Status") from then on — see isStaleTelegramKeyboardLabel.
  */
-export function decorateMarkup<T>(markup: T, icons: TgIconMap): { markup: T; changed: boolean } {
+export function decorateMarkup<T>(
+  markup: T,
+  icons: TgIconMap,
+  opts: { reply?: boolean } = {},
+): { markup: T; changed: boolean } {
   if (!markup || typeof markup !== 'object' || icons.size === 0) return { markup, changed: false }
   const m = markup as Record<string, unknown>
-  if (!Array.isArray(m.inline_keyboard)) return { markup, changed: false }
+  const field = Array.isArray(m.inline_keyboard) ? 'inline_keyboard' : opts.reply && Array.isArray(m.keyboard) ? 'keyboard' : null
+  if (!field) return { markup, changed: false }
   let changed = false
-  const inline_keyboard = (m.inline_keyboard as InlineKeyboardButton[][]).map((row) =>
+  const rows = (m[field] as IconButton[][]).map((row) =>
     row.map((button) => {
       const next = decorateButton(button, icons)
       if (next !== button) changed = true
       return next
     }),
   )
-  return changed ? { markup: { ...m, inline_keyboard } as T, changed } : { markup, changed }
+  return changed ? { markup: { ...m, [field]: rows } as T, changed } : { markup, changed }
 }
 
 /** True when Telegram kept at least one icon on the keyboard it sent back. */
@@ -173,6 +150,27 @@ function headingHtml(level: 3 | 4, line: string, icons: TgIconMap): string | nul
   return `<h${level}>${icon}${title}${richInline(rest)}</h${level}>`
 }
 
+/** One body line; an emoji that opens it becomes its premium icon. */
+function richLine(line: string, icons: TgIconMap): string {
+  const split = icons.size > 0 ? splitLeadingEmoji(line) : null
+  if (!split || !split.rest.trim() || !iconFor(split.emoji, icons)) return richInline(line)
+  return `${tgIconHtml(split.emoji, icons)} ${richInline(split.rest)}`
+}
+
+/**
+ * Most icons one message carries. Telegram renders every <tg-emoji> as a
+ * separate animation; past this many the rest keep their plain emoji, so a
+ * long order card stays light on an old phone.
+ */
+export const TG_MAX_ICONS_PER_MESSAGE = 40
+
+function capIcons(html: string): string {
+  let seen = 0
+  return html.replace(/<tg-emoji emoji-id="\d+">([\s\S]*?)<\/tg-emoji>/g, (whole, alt: string) =>
+    ++seen > TG_MAX_ICONS_PER_MESSAGE ? alt : whole,
+  )
+}
+
 /** A section title: one short bold line on its own ("Timeline", "Best sellers"). */
 function isSectionTitle(line: string): boolean {
   const split = splitLeadingEmoji(line)
@@ -212,7 +210,7 @@ function richBlock(html: string, tag: string | undefined, icons: TgIconMap): str
     case 'blockquote': {
       const open = /^<blockquote\b[^>]*>/i.exec(html)?.[0] ?? '<blockquote>'
       const inner = html.slice(open.length, -'</blockquote>'.length)
-      const paras = paragraphs(inner).map((lines) => `<p>${lines.map(richInline).join('<br/>')}</p>`)
+      const paras = paragraphs(inner).map((lines) => `<p>${lines.map((l) => richLine(l, icons)).join('<br/>')}</p>`)
       return paras.length ? `${open}${paras.join('')}</blockquote>` : ''
     }
     case 'table':
@@ -233,8 +231,8 @@ function richBlock(html: string, tag: string | undefined, icons: TgIconMap): str
  * The first line, when it is "<emoji> <b>Title</b>…", becomes the heading;
  * a lone short bold line becomes a section heading; each block of lines
  * becomes one paragraph (lines kept with <br/>); <code> turns bold; tables
- * get borders and stripes; leading emoji of headings and table labels turn
- * into live colour icons when `icons` has them.
+ * get borders and stripes; the emoji that opens a heading, a line or a table
+ * label turns into its premium icon when `icons` has one.
  */
 export function toRichHtml(src: string, icons: TgIconMap = NO_ICONS): string {
   const out: string[] = []
@@ -258,7 +256,7 @@ export function toRichHtml(src: string, icons: TgIconMap = NO_ICONS): string {
           return
         }
       }
-      out.push(`<p>${lines.map(richInline).join('<br/>')}</p>`)
+      out.push(`<p>${lines.map((l) => richLine(l, icons)).join('<br/>')}</p>`)
     })
   }
 
@@ -273,7 +271,7 @@ export function toRichHtml(src: string, icons: TgIconMap = NO_ICONS): string {
     if (block) out.push(block)
   }
   pushText(src.slice(last), false)
-  return out.join('')
+  return capIcons(out.join(''))
 }
 
 // ── Classic fallback ───────────────────────────────────────────────────────

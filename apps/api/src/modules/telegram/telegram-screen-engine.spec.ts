@@ -1,5 +1,5 @@
 import { TelegramService } from './telegram.service'
-import { buildIconMap } from './telegram-rich'
+import { iconMapFrom } from './telegram-rich'
 
 /**
  * The screen engine and the gates around it, with the bot and Prisma stubbed:
@@ -170,13 +170,13 @@ describe('screen engine', () => {
 })
 
 describe('live icons', () => {
-  const ICONS = buildIconMap([{ emoji: '🏠', custom_emoji_id: '5350305691942788492' }])
+  const ICONS = iconMapFrom({ '🏠': { id: '5350305691942788492', alt: '🏠' } })
   const ICON_KB = {
     inline_keyboard: [[{ text: 'Home', callback_data: 'menu:main', icon_custom_emoji_id: '5350305691942788492' }]],
   }
   const withIcons = (edit: jest.Mock) => {
     const built = build({ edit })
-    built.inner.topicIcons = ICONS
+    built.inner.icons = ICONS
     return built
   }
 
@@ -206,6 +206,38 @@ describe('live icons', () => {
     edit.mockClear()
     await call('show', ctx(), '🏠 <b>Home</b>', KB)
     expect(edit).toHaveBeenCalledWith(expect.objectContaining({ reply_markup: KB, rich_message: { html: '<h3>🏠 Home</h3>' } }))
+  })
+
+  it('puts icons on the bottom keyboard and does not read its missing echo as a drop', async () => {
+    const rich = jest.fn().mockResolvedValue({ message_id: 9 })
+    const built = build({ rich })
+    built.inner.icons = ICONS
+    const reply = { keyboard: [[{ text: '🏠 Control Center' }]], resize_keyboard: true }
+    await built.call('sendScreen', '100', 'Hi', { reply_markup: reply })
+    expect(rich).toHaveBeenCalledWith(
+      '100',
+      expect.anything(),
+      expect.objectContaining({
+        reply_markup: { keyboard: [[{ text: 'Control Center', icon_custom_emoji_id: '5350305691942788492' }]], resize_keyboard: true },
+      }),
+    )
+    // Telegram echoes no reply keyboard, so nothing is learned from this send.
+    expect(built.inner.iconsState).toBe('unknown')
+    expect(built.bot.editMessageReplyMarkup).not.toHaveBeenCalled()
+  })
+
+  it('keeps icons on when only the plain-text fallback got through', async () => {
+    const edit = jest
+      .fn()
+      .mockRejectedValueOnce(bad("can't parse entities"))
+      .mockRejectedValueOnce(bad("can't parse entities"))
+      .mockRejectedValueOnce(bad("can't parse entities"))
+      .mockRejectedValueOnce(bad("can't parse entities"))
+      .mockResolvedValueOnce(true)
+    const { call, inner } = withIcons(edit)
+    expect(await call<number>('show', ctx(), '🏠 <b>Home</b>', KB)).toBe(42)
+    expect(edit).toHaveBeenCalledTimes(5)
+    expect(inner.iconsState).not.toBe('off')
   })
 
   it('turns icons off when Telegram refuses them and keeps the rich look', async () => {

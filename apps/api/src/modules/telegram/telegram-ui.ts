@@ -767,8 +767,19 @@ export function resolveTelegramButtonRoute(text: string): string | undefined {
   return undefined
 }
 
-export function isStaleTelegramKeyboardLabel(text: string): boolean {
-  return !CURRENT_KEYBOARD_LABELS.has(text)
+const CURRENT_ICON_KEYBOARD_LABELS = new Set<string>([...CURRENT_KEYBOARD_LABELS].map(normalizeTelegramButtonLabel))
+
+/**
+ * A tap from a keyboard other than the one the bot draws now, so the chat
+ * should get the current keyboard once.
+ *
+ * With premium icons on, each emoji sits in the button's icon slot and a tap
+ * sends the bare label ("Live Status"); without them a tap sends the emoji
+ * label ("⚡ Live Status"). Either way every label still routes — this only
+ * decides whether to send the keyboard again.
+ */
+export function isStaleTelegramKeyboardLabel(text: string, opts: { iconKeyboard?: boolean } = {}): boolean {
+  return opts.iconKeyboard ? !CURRENT_ICON_KEYBOARD_LABELS.has(text) : !CURRENT_KEYBOARD_LABELS.has(text)
 }
 
 export const TELEGRAM_OPS_HINT =

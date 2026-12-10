@@ -35,7 +35,8 @@ import type {
   ReplyKeyboardRemove,
   Update,
 } from 'node-telegram-bot-api'
-import { buildIconMap, decorateMarkup, keyboardHasIcons, toClassicHtml, toRichHtml, type TgIconMap } from './telegram-rich'
+import { decorateMarkup, iconMapFrom, keyboardHasIcons, toClassicHtml, toRichHtml, type TgIconMap } from './telegram-rich'
+import { TG_PREMIUM_ICONS } from './telegram-icons'
 import { escapeTelegramHtml, mapStaffRoleToTelegram, maskTelegramId, stripTelegramHtml } from './telegram.util'
 import {
   formatNewOrderTelegramMessage,
@@ -223,8 +224,8 @@ function tgErrorDetail(err: unknown, fallback: string): string {
 export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
   private readonly logger = new Logger(TelegramService.name)
   private bot: TelegramBot | null = null
-  /** Telegram's topic icons by emoji — the live icons on buttons and headings. */
-  private topicIcons: TgIconMap = new Map()
+  /** Premium icons by emoji — the animated icons on buttons and headings. */
+  private icons: TgIconMap = new Map()
   /** 'unknown' until Telegram's first reply to a decorated keyboard shows whether icons stay. */
   private iconsState: 'unknown' | 'on' | 'off' = 'unknown'
   private richFailStreak = 0
@@ -287,7 +288,7 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
       pollingEnv !== '0'
     this.bot = new TelegramBot(token, usePolling ? { polling: true } : {})
     void this.bot.setMyCommands(BOT_COMMANDS).catch(() => undefined)
-    void this.loadTopicIcons()
+    void this.loadPremiumIcons()
     this.registerCommands()
 
     if (webhookUrl) {
@@ -495,14 +496,16 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
     if (!bot) return { ok: false, gone: false, error: 'Telegram bot is not running' }
 
     const markup = opts.replyMarkup
-    const iconsOn = this.iconsState !== 'off' && this.topicIcons.size > 0
-    const decorated = iconsOn ? decorateMarkup(markup, this.topicIcons) : null
+    const iconsOn = this.iconsOn()
+    // Reply keyboards too: the message router expects the bare labels a tap
+    // on an icon keyboard sends (isStaleTelegramKeyboardLabel).
+    const decorated = iconsOn ? decorateMarkup(markup, this.icons, { reply: true }) : null
     const classic = toClassicHtml(html)
     const attempts: TgAttempt[] = []
     if (!opts.classic && !opts.preview && Date.now() >= this.richPausedUntil) {
       const richPlain = toRichHtml(html)
       if (iconsOn) {
-        const richIcons = toRichHtml(html, this.topicIcons)
+        const richIcons = toRichHtml(html, this.icons)
         if (decorated?.changed || richIcons !== richPlain) {
           attempts.push({ look: 'rich-icons', rich: richIcons, markup: decorated?.markup ?? markup, icons: true })
         }
@@ -516,10 +519,10 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
     const where = maskTelegramId(chatId)
     const verb = opts.messageId ? 'edit' : 'send'
     let lastError = 'unknown'
-    for (const attempt of attempts) {
+    for (const [index, attempt] of attempts.entries()) {
       try {
         const sent = await this.sendAttempt(bot, chatId, attempt, opts)
-        this.noteDelivered(attempts[0]!, attempt, sent, decorated?.changed === true, chatId)
+        this.noteDelivered(attempts[0]!, attempts[index - 1], attempt, sent, decorated?.changed === true, chatId)
         const messageId = typeof sent === 'object' && sent ? sent.message_id : undefined
         return { ok: true, messageId: messageId ?? opts.messageId ?? 0 }
       } catch (err) {
@@ -583,6 +586,8 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
   /** Learn from which look got through, so the next screen starts with one that works. */
   private noteDelivered(
     first: TgAttempt,
+    /** The attempt Telegram rejected just before `used`, if any. */
+    refused: TgAttempt | undefined,
     used: TgAttempt,
     sent: Message | boolean,
     keyboardDecorated: boolean,
@@ -600,23 +605,29 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
       }
     }
 
-    if (first.icons && !used.icons && this.iconsState !== 'off') {
+    // Only the icons differ between a look and its "-icons" twin, so when the
+    // twin was refused and this one went through, the icons were the problem.
+    // A plain-text fallback after both HTML looks failed says nothing about them.
+    if (refused?.icons && refused.look === `${used.look}-icons` && this.iconsState !== 'off') {
       this.iconsState = 'off'
-      this.logger.warn('Telegram refused the live icons (owner needs Premium) — buttons keep their emoji')
+      this.logger.warn('Telegram refused the premium icons (owner needs Premium) — buttons keep their emoji')
       return
     }
-    if (!used.icons || !keyboardDecorated || typeof sent !== 'object' || !sent) return
+    // Telegram echoes inline keyboards only; a reply keyboard cannot show
+    // whether its icons stayed, so the next inline screen decides.
+    const inline = !!used.markup && 'inline_keyboard' in used.markup
+    if (!used.icons || !keyboardDecorated || !inline || typeof sent !== 'object' || !sent) return
     if (keyboardHasIcons(sent.reply_markup)) {
       if (this.iconsState === 'unknown') {
         this.iconsState = 'on'
-        this.logger.log('Telegram live button icons are on')
+        this.logger.log('Telegram premium button icons are on')
       }
       return
     }
     // Telegram accepted the keyboard but dropped the icons: the buttons now
     // show no emoji at all, so put the emoji back on this message too.
     this.iconsState = 'off'
-    this.logger.warn('Telegram dropped the live button icons — buttons keep their emoji')
+    this.logger.warn('Telegram dropped the premium button icons — buttons keep their emoji')
     const plainKeyboard = this.undecoratedMarkup(used.markup)
     if (plainKeyboard) {
       void this.bot
@@ -628,7 +639,7 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
   /** Put each icon's emoji back in front of the button text. */
   private undecoratedMarkup(markup: TgAnyMarkup | undefined): InlineKeyboardMarkup | null {
     if (!markup || !('inline_keyboard' in markup)) return null
-    const byId = new Map([...this.topicIcons.entries()].map(([emoji, icon]) => [icon.id, emoji]))
+    const byId = new Map([...this.icons.entries()].map(([emoji, icon]) => [icon.id, emoji]))
     return {
       inline_keyboard: markup.inline_keyboard.map((row) =>
         row.map((button) => {
@@ -641,19 +652,36 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
     }
   }
 
-  /** Read Telegram's topic icon set once per bot start; no icons is a fine fallback. */
-  private async loadTopicIcons(): Promise<void> {
+  /** Premium icons go on buttons and headings until Telegram shows it will not keep them. */
+  private iconsOn(): boolean {
+    return this.iconsState !== 'off' && this.icons.size > 0
+  }
+
+  /**
+   * Check the premium icon table once per bot start and keep the ids Telegram
+   * still knows. If the check itself fails the whole table is used — deliver()
+   * still falls back to plain emoji when Telegram refuses an icon.
+   */
+  private async loadPremiumIcons(): Promise<void> {
     const bot = this.bot
     if (!bot) return
+    const ids = [...new Set(Object.values(TG_PREMIUM_ICONS).map((icon) => icon.id))]
     try {
-      const stickers = await bot.getForumTopicIconStickers()
-      this.topicIcons = buildIconMap(Array.isArray(stickers) ? stickers : [])
-      this.iconsState = 'unknown'
-      this.logger.log(`Telegram topic icons loaded (${this.topicIcons.size})`)
+      const known = new Set<string>()
+      for (let i = 0; i < ids.length; i += 200) {
+        const stickers = await bot.getCustomEmojiStickers(ids.slice(i, i + 200))
+        for (const sticker of Array.isArray(stickers) ? stickers : []) {
+          if (sticker.custom_emoji_id) known.add(sticker.custom_emoji_id)
+        }
+      }
+      this.icons = iconMapFrom(TG_PREMIUM_ICONS, (id) => known.has(id))
+      const missing = ids.length - known.size
+      this.logger.log(`Telegram premium icons ready (${this.icons.size}${missing > 0 ? `, ${missing} ids gone` : ''})`)
     } catch (err) {
-      this.topicIcons = new Map()
-      this.logger.warn(`Telegram topic icons unavailable: ${err instanceof Error ? err.message : 'unknown'}`)
+      this.icons = iconMapFrom(TG_PREMIUM_ICONS)
+      this.logger.warn(`Telegram premium icons unchecked: ${err instanceof Error ? err.message : 'unknown'}`)
     }
+    this.iconsState = 'unknown'
   }
 
   /**
@@ -1748,8 +1776,8 @@ Customer was charged AFTER this order was ${input.orderStatus}.
 
         const routeKey = resolveTelegramButtonRoute(text)
         if (routeKey) {
-          if (isStaleTelegramKeyboardLabel(text)) {
-            await this.bot?.sendMessage(ctx.chatId, '✨ Buttons refreshed — the new keyboard is below.', {
+          if (isStaleTelegramKeyboardLabel(text, { iconKeyboard: this.iconsOn() })) {
+            await this.sendScreen(ctx.chatId, '✨ Buttons refreshed — the new keyboard is below.', {
               reply_markup: mainReplyKeyboard(),
             })
           }
@@ -1780,7 +1808,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
         ) {
           if (!ctx.isGroup) {
             const latest = await this.latestInvoiceNumber(ctx.storeId)
-            await this.bot?.sendMessage(ctx.chatId, telegramOpsHint(latest), {
+            await this.sendScreen(ctx.chatId, escapeTelegramHtml(telegramOpsHint(latest)), {
               reply_markup: mainReplyKeyboard(),
             })
           }

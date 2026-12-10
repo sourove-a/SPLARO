@@ -1,6 +1,9 @@
+import { TG_PREMIUM_ICONS } from './telegram-icons'
 import {
-  buildIconMap,
+  TG_MAX_ICONS_PER_MESSAGE,
   decorateMarkup,
+  emojiKey,
+  iconMapFrom,
   keyboardHasIcons,
   needsRich,
   splitLeadingEmoji,
@@ -8,29 +11,41 @@ import {
   toRichHtml,
   tgIconHtml,
 } from './telegram-rich'
+import { TG_UI } from './telegram-ui-config'
+import { TG_BTN_LABEL } from './telegram-ui'
 
-const ICONS = buildIconMap([
-  { emoji: '🛒', custom_emoji_id: '5431492767249342908' },
-  { emoji: '🚗', custom_emoji_id: '5350554349074391003' },
-  { emoji: '⚡️', custom_emoji_id: '5350305691942788490' },
-  { emoji: '📈', custom_emoji_id: '5350305691942788491' },
-  { emoji: '🏠', custom_emoji_id: '5350305691942788492' },
-  { emoji: 'bad', custom_emoji_id: 'not-a-number' },
-])
+const ICONS = iconMapFrom({
+  '🛒': { id: '5431492767249342908', alt: '🛒' },
+  '🚚': { id: '5350554349074391003', alt: '🚗' },
+  '⚡️': { id: '5350305691942788490', alt: '⚡️' },
+  '📊': { id: '5350305691942788491', alt: '📈' },
+  '🏠': { id: '5350305691942788492', alt: '🏠' },
+  '🔄': { id: '5350305691942788493', alt: '🔄' },
+  '📍': { id: '5350305691942788494', alt: '📍' },
+  bad: { id: 'not-a-number', alt: '?' },
+})
 
 describe('icon map', () => {
-  it('maps topic icons and folds in aliases for the bot’s own emoji', () => {
+  it('maps each emoji to its premium icon, VS16 or not', () => {
     expect(ICONS.get('🛒')?.id).toBe('5431492767249342908')
-    // VS16 or not, ⚡ and ⚡️ are the same key.
     expect(ICONS.get('⚡')?.id).toBe('5350305691942788490')
-    // 🚚 has no topic icon; it borrows 🚗, and 🔄 borrows ⚡.
-    expect(ICONS.get('🚚')?.id).toBe('5350554349074391003')
-    expect(ICONS.get('🔄')?.id).toBe('5350305691942788490')
-    expect(ICONS.get('📊')?.id).toBe('5350305691942788491')
+    expect(ICONS.get('🚚')).toEqual({ id: '5350554349074391003', emoji: '🚗' })
   })
 
-  it('drops entries without a numeric custom emoji id', () => {
+  it('drops entries without a numeric custom emoji id, and ids Telegram no longer knows', () => {
     expect([...ICONS.values()].some((i) => i.id === 'not-a-number')).toBe(false)
+    const kept = iconMapFrom({ '🛒': { id: '111111', alt: '🛒' }, '🚚': { id: '222222', alt: '🚗' } }, (id) => id !== '222222')
+    expect([...kept.keys()]).toEqual(['🛒'])
+  })
+
+  it('has a premium icon for every bottom-keyboard button and every desk', () => {
+    const lead = (label: string) => emojiKey(splitLeadingEmoji(label)?.emoji ?? '')
+    for (const label of Object.values(TG_BTN_LABEL)) expect([label, TG_PREMIUM_ICONS[lead(label)]?.id]).toEqual([label, expect.stringMatching(/^\d{5,25}$/)])
+    for (const desk of Object.values(TG_UI.sections)) expect([desk.icon, TG_PREMIUM_ICONS[emojiKey(desk.icon)]?.id]).toEqual([desk.icon, expect.stringMatching(/^\d{5,25}$/)])
+  })
+
+  it('keys the premium table without the VS16 selector', () => {
+    for (const key of Object.keys(TG_PREMIUM_ICONS)) expect(key).toBe(emojiKey(key))
   })
 
   it('writes a live icon with the icon’s own emoji as fallback text', () => {
@@ -73,9 +88,17 @@ describe('decorateMarkup', () => {
     expect(keyboard.inline_keyboard[0]![0]!.text).toBe('🛒 Orders')
   })
 
-  it('leaves reply keyboards alone — their text is what a tap sends back', () => {
-    const reply = { keyboard: [[{ text: '🏠 Control Center' }]], resize_keyboard: true }
+  it('decorates a reply keyboard only when asked — its text is what a tap sends back', () => {
+    const reply = { keyboard: [[{ text: '🏠 Control Center' }, { text: '⏳ Pending Orders' }]], resize_keyboard: true }
     expect(decorateMarkup(reply, ICONS)).toEqual({ markup: reply, changed: false })
+    expect(decorateMarkup(reply, ICONS, { reply: true })).toEqual({
+      markup: {
+        keyboard: [[{ text: 'Control Center', icon_custom_emoji_id: '5350305691942788492' }, { text: '⏳ Pending Orders' }]],
+        resize_keyboard: true,
+      },
+      changed: true,
+    })
+    expect(reply.keyboard[0]![0]!.text).toBe('🏠 Control Center')
   })
 
   it('does nothing without icons or markup', () => {
@@ -108,6 +131,22 @@ describe('toRichHtml', () => {
     expect(html).toBe(
       '<table bordered striped><tr><td><tg-emoji emoji-id="5431492767249342908">🛒</tg-emoji> Orders</td><td align="right"><b>14</b></td></tr></table>',
     )
+  })
+
+  it('gives the emoji that opens a line its premium icon', () => {
+    expect(toRichHtml('x\n\n🛒 3 new orders\n<blockquote>📍 Road 12\n⏳ waiting</blockquote>', ICONS)).toBe(
+      '<p>x</p><p><tg-emoji emoji-id="5431492767249342908">🛒</tg-emoji> 3 new orders</p>' +
+        '<blockquote><p><tg-emoji emoji-id="5350305691942788494">📍</tg-emoji> Road 12<br/>⏳ waiting</p></blockquote>',
+    )
+    // An emoji alone on its line, or one in the middle, stays as it is.
+    expect(toRichHtml('x\n\n🛒\nsee 🛒 here', ICONS)).toBe('<p>x</p><p>🛒<br/>see 🛒 here</p>')
+  })
+
+  it('keeps at most TG_MAX_ICONS_PER_MESSAGE icons in one message', () => {
+    const lines = Array.from({ length: TG_MAX_ICONS_PER_MESSAGE + 5 }, (_, i) => `🛒 line ${i}`).join('\n')
+    const html = toRichHtml(`x\n\n${lines}`, ICONS)
+    expect(html.match(/<tg-emoji /g)).toHaveLength(TG_MAX_ICONS_PER_MESSAGE)
+    expect(html).toContain('<br/>🛒 line 44</p>')
   })
 
   it('splits blockquote lines into paragraphs and removes every code span', () => {
