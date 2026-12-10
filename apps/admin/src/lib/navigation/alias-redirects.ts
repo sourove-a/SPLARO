@@ -14,6 +14,10 @@ export const ALIAS_REDIRECTS: Record<string, string> = {
   '/dashboard/finance/withdrawals': '/dashboard/finance/partner-accounts',
   '/dashboard/finance/google-sheets-finance': '/dashboard/automation/google-sheets-sync',
 
+  // Wholesale: tiers and stock photos now live on one "Wholesale page" screen.
+  '/dashboard/wholesale-programme': '/dashboard/wholesale-storefront',
+  '/dashboard/wholesale-stock': '/dashboard/wholesale-storefront',
+
   // Ops aliases
   '/dashboard/shipping': '/dashboard/courier-hub',
   '/dashboard/warehouse': '/dashboard/wms/overview',

@@ -15,8 +15,6 @@ export const REGISTERED_MODULE_HREFS: string[] = [
   '/dashboard/wholesale-orders',
   '/dashboard/wholesale-leads',
   '/dashboard/wholesale-storefront',
-  '/dashboard/wholesale-programme',
-  '/dashboard/wholesale-stock',
   '/dashboard/packing-station',
   '/dashboard/courier-hub',
   '/dashboard/finance/partner-accounts',

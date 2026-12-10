@@ -86,9 +86,6 @@ const DC_BESPOKE: Record<string, () => React.ReactElement> = {
   '/dashboard/wholesale-orders': () => <WholesaleOrdersScreen />,
   '/dashboard/wholesale-leads': () => <WholesaleRequestsScreen />,
   '/dashboard/wholesale-storefront': () => <WholesaleStorefrontScreen />,
-  // Old bookmarks: tiers and stock photos now live on one "Wholesale page" screen.
-  '/dashboard/wholesale-programme': () => <WholesaleStorefrontScreen />,
-  '/dashboard/wholesale-stock': () => <WholesaleStorefrontScreen />,
   '/dashboard/packing-station': () => <DcPackingStation />,
   '/dashboard/courier-hub': () => <DcCourierHub />,
   '/dashboard/finance/partner-accounts': () => <DcPartnerHub />,
