@@ -21,6 +21,8 @@ import { collectAllPages, exportedMessage } from '@/lib/admin/csv-export'
 import { fetchProducts } from '@/lib/api/products'
 import { toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
 import { buildStickerRows, printVariantStickers } from '@/lib/admin/variant-stickers'
+import { listedSoldOut } from '@/lib/admin/sold-out-listed'
+import { DcSoldOutListed } from './DcSoldOutListed'
 
 const card = {
   border: '1px solid var(--line)',
@@ -106,7 +108,8 @@ function DcInventoryBody() {
     [all],
   )
   const out = useMemo(() => all.filter((p) => stockOf(p) === 0), [all])
-  const publishedOut = useMemo(() => out.filter((p) => p.isPublished), [out])
+  // Published, sold out and not set to keep selling — see listedSoldOut.
+  const publishedOut = useMemo(() => listedSoldOut(all), [all])
 
   const focusedProduct = useMemo(() => {
     if (!skuFocus) return null
@@ -326,101 +329,18 @@ function DcInventoryBody() {
             <Kpi
               label="Out of stock"
               value={formatCount(out.length)}
-              sub={`${publishedOut.length} still published`}
+              sub={`${publishedOut.length} still on the store`}
               color={publishedOut.length > 0 ? 'var(--bad)' : 'var(--ink)'}
             />
           </div>
 
-          {publishedOut.length > 0 ? (
-            <div style={{ ...card, overflow: 'hidden' }}>
-              <div
-                style={{
-                  padding: '13px 16px',
-                  borderBottom: '1px solid var(--line)',
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  gap: 9,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span style={{ font: `700 15px/1.25 ${FONT}`, color: 'var(--ink)' }}>
-                  Published with nothing to sell
-                </span>
-                <span
-                  style={{
-                    flex: 1,
-                    minWidth: 60,
-                    font: `400 12px/1.4 ${FONT}`,
-                    color: 'var(--ink-3)',
-                  }}
-                >
-                  these pages still take add-to-carts — every visit is a lost sale
-                </span>
-              </div>
-              <div
-                style={{
-                  padding: 12,
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
-                  gap: 10,
-                }}
-              >
-                {publishedOut.slice(0, 8).map((p) => (
-                  <div
-                    key={p.id}
-                    style={{
-                      ...card,
-                      padding: 14,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 10,
-                      borderColor: 'var(--bad-bd, var(--line))',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ font: `600 13px/1.2 ${FONT}`, color: 'var(--ink)', flex: 1 }}>
-                        {p.name}
-                      </span>
-                      <span
-                        style={{
-                          padding: '3px 7px',
-                          borderRadius: 6,
-                          font: `600 11.5px/1 ${FONT}`,
-                          background: 'var(--bad-soft, var(--surface-2))',
-                          color: 'var(--bad)',
-                        }}
-                      >
-                        Out of stock · still live
-                      </span>
-                    </div>
-                    <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                      {p.sku ?? p.id} · {formatTaka(Number(p.basePrice || 0))}
-                    </span>
-                    <p style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-2)' }}>
-                      Restock or unpublish — leaving it live keeps the page indexed but unbuyable.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => router.push(`/dashboard/products/${p.id}/edit`)}
-                      style={{
-                        alignSelf: 'flex-start',
-                        height: 34,
-                        padding: '0 14px',
-                        borderRadius: 999,
-                        border: 0,
-                        background: 'var(--violet-solid)',
-                        color: 'var(--on-violet)',
-                        font: `700 13px/1 ${FONT}`,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Open product
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          <DcSoldOutListed
+            products={publishedOut}
+            onChanged={() => {
+              void products.refetch()
+              void alerts.refetch()
+            }}
+          />
 
           <div style={{ ...card, padding: '6px 16px 8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0 8px' }}>
