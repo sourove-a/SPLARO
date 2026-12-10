@@ -70,6 +70,8 @@ import {
   type TelegramOrderAction,
   aiAnswerKeyboard,
   aiPromptForAction,
+  alertLowStockKeyboard,
+  alertOpenOrderKeyboard,
   aiPromptLabel,
   collectNewOrderChatIds,
   courierQueueKeyboard,
@@ -912,7 +914,8 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
     if (!invoice.sent) {
       await this.bot?.sendMessage(
         targetChat,
-        `⚠️ Order confirmed but invoice could not be sent. Try /order ${invoiceNumber}`,
+        `⚠️ Order confirmed but the invoice could not be sent. Open the order to resend it.`,
+        { reply_markup: alertOpenOrderKeyboard(invoiceNumber) },
       )
     }
 
@@ -1079,10 +1082,9 @@ Status: Ready to send invoices
         `📋 Order — <code>${escapeTelegramHtml(input.invoiceNumber)}</code>`,
         `💳 Gateway — ${escapeTelegramHtml(input.gateway ?? 'Online payment')}`,
       ]),
-      `<i>Send <code>${escapeTelegramHtml(input.invoiceNumber)}</code> to open the order</i>`,
     )
 
-    await this.sendToStore(storeId, msg)
+    await this.sendToStore(storeId, msg, alertOpenOrderKeyboard(input.invoiceNumber))
   }
 
   /** Late gateway success on CANCELLED/REFUNDED order — money may be stuck; needs manual action. */
@@ -1117,7 +1119,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
 <i>Check order history note for audit trail.</i>
 `.trim()
 
-    await this.sendToStore(storeId, msg)
+    await this.sendToStore(storeId, msg, alertOpenOrderKeyboard(input.invoiceNumber))
   }
 
   /** Admin + storefront deep links used by every order keyboard. */
@@ -1443,7 +1445,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       tgHeader('🚨', 'Low Stock Alert', `${items.length} variant${items.length === 1 ? '' : 's'} need restock`),
       tgCard(rows),
     )
-    await this.sendToStore(storeId, msg)
+    await this.sendToStore(storeId, msg, alertLowStockKeyboard())
   }
 
   async notifyCourierFailed(storeId: string, order: {
@@ -1464,7 +1466,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
       '<i>Added to retry queue · retry from the order card</i>',
     )
 
-    await this.sendToStore(storeId, msg)
+    await this.sendToStore(storeId, msg, alertOpenOrderKeyboard(order.invoiceNumber))
   }
 
   async notifyCourierBooked(storeId: string, order: {
@@ -1490,7 +1492,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
 
     const msg = tgJoin(tgHeader('✅', 'Courier Booked', 'Parcel ready for pickup'), tgCard(rows))
 
-    await this.sendToStore(storeId, msg)
+    await this.sendToStore(storeId, msg, alertOpenOrderKeyboard(order.invoiceNumber))
   }
 
   /**

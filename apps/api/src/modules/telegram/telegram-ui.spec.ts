@@ -1,6 +1,8 @@
 import {
   ORDER_ACTION_STATUS,
   TG_CALLBACK,
+  alertLowStockKeyboard,
+  alertOpenOrderKeyboard,
   customerCopyKeyboard,
   inlineAdminMenu,
   inlineCustomersMenu,
@@ -261,5 +263,21 @@ describe('customer list paging', () => {
 
   it('still refuses an unknown list kind', () => {
     expect(parseListCallback('list:invoices:0')).toBeNull()
+  })
+})
+
+describe('push alert buttons', () => {
+  it('opens the live order card instead of asking for a typed code', () => {
+    const kb = alertOpenOrderKeyboard('SPL-1012')
+    expect(kb.inline_keyboard).toHaveLength(1)
+    const [button] = kb.inline_keyboard[0]!
+    expect(button!.text).toBe('📂 Open SPL-1012')
+    expect(parseOrderCallback(button!.callback_data!)).toEqual({ action: 'open', invoice: 'SPL-1012' })
+    expect(Buffer.byteLength(button!.callback_data!, 'utf8')).toBeLessThanOrEqual(64)
+  })
+
+  it('sends the low-stock alert to the first page of the low-stock list', () => {
+    const [button] = alertLowStockKeyboard().inline_keyboard[0]!
+    expect(parseListCallback(button!.callback_data!)).toEqual({ kind: 'lowstock', page: 0 })
   })
 })

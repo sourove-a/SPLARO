@@ -400,6 +400,19 @@ export function lowStockKeyboard(
   }
 }
 
+/**
+ * Push alerts (payment, courier, money stuck) open the live order card with a
+ * tap instead of asking the admin to type the order code.
+ */
+export function alertOpenOrderKeyboard(invoiceNumber: string): InlineKeyboardMarkup {
+  return { inline_keyboard: [[tgButton(`📂 Open ${invoiceNumber}`, orderCallback('open', invoiceNumber))]] }
+}
+
+/** Low-stock push alert → the paged low-stock screen. */
+export function alertLowStockKeyboard(): InlineKeyboardMarkup {
+  return { inline_keyboard: [[tgButton('📉 Open low stock list', listCallback('lowstock', 0))]] }
+}
+
 export function stockCardKeyboard(productId?: string | null): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
