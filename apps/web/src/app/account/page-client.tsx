@@ -6,10 +6,10 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   ArrowLeft,
-  ArrowUpRight,
   BadgeCheck,
   Building2,
   Camera,
+  CheckCircle2,
   ChevronRight,
   Download,
   Headphones,
@@ -90,6 +90,18 @@ const trustItems = [
   { icon: RotateCcw, title: 'Easy Returns', text: '7 days · tags on' },
   { icon: Headphones, title: 'Customer Care', text: 'Sat–Thu · 10–8' },
 ]
+
+const STAT_ICONS: Record<string, typeof Package> = {
+  'Active Orders': Truck,
+  'Total Orders': Package,
+  Delivered: CheckCircle2,
+  Returns: RotateCcw,
+}
+
+function StatIcon({ label }: { label: string }) {
+  const Icon = STAT_ICONS[label] ?? Package
+  return <Icon className="h-4 w-4" strokeWidth={2} />
+}
 
 function initials(name: string) {
   return name
@@ -204,23 +216,28 @@ function OrderCard({
               >
                 {stage}
               </span>
-              {stage === 'Delivered' ? (
-                <span className="account-order-card__delivered-on">
-                  Delivered on {formatOrderDate(order.createdAt)}
-                </span>
-              ) : null}
             </div>
           )}
         </div>
 
         <div className="account-order-card__actions">
-          <button type="button" className="account-btn account-btn--ghost" onClick={() => openOrderInvoice(order)}>
-            <Download className="h-4 w-4" strokeWidth={2} />
-            Download Invoice
-          </button>
-          <Link href={buildTrackOrderHref(order)} className="account-icon-btn" aria-label="Track order">
-            <ArrowUpRight className="h-4 w-4" strokeWidth={2.1} />
+          <Link
+            href={buildTrackOrderHref(order)}
+            className="account-btn account-btn--primary"
+            aria-label={`Track order ${displayOrderCode(order.invoiceNumber, order.id)}`}
+          >
+            <Truck className="h-4 w-4" strokeWidth={2} />
+            Track
           </Link>
+          <button
+            type="button"
+            className="account-btn account-btn--ghost"
+            onClick={() => openOrderInvoice(order)}
+            aria-label={`Download invoice for ${displayOrderCode(order.invoiceNumber, order.id)}`}
+          >
+            <Download className="h-4 w-4" strokeWidth={2} />
+            Invoice
+          </button>
         </div>
       </div>
     </article>
@@ -686,7 +703,11 @@ export default function AccountDashboard() {
                   <BadgeCheck className="account-verified-badge h-4 w-4" strokeWidth={2.2} aria-label="Verified email" />
                 ) : null}
               </p>
-              {user.email ? <p className="account-sidebar__email">{user.email}</p> : null}
+              {user.email ? (
+                <p className="account-sidebar__email" title={user.email}>
+                  {user.email}
+                </p>
+              ) : null}
               {loyaltyEnabled ? (
                 <>
                   <div className="account-badge">{tierLabel} Member</div>
@@ -803,10 +824,10 @@ export default function AccountDashboard() {
                 ].map((item) => (
                   <AccountGlass key={item.label} className="account-stat">
                     <div className="account-stat__icon">
-                      <Package className="h-4 w-4" strokeWidth={2} />
+                      <StatIcon label={item.label} />
                     </div>
                     <div>
-                      <p className="account-stat__value">{String(item.value).padStart(2, '0')}</p>
+                      <p className="account-stat__value">{item.value}</p>
                       <p className="account-stat__label">{item.label}</p>
                     </div>
                   </AccountGlass>
@@ -838,34 +859,22 @@ export default function AccountDashboard() {
                 )}
               </section>
 
-              <section className="account-section">
-                <div className="account-section__head">
-                  <h2 className="account-section__title">Recent Orders</h2>
-                  <button type="button" className="account-link-btn" onClick={() => setSection('history')}>
-                    View All
-                    <ChevronRight className="h-4 w-4" strokeWidth={2} />
-                  </button>
-                </div>
-
-                {recentOrders.length > 0 ? (
+              {recentOrders.length > 0 ? (
+                <section className="account-section">
+                  <div className="account-section__head">
+                    <h2 className="account-section__title">Recent Orders</h2>
+                    <button type="button" className="account-link-btn" onClick={() => setSection('history')}>
+                      View All
+                      <ChevronRight className="h-4 w-4" strokeWidth={2} />
+                    </button>
+                  </div>
                   <div className="account-order-list">
                     {recentOrders.map((order) => (
                       <OrderCard key={order.id} order={order} />
                     ))}
                   </div>
-                ) : (
-                  <AccountGlass className="account-empty">
-                    <Package className="account-icon-muted mx-auto h-8 w-8" strokeWidth={1.75} />
-                    <p className="account-empty__title mt-4 text-lg font-bold">No recent orders</p>
-                    <p className="account-empty__text mt-2 text-sm font-medium">
-                      Your past SPLARO orders will show up here after checkout.
-                    </p>
-                    <Link href="/shop" className="account-btn account-btn--primary mt-5">
-                      Start Shopping
-                    </Link>
-                  </AccountGlass>
-                )}
-              </section>
+                </section>
+              ) : null}
 
               <TrustStrip />
             </>
@@ -913,10 +922,10 @@ export default function AccountDashboard() {
                       aria-label={`View ${item.label}`}
                     >
                       <div className="account-stat__icon">
-                        <Package className="h-4 w-4" strokeWidth={2} />
+                        <StatIcon label={item.label} />
                       </div>
                       <div>
-                        <p className="account-stat__value">{String(item.value).padStart(2, '0')}</p>
+                        <p className="account-stat__value">{item.value}</p>
                         <p className="account-stat__label">{item.label}</p>
                       </div>
                     </button>

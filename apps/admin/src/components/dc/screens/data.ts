@@ -907,7 +907,7 @@ const footerBlocks = (): DcBlock[] => [
   ], 'main', null, 'Add footer group'),
   B.form('Footer copy', [
     { label:'Tagline', value:'SPLARO — luxury womenswear, made in Bangladesh.', hint:'Leave this empty to hide the tagline line entirely.' },
-    { label:'Copyright', value:'© 2026 SPLARO. All rights reserved.' },
+    { label:'Copyright', value:'© {year} SPLARO. All rights reserved.' },
   ], 'side', 'footer'),
   B.save('footer'),
 ];
@@ -923,7 +923,7 @@ const TAB_BLOCKS: Record<string, () => DcBlock[]> = {
     B.media('Logo and store image', 'transparent PNG or WebP', ['Logo · dark bg', 'Logo · light bg', 'Store share image'], '170px', 'side'),
     B.vis('Footer elements', '', [
       { id:'fe-tagline', label:'Tagline line', sub:'reads from the field above', on:true },
-      { id:'fe-copy',    label:'Copyright line', sub:'© 2026 SPLARO', on:true },
+      { id:'fe-copy',    label:'Copyright line', sub:'© {year} SPLARO', on:true },
       { id:'fe-social',  label:'Social icon row', sub:'Instagram · Facebook · TikTok', on:true },
       { id:'fe-payment', label:'Payment badge strip', sub:'bKash · Nagad · Visa · Mastercard', on:false },
     ], 'side'),

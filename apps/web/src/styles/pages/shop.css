@@ -7118,3 +7118,169 @@ del.pc-info__compare {
     transition: none;
   }
 }
+
+/* ── Filter dropdowns — Shopify (Polaris) paper look, owner request 2026-12-10 ──
+   Solid white, crisp hairline + bevel, no frosted blur. Selectors carry
+   `html body` so they outrank the Pearl-glass / lite / Windows !important
+   rules in nav-language.css, performance.css and globals.css. */
+html body .shop-filter-dropdown__trigger.shop-filter-dropdown__trigger--glass {
+  min-height: 2.375rem;
+  padding: 0 0.85rem;
+  border: 1px solid #e3e3e3 !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 1px 0 rgba(26, 26, 26, 0.07),
+    inset 0 -1px 0 rgba(26, 26, 26, 0.06) !important;
+  color: #303030;
+  font-weight: 550;
+}
+
+html body .shop-filter-dropdown__trigger.shop-filter-dropdown__trigger--glass:hover {
+  border-color: #cccccc !important;
+  background: #fafafa !important;
+}
+
+html body .shop-filter-dropdown__trigger.shop-filter-dropdown__trigger--glass.shop-filter-dropdown__trigger--open {
+  border-color: #8a8a8a !important;
+  background: #f7f7f7 !important;
+  box-shadow: inset 0 1px 2px rgba(26, 26, 26, 0.12) !important;
+}
+
+html body .shop-filter-dropdown__trigger.shop-filter-dropdown__trigger--glass:focus-visible {
+  outline: 2px solid #005bd3;
+  outline-offset: 1px;
+}
+
+html body .shop-filter-dropdown__trigger.shop-filter-dropdown__trigger--selected {
+  border-color: #b5b5b5 !important;
+  background: #f3f3f3 !important;
+}
+
+html body .shop-filter-dropdown__trigger-prefix {
+  color: #616161;
+}
+
+html body .shop-filter-dropdown__chevron {
+  color: #4a4a4a;
+}
+
+html body .shop-filter-dropdown__panel.shop-filter-dropdown__panel--glass {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 0 0 1px rgba(26, 26, 26, 0.08),
+    0 4px 6px -2px rgba(26, 26, 26, 0.12),
+    0 14px 28px -6px rgba(26, 26, 26, 0.18) !important;
+}
+
+html body .shop-filter-dropdown__panel-head {
+  border-bottom-color: #ebebeb;
+  color: #616161;
+  letter-spacing: 0.04em;
+}
+
+html body .shop-filter-dropdown__list {
+  padding: 0.375rem;
+}
+
+html body .shop-filter-dropdown__option {
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border-radius: 8px;
+  color: #303030;
+  transition: background-color 0.12s ease;
+}
+
+html body .shop-filter-dropdown__option:hover {
+  background: #f1f1f1;
+  color: #1a1a1a;
+}
+
+html body .shop-filter-dropdown__option--active,
+html body .shop-filter-dropdown__option--active:hover {
+  background: #ebebeb;
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
+html body .shop-filter-dropdown__check {
+  border: 1px solid #8a8a8a;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+html body .shop-filter-dropdown__check--active {
+  border-color: #303030;
+  background: #303030;
+}
+
+/* ── Category pills — same Shopify paper look as the filter buttons ──
+   Solid white + hairline, solid charcoal when active; no frosted blur.
+   `html body` outranks the lite-mode !important in globals.css. */
+html body .shop-page-shell .shop-category-pill__track {
+  gap: 0.375rem;
+  /* Room for the bevel shadow — the scrolling track clips overflow. */
+  padding-top: 2px;
+  padding-bottom: 3px;
+}
+
+html body .shop-page-shell .shop-category-pill__item {
+  min-height: 2.375rem;
+  padding: 0 0.95rem;
+  border: 1px solid #e3e3e3;
+  border-radius: 10px;
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 1px 0 rgba(26, 26, 26, 0.07),
+    inset 0 -1px 0 rgba(26, 26, 26, 0.06);
+  color: #303030;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+html body .shop-page-shell .shop-category-pill__item:hover:not(.shop-category-pill__item--active) {
+  border-color: #cccccc;
+  background: #fafafa !important;
+  color: #1a1a1a;
+}
+
+html body .shop-page-shell .shop-category-pill__item:focus-visible {
+  outline: 2px solid #005bd3;
+  outline-offset: 1px;
+}
+
+html body .shop-page-shell .shop-category-pill__item--active {
+  border-color: #1a1a1a;
+  background: transparent !important;
+  box-shadow: none;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+html body .shop-page-shell .shop-category-pill__active-fill {
+  border-radius: 9px;
+  background: #303030;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    0 1px 2px rgba(26, 26, 26, 0.24);
+}
+
+@media (max-width: 768px) {
+  html body .shop-page-shell .shop-category-pill__item {
+    min-height: 44px;
+  }
+}

@@ -6,12 +6,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter } from 'next/navigation'
 import { SplaroBrandLogo } from '@/components/brand/SplaroBrandLogo'
-import { MotionLink, MotionPressable } from '@/components/ui/MotionPressable'
+import { MotionPressable } from '@/components/ui/MotionPressable'
 import { AnimatePresence, motion } from '@/lib/motion/react'
-import { Menu, Search, ShoppingBag, User, X } from 'lucide-react'
+import { Menu, Search, ShoppingBag, X } from 'lucide-react'
 import { TopBar } from './TopBar'
 import { Navigation } from './Navigation'
 import { SearchModal } from './SearchModal'
+import { HeaderAccountMenu } from './HeaderAccountMenu'
 import { CartDrawer } from '@/components/cart'
 import { useCartStore } from '@/store/cartStore'
 import { useAuthStore } from '@/store/authStore'
@@ -36,9 +37,6 @@ export function Header() {
   const cartHydrated = useCartStore((s) => s._hydrated)
   const cartCount = useCartStore((s) => s.itemCount)
   const user = useAuthStore((s) => s.user)
-  // Prefer cached user (persist) so guests never wait on /api/auth/me before /login.
-  // Match mobile bottom nav — return to account after sign-in.
-  const accountHref = user ? '/account' : '/login?next=%2Faccount'
   const {
     isMobileMenuOpen,
     isSearchOpen,
@@ -427,23 +425,7 @@ export function Header() {
                 </MotionPressable>
               )}
 
-              <MotionLink
-                href={accountHref}
-                prefetch
-                aria-label="Account"
-                variant="icon"
-                className={cn(
-                  iconBtnClass,
-                  'site-header-glass__action-desktop',
-                  mobileSearchActive && 'site-header-glass__chrome-hide',
-                )}
-              >
-                <User
-                  className="site-header-glass__nav-icon site-header-glass__nav-icon--account"
-                  strokeWidth={2}
-                  absoluteStrokeWidth
-                />
-              </MotionLink>
+              <HeaderAccountMenu iconClassName={iconBtnClass} hidden={mobileSearchActive} />
 
               {/* Badge is a sibling of the icon button — never a child.
                   backdrop-filter / border-radius on the disk clips overflow

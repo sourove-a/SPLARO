@@ -28,7 +28,20 @@ import {
 import { getStorefrontSocialLinks } from '@/lib/storefront/social-links'
 import { cn } from '@/lib/utils/cn'
 
-const CURRENT_YEAR = new Date().getFullYear()
+/**
+ * Year is read on every render (never frozen at module load, which kept the old
+ * year on a long-running server until the next deploy). A year typed into the
+ * admin footer text is rolled forward too: "© 2024" → "© <this year>", and a
+ * range keeps its start: "© 2021–2024" → "© 2021–<this year>". `{year}` also works.
+ */
+function withCurrentYear(text: string, year: number): string {
+  return text
+    .replace(/\{year\}/gi, String(year))
+    .replace(/(©\s*)(\d{4})(\s*[-–]\s*)(\d{4})/, (_m, c, start, sep) =>
+      Number(start) >= year ? `${c}${year}` : `${c}${start}${sep}${year}`,
+    )
+    .replace(/(©\s*)(\d{4})(?!\s*[-–]\s*\d)/, (_m, c) => `${c}${year}`)
+}
 
 const ACCORDION_ICONS: Record<string, ComponentType<{ className?: string; strokeWidth?: number }>> = {
   shop: ShoppingBag,
@@ -182,9 +195,11 @@ export function Footer() {
   // 1:1 with admin Contact & Social → WhatsApp; falls back to store phone when empty.
   const whatsapp = settings.social.whatsapp || settings.store.phone || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || DEFAULT_SUPPORT_PHONE_E164
   const tagline = settings.config.footerTagline?.trim() ?? ''
-  const copyright =
-    settings.config.footerCopyright?.trim() ||
-    `© ${CURRENT_YEAR} ${settings.store.name}. All rights reserved.`
+  const year = new Date().getFullYear()
+  const copyright = withCurrentYear(
+    settings.config.footerCopyright?.trim() || `© {year} ${settings.store.name}. All rights reserved.`,
+    year,
+  )
   const linkGroups = settings.config.footerGroups ?? []
   // Same studio on every page — quiet display lines (no “#”); full string for maps/title.
   const rawAddress = (settings.store.address?.trim() || DEFAULT_STORE_ADDRESS)
@@ -365,7 +380,9 @@ export function Footer() {
                     ))}
                   </div>
                 ) : null}
-                <p className="footer-lux__copy">{copyright}</p>
+                <p className="footer-lux__copy" suppressHydrationWarning>
+                  {copyright}
+                </p>
               </div>
             </div>
           </div>

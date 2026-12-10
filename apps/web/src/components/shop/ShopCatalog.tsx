@@ -973,7 +973,7 @@ export function ShopCatalog({
             {showComingSoon ? (
               <>
                 <p className="shop-empty__eyebrow">Coming soon</p>
-                <h2 className="shop-empty__title">We&apos;re adding products to this collection.</h2>
+                <h2 className="shop-empty__title accent-script">We&apos;re adding products to this collection.</h2>
                 <span className="shop-empty__rule" aria-hidden />
                 <p className="shop-empty__body">
                   This collection doesn&apos;t have live pieces yet. Browse Shop, or check back shortly.
@@ -982,7 +982,7 @@ export function ShopCatalog({
             ) : (
               <>
                 <p className="shop-empty__eyebrow">No products found</p>
-                <h2 className="shop-empty__title">Nothing matches that combination.</h2>
+                <h2 className="shop-empty__title accent-script">Nothing matches that combination.</h2>
                 <span className="shop-empty__rule" aria-hidden />
                 <p className="shop-empty__body">
                   Try removing a filter, or browse the full collection.

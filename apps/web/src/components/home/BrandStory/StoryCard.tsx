@@ -278,6 +278,15 @@ export function StoryCard({
         </>
       ) : null}
 
+      {/* Faint accent-italic title behind the copy (Playfair, designmonks style). */}
+      <span
+        className="home-story-deck__card-watermark"
+        style={{ opacity: style.contentOpacity }}
+        aria-hidden
+      >
+        <span className="home-story-deck__card-watermark-text">{card.title}</span>
+      </span>
+
       <button
         type="button"
         className="home-story-deck__card-hit"

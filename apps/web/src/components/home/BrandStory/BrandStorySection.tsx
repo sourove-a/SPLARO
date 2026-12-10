@@ -115,8 +115,10 @@ export function BrandStorySection({ story, reviews }: BrandStorySectionProps) {
           <StoryNav
             activeIndex={safeIndex}
             count={cards.length}
+            labels={cards.map((c) => c.title)}
             onPrev={() => step(-1)}
             onNext={() => step(1)}
+            onSelect={selectIndex}
           />
 
           <StoryExpandPanel

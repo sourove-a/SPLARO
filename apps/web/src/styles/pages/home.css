@@ -3927,7 +3927,7 @@ html[data-scrolling] .home-story-deck__card.is-active {
 
 .home-story-deck__card-statement {
   margin: 0;
-  font-family: var(--font-cormorant), Georgia, 'Times New Roman', serif;
+  font-family: var(--font-accent), var(--font-cormorant), Georgia, serif;
   font-size: clamp(1.38rem, 2.15vw, 1.72rem);
   font-weight: 500;
   font-style: italic;
@@ -4188,7 +4188,7 @@ html[data-scrolling] .home-story-deck__card.is-active {
 }
 
 .home-story-deck__quote p {
-  font-family: var(--font-cormorant), Georgia, serif;
+  font-family: var(--font-accent), var(--font-cormorant), Georgia, serif;
   font-size: 1.2rem;
   font-style: italic;
   color: #fff;
@@ -5091,4 +5091,212 @@ html[data-os='windows'] .home-story-deck[data-story-visible='true'] .home-story-
 .hero-slider-controls[data-ready='false'] .hero-progress-fill {
   animation: none;
   opacity: 0.35;
+}
+
+/* ── Story deck refresh (owner request 2026-12-10) ──────────────────────────
+   Cleaner card frame, accent-italic watermark, Shopify-theme slider controls. */
+
+/* Card — softer radius, quieter frame; decorative bracket lines toned down so
+   the copy carries the card. */
+.home-story-deck .home-story-deck__card {
+  border-radius: 1.5rem;
+}
+
+.home-story-deck .home-story-deck__card.is-active {
+  border-color: rgba(255, 255, 255, 0.26);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.07) 0%, transparent 60%),
+    linear-gradient(180deg, #1c1c1f 0%, #0b0b0d 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 30px 60px -20px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(0, 0, 0, 0.7);
+}
+
+.home-story-deck .home-story-deck__corner-outer,
+.home-story-deck .home-story-deck__corner-inner {
+  opacity: 0.35;
+}
+
+/* Watermark — the card title, huge and faint, in the accent italic.
+   The wrapper clips: the card's preserve-3d transform defeats its own
+   overflow:hidden, so the text would otherwise spill onto neighbours. */
+.home-story-deck__card-watermark {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  clip-path: inset(0 round 1.5rem);
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.3s ease;
+}
+
+.home-story-deck__card-watermark-text {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%) rotate(-6deg);
+  font-family: var(--font-accent), 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(3.4rem, 5.6vw, 4.8rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.045);
+}
+
+.home-story-deck__card:not(.is-active) .home-story-deck__card-watermark {
+  opacity: 0.5 !important;
+}
+
+/* Title in the same accent face, so the card reads as one family. */
+.home-story-deck .home-story-deck__card-title {
+  font-family: var(--font-accent), 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+  letter-spacing: 0.01em;
+}
+
+/* Controls row */
+.home-story-deck .home-story-deck__nav {
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+/* Arrows — solid white circles, dark chevron (Shopify theme slider buttons). */
+.home-story-deck .home-story-deck__arrow {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: #ffffff;
+  color: #1a1a1a;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.home-story-deck .home-story-deck__arrow svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.home-story-deck .home-story-deck__arrow:hover {
+  background: #f1f1f1;
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 8px 22px rgba(0, 0, 0, 0.42);
+}
+
+.home-story-deck .home-story-deck__arrow:active {
+  background: #e3e3e3;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.home-story-deck .home-story-deck__arrow:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* Steps + counter (replaces the outlined pill scrubber). */
+.home-story-deck .home-story-deck__progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: auto;
+  min-width: 0;
+}
+
+.home-story-deck__steps {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.home-story-deck__step {
+  display: inline-flex;
+  align-items: center;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-story-deck__step-bar {
+  display: block;
+  width: 1.1rem;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  transition:
+    width 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s ease;
+}
+
+.home-story-deck__step:hover .home-story-deck__step-bar {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.home-story-deck__step.is-active .home-story-deck__step-bar {
+  width: 2.6rem;
+  background: #ffffff;
+}
+
+.home-story-deck__step:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.home-story-deck__counter {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.home-story-deck__counter-now {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.home-story-deck__counter-sep {
+  margin: 0 0.3rem;
+  opacity: 0.6;
+}
+
+@media (max-width: 767px) {
+  .home-story-deck .home-story-deck__nav {
+    gap: 0.75rem;
+  }
+
+  .home-story-deck__step-bar {
+    width: 0.8rem;
+  }
+
+  .home-story-deck__step.is-active .home-story-deck__step-bar {
+    width: 1.8rem;
+  }
+
+  .home-story-deck__counter {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-story-deck__step-bar {
+    transition: none;
+  }
 }

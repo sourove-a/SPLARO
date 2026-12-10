@@ -4,11 +4,13 @@ import { StoryProgress } from './StoryProgress'
 interface StoryNavProps {
   activeIndex: number
   count: number
+  labels?: string[]
   onPrev: () => void
   onNext: () => void
+  onSelect?: (index: number) => void
 }
 
-export function StoryNav({ activeIndex, count, onPrev, onNext }: StoryNavProps) {
+export function StoryNav({ activeIndex, count, labels, onPrev, onNext, onSelect }: StoryNavProps) {
   return (
     <div className="home-story-deck__nav">
       <button
@@ -17,10 +19,10 @@ export function StoryNav({ activeIndex, count, onPrev, onNext }: StoryNavProps) 
         onClick={onPrev}
         aria-label="Previous story card"
       >
-        <ChevronLeft strokeWidth={1.5} aria-hidden />
+        <ChevronLeft strokeWidth={2} aria-hidden />
       </button>
 
-      <StoryProgress activeIndex={activeIndex} count={count} loop />
+      <StoryProgress activeIndex={activeIndex} count={count} labels={labels} onSelect={onSelect} />
 
       <button
         type="button"
@@ -28,7 +30,7 @@ export function StoryNav({ activeIndex, count, onPrev, onNext }: StoryNavProps) 
         onClick={onNext}
         aria-label="Next story card"
       >
-        <ChevronRight strokeWidth={1.5} aria-hidden />
+        <ChevronRight strokeWidth={2} aria-hidden />
       </button>
     </div>
   )

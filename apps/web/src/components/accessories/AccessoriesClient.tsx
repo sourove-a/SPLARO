@@ -298,7 +298,7 @@ function AccessoriesEmptyState({
         <span className="accessories-empty__mark" aria-hidden>
           S
         </span>
-        <h2 className="accessories-empty__title">
+        <h2 className="accessories-empty__title accent-script">
           {catalogEmpty
             ? 'Coming soon'
             : filteredEmpty

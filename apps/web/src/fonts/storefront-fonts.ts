@@ -19,3 +19,17 @@ export const cormorant = localFont({
   display: 'swap',
   preload: false,
 })
+
+/**
+ * Accent italic for single highlighted words (empty states etc.) — the
+ * Playfair Display Italic look from designmonks.co. Brand fonts stay Inter /
+ * Cormorant; use only through `.accent-script`.
+ */
+export const accentScript = localFont({
+  src: './playfair-display-latin-italic-wght.woff2',
+  variable: '--font-accent',
+  display: 'swap',
+  preload: false,
+  weight: '400 900',
+  style: 'italic',
+})

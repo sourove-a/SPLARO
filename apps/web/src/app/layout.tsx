@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { cormorant, inter } from '@/fonts/storefront-fonts'
+import { accentScript, cormorant, inter } from '@/fonts/storefront-fonts'
 import './globals.css'
 import '@/styles/typography.css'
 import '@/styles/motion-language.css'
@@ -210,7 +210,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${cormorant.variable}`}
+      className={`${inter.variable} ${cormorant.variable} ${accentScript.variable}`}
       data-color-scheme="light"
       style={{ colorScheme: 'light only', backgroundColor: '#ffffff' }}
     >

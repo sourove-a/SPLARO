@@ -10,7 +10,7 @@ import { SocialLinksCard } from './ContactSection'
 const DEFAULT_FOOTER = {
   storeLabel: 'Store',
   footerTagline: 'Crafted for those who dare to be different.',
-  footerCopyright: '© 2027 SPLARO. All rights reserved.',
+  footerCopyright: '© {year} SPLARO. All rights reserved.',
 }
 
 const DEFAULT_LOGO = '/images/logo/splaro-logo-black-premium.webp'
@@ -205,7 +205,7 @@ export function BrandingSection(props: SectionProps) {
               onChange={(e) => setDraft((p) => ({ ...p, branding: { ...p.branding, storeLabel: e.target.value } }))}
             />
           </Field>
-          <Field label="Copyright line" hint="Legal line at the very bottom of every page.">
+          <Field label="Copyright line" hint="Legal line at the very bottom of every page. {year} — or any year after © — always shows the current year.">
             <input
               className="settings-input"
               placeholder={DEFAULT_FOOTER.footerCopyright}

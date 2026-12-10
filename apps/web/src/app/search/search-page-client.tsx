@@ -122,7 +122,7 @@ export default function SearchPageClient() {
 
         {query && !loading && !searchError && displayResults.length === 0 ? (
           <div className="search-page__empty account-glass">
-            <p>No products matched your search.</p>
+            <p className="accent-script">No products matched your search.</p>
             <Link href="/shop" className="search-page__link">
               Browse all products
             </Link>
