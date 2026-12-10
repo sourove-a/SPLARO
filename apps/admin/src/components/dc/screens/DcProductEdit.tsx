@@ -33,7 +33,7 @@ export function DcProductEdit({
   const title = useMemo(() => product?.name?.trim() || 'Edit product', [product?.name])
   const queryStatus = dcPageStatus([productQuery])
   const statusLabel = connChip?.label ??
-    (product?.isPublished ? 'LIVE' : product ? 'DRAFT' : queryStatus.label)
+    (product?.isPublished ? 'Active' : product ? 'Draft' : queryStatus.label)
   const statusTone = connChip?.tone ??
     (product?.isPublished ? 'ok' : product ? 'mute' : queryStatus.tone)
 
@@ -88,19 +88,13 @@ export function DcProductEdit({
         title={title}
         statusLabel={statusLabel}
         statusTone={statusTone}
-        syncLabel={
-          isFetching
-            ? 'syncing…'
-            : api.latencyMs != null
-              ? `GET /products/${productId} · ${api.latencyMs}ms`
-              : `GET /products/${productId}`
-        }
+        syncLabel={isFetching ? 'Syncing…' : 'Synced'}
         onBack={() => void handleBack()}
         onSync={() => void refetch()}
         actions={[
           {
-            label: 'Preview',
-            icon: 'icon-external-link',
+            label: 'View',
+            icon: 'icon-eye',
             variant: 'ghost',
             onClick: () => {
               const slug = product?.slug?.trim()

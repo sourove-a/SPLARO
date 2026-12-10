@@ -10,13 +10,12 @@ import {
   DcInput,
   DcPill,
   DcSectionCard,
-  DcSectionPills,
   DcStorefrontPreview,
   DcTextarea,
 } from '@/components/dc/product/DcProductFormPrimitives'
 import { DcProductMediaSlots } from '@/components/dc/product/DcProductMediaSlots'
 import { mediaFolderForDept } from '@/lib/admin/size-presets'
-import { FONT, MONO, formatTaka } from '@/components/dc/tokens'
+import { FONT, formatTaka } from '@/components/dc/tokens'
 import {
   departmentSelectionFor,
   needsDepartmentHydration,
@@ -27,7 +26,7 @@ import {
   polishBanglaDescription,
   splitBilingualDescription,
 } from '@/lib/admin/product-description-draft'
-import { AdminButton, AdminLinkButton } from '@/components/ui/AdminButton'
+import { AdminLinkButton } from '@/components/ui/AdminButton'
 import { useDcConfirm } from '@/components/dc/useDcConfirm'
 import { toastOk, toastFail, toastWarn } from '@/lib/admin/feedback'
 import { locateAndFocusFormError } from '@/lib/admin/form-error-locator'
@@ -92,16 +91,6 @@ function toDatetimeLocalValue(value: string | Date | null | undefined): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-/** Pill order matches the cards below; ids are the DcSectionCard ids. */
-const FORM_SECTIONS = [
-  { id: 'pe-basics', label: 'Basics' },
-  { id: 'pe-menu', label: 'Menu & category' },
-  { id: 'pe-media', label: 'Media' },
-  { id: 'pe-variants', label: 'Variants' },
-  { id: 'pe-seo', label: 'SEO & details' },
-  { id: 'pe-versions', label: 'Versions' },
-]
-
 export function ProductEditPanel({
   productId,
   moduleHref,
@@ -141,6 +130,8 @@ export function ProductEditPanel({
   const [departmentId, setDepartmentId] = useState('')
   const [subDepartmentId, setSubDepartmentId] = useState('')
   const [mediaAlt, setMediaAlt] = useState('')
+  const [descLang, setDescLang] = useState<'en' | 'bn'>('en')
+  const [seoEditing, setSeoEditing] = useState(false)
   const [qrGenerating, setQrGenerating] = useState(false)
   const [qrPreviewUrl, setQrPreviewUrl] = useState('')
   const [barcodeGenerating, setBarcodeGenerating] = useState(false)
@@ -948,57 +939,27 @@ export function ProductEditPanel({
     window.open(storefrontUrl, '_blank', 'noopener,noreferrer')
   }
 
+  const costNum = Number(form.costPrice) || 0
+  const margin = priceNum - costNum
+  const marginPct = priceNum > 0 ? Math.round((margin / priceNum) * 100) : 0
+  const showSeoFields = seoEditing || !(form.metaTitle.trim() || form.name.trim())
+  const viewCount = product?.viewCount ?? 0
+  const bagCount = product?.bagCount ?? 0
+  const bagRate = viewCount > 0 ? `${Math.min(100, Math.round((bagCount / viewCount) * 100))}%` : '0%'
+
   return (
     <div className="dc-product-create product-edit-page--dc" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {!canEditProducts ? (
-        <div
-          style={{
-            padding: '12px 14px',
-            borderRadius: 12,
-            border: '1px solid var(--warn-bd, var(--line))',
-            background: 'var(--warn-soft, var(--surface-2))',
-            font: `600 12.5px/1.4 ${FONT}`,
-            color: 'var(--ink-2)',
-          }}
-        >
-          View-only — your role can browse this product but cannot save changes.
+        <div className="dc-pe-notice" role="status">
+          View only — your role can browse this product but cannot save changes.
         </div>
       ) : null}
 
       <div className="dc-product-create__layout">
         <div className="dc-product-create__main">
-          <DcSectionPills sections={FORM_SECTIONS} />
-
-          <DcSectionCard
-            id="pe-basics"
-            num="01"
-            title="Basics"
-            hint="Title, handle, copy and pricing — same layout as Add product."
-            badge={
-              <button
-                type="button"
-                onClick={() => void handleGenerateDescription()}
-                disabled={aiLoading || !canEditProducts}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  height: 28,
-                  padding: '0 10px',
-                  borderRadius: 999,
-                  border: '1px solid transparent',
-                  background: 'var(--violet-soft)',
-                  color: 'var(--violet)',
-                  cursor: aiLoading ? 'wait' : 'pointer',
-                  font: `600 12px/1 ${FONT}`,
-                  opacity: aiLoading ? 0.7 : 1,
-                }}
-              >
-                <DcIcon name="icon-sparkles" size={12} />
-                <span>{aiLoading ? 'Generating…' : 'AI assist'}</span>
-              </button>
-            }
-          >
+          {/* Shopify order: Title & description → Media → Category → Price →
+              Inventory → Variants → Search engine listing. */}
+          <DcSectionCard id="pe-basics" num="01" title="Title & description" headless>
             <div
               style={{
                 display: 'grid',
@@ -1007,15 +968,15 @@ export function ProductEditPanel({
               }}
             >
               <DcField
-                label="Product name · English"
+                label="Title"
                 hint={scriptWarning(form.name, 'en') ?? undefined}
                 tone={scriptWarning(form.name, 'en') ? 'warn' : undefined}
               >
-                <DcInput value={form.name} onChange={(e) => handleNameChange(e.target.value)} />
+                <DcInput id="pe-field-name" value={form.name} onChange={(e) => handleNameChange(e.target.value)} />
               </DcField>
               <DcField
                 label={BN_COPY.titleLabel}
-                hint={scriptWarning(form.nameBn, 'bn') ?? BN_COPY.titleHint}
+                hint={scriptWarning(form.nameBn, 'bn') ?? undefined}
                 tone={scriptWarning(form.nameBn, 'bn') ? 'warn' : undefined}
               >
                 <DcInput
@@ -1025,176 +986,132 @@ export function ProductEditPanel({
                 />
               </DcField>
             </div>
-            <DcField label="Handle" hint="Changing it breaks old links." tone="warn">
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  border: '1px solid var(--line)',
-                  borderRadius: 9,
-                  background: 'var(--surface-2)',
-                  overflow: 'hidden',
-                }}
+
+            <div
+              className={`dc-pform-field${
+                (descLang === 'en' ? scriptWarning(form.descriptionEn, 'en') : scriptWarning(form.descriptionBn, 'bn'))
+                  ? ' dc-pform-field--warn'
+                  : ''
+              }`}
+              style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}
+            >
+              <label
+                className="dc-pform-label dc-magic-label"
+                htmlFor={descLang === 'en' ? 'pe-field-description' : 'pe-field-description-bn'}
               >
-                <span
-                  style={{
-                    padding: '0 10px',
-                    font: `500 12px/38px ${MONO}`,
-                    color: 'var(--ink-3)',
-                    borderRight: '1px solid var(--line)',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  /products/
+                Description
+              </label>
+              <div className="dc-magic-editor" data-busy={aiLoading ? 'true' : 'false'}>
+                <div className="dc-magic-editor__bar">
+                  <button
+                    type="button"
+                    className="dc-magic-trigger"
+                    disabled={aiLoading || fillAllLoading || !canEditProducts}
+                    onClick={() => void handleGenerateDescription()}
+                  >
+                    {aiLoading ? <span className="dc-magic-spinner" aria-hidden /> : <DcIcon name="icon-sparkles" size={15} />}
+                    <span>
+                      {aiLoading
+                        ? 'Writing…'
+                        : form.descriptionEn.trim() || form.descriptionBn.trim()
+                          ? 'Improve with AI'
+                          : 'Write with AI'}
+                    </span>
+                  </button>
+                  <span className="dc-magic-editor__tools">
+                    {descLang === 'bn' ? (
+                      <button type="button" className="dc-magic-btn dc-magic-btn--plain" onClick={applyBanglaPolish}>
+                        {BN_COPY.polishButton}
+                      </button>
+                    ) : null}
+                    <span className="dc-magic-langs" role="tablist" aria-label="Description language">
+                      {(
+                        [
+                          { id: 'en' as const, label: 'English', filled: Boolean(form.descriptionEn.trim()) },
+                          { id: 'bn' as const, label: 'বাংলা', filled: Boolean(form.descriptionBn.trim()) },
+                        ]
+                      ).map((l) => (
+                        <button
+                          key={l.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={descLang === l.id}
+                          className="dc-magic-lang"
+                          onClick={() => setDescLang(l.id)}
+                          title={l.filled ? `${l.label} written` : `${l.label} empty`}
+                        >
+                          {l.label}
+                          <span className="dc-magic-lang__dot" data-filled={l.filled ? 'true' : 'false'} aria-hidden />
+                        </button>
+                      ))}
+                    </span>
+                  </span>
+                </div>
+                <div className="dc-magic-editor__body">
+                  {/* Both stay mounted so switching language never loses text. */}
+                  <DcTextarea
+                    id="pe-field-description"
+                    rows={6}
+                    hidden={descLang !== 'en'}
+                    value={form.descriptionEn}
+                    onChange={(e) => set('descriptionEn', gateScript(form.descriptionEn, e.target.value, 'en'))}
+                    placeholder={EN_COPY.descriptionPlaceholder}
+                  />
+                  <DcTextarea
+                    id="pe-field-description-bn"
+                    rows={6}
+                    hidden={descLang !== 'bn'}
+                    lang="bn"
+                    value={form.descriptionBn}
+                    onChange={(e) => set('descriptionBn', gateScript(form.descriptionBn, e.target.value, 'bn'))}
+                    placeholder={BN_COPY.descriptionPlaceholder}
+                  />
+                </div>
+              </div>
+              {(descLang === 'en' ? scriptWarning(form.descriptionEn, 'en') : scriptWarning(form.descriptionBn, 'bn')) ? (
+                <span className="dc-magic-warning">
+                  {descLang === 'en' ? scriptWarning(form.descriptionEn, 'en') : scriptWarning(form.descriptionBn, 'bn')}
                 </span>
-                <DcInput
-                  mono
-                  value={form.slug}
-                  onChange={(e) => handleSlugChange(e.target.value)}
-                  style={{ border: 0, borderRadius: 0, background: 'transparent' }}
-                />
-                {!slugEdited ? <span style={{ paddingRight: 8 }}><DcPill>Auto</DcPill></span> : null}
-              </div>
-            </DcField>
-            <DcField
-              label={EN_COPY.descriptionLabel}
-              hint={scriptWarning(form.descriptionEn, 'en') ?? EN_COPY.descriptionHint}
-              tone={scriptWarning(form.descriptionEn, 'en') ? 'warn' : undefined}
-            >
-              <DcTextarea
-                rows={4}
-                value={form.descriptionEn}
-                onChange={(e) => set('descriptionEn', gateScript(form.descriptionEn, e.target.value, 'en'))}
-                placeholder={EN_COPY.descriptionPlaceholder}
-              />
-            </DcField>
-            <DcField
-              label={BN_COPY.descriptionLabel}
-              hint={scriptWarning(form.descriptionBn, 'bn') ?? BN_COPY.descriptionHint}
-              tone={scriptWarning(form.descriptionBn, 'bn') ? 'warn' : undefined}
-            >
-              <DcTextarea
-                rows={3}
-                value={form.descriptionBn}
-                onChange={(e) => set('descriptionBn', gateScript(form.descriptionBn, e.target.value, 'bn'))}
-                placeholder={BN_COPY.descriptionPlaceholder}
-              />
-              <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={applyBanglaPolish}
-                  style={{
-                    height: 34,
-                    padding: '0 14px',
-                    borderRadius: 999,
-                    border: '1px solid transparent',
-                    background: 'var(--dc-btn-fill)',
-                    color: 'var(--ink)',
-                    cursor: 'pointer',
-                    font: `700 13px/1 ${FONT}`,
-                  }}
-                >
-                  {BN_COPY.polishButton}
-                </button>
-              </div>
-            </DcField>
-            <ProductPriceFields
-              mainPrice={form.basePrice}
-              salePrice={form.compareAtPrice}
-              onMainChange={(next) => set('basePrice', next)}
-              onSaleChange={(next) => set('compareAtPrice', next)}
-            />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
-              {/* Issued by SPLARO, permanent — an edit here must never rewrite
-                  it, so it is displayed rather than edited. */}
-              <DcField label="Product Code" hint="Customer-facing · permanent · click to copy">
-                <DcInput
-                  mono
-                  readOnly
-                  value={product?.productCode ?? '—'}
-                  title={product?.productCode ? 'Click to copy Product Code' : undefined}
-                  onClick={() => {
-                    const code = product?.productCode?.trim()
-                    if (!code) return
-                    void navigator.clipboard.writeText(code).then(
-                      () => toastOk('Product Code copied'),
-                      () => toastFail('Could not copy Product Code.'),
-                    )
-                  }}
-                  style={{ cursor: product?.productCode ? 'pointer' : 'default' }}
-                />
-              </DcField>
-              <DcField label="Category Code" hint="Frozen into this product's SKUs">
-                <DcInput mono readOnly value={product?.skuCategoryCode ?? '—'} />
-              </DcField>
-              <DcField label="Style serial">
-                <DcInput
-                  mono
-                  readOnly
-                  value={
-                    product?.skuModelNumber
-                      ? String(product.skuModelNumber).padStart(4, '0')
-                      : '—'
-                  }
-                />
-              </DcField>
-              <DcField label="Parent SKU" hint="Legacy free-text field">
-                <DcInput mono value={form.sku} onChange={(e) => set('sku', e.target.value)} />
-              </DcField>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => void handleFillAllWithAI()}
-                disabled={fillAllLoading || !canEditProducts}
-                style={{
-                  height: 34,
-                  padding: '0 14px',
-                  borderRadius: 999,
-                  border: '1px solid transparent',
-                  background: 'var(--dc-btn-fill)',
-                  color: 'var(--ink)',
-                  cursor: 'pointer',
-                  font: `700 13px/1 ${FONT}`,
-                }}
-              >
-                {fillAllLoading ? 'Filling…' : 'AI fill all fields'}
-              </button>
-              <button
-                type="button"
-                onClick={() => applyDescriptionDraft()}
-                style={{
-                  height: 34,
-                  padding: '0 14px',
-                  borderRadius: 999,
-                  border: '1px solid transparent',
-                  background: 'var(--dc-btn-fill)',
-                  color: 'var(--ink)',
-                  cursor: 'pointer',
-                  font: `700 13px/1 ${FONT}`,
-                }}
-              >
-                Draft copy
-              </button>
+              ) : null}
             </div>
           </DcSectionCard>
 
           <DcSectionCard
-            id="pe-menu"
-            num="00"
-            title="Menu & category"
-            hint="Pick the storefront menu — categories follow from it."
-            badge={<DcPill>{pathLabel}</DcPill>}
+            id="pe-media"
+            num="02"
+            title="Media"
+            badge={<DcPill>{`${form.imageUrls.filter(Boolean).length} of 6`}</DcPill>}
           >
+            <DcProductMediaSlots
+              imageUrls={form.imageUrls}
+              videoUrl={form.videoUrl}
+              altText={mediaAlt}
+              onImageUrlsChange={(urls) => {
+                setForm((prev) => ({ ...prev, imageUrls: urls }))
+                setDirty(true)
+              }}
+              onVideoUrlChange={(url) => {
+                setForm((prev) => ({ ...prev, videoUrl: url }))
+                setDirty(true)
+              }}
+              onAltChange={setMediaAlt}
+              disabled={!canEditProducts}
+              uploadFolder={mediaUploadFolder}
+              excludeUrls={form.imageUrls}
+              productId={productId}
+              {...(form.categoryId ? { categoryId: form.categoryId } : {})}
+              {...(selectedCategory?.name ? { categoryName: selectedCategory.name } : {})}
+              {...(selectedCategory?.image !== undefined
+                ? { categoryImage: selectedCategory.image }
+                : {})}
+              onSetHomepageImage={setHomepageTile}
+              homepageBusy={homepageBusy}
+            />
+          </DcSectionCard>
+
+          <DcSectionCard id="pe-menu" num="03" title="Category" badge={<DcPill>{pathLabel}</DcPill>}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-              <span
-                style={{
-                  font: `600 11.5px/1 ${FONT}`,
-                  color: 'var(--ink-3)',
-                }}
-              >
-                Step 1 · Menu
-              </span>
+              <span className="dc-pform-label">Menu</span>
               <div className="dc-menu-grid">
                 {categoryPicker.departments.map((d) => {
                   const on = departmentId === d.id
@@ -1232,18 +1149,11 @@ export function ProductEditPanel({
                 borderTop: '1px solid var(--line)',
               }}
             >
-              <span
-                style={{
-                  font: `600 11.5px/1 ${FONT}`,
-                  color: 'var(--ink-3)',
-                }}
-              >
-                Step 2 · Category
+              <span className="dc-pform-label">
+                Category{departmentId ? ` in ${categories.find((c) => c.id === departmentId)?.name ?? ''}` : ''}
               </span>
               {!departmentId ? (
-                <span style={{ font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-                  Choose a menu above to see categories here.
-                </span>
+                <span className="dc-pform-note">Choose a menu above to see categories here.</span>
               ) : (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {subcategories.map((c) => (
@@ -1256,22 +1166,14 @@ export function ProductEditPanel({
                     </DcChip>
                   ))}
                   {subcategories.length === 0 ? (
-                    <span style={{ font: `500 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                      No categories under this menu yet.
-                    </span>
+                    <span className="dc-pform-note">No categories under this menu yet.</span>
                   ) : null}
                 </div>
               )}
               {subDepartments.length > 0 ? (
                 <>
-                  <span
-                    style={{
-                      font: `600 11.5px/1 ${FONT}`,
-                      color: 'var(--ink-3)',
-                      paddingTop: 4,
-                    }}
-                  >
-                    Step 3 · Type in {categories.find((c) => c.id === subDepartmentId)?.name ?? ''}
+                  <span className="dc-pform-label" style={{ paddingTop: 4 }}>
+                    Type in {categories.find((c) => c.id === subDepartmentId)?.name ?? ''}
                   </span>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {subDepartments.map((c) => (
@@ -1289,46 +1191,110 @@ export function ProductEditPanel({
             </div>
           </DcSectionCard>
 
-          <DcSectionCard
-            id="pe-media"
-            num="02"
-            title="Media"
-            hint="Drag a photo onto another slot to swap Main / Front / Back. Set homepage saves that photo on the category tile."
-            badge={<DcPill>{`${form.imageUrls.filter(Boolean).length} of 6 filled`}</DcPill>}
-          >
-            <DcProductMediaSlots
-              imageUrls={form.imageUrls}
-              videoUrl={form.videoUrl}
-              altText={mediaAlt}
-              onImageUrlsChange={(urls) => {
-                setForm((prev) => ({ ...prev, imageUrls: urls }))
-                setDirty(true)
+          <DcSectionCard id="pe-details" num="04" title="Product details">
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                gap: 12,
               }}
-              onVideoUrlChange={(url) => {
-                setForm((prev) => ({ ...prev, videoUrl: url }))
-                setDirty(true)
-              }}
-              onAltChange={setMediaAlt}
-              disabled={!canEditProducts}
-              uploadFolder={mediaUploadFolder}
-              excludeUrls={form.imageUrls}
-              productId={productId}
-              {...(form.categoryId ? { categoryId: form.categoryId } : {})}
-              {...(selectedCategory?.name ? { categoryName: selectedCategory.name } : {})}
-              {...(selectedCategory?.image !== undefined
-                ? { categoryImage: selectedCategory.image }
-                : {})}
-              onSetHomepageImage={setHomepageTile}
-              homepageBusy={homepageBusy}
+            >
+              <DcField label="Fabric · কাপড়">
+                <DcInput value={form.fabricContent} onChange={(e) => set('fabricContent', e.target.value)} />
+              </DcField>
+              <DcField label="Care · যত্ন">
+                <DcInput
+                  value={form.careInstructions}
+                  onChange={(e) => set('careInstructions', e.target.value)}
+                />
+              </DcField>
+              <DcField label="Occasion">
+                <DcInput value={form.occasion} onChange={(e) => set('occasion', e.target.value)} />
+              </DcField>
+            </div>
+          </DcSectionCard>
+
+          <DcSectionCard id="pe-pricing" num="05" title="Price">
+            <ProductPriceFields
+              mainPrice={form.basePrice}
+              salePrice={form.compareAtPrice}
+              onMainChange={(next) => set('basePrice', next)}
+              onSaleChange={(next) => set('compareAtPrice', next)}
             />
+            <div className="dc-price-cost">
+              <DcField label="Cost per item · ৳" hint="Never shown to customers.">
+                <DcInput
+                  inputMode="decimal"
+                  value={form.costPrice}
+                  onChange={(e) => set('costPrice', e.target.value)}
+                  placeholder="0"
+                />
+              </DcField>
+              <DcField
+                label="Profit"
+                hint={priceNum > 0 && costNum > 0 && margin < 0 ? 'Cost is above the selling price.' : undefined}
+                tone={priceNum > 0 && costNum > 0 && margin < 0 ? 'warn' : undefined}
+              >
+                <DcInput readOnly tabIndex={-1} value={priceNum > 0 && costNum > 0 ? formatTaka(margin) : '—'} />
+              </DcField>
+              <DcField label="Margin">
+                <DcInput readOnly tabIndex={-1} value={priceNum > 0 && costNum > 0 ? `${marginPct}%` : '—'} />
+              </DcField>
+            </div>
+          </DcSectionCard>
+
+          <DcSectionCard id="pe-inventory" num="06" title="Inventory & shipping">
+            <span className="dc-pform-note">Stock, SKU and barcode are set per size in Variants below.</span>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gap: 12,
+              }}
+            >
+              <DcField label="Reorder point" hint="Low-stock alert fires here.">
+                <DcInput
+                  inputMode="numeric"
+                  value={form.lowStockThreshold}
+                  onChange={(e) => set('lowStockThreshold', e.target.value)}
+                />
+              </DcField>
+              <DcField label="Weight · g">
+                <DcInput
+                  inputMode="numeric"
+                  value={form.weight}
+                  onChange={(e) => set('weight', e.target.value)}
+                  placeholder="e.g. 450"
+                />
+              </DcField>
+              <DcField label="RM code">
+                <DcInput value={form.rmCode} onChange={(e) => set('rmCode', e.target.value)} />
+              </DcField>
+            </div>
+            {totalStock > 0 ? (
+              <div className="dc-pe-stockout">
+                <span className="dc-pform-note">
+                  {totalStock} in stock across {product.variants?.length ?? 0} variant
+                  {(product.variants?.length ?? 0) === 1 ? '' : 's'}
+                  {lowStock ? ' — running low' : ''}.
+                </span>
+                <button
+                  type="button"
+                  className="dc-btn"
+                  disabled={!canEditProducts || zeroingProduct}
+                  onClick={() => void handleZeroProductStock()}
+                >
+                  {zeroingProduct ? 'স্টক ০ হচ্ছে…' : 'দোকানে স্টক শেষ? (স্টক ০ করুন)'}
+                </button>
+              </div>
+            ) : null}
           </DcSectionCard>
 
           <DcSectionCard
             id="pe-variants"
-            num="03"
+            num="07"
             title="Variants"
-            hint={`${totalStock} available across ${product.variants?.length ?? 0} variant${(product.variants?.length ?? 0) === 1 ? '' : 's'}`}
-            badge={lowStock ? <DcPill>Low stock</DcPill> : <DcPill>{product.variants?.length ?? 0}</DcPill>}
+            badge={lowStock ? <DcPill>Low stock</DcPill> : <DcPill>{`${product.variants?.length ?? 0} variants`}</DcPill>}
           >
             <ProductVariantManager
               productId={productId}
@@ -1342,81 +1308,136 @@ export function ProductEditPanel({
             />
           </DcSectionCard>
 
-          <DcSectionCard id="pe-seo" num="04" title="SEO & details" hint="Meta, tags and fabric notes.">
-            <CollectionSelectChips
-              collections={collections}
-              categories={categories}
-              collectionId={form.collectionId}
-              categoryId={form.categoryId}
-              onCollectionId={(id) => set('collectionId', id)}
-              onNeedSareeCategory={(id) => {
-                const dept = categoryPicker.departmentForCategory(id)
-                if (dept) setDepartmentId(dept)
-                selectCategory(id)
-              }}
-            />
-            <BrandSelectChips
-              brands={brands}
-              brandId={form.brandId}
-              onBrandId={(id) => set('brandId', id)}
-            />
-            <DcField label="Meta title">
-              <DcInput value={form.metaTitle} onChange={(e) => set('metaTitle', e.target.value)} />
-            </DcField>
-            <DcField label="Meta description">
-              <DcTextarea
-                rows={3}
-                value={form.metaDescription}
-                onChange={(e) => set('metaDescription', e.target.value)}
-              />
-            </DcField>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-              <DcField label="Tags">
-                <DcInput value={form.tags} onChange={(e) => set('tags', e.target.value)} placeholder="comma, separated" />
+          <DcSectionCard
+            id="pe-seo"
+            num="08"
+            title="Search engine listing"
+            badge={
+              <button
+                type="button"
+                className="dc-seo-edit"
+                aria-expanded={showSeoFields}
+                aria-controls="pe-seo-fields"
+                onClick={() => setSeoEditing((v) => !v)}
+                title={showSeoFields ? 'Hide fields' : 'Edit title, description and URL'}
+              >
+                <DcIcon name={showSeoFields ? 'icon-check' : 'icon-pencil'} size={14} />
+                {showSeoFields ? 'Done' : 'Edit'}
+              </button>
+            }
+          >
+            {form.metaTitle.trim() || form.name.trim() ? (
+              <div className="dc-seo-preview">
+                <span className="dc-seo-preview__site">SPLARO</span>
+                <span className="dc-seo-preview__url">splaro.co › products › {form.slug || '…'}</span>
+                <span className="dc-seo-preview__title">{form.metaTitle.trim() || form.name.trim()}</span>
+                <span className="dc-seo-preview__desc">
+                  {form.metaDescription.trim() ||
+                    form.descriptionEn.trim().slice(0, 155) ||
+                    'Add a meta description so shoppers know what they will find.'}
+                </span>
+                {priceNum > 0 ? <span className="dc-seo-preview__price">{formatTaka(priceNum)} BDT</span> : null}
+              </div>
+            ) : (
+              <span className="dc-pform-note">
+                Add a title and description to see how this product might appear in a search engine listing.
+              </span>
+            )}
+            {showSeoFields ? (
+              <div id="pe-seo-fields" className="dc-seo-fields">
+                <DcField label="Page title">
+                  <DcInput value={form.metaTitle} onChange={(e) => set('metaTitle', e.target.value)} />
+                </DcField>
+                <DcField label="Meta description">
+                  <div style={{ position: 'relative' }}>
+                    <DcTextarea
+                      rows={3}
+                      value={form.metaDescription}
+                      onChange={(e) => set('metaDescription', e.target.value)}
+                      style={{ paddingBottom: 28 }}
+                    />
+                    <span
+                      className="dc-pe-count"
+                      data-tone={
+                        form.metaDescription.length > 155
+                          ? 'bad'
+                          : form.metaDescription.length > 140
+                            ? 'warn'
+                            : undefined
+                      }
+                    >
+                      {form.metaDescription.length} / 155
+                    </span>
+                  </div>
+                </DcField>
+                <DcField label="URL handle" hint="Changing it breaks old links." tone="warn">
+                  <div className="dc-pe-handle">
+                    <span className="dc-pe-handle__prefix">/products/</span>
+                    <DcInput
+                      value={form.slug}
+                      onChange={(e) => handleSlugChange(e.target.value)}
+                      style={{ border: 0, borderRadius: 0, background: 'transparent' }}
+                    />
+                  </div>
+                </DcField>
+              </div>
+            ) : null}
+          </DcSectionCard>
+
+          {/* Issued by SPLARO and permanent — shown so a label can be matched
+              back to the product, never rewritten here. */}
+          <DcSectionCard id="pe-identifiers" num="09" title="System identifiers" defaultOpen={false}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+              <DcField label="Product code" hint="Permanent · click to copy">
+                <DcInput
+                  readOnly
+                  value={product?.productCode ?? '—'}
+                  title={product?.productCode ? 'Click to copy the product code' : undefined}
+                  onClick={() => {
+                    const code = product?.productCode?.trim()
+                    if (!code) return
+                    void navigator.clipboard.writeText(code).then(
+                      () => toastOk('Product code copied'),
+                      () => toastFail('Could not copy the product code.'),
+                    )
+                  }}
+                  style={{ cursor: product?.productCode ? 'pointer' : 'default' }}
+                />
               </DcField>
-              <DcField label="Fabric">
-                <DcInput value={form.fabricContent} onChange={(e) => set('fabricContent', e.target.value)} />
+              <DcField label="Category code" hint="Frozen into this product's SKUs">
+                <DcInput readOnly value={product?.skuCategoryCode ?? '—'} />
               </DcField>
-              <DcField label="Occasion">
-                <DcInput value={form.occasion} onChange={(e) => set('occasion', e.target.value)} />
+              <DcField label="Style serial">
+                <DcInput
+                  readOnly
+                  value={product?.skuModelNumber ? String(product.skuModelNumber).padStart(4, '0') : '—'}
+                />
               </DcField>
-              <DcField label="Cost price">
-                <DcInput mono value={form.costPrice} onChange={(e) => set('costPrice', e.target.value)} />
+              <DcField label="Parent SKU" hint="Older free-text field">
+                <DcInput value={form.sku} onChange={(e) => set('sku', e.target.value)} />
               </DcField>
             </div>
           </DcSectionCard>
 
-          <DcSectionCard id="pe-versions" num="05" title="Version history" hint="Snapshot before each save · max 20.">
+          <DcSectionCard id="pe-versions" num="10" title="Version history" defaultOpen={false}>
             {versions.length === 0 ? (
-              <p style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-                No saved versions yet — save once to create the first snapshot.
-              </p>
+              <span className="dc-pform-note">No saved versions yet — save once to create the first snapshot.</span>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="dc-pe-versions">
                 {versions.map((v) => (
-                  <div
-                    key={v.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 12,
-                      padding: '10px 12px',
-                      borderRadius: 10,
-                      border: '1px solid var(--line)',
-                      background: 'var(--surface-2)',
-                    }}
-                  >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ font: `600 12.5px/1.3 ${FONT}`, color: 'var(--ink)' }}>
-                        v{v.version} · {v.changedBy}
-                      </p>
-                      <p style={{ font: `500 12px/1.3 ${FONT}`, color: 'var(--ink-3)' }}>
+                  <div key={v.id} className="dc-pe-version">
+                    <span className="dc-pe-version__text">
+                      <span className="dc-pe-version__title">
+                        Version {v.version} · {v.changedBy}
+                      </span>
+                      <span className="dc-pe-version__sub">
                         {new Date(v.createdAt).toLocaleString()}
                         {v.changeNote ? ` · ${v.changeNote}` : ''}
-                      </p>
-                    </div>
+                      </span>
+                    </span>
                     <button
                       type="button"
+                      className="dc-btn"
                       disabled={restoreVersion.isPending}
                       onClick={() => {
                         void (async () => {
@@ -1441,16 +1462,6 @@ export function ProductEditPanel({
                           if (ok) void refetch()
                         })()
                       }}
-                      style={{
-                        height: 34,
-                        padding: '0 14px',
-                        borderRadius: 999,
-                        border: '1px solid transparent',
-                        background: 'var(--dc-btn-fill)',
-                        color: 'var(--ink)',
-                        cursor: 'pointer',
-                        font: `700 13px/1 ${FONT}`,
-                      }}
                     >
                       Restore
                     </button>
@@ -1460,365 +1471,190 @@ export function ProductEditPanel({
             )}
           </DcSectionCard>
 
-          <div
-            style={{
-              position: 'sticky',
-              bottom: 12,
-              zIndex: 7,
-              display: 'flex',
-              gap: 10,
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              padding: '12px 14px',
-              border: 0,
-              borderRadius: 999,
-              background: 'color-mix(in srgb, var(--surface) 95%, transparent)',
-              boxShadow: '0 2px 6px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.08)',
-              backdropFilter: 'blur(16px)',
-            }}
-          >
-            <span
-              style={{
-                flex: 1,
-                font: `600 13px/1.3 ${FONT}`,
-                color: dirty || variantUnsaved > 0 ? 'var(--warn)' : 'var(--ink-3)',
-              }}
-            >
-              {productUnsavedLabel({ dirty, variantUnsaved })}
-            </span>
+          {/* Shopify keeps Archive at the foot of the page and Save on the right. */}
+          <div className="dc-pe-savebar" data-dirty={dirty || variantUnsaved > 0 ? 'true' : 'false'}>
+            {canDeleteProducts ? (
+              <button
+                type="button"
+                className="dc-btn dc-pe-savebar__danger"
+                disabled={deleteProduct.isPending}
+                onClick={() => void handleArchive()}
+                title="Hides the product from the storefront"
+              >
+                {deleteProduct.isPending ? 'Archiving…' : 'Archive product'}
+              </button>
+            ) : null}
+            <span className="dc-pe-savebar__state">{productUnsavedLabel({ dirty, variantUnsaved })}</span>
             <button
               type="button"
+              className="dc-btn"
               disabled={!canCreateProducts || cloning || saving}
               onClick={() => void handleClone()}
               title="Duplicate as a new draft (same cut, new colour drop)"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                height: 38,
-                padding: '0 14px',
-                borderRadius: 999,
-                border: '1px solid transparent',
-                background: 'var(--dc-btn-fill)',
-                color: 'var(--ink)',
-                cursor: !canCreateProducts || cloning || saving ? 'not-allowed' : 'pointer',
-                opacity: !canCreateProducts || cloning || saving ? 0.55 : 1,
-                font: `700 13px/1 ${FONT}`,
-              }}
             >
               <DcIcon name="icon-copy" size={14} />
-              <span>{cloning ? 'Duplicating…' : 'Duplicate'}</span>
+              {cloning ? 'Duplicating…' : 'Duplicate'}
             </button>
             <button
               type="button"
+              className="dc-btn dc-btn--primary"
               data-dc-publish-primary="1"
               disabled={!canEditProducts || saving}
               onClick={() => void handleSave()}
               title={canEditProducts ? 'Save (⌘S / Ctrl+S)' : 'Your role cannot edit products'}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                height: 38,
-                padding: '0 16px',
-                borderRadius: 999,
-                border: 0,
-                background: 'var(--violet-solid)',
-                color: 'var(--on-violet)',
-                cursor: !canEditProducts || saving ? 'not-allowed' : 'pointer',
-                opacity: !canEditProducts || saving ? 0.55 : 1,
-                font: `600 13px/1 ${FONT}`,
-              }}
             >
-              <DcIcon name="icon-check" size={14} />
-              <span>{saving ? 'Saving…' : form.isPublished ? 'Save changes' : 'Save draft'}</span>
+              {saving ? 'Saving…' : 'Save'}
             </button>
           </div>
         </div>
 
-        <div className="dc-product-create__rail" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <DcStorefrontPreview
-            title={form.name.trim() || 'Untitled product'}
-            priceLabel={priceNum > 0 ? formatTaka(priceNum) : '৳ —'}
-            {...(compareNum > priceNum ? { compareLabel: formatTaka(compareNum) } : {})}
-            {...(pathLabel !== 'Pick a category' ? { dept: pathLabel } : {})}
-            {...(form.imageUrls[0] ? { imageUrl: form.imageUrls[0] } : {})}
-            colors={[]}
-            meta={`${product.variants?.length ?? 0} variants · ${totalStock} in stock`}
-          />
-
-          {/* Storefront Engagement (Private to Admin) */}
-          <div
-            style={{
-              border: '1px solid var(--line)',
-              borderRadius: 14,
-              background: 'var(--surface)',
-              backgroundImage: 'var(--card-sheen)',
-              overflow: 'hidden',
-              padding: '14px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>
-                Storefront Engagement
-              </div>
-              <span
-                style={{
-                  font: `500 11.5px/1 ${FONT}`,
-                  color: 'var(--ink-3)',
-                  background: 'var(--surface-2)',
-                  padding: '2px 6px',
-                  borderRadius: 4,
-                }}
-              >
-                Admin only
-              </span>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr 1fr',
-                gap: 8,
-              }}
-            >
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  background: 'var(--surface-2)',
-                  border: '1px solid var(--line)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                }}
-              >
-                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Views</span>
-                <span style={{ font: `600 15px/1 ${FONT}`, color: 'var(--ink)' }}>
-                  {product?.viewCount ?? 0}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  background: 'var(--surface-2)',
-                  border: '1px solid var(--line)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                }}
-              >
-                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>In Bag</span>
-                <span style={{ font: `600 15px/1 ${FONT}`, color: 'var(--ink)' }}>
-                  {product?.bagCount ?? 0}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  background: 'var(--surface-2)',
-                  border: '1px solid var(--line)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                }}
-              >
-                <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Bag Rate</span>
-                <span
-                  style={{
-                    font: `600 15px/1 ${FONT}`,
-                    color:
-                      (product?.viewCount ?? 0) > 0 && (product?.bagCount ?? 0) > 0
-                        ? 'var(--ok)'
-                        : 'var(--ink)',
-                  }}
-                >
-                  {(product?.viewCount ?? 0) > 0
-                    ? `${Math.min(
-                        100,
-                        Math.round(((product?.bagCount ?? 0) / (product?.viewCount ?? 1)) * 100),
-                      )}%`
-                    : '0%'}
-                </span>
-              </div>
-            </div>
-
-            <p style={{ margin: 0, font: `400 12px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-              Unique visitor views and items placed into shopping bags. Never visible to storefront customers.
-            </p>
-          </div>
-
-          {totalStock > 0 ? (
-            <button
-              type="button"
-              disabled={!canEditProducts || zeroingProduct}
-              onClick={() => void handleZeroProductStock()}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 7,
-                width: '100%',
-                height: 38,
-                borderRadius: 10,
-                border: '1px solid var(--warn-bd, var(--line))',
-                background: 'var(--warn-soft, var(--surface-2))',
-                color: 'var(--ink)',
-                cursor: 'pointer',
-                font: `600 13px/1 ${FONT}`,
-              }}
-              className="dc-hover-line"
-            >
-              <DcIcon name="icon-zap" size={13} color="var(--warn)" />
-              <span>{zeroingProduct ? 'স্টক ০ হচ্ছে…' : 'দোকানে স্টক শেষ? (স্টক ০ করুন)'}</span>
-            </button>
-          ) : null}
-
-          <div
-            style={{
-              border: '1px solid var(--line)',
-              borderRadius: 14,
-              background: 'var(--surface)',
-              backgroundImage: 'var(--card-sheen)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                padding: '12px 15px',
-                borderBottom: '1px solid var(--line)',
-                font: `600 13px/1 ${FONT}`,
-                color: 'var(--ink)',
-              }}
-            >
-              Publishing
-            </div>
-            <div style={{ padding: '8px 10px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <AdminSwitchRow
-                label={form.isPublished ? 'Visible on storefront' : 'Draft — hidden'}
-                desc={form.isPublished ? 'Live on splaro.co' : 'Not on storefront yet'}
-                checked={form.isPublished}
-                disabled={visibilityBusy !== null || !canEditProducts}
-                highlight
-                onChange={() => void saveVisibility({ isPublished: !form.isPublished })}
-              />
+        <aside className="dc-product-create__side" aria-label="Status and organization">
+          <DcSectionCard id="pe-publish" num="11" title="Status">
+            <div className="dc-status-list" role="radiogroup" aria-label="Product status">
               {(
                 [
-                  { key: 'isFeatured' as const, label: 'Featured', desc: 'Featured section' },
-                  { key: 'isNewArrival' as const, label: 'New Arrival', desc: 'New arrivals' },
-                  { key: 'isBestSeller' as const, label: 'Best Seller', desc: 'Best sellers' },
+                  { key: 'DRAFT' as const, label: 'Draft', sub: 'Hidden from the shop', icon: 'icon-file-pen' },
+                  { key: 'PUBLISHED' as const, label: 'Active', sub: 'Live on splaro.co', icon: 'icon-globe' },
                 ] as const
-              ).map(({ key, label, desc }) => (
+              ).map((st) => {
+                const on = st.key === 'PUBLISHED' ? form.isPublished : !form.isPublished
+                return (
+                  <button
+                    key={st.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    className="dc-status-row"
+                    data-on={on ? 'true' : 'false'}
+                    disabled={visibilityBusy !== null || !canEditProducts}
+                    onClick={() => {
+                      if (on) return
+                      void saveVisibility({ isPublished: st.key === 'PUBLISHED' })
+                    }}
+                  >
+                    <DcIcon name={st.icon} size={16} />
+                    <span className="dc-status-row__text">
+                      <span className="dc-status-row__label">{st.label}</span>
+                      <span className="dc-status-row__sub">
+                        {visibilityBusy === 'live' && !on ? 'Saving…' : st.sub}
+                      </span>
+                    </span>
+                    <span className="dc-status-row__dot" aria-hidden />
+                  </button>
+                )
+              })}
+            </div>
+            <div className="dc-status-channel">
+              <DcIcon name="icon-store" size={15} />
+              <span>Online store</span>
+              <span className="dc-status-channel__state" data-live={form.isPublished ? 'true' : 'false'}>
+                {form.isPublished ? 'Live' : 'Not live'}
+              </span>
+            </div>
+            <div className="dc-pe-links">
+              <button type="button" className="dc-btn" onClick={() => void handleCopyStorefrontUrl()}>
+                <DcIcon name="icon-copy" size={14} />
+                Copy link
+              </button>
+              <button type="button" className="dc-btn" onClick={handleOpenStorefront} disabled={!form.isPublished}>
+                <DcIcon name="icon-external-link" size={14} />
+                View
+              </button>
+            </div>
+            <div className="dc-status-flags">
+              {(
+                [
+                  { key: 'isFeatured' as const, label: 'Featured' },
+                  { key: 'isNewArrival' as const, label: 'New arrival' },
+                  { key: 'isBestSeller' as const, label: 'Best seller' },
+                ] as const
+              ).map(({ key, label }) => (
                 <AdminSwitchRow
                   key={key}
                   label={label}
-                  desc={desc}
                   checked={form[key]}
                   disabled={visibilityBusy !== null || !canEditProducts}
                   onChange={() => void saveVisibility({ [key]: !form[key] })}
                 />
               ))}
-              <div style={{ height: 1, background: 'var(--line)', margin: '8px 4px' }} />
-              <div style={{ padding: '4px 8px 8px' }}>
-                <span
-                  style={{
-                    font: `600 11.5px/1 ${FONT}`,
-                    color: 'var(--ink-3)',
-                  }}
-                >
-                  Category
-                </span>
-                <div
-                  style={{
-                    marginTop: 8,
-                    height: 36,
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '0 12px',
-                    borderRadius: 9,
-                    border: '1px solid var(--line)',
-                    background: 'var(--surface-2)',
-                    font: `500 13px/1 ${FONT}`,
-                    color: 'var(--ink)',
-                  }}
-                >
-                  {pathLabel}
-                </div>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 8px 8px' }}>
-                <AdminButton variant="ghost" size="sm" onClick={() => void handleCopyStorefrontUrl()}>
-                  Copy link
-                </AdminButton>
-                <AdminButton variant="ghost" size="sm" onClick={handleOpenStorefront} disabled={!form.isPublished}>
-                  View live
-                </AdminButton>
-              </div>
             </div>
-          </div>
+            <span className="dc-status-note">Status and these switches save straight away.</span>
+          </DcSectionCard>
 
-          {lowStock ? (
-            <div
-              style={{
-                border: '1px solid var(--warn-bd)',
-                borderRadius: 12,
-                background: 'var(--warn-soft)',
-                padding: '13px 14px',
-                display: 'flex',
-                gap: 10,
-              }}
-            >
-              <DcIcon name="icon-triangle-alert" size={14} color="var(--warn)" />
-              <span style={{ font: `500 12.5px/1.5 ${FONT}`, color: 'var(--ink-2)' }}>
-                Stock is low ({totalStock} units). Publishing stays visible but marked low stock on the storefront.
+          <DcSectionCard id="pe-insights" num="12" title="Insights" badge={<DcPill>Admin only</DcPill>}>
+            <div className="dc-pe-insights">
+              <span className="dc-pe-insight">
+                <span className="dc-pe-insight__label">Views</span>
+                <span className="dc-pe-insight__value">{viewCount}</span>
+              </span>
+              <span className="dc-pe-insight">
+                <span className="dc-pe-insight__label">In bag</span>
+                <span className="dc-pe-insight__value">{bagCount}</span>
+              </span>
+              <span className="dc-pe-insight">
+                <span className="dc-pe-insight__label">Bag rate</span>
+                <span className="dc-pe-insight__value">{bagRate}</span>
               </span>
             </div>
-          ) : null}
+            <span className="dc-pform-note">Unique visitor views and items placed in bags. Customers never see this.</span>
+          </DcSectionCard>
 
-          {canDeleteProducts ? (
-            <div
-              style={{
-                border: '1px solid color-mix(in srgb, var(--bad) 35%, var(--line))',
-                borderRadius: 14,
-                padding: 14,
-                background: 'var(--surface)',
-              }}
-            >
-              <p
-                style={{
-                  font: `600 12px/1 ${FONT}`,
-                  color: 'var(--bad)',
-                  marginBottom: 8,
-                }}
+          <DcSectionCard id="pe-ai" num="13" title="AI assistant">
+            <span className="dc-pform-note">Fills the description, Bangla copy, tags and SEO from what is on this page. Nothing saves until you press Save.</span>
+            <div className="dc-pe-ai-actions">
+              <button
+                type="button"
+                className="dc-magic-btn dc-magic-btn--magic"
+                onClick={() => void handleFillAllWithAI()}
+                disabled={fillAllLoading || aiLoading || !canEditProducts}
               >
-                Danger zone
-              </p>
-              <p style={{ font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-3)', marginBottom: 12 }}>
-                Hides product from storefront. Cannot be undone from here.
-              </p>
-              <AdminButton
-                variant="danger"
-                className="w-full justify-center"
-                loading={deleteProduct.isPending}
-                onClick={() => void handleArchive()}
+                {fillAllLoading ? <span className="dc-magic-spinner" aria-hidden /> : <DcIcon name="icon-sparkles" size={14} />}
+                {fillAllLoading ? 'Filling…' : 'Fill all fields'}
+              </button>
+              <button
+                type="button"
+                className="dc-magic-btn dc-magic-btn--plain"
+                onClick={() => void applyDescriptionDraft()}
               >
-                Archive product
-              </AdminButton>
+                Write a draft without AI
+              </button>
             </div>
-          ) : null}
-        </div>
+          </DcSectionCard>
+
+          <DcSectionCard id="pe-org" num="14" title="Product organization">
+            <DcField label="Category">
+              <DcInput readOnly tabIndex={-1} value={pathLabel} />
+            </DcField>
+            <CollectionSelectChips
+              collections={collections}
+              categories={categories}
+              collectionId={form.collectionId}
+              categoryId={form.categoryId}
+              onCollectionId={(id) => set('collectionId', id)}
+              onNeedSareeCategory={(id) => {
+                const dept = categoryPicker.departmentForCategory(id)
+                if (dept) setDepartmentId(dept)
+                selectCategory(id)
+              }}
+            />
+            <BrandSelectChips brands={brands} brandId={form.brandId} onBrandId={(id) => set('brandId', id)} />
+            <DcField label="Tags" hint="Comma separated. Tags feed shop filters, not the menu.">
+              <DcInput value={form.tags} onChange={(e) => set('tags', e.target.value)} />
+            </DcField>
+          </DcSectionCard>
+
+          <div className="dc-product-create__preview">
+            <DcStorefrontPreview
+              title={form.name.trim() || 'Untitled product'}
+              priceLabel={priceNum > 0 ? formatTaka(priceNum) : '৳ —'}
+              {...(compareNum > priceNum ? { compareLabel: formatTaka(compareNum) } : {})}
+              {...(pathLabel !== 'Pick a category' ? { dept: pathLabel } : {})}
+              {...(form.imageUrls[0] ? { imageUrl: form.imageUrls[0] } : {})}
+              colors={[]}
+              meta={`${product.variants?.length ?? 0} variants · ${totalStock} in stock`}
+            />
+          </div>
+        </aside>
       </div>
       {confirmDialog}
     </div>

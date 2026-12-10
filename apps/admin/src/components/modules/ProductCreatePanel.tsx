@@ -1631,120 +1631,13 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
             </div>
           </DcSectionCard>
           <DcSectionCard
-            id="np-colours"
-            num="03"
-            title="Colours"
-            hint="Full colour wheel + pen (eyedropper) on the product photo — name fills automatically."
-            badge={<DcPill>{`${activeColors.length || colorRows.length} colour${(activeColors.length || colorRows.length) === 1 ? '' : 's'}`}</DcPill>}
-          >
-            <div className="dc-colour-list" role="list" aria-label="Colours">
-              <div className="dc-colour-list__head" aria-hidden>
-                <span />
-                <span>Colour name</span>
-                <span>Code</span>
-                <span />
-              </div>
-              {colorRows.map((row) => {
-                const on = activeColorId === row.id
-                const badHex = Boolean(row.hex) && !isValidHex(row.hex)
-                return (
-                  <div key={row.id} role="listitem" className="dc-colour-row" data-on={on ? 'true' : 'false'}>
-                    <label
-                      className="dc-colour-row__swatch"
-                      title="Pick colour"
-                      style={{ background: swatchCss(row.hex) }}
-                    >
-                      <input
-                        type="color"
-                        value={colourInputValue(row.hex)}
-                        aria-label={`Pick colour for ${row.name.trim() || 'this colour'}`}
-                        onChange={(e) => {
-                          setActiveColorId(row.id)
-                          applyHexToColour(row.id, e.target.value, { fillName: true })
-                        }}
-                        onFocus={() => setActiveColorId(row.id)}
-                      />
-                    </label>
-                    <DcInput
-                      value={row.name}
-                      placeholder="e.g. Maroon"
-                      aria-label="Colour name"
-                      onChange={(e) => updateColorRow(row.id, { name: e.target.value })}
-                      onFocus={() => setActiveColorId(row.id)}
-                    />
-                    <DcInput
-                      value={row.hex}
-                      aria-label="Colour code"
-                      aria-invalid={badHex || undefined}
-                      onChange={(e) => {
-                        const typed = sanitizeHexTyping(e.target.value)
-                        const n = normalizeHex(typed)
-                        if (n) applyHexToColour(row.id, n, { fillName: true })
-                        else updateColorRow(row.id, { hex: typed })
-                      }}
-                      onBlur={(e) => commitHexField(row.id, e.target.value)}
-                      onFocus={() => setActiveColorId(row.id)}
-                      placeholder={DEFAULT_COLOUR_HEX}
-                      style={badHex ? { borderColor: 'var(--bad)', color: 'var(--bad)' } : undefined}
-                    />
-                    <span className="dc-colour-row__tools">
-                      <button
-                        type="button"
-                        className="dc-colour-row__btn"
-                        title="Pick a colour from the photo"
-                        aria-label="Pick a colour from the photo"
-                        onClick={() => {
-                          setActiveColorId(row.id)
-                          void eyeDropColour(row.id)
-                        }}
-                      >
-                        <DcIcon name="icon-pipette" size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="dc-colour-row__btn"
-                        title="Remove colour"
-                        aria-label={`Remove ${row.name.trim() || 'colour'}`}
-                        disabled={colorRows.length <= 1}
-                        onClick={() => removeColorRow(row.id)}
-                      >
-                        <DcIcon name="icon-trash-2" size={14} />
-                      </button>
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-            <button
-              type="button"
-              onClick={addColorRow}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 7,
-                height: 34,
-                padding: '0 13px',
-                borderRadius: 999,
-                border: '1px solid transparent',
-                background: 'var(--dc-btn-fill)',
-                color: 'var(--ink-2)',
-                cursor: 'pointer',
-                font: `600 12.5px/1 ${FONT}`,
-                alignSelf: 'flex-start',
-              }}
-            >
-              <DcIcon name="icon-plus" size={13} />
-              Add colour
-            </button>
-          </DcSectionCard>
-          <DcSectionCard
             id="np-matrix"
             num="05"
             title="Variants"
             hint={
               sizeless
-                ? 'Price is Main / Sale above. Name colours, set stock each, then check the preview. SKU and barcode generate on save.'
-                : 'Price is Main / Sale above. Pick sizes, set stock each, then review the table. Menu switches the size chips.'
+                ? 'Each colour becomes one variant. Price comes from Price above; SKU and barcode are made on save.'
+                : 'Sizes × colours make the variants. Price comes from Price above; SKU and barcode are made on save.'
             }
             badge={<DcPill>{variantLines.length || variantCount} variants</DcPill>}
           >
@@ -1765,6 +1658,92 @@ export function ProductCreatePanel({ moduleHref }: ProductCreatePanelProps) {
               onProductBarcodeChange={(next) => set('barcode', next)}
               onVariantsChange={setVariantLines}
               skuIdentity={skuIdentity}
+              colourEditor={
+                <div className="dc-vx-colour-editor">
+                <div className="dc-colour-list" role="list" aria-label="Colours">
+                  <div className="dc-colour-list__head" aria-hidden>
+                    <span />
+                    <span>Colour name</span>
+                    <span>Code</span>
+                    <span />
+                  </div>
+                  {colorRows.map((row) => {
+                    const on = activeColorId === row.id
+                    const badHex = Boolean(row.hex) && !isValidHex(row.hex)
+                    return (
+                      <div key={row.id} role="listitem" className="dc-colour-row" data-on={on ? 'true' : 'false'}>
+                        <label
+                          className="dc-colour-row__swatch"
+                          title="Pick colour"
+                          style={{ background: swatchCss(row.hex) }}
+                        >
+                          <input
+                            type="color"
+                            value={colourInputValue(row.hex)}
+                            aria-label={`Pick colour for ${row.name.trim() || 'this colour'}`}
+                            onChange={(e) => {
+                              setActiveColorId(row.id)
+                              applyHexToColour(row.id, e.target.value, { fillName: true })
+                            }}
+                            onFocus={() => setActiveColorId(row.id)}
+                          />
+                        </label>
+                        <DcInput
+                          value={row.name}
+                          placeholder="e.g. Maroon"
+                          aria-label="Colour name"
+                          onChange={(e) => updateColorRow(row.id, { name: e.target.value })}
+                          onFocus={() => setActiveColorId(row.id)}
+                        />
+                        <DcInput
+                          value={row.hex}
+                          aria-label="Colour code"
+                          aria-invalid={badHex || undefined}
+                          onChange={(e) => {
+                            const typed = sanitizeHexTyping(e.target.value)
+                            const n = normalizeHex(typed)
+                            if (n) applyHexToColour(row.id, n, { fillName: true })
+                            else updateColorRow(row.id, { hex: typed })
+                          }}
+                          onBlur={(e) => commitHexField(row.id, e.target.value)}
+                          onFocus={() => setActiveColorId(row.id)}
+                          placeholder={DEFAULT_COLOUR_HEX}
+                          style={badHex ? { borderColor: 'var(--bad)', color: 'var(--bad)' } : undefined}
+                        />
+                        <span className="dc-colour-row__tools">
+                          <button
+                            type="button"
+                            className="dc-colour-row__btn"
+                            title="Pick a colour from the photo"
+                            aria-label="Pick a colour from the photo"
+                            onClick={() => {
+                              setActiveColorId(row.id)
+                              void eyeDropColour(row.id)
+                            }}
+                          >
+                            <DcIcon name="icon-pipette" size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="dc-colour-row__btn"
+                            title="Remove colour"
+                            aria-label={`Remove ${row.name.trim() || 'colour'}`}
+                            disabled={colorRows.length <= 1}
+                            onClick={() => removeColorRow(row.id)}
+                          >
+                            <DcIcon name="icon-trash-2" size={14} />
+                          </button>
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+                <button type="button" className="dc-btn dc-vx-add-colour" onClick={addColorRow}>
+                  <DcIcon name="icon-plus" size={13} />
+                  Add colour
+                </button>
+                </div>
+              }
             />
           </DcSectionCard>
           <DcSectionCard

@@ -1,11 +1,10 @@
 'use client'
 
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { DcIcon } from '@/components/dc/DcIcon'
 import { DcField, DcInput } from '@/components/dc/product/DcProductFormPrimitives'
 import { useDcConfirm } from '@/components/dc/useDcConfirm'
-import { FONT, MONO } from '@/components/dc/tokens'
 import {
   useArchiveProductVariant,
   useCreateProductVariant,
@@ -46,75 +45,6 @@ import {
   type SizeDeptKey,
 } from '@/lib/admin/size-presets'
 
-const btnPrimary: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 8,
-  height: 36,
-  padding: '0 14px',
-  borderRadius: 999,
-  border: '1px solid transparent',
-  background: 'var(--violet-solid)',
-  color: 'var(--on-violet)',
-  cursor: 'pointer',
-  font: `600 13px/1 ${FONT}`,
-}
-
-const btnGhost: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 8,
-  height: 36,
-  padding: '0 14px',
-  borderRadius: 999,
-  border: '1px solid transparent',
-  background: 'var(--dc-btn-fill)',
-  color: 'var(--ink)',
-  cursor: 'pointer',
-  font: `700 13px/1 ${FONT}`,
-}
-
-const btnLink: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  height: 32,
-  padding: 0,
-  border: 0,
-  background: 'transparent',
-  color: 'var(--violet)',
-  cursor: 'pointer',
-  font: `600 12.5px/1 ${FONT}`,
-}
-
-const selectStyle: CSSProperties = {
-  height: 38,
-  padding: '0 11px',
-  borderRadius: 9,
-  border: '1px solid transparent',
-  background: 'var(--dc-field-fill)',
-  color: 'var(--ink)',
-  outline: 'none',
-  width: '100%',
-  boxSizing: 'border-box',
-  font: `500 13px/1 ${FONT}`,
-}
-
-const thStyle: CSSProperties = {
-  textAlign: 'left',
-  padding: '9px 12px',
-  font: `600 11.5px/1 ${FONT}`,
-  color: 'var(--ink-3)',
-  borderBottom: '1px solid var(--line)',
-  background: 'var(--surface-2)',
-  position: 'sticky',
-  top: 0,
-  zIndex: 1,
-  whiteSpace: 'nowrap',
-}
-
 function SizeChip({
   label,
   on,
@@ -135,46 +65,12 @@ function SizeChip({
       disabled={disabled}
       title={taken ? 'Already exists for every selected colour' : undefined}
       onClick={onClick}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 7,
-        height: 34,
-        padding: '0 13px',
-        borderRadius: 999,
-        border: '1px solid transparent',
-        background: on ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
-        color: on ? 'var(--on-violet)' : taken ? 'var(--ink-3)' : 'var(--ink)',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        font: `600 12.5px/1 ${FONT}`,
-        opacity: taken ? 0.5 : 1,
-      }}
+      className="dc-vx-chip"
+      data-taken={taken ? 'true' : undefined}
     >
       {on ? <DcIcon name="icon-check" size={12} /> : null}
       {label}
     </button>
-  )
-}
-
-function ImageThumb({ url }: { url: string }) {
-  if (!url.trim()) return null
-  return (
-    <Image
-      src={resolveMediaUrl(url)}
-      alt=""
-      width={28}
-      height={36}
-      unoptimized
-      style={{
-        width: 28,
-        height: 36,
-        objectFit: 'cover',
-        borderRadius: 6,
-        border: '1px solid var(--line)',
-        flex: 'none',
-        background: 'var(--surface-2)',
-      }}
-    />
   )
 }
 
@@ -382,38 +278,6 @@ function formatLedgerWhen(iso: string) {
   })
 }
 
-function CodeChip({ label, value }: { label: string; value: string }) {
-  const text = value.trim()
-  return (
-    <button
-      type="button"
-      title={text ? `Copy ${label}` : `No ${label}`}
-      onClick={() => void copyText(label, text)}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        maxWidth: 180,
-        padding: '4px 8px',
-        borderRadius: 7,
-        border: '1px solid transparent',
-        background: 'var(--surface-3)',
-        color: text ? 'var(--ink)' : 'var(--ink-3)',
-        cursor: text ? 'pointer' : 'default',
-        font: `500 12px/1.2 ${MONO}`,
-        textAlign: 'left',
-      }}
-    >
-      <span style={{ font: `600 11px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-        {label}
-      </span>
-      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
-        {text || '—'}
-      </span>
-    </button>
-  )
-}
-
 function rowPrices(
   d: RowDraft,
   productMainPrice: string,
@@ -502,6 +366,28 @@ export function ProductVariantManager({
   const [historyFor, setHistoryFor] = useState<string | null>(null)
   const [historyRows, setHistoryRows] = useState<ProductInventoryEntry[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
+  const [optionEdit, setOptionEdit] = useState<'size' | 'colour' | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [skuOpen, setSkuOpen] = useState(false)
+  const moreRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!moreOpen) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent) {
+        if (e.key === 'Escape') setMoreOpen(false)
+        return
+      }
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [moreOpen])
 
   const busyId = pendingVariantId(
     [updateVariant.isPending, updateVariant.variables as { variantId?: string } | undefined],
@@ -1268,514 +1154,497 @@ export function ProductVariantManager({
 
   const rowBusy = (id?: string) => id != null && busyId === id
 
+  // Shopify's variant card: an Options box (each option collapsed to its value
+  // pills, click to edit), then a toolbar, the variant table and a total line.
+  const optionSizes = (() => {
+    const seen = new Set<string>()
+    const out: string[] = []
+    for (const v of variants) {
+      const s = (draftFor(v).size || v.size || '').trim()
+      if (s && !seen.has(s)) {
+        seen.add(s)
+        out.push(s)
+      }
+    }
+    const order = (s: string) => {
+      const i = sizeChips.indexOf(s)
+      return i === -1 ? Number.MAX_SAFE_INTEGER : i
+    }
+    out.sort((a, b) => order(a) - order(b))
+    return out.length ? out : selectedSizes
+  })()
+  const optionColours = colorRows.filter((c) => c.name.trim() || c.hex.trim())
+  const showGenerate = variants.length === 0 || optionEdit !== null || generatePlan.fresh > 0
+
+  const printStickers = () =>
+    printVariantStickers(
+      variants.map((v) => {
+        const d = draftFor(v)
+        return {
+          name:
+            [productName?.trim(), d.colorName.trim() || d.color.trim()].filter(Boolean).join(' · ') || 'SPLARO',
+          size: displaySizeLabel(d.size.trim() || v.size) || '',
+          sku: d.sku.trim() || v.sku || '',
+          barcode: d.barcode.trim() || v.barcode || '',
+        }
+      }),
+    )
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div
-        style={{
-          border: '1px solid var(--line)',
-          borderRadius: 12,
-          background: 'var(--surface-2)',
-          padding: 14,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ font: `600 13px/1.3 ${FONT}`, color: 'var(--ink)' }}>Size × colour matrix</span>
-          <span style={{ font: `400 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-            Pick sizes + colours, then generate only the missing combos.
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Preset:</span>
-            {(
-              [
-                { key: 'pants', label: 'Pants (28–40)' },
-                { key: 'men', label: 'Men Tops (S–3XL)' },
-                { key: 'women', label: 'Women (XS–XXL)' },
-                { key: 'footwear', label: 'Footwear (36–47)' },
-                { key: 'kids', label: 'Kids' },
-              ] as const
-            ).map((p) => {
-              const isActive = currentDept === p.key
-              return (
-                <button
-                  aria-pressed={isActive}
-                  key={p.key}
-                  type="button"
-                  onClick={() => setActivePreset(p.key)}
-                  style={{
-                    padding: '9px 14px',
-                    borderRadius: 999,
-                    border: '1px solid transparent',
-                    background: isActive ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
-                    color: isActive ? 'var(--on-violet)' : 'var(--ink)',
-                    cursor: 'pointer',
-                    font: `600 13px/1 ${FONT}`,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  {isActive ? <DcIcon name="icon-check" size={10} /> : null}
-                  {p.label}
-                </button>
-              )
-            })}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" style={btnLink} onClick={() => setSelectedSizes([...sizeChips])}>
-              Select all sizes
-            </button>
-            <button type="button" style={btnLink} onClick={() => setSelectedSizes([])} disabled={!selectedSizes.length}>
-              Clear
-            </button>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {sizeChips.map((size) => {
-            const taken =
-              readyColours.length > 0 &&
-              readyColours.every((c) =>
-                existingKeys.has(existingSizeKey(size, normalizeHex(c.hex) ?? c.hex)),
-              )
-            return (
-              <SizeChip
-                key={size}
-                label={size}
-                on={selectedSizes.includes(size)}
-                taken={taken}
-                disabled={bulkBusy}
-                onClick={() => toggleSizeChip(size)}
-              />
-            )
-          })}
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', maxWidth: 360 }}>
-          <DcInput
-            placeholder="Custom size"
-            value={customSize}
-            onChange={(e) => setCustomSize(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                addCustomSize()
-              }
-            }}
-          />
-          <button type="button" style={{ ...btnGhost, flex: 'none' }} onClick={addCustomSize} disabled={!customSize.trim()}>
-            Add
-          </button>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {colorRows.map((row) => (
-            <div
-              key={row.id}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'auto auto minmax(120px, 1fr) minmax(110px, 140px) minmax(140px, 1fr) auto',
-                gap: 8,
-                alignItems: 'center',
-                padding: 10,
-                borderRadius: 10,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
-              }}
-            >
-              <label
-                title="Pick colour"
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 9,
-                  border: '1px solid transparent',
-                  background: swatchCss(row.hex),
-                  cursor: 'pointer',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  flex: 'none',
-                }}
-              >
-                <input
-                  type="color"
-                  value={colourInputValue(row.hex)}
-                  onChange={(e) => {
-                    const hex = normalizeHex(e.target.value) ?? e.target.value
-                    updateColourRow(row.id, {
-                      hex,
-                      name:
-                        !row.name.trim() || row.name === nearestColourName(row.hex)
-                          ? nearestColourName(e.target.value)
-                          : row.name,
-                    })
-                  }}
-                  style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', border: 0 }}
-                />
-              </label>
-              <button
-                type="button"
-                title="Eyedropper"
-                onClick={() => void pickColourForRow(row.id)}
-                style={{ ...btnGhost, width: 34, height: 34, padding: 0 }}
-              >
-                <DcIcon name="icon-pipette" size={14} />
-              </button>
-              <DcInput
-                placeholder="Colour name"
-                value={row.name}
-                onChange={(e) => updateColourRow(row.id, { name: e.target.value })}
-                style={{ height: 34 }}
-              />
-              <DcInput
-                mono
-                placeholder="#RRGGBB"
-                value={row.hex}
-                onChange={(e) => {
-                  const typed = sanitizeHexTyping(e.target.value)
-                  const n = normalizeHex(typed)
-                  updateColourRow(row.id, {
-                    hex: n ?? typed,
-                    ...(n && (!row.name.trim() || row.name === nearestColourName(row.hex))
-                      ? { name: nearestColourName(n) }
-                      : {}),
-                  })
-                }}
-                style={{
-                  height: 34,
-                  ...(row.hex && !isValidHex(row.hex) ? { borderColor: 'var(--bad)', color: 'var(--bad)' } : {}),
-                }}
-              />
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                <ImageThumb url={row.image} />
-                <select
-                  style={{ ...selectStyle, height: 34 }}
-                  value={row.image}
-                  onChange={(e) => updateColourRow(row.id, { image: e.target.value })}
-                >
-                  <option value="">Image</option>
-                  {productImages.filter(Boolean).map((url, idx) => (
-                    <option key={url} value={url}>
-                      Image {idx + 1}
-                    </option>
-                  ))}
-                </select>
+    <div className="dc-vx">
+      {/* ── Options ───────────────────────────────────────────── */}
+      <div className="dc-vx-options">
+        {optionEdit === 'size' ? (
+          <div className="dc-vx-option dc-vx-option--edit">
+            <span className="dc-vx-option__grip" aria-hidden>
+              <DcIcon name="icon-grip-vertical" size={14} />
+            </span>
+            <div className="dc-vx-option__body">
+              <span className="dc-vx-label">Option name</span>
+              <div className="dc-vx-static-field">Size</div>
+              <span className="dc-vx-label">Size chart</span>
+              <div className="dc-vx-pills">
+                {(
+                  [
+                    { key: 'pants', label: 'Pants (28–40)' },
+                    { key: 'men', label: 'Men tops (S–3XL)' },
+                    { key: 'women', label: 'Women (XS–XXL)' },
+                    { key: 'footwear', label: 'Footwear (36–47)' },
+                    { key: 'kids', label: 'Kids' },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.key}
+                    type="button"
+                    className="dc-vx-tab"
+                    aria-pressed={currentDept === p.key}
+                    onClick={() => setActivePreset(p.key)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
               </div>
-              <button
-                type="button"
-                title="Remove colour"
-                onClick={() => removeColourRow(row.id)}
-                disabled={colorRows.length <= 1}
-                style={{ ...btnGhost, width: 34, height: 34, padding: 0, opacity: colorRows.length <= 1 ? 0.4 : 1 }}
-              >
-                <DcIcon name="icon-trash-2" size={13} />
-              </button>
+              <span className="dc-vx-label dc-vx-label--row">
+                Option values
+                <span className="dc-vx-label__tools">
+                  <button type="button" className="dc-vx-link" onClick={() => setSelectedSizes([...sizeChips])}>
+                    Select all
+                  </button>
+                  <button
+                    type="button"
+                    className="dc-vx-link"
+                    onClick={() => setSelectedSizes([])}
+                    disabled={!selectedSizes.length}
+                  >
+                    Clear
+                  </button>
+                </span>
+              </span>
+              <div className="dc-vx-pills">
+                {sizeChips.map((size) => {
+                  const taken =
+                    readyColours.length > 0 &&
+                    readyColours.every((c) => existingKeys.has(existingSizeKey(size, normalizeHex(c.hex) ?? c.hex)))
+                  return (
+                    <SizeChip
+                      key={size}
+                      label={size}
+                      on={selectedSizes.includes(size)}
+                      taken={taken}
+                      disabled={bulkBusy}
+                      onClick={() => toggleSizeChip(size)}
+                    />
+                  )
+                })}
+              </div>
+              <div className="dc-vx-add-value">
+                <DcInput
+                  placeholder="Add another value"
+                  value={customSize}
+                  onChange={(e) => setCustomSize(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      addCustomSize()
+                    }
+                  }}
+                />
+                <button type="button" className="dc-btn" onClick={addCustomSize} disabled={!customSize.trim()}>
+                  Add
+                </button>
+              </div>
+              <div className="dc-vx-option__foot">
+                <span />
+                <button type="button" className="dc-btn dc-btn--primary" onClick={() => setOptionEdit(null)}>
+                  Done
+                </button>
+              </div>
             </div>
-          ))}
-          <button type="button" onClick={addColourRow} style={{ ...btnGhost, alignSelf: 'flex-start', borderStyle: 'dashed' }}>
-            <DcIcon name="icon-plus" size={13} />
-            Add colour
+          </div>
+        ) : (
+          <button type="button" className="dc-vx-option" onClick={() => setOptionEdit('size')}>
+            <span className="dc-vx-option__grip" aria-hidden>
+              <DcIcon name="icon-grip-vertical" size={14} />
+            </span>
+            <span className="dc-vx-option__body">
+              <span className="dc-vx-option__name">Size</span>
+              <span className="dc-vx-pills">
+                {optionSizes.length ? (
+                  optionSizes.map((s) => (
+                    <span key={s} className="dc-vx-pill">
+                      {displaySizeLabel(s) || s}
+                    </span>
+                  ))
+                ) : (
+                  <span className="dc-vx-muted">No sizes yet — click to add</span>
+                )}
+              </span>
+            </span>
           </button>
-        </div>
+        )}
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(140px, 200px)',
-            gap: 10,
-          }}
-        >
-          <DcField label="Stock each" hint="Price uses Main / Sale on this product">
-            <DcInput
-              mono
-              inputMode="numeric"
-              value={bulk.stock}
-              onChange={(e) => setBulk((p) => ({ ...p, stock: e.target.value.replace(/[^\d]/g, '') }))}
-            />
-          </DcField>
-        </div>
+        {optionEdit === 'colour' ? (
+          <div className="dc-vx-option dc-vx-option--edit">
+            <span className="dc-vx-option__grip" aria-hidden>
+              <DcIcon name="icon-grip-vertical" size={14} />
+            </span>
+            <div className="dc-vx-option__body">
+              <span className="dc-vx-label">Option name</span>
+              <div className="dc-vx-static-field">Colour</div>
+              <span className="dc-vx-label">Option values</span>
+              <div className="dc-vx-colours">
+                {colorRows.map((row) => (
+                  <div key={row.id} className="dc-vx-colour">
+                    <label className="dc-vx-colour__swatch" title="Pick colour" style={{ background: swatchCss(row.hex) }}>
+                      <input
+                        type="color"
+                        value={colourInputValue(row.hex)}
+                        aria-label={`Pick colour for ${row.name.trim() || 'this colour'}`}
+                        onChange={(e) => {
+                          const hex = normalizeHex(e.target.value) ?? e.target.value
+                          updateColourRow(row.id, {
+                            hex,
+                            name:
+                              !row.name.trim() || row.name === nearestColourName(row.hex)
+                                ? nearestColourName(e.target.value)
+                                : row.name,
+                          })
+                        }}
+                      />
+                    </label>
+                    <DcInput
+                      placeholder="Colour name"
+                      value={row.name}
+                      aria-label="Colour name"
+                      onChange={(e) => updateColourRow(row.id, { name: e.target.value })}
+                    />
+                    <DcInput
+                      placeholder={DEFAULT_COLOUR_HEX}
+                      value={row.hex}
+                      aria-label="Colour code"
+                      aria-invalid={Boolean(row.hex) && !isValidHex(row.hex) ? true : undefined}
+                      onChange={(e) => {
+                        const typed = sanitizeHexTyping(e.target.value)
+                        const n = normalizeHex(typed)
+                        updateColourRow(row.id, {
+                          hex: n ?? typed,
+                          ...(n && (!row.name.trim() || row.name === nearestColourName(row.hex))
+                            ? { name: nearestColourName(n) }
+                            : {}),
+                        })
+                      }}
+                      style={row.hex && !isValidHex(row.hex) ? { borderColor: 'var(--bad)', color: 'var(--bad)' } : undefined}
+                    />
+                    <select
+                      className="dc-vx-select"
+                      aria-label="Colour photo"
+                      value={row.image}
+                      onChange={(e) => updateColourRow(row.id, { image: e.target.value })}
+                    >
+                      <option value="">No photo</option>
+                      {productImages.filter(Boolean).map((url, idx) => (
+                        <option key={url} value={url}>
+                          Photo {idx + 1}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="dc-vx-colour__tools">
+                      <button
+                        type="button"
+                        className="dc-vx-icon-btn"
+                        title="Pick a colour from the photo"
+                        aria-label="Pick a colour from the photo"
+                        onClick={() => void pickColourForRow(row.id)}
+                      >
+                        <DcIcon name="icon-pipette" size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="dc-vx-icon-btn"
+                        title="Remove colour"
+                        aria-label={`Remove ${row.name.trim() || 'colour'}`}
+                        onClick={() => removeColourRow(row.id)}
+                        disabled={colorRows.length <= 1}
+                      >
+                        <DcIcon name="icon-trash-2" size={14} />
+                      </button>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="dc-vx-option__foot">
+                <button type="button" className="dc-btn" onClick={addColourRow}>
+                  <DcIcon name="icon-plus" size={13} />
+                  Add colour
+                </button>
+                <button type="button" className="dc-btn dc-btn--primary" onClick={() => setOptionEdit(null)}>
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="dc-vx-option" onClick={() => setOptionEdit('colour')}>
+            <span className="dc-vx-option__grip" aria-hidden>
+              <DcIcon name="icon-grip-vertical" size={14} />
+            </span>
+            <span className="dc-vx-option__body">
+              <span className="dc-vx-option__name">Colour</span>
+              <span className="dc-vx-pills">
+                {optionColours.length ? (
+                  optionColours.map((c) => (
+                    <span key={c.id} className="dc-vx-pill">
+                      <span className="dc-vx-dot" style={{ background: swatchCss(c.hex) }} aria-hidden />
+                      {c.name.trim() || c.hex}
+                    </span>
+                  ))
+                ) : (
+                  <span className="dc-vx-muted">No colours yet — click to add</span>
+                )}
+              </span>
+            </span>
+          </button>
+        )}
 
-        <div
-          className="dc-variant-summary"
-          style={{ margin: 0 }}
-        >
-          <DcIcon name="icon-layers" size={14} color="var(--ink-3)" />
-          <span style={{ flex: 1, font: `500 13px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
-            {selectedSizes.length} sizes × {readyColours.length} colours → {generatePlan.fresh} new
-            {generatePlan.skip ? ` · ${generatePlan.skip} already exist` : ''}
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            style={{
-              ...btnPrimary,
-              opacity: bulkBusy || !generatePlan.fresh ? 0.55 : 1,
-              cursor: bulkBusy || !generatePlan.fresh ? 'not-allowed' : 'pointer',
-            }}
-            disabled={bulkBusy || !generatePlan.fresh}
-            onClick={() => void createSizesBulk()}
-          >
-            <DcIcon name="icon-plus" size={14} />
-            {bulkBusy
-              ? 'Generating…'
-              : generatePlan.fresh
-                ? `Generate ${generatePlan.fresh} variant${generatePlan.fresh === 1 ? '' : 's'}`
-                : 'Generate variants'}
-          </button>
-          <button
-            type="button"
-            style={{ ...btnLink, opacity: bulkBusy || !variants.length || !productSelling ? 0.4 : 1 }}
-            disabled={bulkBusy || !variants.length || !productSelling}
-            onClick={() => void applyPriceToAll()}
-          >
-            Apply product price to all
-          </button>
-          <button
-            type="button"
-            style={{ ...btnLink, opacity: bulkBusy || !variants.length ? 0.4 : 1 }}
-            disabled={bulkBusy || !variants.length}
-            onClick={() => void applyStockToAll()}
-          >
-            Apply quantity to all
-          </button>
-          <button
-            type="button"
-            style={{ ...btnLink, opacity: !variants.length ? 0.4 : 1 }}
-            disabled={!variants.length}
-            onClick={() =>
-              printVariantStickers(
-                variants.map((v) => {
-                  const d = draftFor(v)
-                  return {
-                    name: [productName?.trim(), d.colorName.trim() || d.color.trim()]
-                      .filter(Boolean)
-                      .join(' · ') || 'SPLARO',
-                    size: displaySizeLabel(d.size.trim() || v.size) || '',
-                    sku: d.sku.trim() || v.sku || '',
-                    barcode: d.barcode.trim() || v.barcode || '',
-                  }
-                }),
-              )
-            }
-          >
-            Print stickers
-          </button>
-        </div>
-      </div>
-
-      <div className="dc-variant-summary">
-        <DcIcon name="icon-layers" size={14} color="var(--ink-3)" />
-        <span style={{ flex: 1, minWidth: 160, font: `500 13px/1.35 ${FONT}`, color: 'var(--ink-2)' }}>
-          {variants.length} variant{variants.length === 1 ? '' : 's'} · {totalAvailable} available
-          {dirtyIds.size ? ` · ${dirtyIds.size} unsaved` : ''}
-        </span>
-        {dirtyIds.size ? (
-          <button
-            type="button"
-            style={{ ...btnPrimary, height: 32, opacity: bulkAllBusy === 'save' ? 0.55 : 1 }}
-            disabled={bulkAllBusy === 'save'}
-            onClick={() => void saveAllDirty()}
-          >
-            {bulkAllBusy === 'save' ? 'Saving…' : `Save ${dirtyIds.size} unsaved`}
-          </button>
+        {showGenerate ? (
+          <div className="dc-vx-generate">
+            <label className="dc-vx-generate__stock">
+              <span>Stock each</span>
+              <DcInput
+                inputMode="numeric"
+                value={bulk.stock}
+                onChange={(e) => setBulk((p) => ({ ...p, stock: e.target.value.replace(/[^\d]/g, '') }))}
+              />
+            </label>
+            <span className="dc-vx-generate__plan">
+              {selectedSizes.length} size{selectedSizes.length === 1 ? '' : 's'} × {readyColours.length} colour
+              {readyColours.length === 1 ? '' : 's'} → {generatePlan.fresh} new
+              {generatePlan.skip ? ` · ${generatePlan.skip} already exist` : ''}
+            </span>
+            <button
+              type="button"
+              className="dc-btn dc-btn--primary"
+              disabled={bulkBusy || !generatePlan.fresh}
+              onClick={() => void createSizesBulk()}
+            >
+              {bulkBusy
+                ? 'Creating…'
+                : generatePlan.fresh
+                  ? `Create ${generatePlan.fresh} variant${generatePlan.fresh === 1 ? '' : 's'}`
+                  : 'Create variants'}
+            </button>
+          </div>
         ) : null}
       </div>
 
       {hasLetterSizes && (currentDept === 'pants' || detectedDept === 'pants') ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            padding: '10px 14px',
-            borderRadius: 10,
-            border: '1px solid var(--warn-bd)',
-            background: 'var(--warn-soft)',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <DcIcon name="icon-alert-circle" size={15} color="var(--warn)" />
-            <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--ink)' }}>
-              This pants product currently has letter sizes (S · M · L · XL). Quick-convert to numeric waist sizes?
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={applyPantsQuickMap}
-            style={{
-              ...btnPrimary,
-              height: 30,
-              padding: '0 12px',
-              fontSize: 12.5,
-            }}
-          >
-            <DcIcon name="icon-repeat" size={12} />
-            Quick map S·M·L·XL → 30·32·34·36
+        <div className="dc-vx-banner" role="status">
+          <DcIcon name="icon-alert-circle" size={15} />
+          <span>This pants product has letter sizes (S · M · L · XL). Switch them to waist sizes?</span>
+          <button type="button" className="dc-btn" onClick={applyPantsQuickMap}>
+            Map S·M·L·XL → 30·32·34·36
           </button>
         </div>
       ) : null}
 
-      {variants.length === 0 ? (
-        <div
-          style={{
-            border: '1px dashed var(--line-2)',
-            borderRadius: 12,
-            padding: '28px 16px',
-            textAlign: 'center',
-            color: 'var(--ink-3)',
-            font: `400 13px/1.5 ${FONT}`,
-          }}
-        >
-          No variants yet. Select sizes + colours above and generate.
+      {/* ── Variant table ─────────────────────────────────────── */}
+      <div className="dc-vx-table">
+        <div className="dc-vx-toolbar">
+          <span className="dc-vx-toolbar__count">
+            {variants.length} variant{variants.length === 1 ? '' : 's'}
+            {dirtyIds.size ? <em> · {dirtyIds.size} unsaved</em> : null}
+          </span>
+          {dirtyIds.size ? (
+            <button
+              type="button"
+              className="dc-btn dc-btn--primary"
+              disabled={bulkAllBusy === 'save'}
+              onClick={() => void saveAllDirty()}
+            >
+              {bulkAllBusy === 'save' ? 'Saving…' : `Save ${dirtyIds.size}`}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="dc-vx-icon-btn"
+            aria-pressed={searchOpen}
+            title="Search and filter"
+            aria-label="Search and filter variants"
+            onClick={() => setSearchOpen((v) => !v)}
+          >
+            <DcIcon name="icon-search" size={15} />
+            <DcIcon name="icon-sliders-horizontal" size={15} />
+          </button>
+          <div className="dc-vx-menu" ref={moreRef}>
+            <button
+              type="button"
+              className="dc-vx-icon-btn"
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+              title="More actions"
+              aria-label="More variant actions"
+              onClick={() => setMoreOpen((v) => !v)}
+            >
+              <DcIcon name="icon-more-horizontal" size={16} />
+            </button>
+            {moreOpen ? (
+              <div className="dc-vx-menu__list" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={bulkBusy || !variants.length || !productSelling}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    void applyPriceToAll()
+                  }}
+                >
+                  Apply product price to all
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={bulkBusy || !variants.length}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    void applyStockToAll()
+                  }}
+                >
+                  Apply stock each ({bulk.stock || 0}) to all
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!variants.length}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    setSkuOpen(true)
+                  }}
+                >
+                  Edit SKUs
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!variants.length}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    printStickers()
+                  }}
+                >
+                  Print stickers
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
-      ) : (
-        <>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+
+        {searchOpen ? (
+          <div className="dc-vx-filters">
             <DcInput
-              placeholder="Search size, colour, SKU…"
+              placeholder="Search size, colour or SKU"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              style={{ maxWidth: 240, height: 34 }}
+              autoFocus
             />
-            {(['all', 'in', 'low', 'out'] as const).map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setStockFilter(key)}
-                style={{
-                  height: 34,
-                  padding: '0 10px',
-                  borderRadius: 999,
-                  border: '1px solid transparent',
-                  background: stockFilter === key ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
-                  color: stockFilter === key ? 'var(--on-violet)' : 'var(--ink)',
-                  cursor: 'pointer',
-                  font: `600 13px/1 ${FONT}`,
-                }}
-              >
-                {key === 'all' ? 'All stock' : key === 'in' ? 'In stock' : key === 'low' ? 'Low' : 'Out'}
-              </button>
-            ))}
-            {colourOptions.length > 1
-              ? [
+            <div className="dc-vx-pills">
+              {(['all', 'in', 'low', 'out'] as const).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  className="dc-vx-tab"
+                  aria-pressed={stockFilter === key}
+                  onClick={() => setStockFilter(key)}
+                >
+                  {key === 'all' ? 'All stock' : key === 'in' ? 'In stock' : key === 'low' ? 'Low' : 'Out of stock'}
+                </button>
+              ))}
+              {colourOptions.length > 1 ? (
+                <>
+                  <span className="dc-vx-filters__sep" aria-hidden />
                   <button
-                    key="all-c"
                     type="button"
+                    className="dc-vx-tab"
+                    aria-pressed={colourFilter === 'all'}
                     onClick={() => setColourFilter('all')}
-                    style={{
-                      height: 34,
-                      padding: '0 10px',
-                      borderRadius: 999,
-                      border: '1px solid transparent',
-                      background: colourFilter === 'all' ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
-                      color: colourFilter === 'all' ? 'var(--on-violet)' : 'var(--ink)',
-                      cursor: 'pointer',
-                      font: `600 13px/1 ${FONT}`,
-                    }}
                   >
                     All colours
-                  </button>,
-                  ...colourOptions.map((c) => (
+                  </button>
+                  {colourOptions.map((c) => (
                     <button
                       key={c.hex}
                       type="button"
+                      className="dc-vx-tab"
+                      aria-pressed={colourFilter === c.hex}
                       onClick={() => setColourFilter(c.hex)}
-                      title={c.name}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        height: 34,
-                        padding: '0 10px',
-                        borderRadius: 999,
-                        border: '1px solid transparent',
-                        background: colourFilter === c.hex ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
-                        cursor: 'pointer',
-                        font: `600 13px/1 ${FONT}`,
-                        color: 'var(--ink-2)',
-                      }}
                     >
-                      <span
-                        style={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: 99,
-                          background: swatchCss(c.hex),
-                          border: '1px solid var(--line-2)',
-                        }}
-                      />
+                      <span className="dc-vx-dot" style={{ background: swatchCss(c.hex) }} aria-hidden />
                       {c.name}
                     </button>
-                  )),
-                ]
-              : null}
+                  ))}
+                </>
+              ) : null}
+            </div>
           </div>
+        ) : null}
 
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 10,
-              alignItems: 'end',
-              padding: '12px 13px',
-              borderRadius: 11,
-              border: '1px solid var(--line)',
-              background: 'var(--surface)',
-            }}
-          >
-            <DcField label="SKU prefix">
-              <div style={{ display: 'flex', gap: 8, minWidth: 240 }}>
-                <DcInput
-                  mono
-                  value={skuPrefix}
-                  onChange={(e) => setSkuPrefix(e.target.value)}
-                  placeholder="SPL-SHIRT"
-                />
-                <button
-                  type="button"
-                  style={{
-                    ...btnGhost,
-                    flex: 'none',
-                    opacity: bulkAllBusy !== null || !skuPrefix.trim() ? 0.5 : 1,
-                  }}
-                  disabled={bulkAllBusy !== null || !skuPrefix.trim()}
-                  title="PREFIX-SIZE-COLOUR for every variant"
-                  onClick={() => void handleAutoSku()}
-                >
-                  {bulkAllBusy === 'sku' ? 'Generating…' : 'Auto SKUs'}
-                </button>
-              </div>
-            </DcField>
+        {skuOpen ? (
+          <div className="dc-vx-filters">
+            <span className="dc-vx-label">SKU prefix — gives every variant PREFIX-SIZE-COLOUR</span>
+            <div className="dc-vx-add-value">
+              <DcInput value={skuPrefix} onChange={(e) => setSkuPrefix(e.target.value)} placeholder="SPL-SHIRT" />
+              <button
+                type="button"
+                className="dc-btn dc-btn--primary"
+                disabled={bulkAllBusy !== null || !skuPrefix.trim()}
+                onClick={() => void handleAutoSku()}
+              >
+                {bulkAllBusy === 'sku' ? 'Creating…' : 'Create SKUs'}
+              </button>
+              <button type="button" className="dc-btn" onClick={() => setSkuOpen(false)}>
+                Close
+              </button>
+            </div>
           </div>
+        ) : null}
 
-          <div className="dc-variant-matrix">
-            <table style={{ width: '100%', minWidth: 1100, borderCollapse: 'collapse' }}>
+        {variants.length === 0 ? (
+          <div className="dc-vx-empty">No variants yet. Add sizes and colours above, then create them.</div>
+        ) : (
+          <div className="dc-variant-matrix dc-vx-scroll">
+            <table className="dc-vx-grid">
               <thead>
                 <tr>
-                  <th style={thStyle}>Variant</th>
-                  <th style={thStyle}>Sale</th>
-                  <th style={thStyle}>Main</th>
-                  <th style={thStyle}>Off</th>
-                  <th style={thStyle}>Stock</th>
-                  <th style={thStyle}>Codes</th>
-                  <th style={thStyle}>Image</th>
-                  <th style={thStyle} />
+                  <th>Variant</th>
+                  <th className="dc-vx-num">Price</th>
+                  <th className="dc-vx-num">Main price</th>
+                  <th className="dc-vx-num">Available</th>
+                  <th aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>
                 {filteredVariants.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ padding: 24, textAlign: 'center', font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
+                    <td colSpan={5} className="dc-vx-empty-row">
                       No variants match this filter.
                     </td>
                   </tr>
@@ -1785,391 +1654,310 @@ export function ProductVariantManager({
                   const groupQty = group.rows.reduce((sum, row) => sum + Number(draftFor(row).stock || 0), 0)
                   return (
                     <Fragment key={group.key}>
-                      <tr>
-                        <td
-                          colSpan={8}
-                          style={{
-                            padding: '8px 12px',
-                            background: 'var(--surface-2)',
-                            borderBottom: '1px solid var(--line)',
-                          }}
-                        >
+                      <tr className="dc-vx-group">
+                        <td colSpan={3}>
                           <button
                             type="button"
+                            className="dc-vx-group__btn"
+                            aria-expanded={open}
                             onClick={() => setCollapsed((prev) => ({ ...prev, [group.key]: !prev[group.key] }))}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 8,
-                              border: 0,
-                              background: 'transparent',
-                              cursor: 'pointer',
-                              padding: 0,
-                              font: `600 13px/1 ${FONT}`,
-                              color: 'var(--ink)',
-                            }}
                           >
-                            <DcIcon name={open ? 'icon-chevron-down' : 'icon-chevron-right'} size={14} />
-                            <span
-                              style={{
-                                width: 14,
-                                height: 14,
-                                borderRadius: 4,
-                                border: '1px solid var(--line-2)',
-                                background: swatchCss(group.hex),
-                              }}
-                            />
-                            {group.name}
-                            <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>
-                              {group.rows.length} · {groupQty} pcs
+                            <span className="dc-vx-swatch" style={{ background: swatchCss(group.hex) }} aria-hidden />
+                            <span className="dc-vx-group__text">
+                              <span className="dc-vx-group__name">{group.name}</span>
+                              <span className="dc-vx-group__sub">
+                                {group.rows.length} variant{group.rows.length === 1 ? '' : 's'}
+                                <DcIcon name={open ? 'icon-chevron-up' : 'icon-chevron-down'} size={13} />
+                              </span>
                             </span>
                           </button>
                         </td>
+                        <td className="dc-vx-num dc-vx-group__qty">{groupQty}</td>
+                        <td />
                       </tr>
                       {open
                         ? group.rows.map((v, i) => {
-                  const d = draftFor(v)
-                  const priced = rowPrices(d, productMainPrice, productSalePrice)
-                  const active = v.isActive ?? true
-                  const busy = rowBusy(v.id)
-                  const wasStock = serverStock(v)
-                  const nowStock = Number(d.stock)
-                  const stockChanged = nowStock !== wasStock
-                  const stockDelta = nowStock - wasStock
-                  const low = nowStock < 5
-                  const dirty = Boolean(v.id && dirtyIds.has(v.id))
-                  const status = stockStatus(nowStock)
-                  const onEnter = (e: { key: string; preventDefault: () => void }) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      void saveRow(v)
-                    }
-                  }
-                  return (
-                    <Fragment key={v.id ?? `${group.key}-${i}`}>
-                    <tr
-                      style={{
-                        borderBottom: stockChanged || historyFor === v.id ? 0 : '1px solid var(--line)',
-                        opacity: active ? 1 : 0.55,
-                        background: dirty ? 'var(--violet-soft)' : active ? undefined : 'var(--surface-2)',
-                        boxShadow: dirty ? 'inset 3px 0 0 var(--violet)' : undefined,
-                      }}
-                    >
-                      <td style={{ padding: '10px 12px', minWidth: 128 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void toggleActive(v)}
-                            title={active ? 'Active — click to deactivate' : 'Inactive — click to activate'}
-                            style={{
-                              width: 10,
-                              height: 10,
-                              borderRadius: 99,
-                              border: 0,
-                              padding: 0,
-                              background: active ? 'var(--ok)' : 'var(--ink-3)',
-                              cursor: busy ? 'not-allowed' : 'pointer',
-                              flex: 'none',
-                            }}
-                          />
-                          <span
-                            style={{
-                              width: 14,
-                              height: 14,
-                              borderRadius: 4,
-                              border: '1px solid var(--line-2)',
-                              background: swatchCss(d.colorHex),
-                              flex: 'none',
-                            }}
-                          />
-                          <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <DcInput
-                                value={d.size}
-                                placeholder="Size"
-                                title="Edit size (e.g. 30, 32, 34)"
-                                onChange={(e) =>
-                                  v.id && setField(v.id, 'size', e.target.value.trim().toUpperCase())
-                                }
-                                onKeyDown={onEnter}
-                                list={`size-chips-list-${v.id}`}
-                                style={{
-                                  height: 28,
-                                  width: 62,
-                                  fontWeight: 700,
-                                  fontSize: 13,
-                                  textAlign: 'center',
-                                  borderRadius: 7,
-                                  padding: '0 4px',
-                                }}
-                              />
-                              <datalist id={`size-chips-list-${v.id}`}>
-                                {sizeChips.map((sz) => (
-                                  <option key={sz} value={sz} />
-                                ))}
-                              </datalist>
-                            </div>
-                            <span style={{ font: `400 12px/1 ${FONT}`, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
-                              {d.colorName || 'Default'}
-                            </span>
-                          </span>
-                        </div>
-                      </td>
-                      <td className="dc-variant-money">
-                        <DcInput
-                          mono
-                          inputMode="decimal"
-                          value={d.price}
-                          placeholder={priced.sale || '0'}
-                          onChange={(e) =>
-                            v.id && setField(v.id, 'price', e.target.value.replace(/[^\d.]/g, ''))
-                          }
-                          onKeyDown={onEnter}
-                          style={{ height: 34 }}
-                        />
-                      </td>
-                      <td className="dc-variant-money">
-                        <DcInput
-                          mono
-                          inputMode="decimal"
-                          placeholder={priced.main || '—'}
-                          value={d.compareAtPrice}
-                          onChange={(e) =>
-                            v.id &&
-                            setField(v.id, 'compareAtPrice', e.target.value.replace(/[^\d.]/g, ''))
-                          }
-                          onKeyDown={onEnter}
-                          style={{ height: 34 }}
-                        />
-                      </td>
-                      <td style={{ padding: '8px 10px', width: 56 }}>
-                        <span style={{ font: `700 13px/1 ${MONO}`, color: priced.pct ? 'var(--bad)' : 'var(--ink-3)' }}>
-                          {priced.pct != null ? `${priced.pct}%` : '—'}
-                        </span>
-                      </td>
-                      <td className="dc-variant-stock" style={{ padding: '8px 10px', minWidth: 210 }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                v.id && setField(v.id, 'stock', String(Math.max(0, Number(d.stock || 0) - 1)))
+                            const d = draftFor(v)
+                            const priced = rowPrices(d, productMainPrice, productSalePrice)
+                            const active = v.isActive ?? true
+                            const busy = rowBusy(v.id)
+                            const wasStock = serverStock(v)
+                            const nowStock = Number(d.stock)
+                            const stockChanged = nowStock !== wasStock
+                            const stockDelta = nowStock - wasStock
+                            const dirty = Boolean(v.id && dirtyIds.has(v.id))
+                            const status = stockStatus(nowStock)
+                            const onEnter = (e: { key: string; preventDefault: () => void }) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault()
+                                void saveRow(v)
                               }
-                              style={{ ...btnGhost, width: 28, height: 28, padding: 0, flex: 'none' }}
-                            >
-                              −
-                            </button>
-                            <DcInput
-                              mono
-                              inputMode="numeric"
-                              value={d.stock}
-                              onChange={(e) =>
-                                v.id && setField(v.id, 'stock', e.target.value.replace(/[^\d]/g, ''))
-                              }
-                              onKeyDown={onEnter}
-                              style={{
-                                height: 34,
-                                borderColor: low ? 'var(--warn)' : undefined,
-                                color: low ? 'var(--warn)' : undefined,
-                              }}
-                            />
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => v.id && setField(v.id, 'stock', String(Number(d.stock || 0) + 1))}
-                              style={{ ...btnGhost, width: 28, height: 28, padding: 0, flex: 'none' }}
-                            >
-                              +
-                            </button>
-                            <span
-                              style={{
-                                flex: 'none',
-                                padding: '4px 10px',
-                                borderRadius: 99,
-                                border: `1px solid ${status.bd}`,
-                                background: status.bg,
-                                color: status.fg,
-                                font: `600 11.5px/1 ${FONT}`,
-                              }}
-                            >
-                              {status.label}
-                            </span>
-                          </div>
-                          {stockChanged ? (
-                            <span style={{ font: `500 12px/1.3 ${MONO}`, color: 'var(--ink-2)' }}>
-                              was {wasStock} → {nowStock} ({stockDelta > 0 ? '+' : ''}
-                              {stockDelta})
-                            </span>
-                          ) : null}
-                          {stockChanged ? (
-                            <div style={{ display: 'grid', gap: 6 }}>
-                              <select
-                                style={{ ...selectStyle, height: 34 }}
-                                value={d.stockReason}
-                                onChange={(e) => v.id && setField(v.id, 'stockReason', e.target.value)}
-                              >
-                                {STOCK_REASONS.map((r) => (
-                                  <option key={r} value={r}>
-                                    {r}
-                                  </option>
-                                ))}
-                              </select>
-                              <DcInput
-                                placeholder="Note (optional)"
-                                value={d.stockNote}
-                                onChange={(e) => v.id && setField(v.id, 'stockNote', e.target.value)}
-                                style={{ height: 34 }}
-                              />
-                            </div>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td style={{ padding: '8px 10px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                          <CodeChip label="SKU" value={d.sku} />
-                          <CodeChip label="BC" value={d.barcode} />
-                        </div>
-                      </td>
-                      <td style={{ padding: '8px 10px', minWidth: 132 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <ImageThumb url={d.image} />
-                          <select
-                            style={{ ...selectStyle, height: 34, minWidth: 88 }}
-                            value={d.image}
-                            onChange={(e) => v.id && setField(v.id, 'image', e.target.value)}
-                          >
-                            <option value="">—</option>
-                            {productImages.filter(Boolean).map((url, idx) => (
-                              <option key={url} value={url}>
-                                Img {idx + 1}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </td>
-                      <td style={{ padding: '8px 10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            style={{
-                              ...btnPrimary,
-                              height: 32,
-                              padding: '0 12px',
-                              font: `600 12.5px/1 ${FONT}`,
-                              opacity: busy ? 0.55 : 1,
-                            }}
-                            disabled={busy}
-                            onClick={() => void saveRow(v)}
-                          >
-                            {busy ? 'Saving…' : dirty ? 'Save*' : 'Save'}
-                          </button>
-                          {v.id ? (
-                            <button
-                              type="button"
-                              style={{ ...btnLink, opacity: busy ? 0.4 : 1 }}
-                              disabled={busy}
-                              onClick={() => void openHistory(v.id!)}
-                            >
-                              {historyFor === v.id ? 'Hide' : 'History'}
-                            </button>
-                          ) : null}
-                          {d.image ? (
-                            <button
-                              type="button"
-                              style={{ ...btnLink, opacity: busy ? 0.4 : 1 }}
-                              disabled={busy}
-                              onClick={() => void applyImageToColour(v)}
-                            >
-                              Apply image
-                            </button>
-                          ) : null}
-                          <button
-                            type="button"
-                            title="Archive"
-                            disabled={busy || !active}
-                            onClick={() => void archiveRow(v)}
-                            style={{
-                              ...btnGhost,
-                              height: 32,
-                              width: 32,
-                              padding: 0,
-                              opacity: busy || !active ? 0.4 : 1,
-                            }}
-                          >
-                            <DcIcon name="icon-archive" size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            title="Remove this size — only if it never sold"
-                            disabled={busy}
-                            onClick={() => void deleteRow(v)}
-                            style={{
-                              ...btnGhost,
-                              height: 32,
-                              width: 32,
-                              padding: 0,
-                              color: 'var(--bad)',
-                              opacity: busy ? 0.4 : 1,
-                            }}
-                          >
-                            <DcIcon name="icon-trash" size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    {historyFor === v.id ? (
-                      <tr>
-                        <td
-                          colSpan={8}
-                          style={{
-                            padding: '10px 14px 14px',
-                            borderBottom: '1px solid var(--line)',
-                            background: 'var(--surface-2)',
-                          }}
-                        >
-                          {historyLoading ? (
-                            <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-                              Loading ledger…
-                            </span>
-                          ) : historyRows.length === 0 ? (
-                            <span style={{ font: `500 12.5px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-                              No movements yet — first save creates the ledger.
-                            </span>
-                          ) : (
-                            <div style={{ display: 'grid', gap: 6 }}>
-                              {historyRows.map((row) => (
-                                <div
-                                  key={row.id}
-                                  style={{
-                                    display: 'flex',
-                                    flexWrap: 'wrap',
-                                    gap: 10,
-                                    alignItems: 'baseline',
-                                    font: `500 12.5px/1.35 ${FONT}`,
-                                    color: 'var(--ink-2)',
-                                  }}
+                            }
+                            return (
+                              <Fragment key={v.id ?? `${group.key}-${i}`}>
+                                <tr
+                                  className="dc-vx-row"
+                                  data-dirty={dirty ? 'true' : 'false'}
+                                  data-inactive={active ? undefined : 'true'}
+                                  data-open={stockChanged || historyFor === v.id ? 'true' : undefined}
                                 >
-                                  <span style={{ font: `500 12px/1 ${MONO}`, color: 'var(--ink-3)' }}>
-                                    {formatLedgerWhen(row.createdAt)}
-                                  </span>
-                                  <span>{row.action}</span>
-                                  <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>
-                                    {row.stockBefore} → {row.stockAfter} ({row.quantity > 0 ? '+' : ''}
-                                    {row.quantity})
-                                  </span>
-                                  {row.note ? <span style={{ color: 'var(--ink-3)' }}>{row.note}</span> : null}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ) : null}
-                    </Fragment>
-                  )
-                        })
+                                  <td>
+                                    <div className="dc-vx-variant">
+                                      {/* The thumbnail is the image picker, as in Shopify. */}
+                                      <label className="dc-vx-thumb" title="Choose this variant's photo">
+                                        {d.image ? (
+                                          <Image
+                                            src={resolveMediaUrl(d.image)}
+                                            alt=""
+                                            width={40}
+                                            height={40}
+                                            unoptimized
+                                          />
+                                        ) : (
+                                          <DcIcon name="icon-image" size={16} />
+                                        )}
+                                        <select
+                                          aria-label="Variant photo"
+                                          value={d.image}
+                                          onChange={(e) => v.id && setField(v.id, 'image', e.target.value)}
+                                        >
+                                          <option value="">No photo</option>
+                                          {productImages.filter(Boolean).map((url, idx) => (
+                                            <option key={url} value={url}>
+                                              Photo {idx + 1}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                      <span className="dc-vx-variant__text">
+                                        <span className="dc-vx-variant__line">
+                                          <input
+                                            className="dc-vx-size"
+                                            value={d.size}
+                                            placeholder="Size"
+                                            aria-label="Size"
+                                            title="Edit size"
+                                            onChange={(e) =>
+                                              v.id && setField(v.id, 'size', e.target.value.trim().toUpperCase())
+                                            }
+                                            onKeyDown={onEnter}
+                                            list={`size-chips-list-${v.id}`}
+                                          />
+                                          <datalist id={`size-chips-list-${v.id}`}>
+                                            {sizeChips.map((sz) => (
+                                              <option key={sz} value={sz} />
+                                            ))}
+                                          </datalist>
+                                          <button
+                                            type="button"
+                                            className="dc-vx-active"
+                                            data-on={active ? 'true' : 'false'}
+                                            disabled={busy}
+                                            onClick={() => void toggleActive(v)}
+                                            title={active ? 'Active — click to turn off' : 'Off — click to turn on'}
+                                          >
+                                            {active ? 'Active' : 'Off'}
+                                          </button>
+                                        </span>
+                                        <span className="dc-vx-variant__sub">
+                                          <span>{d.colorName || 'Default'}</span>
+                                          {d.sku ? (
+                                            <button type="button" className="dc-vx-code" title="Copy SKU" onClick={() => void copyText('SKU', d.sku)}>
+                                              SKU {d.sku}
+                                            </button>
+                                          ) : null}
+                                          {d.barcode ? (
+                                            <button
+                                              type="button"
+                                              className="dc-vx-code"
+                                              title="Copy barcode"
+                                              onClick={() => void copyText('Barcode', d.barcode)}
+                                            >
+                                              Barcode {d.barcode}
+                                            </button>
+                                          ) : null}
+                                        </span>
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td className="dc-vx-num">
+                                    <span className="dc-vx-money">
+                                      <span aria-hidden>৳</span>
+                                      <input
+                                        inputMode="decimal"
+                                        aria-label="Price"
+                                        value={d.price}
+                                        placeholder={priced.sale || '0'}
+                                        onChange={(e) => v.id && setField(v.id, 'price', e.target.value.replace(/[^\d.]/g, ''))}
+                                        onKeyDown={onEnter}
+                                      />
+                                    </span>
+                                  </td>
+                                  <td className="dc-vx-num">
+                                    <span className="dc-vx-money">
+                                      <span aria-hidden>৳</span>
+                                      <input
+                                        inputMode="decimal"
+                                        aria-label="Main price"
+                                        value={d.compareAtPrice}
+                                        placeholder={priced.main || '—'}
+                                        onChange={(e) =>
+                                          v.id && setField(v.id, 'compareAtPrice', e.target.value.replace(/[^\d.]/g, ''))
+                                        }
+                                        onKeyDown={onEnter}
+                                      />
+                                    </span>
+                                    {priced.pct ? <span className="dc-vx-off">{priced.pct}% off</span> : null}
+                                  </td>
+                                  <td className="dc-vx-num">
+                                    <span className="dc-vx-stock" data-tone={nowStock <= 0 ? 'out' : nowStock < 5 ? 'low' : undefined}>
+                                      <button
+                                        type="button"
+                                        className="dc-vx-step"
+                                        aria-label="One less"
+                                        disabled={busy}
+                                        onClick={() => v.id && setField(v.id, 'stock', String(Math.max(0, Number(d.stock || 0) - 1)))}
+                                      >
+                                        −
+                                      </button>
+                                      <input
+                                        inputMode="numeric"
+                                        aria-label="Available"
+                                        value={d.stock}
+                                        onChange={(e) => v.id && setField(v.id, 'stock', e.target.value.replace(/[^\d]/g, ''))}
+                                        onKeyDown={onEnter}
+                                      />
+                                      <button
+                                        type="button"
+                                        className="dc-vx-step"
+                                        aria-label="One more"
+                                        disabled={busy}
+                                        onClick={() => v.id && setField(v.id, 'stock', String(Number(d.stock || 0) + 1))}
+                                      >
+                                        +
+                                      </button>
+                                    </span>
+                                    {nowStock < 5 ? <span className="dc-vx-stock-note">{status.label === 'Out' ? 'Out of stock' : 'Low stock'}</span> : null}
+                                  </td>
+                                  <td className="dc-vx-actions">
+                                    <span className="dc-vx-actions__inner">
+                                      {dirty || busy ? (
+                                        <button
+                                          type="button"
+                                          className="dc-btn dc-btn--primary dc-vx-save"
+                                          disabled={busy}
+                                          onClick={() => void saveRow(v)}
+                                        >
+                                          {busy ? 'Saving…' : 'Save'}
+                                        </button>
+                                      ) : null}
+                                      <span className="dc-vx-tools">
+                                        {v.id ? (
+                                          <button
+                                            type="button"
+                                            className="dc-vx-icon-btn"
+                                            aria-pressed={historyFor === v.id}
+                                            title={historyFor === v.id ? 'Hide stock history' : 'Stock history'}
+                                            aria-label="Stock history"
+                                            disabled={busy}
+                                            onClick={() => void openHistory(v.id!)}
+                                          >
+                                            <DcIcon name="icon-history" size={14} />
+                                          </button>
+                                        ) : null}
+                                        {d.image ? (
+                                          <button
+                                            type="button"
+                                            className="dc-vx-icon-btn"
+                                            title="Use this photo for every size in this colour"
+                                            aria-label="Use this photo for the whole colour"
+                                            disabled={busy}
+                                            onClick={() => void applyImageToColour(v)}
+                                          >
+                                            <DcIcon name="icon-images" size={14} />
+                                          </button>
+                                        ) : null}
+                                        <button
+                                          type="button"
+                                          className="dc-vx-icon-btn"
+                                          title="Archive"
+                                          aria-label="Archive variant"
+                                          disabled={busy || !active}
+                                          onClick={() => void archiveRow(v)}
+                                        >
+                                          <DcIcon name="icon-archive" size={14} />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="dc-vx-icon-btn dc-vx-icon-btn--bad"
+                                          title="Delete — only if it never sold"
+                                          aria-label="Delete variant"
+                                          disabled={busy}
+                                          onClick={() => void deleteRow(v)}
+                                        >
+                                          <DcIcon name="icon-trash" size={14} />
+                                        </button>
+                                      </span>
+                                    </span>
+                                  </td>
+                                </tr>
+                                {stockChanged ? (
+                                  <tr className="dc-vx-sub">
+                                    <td colSpan={5}>
+                                      <div className="dc-vx-reason">
+                                        <span className="dc-vx-reason__delta">
+                                          Stock {wasStock} → {nowStock} ({stockDelta > 0 ? '+' : ''}
+                                          {stockDelta})
+                                        </span>
+                                        <select
+                                          className="dc-vx-select"
+                                          aria-label="Reason"
+                                          value={d.stockReason}
+                                          onChange={(e) => v.id && setField(v.id, 'stockReason', e.target.value)}
+                                        >
+                                          {STOCK_REASONS.map((r) => (
+                                            <option key={r} value={r}>
+                                              {r}
+                                            </option>
+                                          ))}
+                                        </select>
+                                        <DcInput
+                                          placeholder="Note (optional)"
+                                          value={d.stockNote}
+                                          onChange={(e) => v.id && setField(v.id, 'stockNote', e.target.value)}
+                                        />
+                                      </div>
+                                    </td>
+                                  </tr>
+                                ) : null}
+                                {historyFor === v.id ? (
+                                  <tr className="dc-vx-sub">
+                                    <td colSpan={5}>
+                                      {historyLoading ? (
+                                        <span className="dc-vx-muted">Loading stock history…</span>
+                                      ) : historyRows.length === 0 ? (
+                                        <span className="dc-vx-muted">No movements yet — the first save starts the history.</span>
+                                      ) : (
+                                        <div className="dc-vx-history">
+                                          {historyRows.map((row) => (
+                                            <div key={row.id} className="dc-vx-history__row">
+                                              <span className="dc-vx-muted">{formatLedgerWhen(row.createdAt)}</span>
+                                              <span>{row.action}</span>
+                                              <strong>
+                                                {row.stockBefore} → {row.stockAfter} ({row.quantity > 0 ? '+' : ''}
+                                                {row.quantity})
+                                              </strong>
+                                              {row.note ? <span className="dc-vx-muted">{row.note}</span> : null}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ) : null}
+                              </Fragment>
+                            )
+                          })
                         : null}
                     </Fragment>
                   )
@@ -2177,137 +1965,93 @@ export function ProductVariantManager({
               </tbody>
             </table>
           </div>
-        </>
-      )}
+        )}
 
-      {showManual ? (
-        <div
-          style={{
-            border: '1px solid var(--line)',
-            borderRadius: 12,
-            padding: 14,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-            background: 'var(--surface)',
-          }}
-        >
-          <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>Add one variant</span>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-              gap: 10,
-            }}
-          >
-            <DcField label="Size">
-              <DcInput
-                value={addDraft.size}
-                onChange={(e) => setAddDraft((p) => ({ ...p, size: e.target.value }))}
-              />
-            </DcField>
-            <DcField label="Colour">
-              <DcInput
-                value={addDraft.colorName}
-                onChange={(e) =>
-                  setAddDraft((p) => ({ ...p, colorName: e.target.value, color: e.target.value }))
-                }
-              />
-            </DcField>
-            <DcField label="Sale">
-              <DcInput
-                mono
-                inputMode="decimal"
-                value={addDraft.price}
-                onChange={(e) =>
-                  setAddDraft((p) => ({ ...p, price: e.target.value.replace(/[^\d.]/g, '') }))
-                }
-              />
-            </DcField>
-            <DcField label="Main">
-              <DcInput
-                mono
-                inputMode="decimal"
-                value={addDraft.compareAtPrice}
-                onChange={(e) =>
-                  setAddDraft((p) => ({ ...p, compareAtPrice: e.target.value.replace(/[^\d.]/g, '') }))
-                }
-              />
-            </DcField>
-            <DcField label="Stock">
-              <DcInput
-                mono
-                inputMode="numeric"
-                value={addDraft.stock}
-                onChange={(e) =>
-                  setAddDraft((p) => ({ ...p, stock: e.target.value.replace(/[^\d]/g, '') }))
-                }
-              />
-            </DcField>
-            <DcField label="SKU">
-              <DcInput
-                mono
-                value={addDraft.sku}
-                placeholder="Auto"
-                onChange={(e) => setAddDraft((p) => ({ ...p, sku: e.target.value }))}
-              />
-            </DcField>
-            <DcField label="Barcode">
-              <DcInput
-                mono
-                value={addDraft.barcode}
-                placeholder="Auto"
-                onChange={(e) => setAddDraft((p) => ({ ...p, barcode: e.target.value }))}
-              />
-            </DcField>
+        {showManual ? (
+          <div className="dc-vx-manual">
+            <span className="dc-vx-option__name">Add one variant</span>
+            <div className="dc-vx-manual__grid">
+              <DcField label="Size">
+                <DcInput value={addDraft.size} onChange={(e) => setAddDraft((p) => ({ ...p, size: e.target.value }))} />
+              </DcField>
+              <DcField label="Colour">
+                <DcInput
+                  value={addDraft.colorName}
+                  onChange={(e) => setAddDraft((p) => ({ ...p, colorName: e.target.value, color: e.target.value }))}
+                />
+              </DcField>
+              <DcField label="Price · ৳">
+                <DcInput
+                  inputMode="decimal"
+                  value={addDraft.price}
+                  onChange={(e) => setAddDraft((p) => ({ ...p, price: e.target.value.replace(/[^\d.]/g, '') }))}
+                />
+              </DcField>
+              <DcField label="Main price · ৳">
+                <DcInput
+                  inputMode="decimal"
+                  value={addDraft.compareAtPrice}
+                  onChange={(e) => setAddDraft((p) => ({ ...p, compareAtPrice: e.target.value.replace(/[^\d.]/g, '') }))}
+                />
+              </DcField>
+              <DcField label="Available">
+                <DcInput
+                  inputMode="numeric"
+                  value={addDraft.stock}
+                  onChange={(e) => setAddDraft((p) => ({ ...p, stock: e.target.value.replace(/[^\d]/g, '') }))}
+                />
+              </DcField>
+              <DcField label="SKU">
+                <DcInput value={addDraft.sku} placeholder="Auto" onChange={(e) => setAddDraft((p) => ({ ...p, sku: e.target.value }))} />
+              </DcField>
+              <DcField label="Barcode">
+                <DcInput
+                  value={addDraft.barcode}
+                  placeholder="Auto"
+                  onChange={(e) => setAddDraft((p) => ({ ...p, barcode: e.target.value }))}
+                />
+              </DcField>
+            </div>
+            <div className="dc-vx-option__foot">
+              <button
+                type="button"
+                className="dc-btn"
+                onClick={() => {
+                  setShowManual(false)
+                  setAddDraft(EMPTY_DRAFT)
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="dc-btn dc-btn--primary"
+                disabled={createVariant.isPending}
+                onClick={() => void submitAdd()}
+              >
+                {createVariant.isPending ? 'Adding…' : 'Add variant'}
+              </button>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+        ) : null}
+
+        <div className="dc-vx-total">
+          <span>Total inventory: {totalAvailable} available</span>
+          {!showManual ? (
             <button
               type="button"
-              style={{ ...btnPrimary, opacity: createVariant.isPending ? 0.55 : 1 }}
-              disabled={createVariant.isPending}
-              onClick={() => void submitAdd()}
-            >
-              {createVariant.isPending ? 'Adding…' : 'Add variant'}
-            </button>
-            <button
-              type="button"
-              style={btnGhost}
+              className="dc-vx-link"
               onClick={() => {
-                setShowManual(false)
-                setAddDraft(EMPTY_DRAFT)
+                setAddDraft(nextVariantDraft())
+                setShowManual(true)
               }}
             >
-              Cancel
+              <DcIcon name="icon-plus" size={13} />
+              Add one variant
             </button>
-          </div>
+          ) : null}
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setAddDraft(nextVariantDraft())
-            setShowManual(true)
-          }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 7,
-            height: 38,
-            padding: '0 14px',
-            borderRadius: 999,
-            border: '1px solid transparent',
-            background: 'var(--dc-btn-fill)',
-            color: 'var(--ink-2)',
-            cursor: 'pointer',
-            font: `600 13px/1 ${FONT}`,
-            alignSelf: 'flex-start',
-          }}
-        >
-          <DcIcon name="icon-plus" size={14} />
-          Add another variant
-        </button>
-      )}
+      </div>
       {confirmDialog}
     </div>
   )

@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { DcIcon } from '@/components/dc/DcIcon'
-import { DcChip, DcField, DcInput } from '@/components/dc/product/DcProductFormPrimitives'
-import { FONT, MONO, formatTaka } from '@/components/dc/tokens'
+import { DcInput } from '@/components/dc/product/DcProductFormPrimitives'
+import { formatTaka } from '@/components/dc/tokens'
 import { toastFail, toastOk } from '@/lib/admin/feedback'
 import { printVariantStickers } from '@/lib/admin/variant-stickers'
 import {
@@ -38,24 +38,6 @@ type DraftRow = Partial<Record<LockField, string>> & { lock?: Partial<Record<Loc
  * preview only — it must not be sent to the API as if it were a chosen SKU.
  */
 type ResolvedRow = Record<LockField, string> & { manualSku: boolean }
-
-const th: CSSProperties = {
-  textAlign: 'left',
-  padding: '9px 12px',
-  font: `600 11.5px/1 ${FONT}`,
-  color: 'var(--ink-3)',
-  borderBottom: '1px solid var(--line)',
-  background: 'var(--surface-2)',
-  position: 'sticky',
-  top: 0,
-  zIndex: 1,
-  whiteSpace: 'nowrap',
-}
-
-const stepLabel: CSSProperties = {
-  font: `600 11.5px/1 ${FONT}`,
-  color: 'var(--ink-3)',
-}
 
 function rowKey(colorId: string, size: string) {
   return `${colorId}::${size}`
@@ -160,6 +142,7 @@ export function CreateVariantMatrix({
   onProductBarcodeChange,
   onVariantsChange,
   skuIdentity,
+  colourEditor,
 }: {
   productName?: string
   sizeChips: string[]
@@ -178,6 +161,8 @@ export function CreateVariantMatrix({
   onVariantsChange: (lines: CreateVariantLine[]) => void
   /** SPL-{CAT}-{MODEL} the API will assign — drives the live SKU preview. */
   skuIdentity?: SkuIdentity | null
+  /** The colour rows editor, shown when the Colour option is opened. */
+  colourEditor?: ReactNode
 }) {
   // Saree / wallet / watch have no size run: the field is hidden and each colour
   // becomes a single variant whose size stays empty (SKU segment falls back to OS).
@@ -198,6 +183,28 @@ export function CreateVariantMatrix({
   const [drafts, setDrafts] = useState<Record<string, DraftRow>>({})
   const [customSize, setCustomSize] = useState('')
   const [bulkStockText, setBulkStockText] = useState('')
+  const [sizeEdit, setSizeEdit] = useState(() => !sizeless && !sizes.trim())
+  const [colourEdit, setColourEdit] = useState(() => !colors.some((c) => c.name.trim()))
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [pasteOpen, setPasteOpen] = useState(false)
+  const moreRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!moreOpen) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent) {
+        if (e.key === 'Escape') setMoreOpen(false)
+        return
+      }
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [moreOpen])
 
   const extraSizes = sizeList.filter((sz) => !sizeChips.includes(sz))
   const hasLocks = Object.values(drafts).some((row) => row.lock && Object.keys(row.lock).length > 0)
@@ -415,285 +422,330 @@ export function CreateVariantMatrix({
               ? `${sizeDeptKey[0]?.toUpperCase()}${sizeDeptKey.slice(1)} sizes`
               : 'Pick a menu above to switch size run'
 
-  const showBarcode = Boolean(productBarcode.trim()) || lines.some((l) => l.barcode)
+  const totalStock = lines.reduce((sum, line) => sum + line.stock, 0)
+  const presets = [
+    { key: 'pants', label: 'Pants (28–40)', preset: SIZE_PRESETS.pants },
+    { key: 'men', label: 'Men tops (S–3XL)', preset: SIZE_PRESETS.men },
+    { key: 'women', label: 'Women (XS–XXL)', preset: SIZE_PRESETS.women },
+    { key: 'footwear', label: 'Footwear (36–47)', preset: SIZE_PRESETS.footwear },
+  ] as const
+  const namedColours = colors.filter((c) => c.name.trim() || c.hex.trim())
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {sizeless ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={stepLabel}>Sizes</span>
-          <p style={{ margin: 0, font: `400 13px/1.45 ${FONT}`, color: 'var(--ink-3)' }}>
-            One size only — one variant per colour.
-          </p>
-        </div>
-      ) : (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-          <span style={stepLabel}>Sizes{sizeDeptKey !== 'default' ? ` · ${deptHint}` : ''}</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{ font: `500 12px/1 ${FONT}`, color: 'var(--ink-3)' }}>Presets:</span>
-            {(
-              [
-                { key: 'pants', label: 'Pants (28–40)', preset: SIZE_PRESETS.pants },
-                { key: 'men', label: 'Men Tops (S–3XL)', preset: SIZE_PRESETS.men },
-                { key: 'women', label: 'Women (XS–XXL)', preset: SIZE_PRESETS.women },
-                { key: 'footwear', label: 'Footwear (36–47)', preset: SIZE_PRESETS.footwear },
-              ] as const
-            ).map((p) => {
-              const isActive = sizes === p.preset
-              return (
-                <button
-                  aria-pressed={isActive}
-                  key={p.key}
-                  type="button"
-                  onClick={() => onSizesChange(p.preset)}
-                  style={{
-                    padding: '9px 14px',
-                    borderRadius: 999,
-                    border: '1px solid transparent',
-                    background: isActive ? 'var(--violet-solid)' : 'var(--dc-btn-fill)',
-                    color: isActive ? 'var(--on-violet)' : 'var(--ink)',
-                    cursor: 'pointer',
-                    font: `600 13px/1 ${FONT}`,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  {isActive ? <DcIcon name="icon-check" size={10} /> : null}
-                  {p.label}
-                </button>
-              )
-            })}
+    <div className="dc-vx">
+      {/* Shopify's Options box: each option shows its values as pills and
+          opens in place to edit. */}
+      <div className="dc-vx-options">
+        {sizeless ? (
+          <div className="dc-vx-option">
+            <span className="dc-vx-option__grip" aria-hidden>
+              <DcIcon name="icon-grip-vertical" size={14} />
+            </span>
+            <span className="dc-vx-option__body">
+              <span className="dc-vx-option__name">Size</span>
+              <span className="dc-vx-muted">One size only — one variant per colour.</span>
+            </span>
           </div>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {sizeChips.map((sz) => (
-            <DcChip key={sz} on={sizeList.includes(sz)} onClick={() => toggleSize(sz)}>
-              {sz}
-            </DcChip>
-          ))}
-          {extraSizes.map((sz) => (
-            <DcChip key={sz} on onClick={() => toggleSize(sz)}>
-              {sz}
-            </DcChip>
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <DcInput
-            value={customSize}
-            onChange={(e) => setCustomSize(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                addCustomSize()
-              }
-            }}
-            placeholder="Extra size, e.g. 3XL or 4Y"
-            style={{ height: 34, maxWidth: 200 }}
-          />
-          <button
-            type="button"
-            onClick={addCustomSize}
-            style={{
-              height: 34,
-              padding: '0 14px',
-              borderRadius: 999,
-              border: '1px solid transparent',
-              background: 'var(--dc-btn-fill)',
-              color: 'var(--ink)',
-              cursor: 'pointer',
-              font: `700 13px/1 ${FONT}`,
-            }}
-          >
-            Add size
+        ) : sizeEdit ? (
+          <div className="dc-vx-option dc-vx-option--edit">
+            <span className="dc-vx-option__grip" aria-hidden>
+              <DcIcon name="icon-grip-vertical" size={14} />
+            </span>
+            <div className="dc-vx-option__body">
+              <span className="dc-vx-label">Option name</span>
+              <div className="dc-vx-static-field">Size</div>
+              <span className="dc-vx-label">Size chart{sizeDeptKey !== 'default' ? ` · ${deptHint}` : ''}</span>
+              <div className="dc-vx-pills">
+                {presets.map((p) => (
+                  <button
+                    key={p.key}
+                    type="button"
+                    className="dc-vx-tab"
+                    aria-pressed={sizes === p.preset}
+                    onClick={() => onSizesChange(p.preset)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <span className="dc-vx-label">Option values</span>
+              <div className="dc-vx-pills">
+                {[...sizeChips, ...extraSizes].map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    className="dc-vx-chip"
+                    aria-pressed={sizeList.includes(sz)}
+                    onClick={() => toggleSize(sz)}
+                  >
+                    {sizeList.includes(sz) ? <DcIcon name="icon-check" size={12} /> : null}
+                    {sz}
+                  </button>
+                ))}
+              </div>
+              <div className="dc-vx-add-value">
+                <DcInput
+                  value={customSize}
+                  onChange={(e) => setCustomSize(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      addCustomSize()
+                    }
+                  }}
+                  placeholder="Add another value, e.g. 3XL or 4Y"
+                />
+                <button type="button" className="dc-btn" onClick={addCustomSize} disabled={!customSize.trim()}>
+                  Add
+                </button>
+              </div>
+              {sizeList.length === 0 ? <span className="dc-vx-warn">Pick at least one size.</span> : null}
+              <div className="dc-vx-option__foot">
+                <span />
+                <button type="button" className="dc-btn dc-btn--primary" onClick={() => setSizeEdit(false)}>
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="dc-vx-option" onClick={() => setSizeEdit(true)}>
+            <span className="dc-vx-option__grip" aria-hidden>
+              <DcIcon name="icon-grip-vertical" size={14} />
+            </span>
+            <span className="dc-vx-option__body">
+              <span className="dc-vx-option__name">Size</span>
+              <span className="dc-vx-pills">
+                {sizeList.length ? (
+                  sizeList.map((sz) => (
+                    <span key={sz} className="dc-vx-pill">
+                      {sz}
+                    </span>
+                  ))
+                ) : (
+                  <span className="dc-vx-warn">No sizes yet — click to add</span>
+                )}
+              </span>
+            </span>
           </button>
-        </div>
-        {sizeList.length === 0 ? (
-          <span style={{ font: `500 13px/1.4 ${FONT}`, color: 'var(--warn)' }}>
-            Pick at least one size.
-          </span>
-        ) : null}
-      </div>
-      )}
+        )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-            gap: 10,
-          }}
-        >
-          <DcField label={sizeless ? 'Stock for each colour' : 'Stock for each size'}>
+        {colourEditor ? (
+          colourEdit ? (
+            <div id="np-colours" className="dc-vx-option dc-vx-option--edit">
+              <span className="dc-vx-option__grip" aria-hidden>
+                <DcIcon name="icon-grip-vertical" size={14} />
+              </span>
+              <div className="dc-vx-option__body">
+                <span className="dc-vx-label">Option name</span>
+                <div className="dc-vx-static-field">Colour</div>
+                <span className="dc-vx-label">Option values</span>
+                {colourEditor}
+                <div className="dc-vx-option__foot">
+                  <span />
+                  <button type="button" className="dc-btn dc-btn--primary" onClick={() => setColourEdit(false)}>
+                    Done
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button id="np-colours" type="button" className="dc-vx-option" onClick={() => setColourEdit(true)}>
+              <span className="dc-vx-option__grip" aria-hidden>
+                <DcIcon name="icon-grip-vertical" size={14} />
+              </span>
+              <span className="dc-vx-option__body">
+                <span className="dc-vx-option__name">Colour</span>
+                <span className="dc-vx-pills">
+                  {namedColours.length ? (
+                    namedColours.map((c) => (
+                      <span key={c.id} className="dc-vx-pill">
+                        <span className="dc-vx-dot" style={{ background: swatchCss(c.hex) }} aria-hidden />
+                        {c.name.trim() || c.hex}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="dc-vx-warn">No colours yet — click to add</span>
+                  )}
+                </span>
+              </span>
+            </button>
+          )
+        ) : null}
+
+        <div className="dc-vx-generate dc-vx-generate--fields">
+          <label className="dc-vx-generate__stock">
+            <span>{sizeless ? 'Stock each colour' : 'Stock each size'}</span>
             <DcInput
-              mono
+              inputMode="numeric"
               value={defaultStock}
-              onChange={(e) => onDefaultStockChange(e.target.value)}
+              onChange={(e) => onDefaultStockChange(e.target.value.replace(/[^\d]/g, ''))}
               placeholder="10"
+              style={{ width: 72, textAlign: 'right' }}
             />
-          </DcField>
+          </label>
           {skuIdentity ? null : (
-            <DcField label="SKU">
+            <label className="dc-vx-generate__stock">
+              <span>SKU</span>
               <DcInput
-                mono
                 value={baseSku}
                 onChange={(e) => onBaseSkuChange(e.target.value.toUpperCase())}
                 placeholder="Type SKU"
-                style={{ textTransform: 'uppercase' }}
+                style={{ width: 140, textTransform: 'uppercase' }}
               />
-            </DcField>
+            </label>
           )}
           {skuIdentity ? null : (
-            <DcField label="Barcode · optional">
+            <label className="dc-vx-generate__stock">
+              <span>Barcode</span>
               <DcInput
-                mono
                 value={productBarcode}
                 onChange={(e) => onProductBarcodeChange(e.target.value)}
                 placeholder="Optional"
+                style={{ width: 140 }}
               />
-            </DcField>
+            </label>
           )}
+          {exampleSkus.length > 0 ? (
+            <span className="dc-vx-generate__plan">
+              Will save as {exampleSkus.join(' · ')}
+              {sizeList.length > 5 ? '…' : ''}
+              {skuIdentity && !skuIdentity.exact ? ' (model no. confirmed on save)' : ''}
+            </span>
+          ) : null}
         </div>
-        {exampleSkus.length > 0 ? (
-          <span style={{ font: `500 12.5px/1.45 ${FONT}`, color: 'var(--ink-2)' }}>
-            Will save as {exampleSkus.join(' · ')}
-            {sizeList.length > 5 ? '…' : ''}
-            {skuIdentity && !skuIdentity.exact ? ' (model no. confirmed on save)' : ''}
-          </span>
-        ) : null}
       </div>
 
-      {/* Most products need one stock number for every size. The size-by-size
-          table and the paste box wait behind this until someone needs them. */}
-      <details className="dc-more">
-        <summary className="dc-more__summary">
-          <span>Edit stock size by size</span>
-          <span className="dc-more__count">
+      <div className="dc-vx-table">
+        <div className="dc-vx-toolbar">
+          <span className="dc-vx-toolbar__count">
             {lines.length} variant{lines.length === 1 ? '' : 's'}
+            {hasLocks ? <em> · edited by hand</em> : null}
           </span>
-        </summary>
-        <div className="dc-more__body">
-            {!sizeless && sizeList.length > 1 ? (
-              <div className="dc-bulk-stock">
-                <span className="dc-bulk-stock__label">Paste stock per size</span>
-                <div className="dc-bulk-stock__row">
-                  <input
-                    className="dc-bulk-stock__input"
-                    value={bulkStockText}
-                    onChange={(e) => setBulkStockText(e.target.value)}
-                    placeholder={`${sizeList.slice(0, 3).join(' 10, ')} 10`}
-                    aria-label="Paste stock per size"
-                  />
-                  <button
-                    type="button"
-                    className="dc-bulk-stock__apply"
-                    onClick={applyBulkStock}
-                    disabled={bulkStockUsable.length === 0}
-                  >
-                    Apply
-                  </button>
-                </div>
-                {bulkStockText.trim() ? (
-                  <div className="dc-bulk-stock__preview">
-                    {bulkStock.entries.map((entry) => (
-                      <span
-                        key={`${entry.raw}-${entry.size}`}
-                        className={`dc-bulk-stock__chip${entry.matched ? '' : ' dc-bulk-stock__chip--off'}`}
-                        title={entry.matched ? undefined : 'Not one of the sizes above'}
-                      >
-                        {entry.size} → {clampStock(entry.qty)}
-                      </span>
-                    ))}
-                    {bulkStock.ignored.map((token) => (
-                      <span key={token} className="dc-bulk-stock__chip dc-bulk-stock__chip--off">
-                        {token} ✕
-                      </span>
-                    ))}
-                    {bulkStock.positional ? (
-                      <span className="dc-bulk-stock__note">Read in size order</span>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ flex: 1 }} />
-          <button
-            type="button"
-            onClick={printStickers}
-            disabled={lines.length === 0}
-            style={{
-              height: 34,
-              padding: '0 14px',
-              borderRadius: 999,
-              border: '1px solid transparent',
-              background: 'var(--dc-btn-fill)',
-              color: 'var(--ink)',
-              cursor: lines.length === 0 ? 'not-allowed' : 'pointer',
-              opacity: lines.length === 0 ? 0.45 : 1,
-              font: `700 13px/1 ${FONT}`,
-            }}
-          >
-            Print stickers
-          </button>
           {hasLocks ? (
             <button
               type="button"
+              className="dc-vx-link"
               onClick={() => {
                 setDrafts({})
                 toastOk('Rows follow the fields above again.')
-              }}
-              style={{
-                height: 34,
-                padding: '0 14px',
-                borderRadius: 999,
-                border: '1px solid transparent',
-                background: 'var(--dc-btn-fill)',
-                color: 'var(--ink)',
-                cursor: 'pointer',
-                font: `700 13px/1 ${FONT}`,
               }}
             >
               Undo row edits
             </button>
           ) : null}
-        </span>
-        {!multiColour && sizeList.length > 0 ? (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="dc-vx-menu" ref={moreRef}>
             <button
               type="button"
-              onClick={() => applyStockToColour(colourRows[0]!.id)}
-              style={{
-                height: 34,
-                padding: '0 14px',
-                borderRadius: 999,
-                border: '1px solid transparent',
-                background: 'var(--dc-btn-fill)',
-                color: 'var(--ink)',
-                cursor: 'pointer',
-                font: `700 13px/1 ${FONT}`,
-              }}
+              className="dc-vx-icon-btn"
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+              title="More actions"
+              aria-label="More variant actions"
+              onClick={() => setMoreOpen((v) => !v)}
             >
-              Same stock all sizes
+              <DcIcon name="icon-more-horizontal" size={16} />
             </button>
+            {moreOpen ? (
+              <div className="dc-vx-menu__list" role="menu">
+                {!multiColour && sizeList.length > 0 && colourRows[0] ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreOpen(false)
+                      applyStockToColour(colourRows[0]!.id)
+                    }}
+                  >
+                    Same stock all sizes
+                  </button>
+                ) : null}
+                {!sizeless && sizeList.length > 1 ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreOpen(false)
+                      setPasteOpen(true)
+                    }}
+                  >
+                    Paste stock per size
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={lines.length === 0}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    printStickers()
+                  }}
+                >
+                  Print stickers
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {pasteOpen && !sizeless && sizeList.length > 1 ? (
+          <div className="dc-vx-filters">
+            <div className="dc-bulk-stock">
+              <span className="dc-bulk-stock__label">Paste stock per size</span>
+              <div className="dc-bulk-stock__row">
+                <input
+                  className="dc-bulk-stock__input"
+                  value={bulkStockText}
+                  onChange={(e) => setBulkStockText(e.target.value)}
+                  placeholder={`${sizeList.slice(0, 3).join(' 10, ')} 10`}
+                  aria-label="Paste stock per size"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="dc-bulk-stock__apply"
+                  onClick={applyBulkStock}
+                  disabled={bulkStockUsable.length === 0}
+                >
+                  Apply
+                </button>
+                <button type="button" className="dc-btn" onClick={() => setPasteOpen(false)}>
+                  Close
+                </button>
+              </div>
+              {bulkStockText.trim() ? (
+                <div className="dc-bulk-stock__preview">
+                  {bulkStock.entries.map((entry) => (
+                    <span
+                      key={`${entry.raw}-${entry.size}`}
+                      className={`dc-bulk-stock__chip${entry.matched ? '' : ' dc-bulk-stock__chip--off'}`}
+                      title={entry.matched ? undefined : 'Not one of the sizes above'}
+                    >
+                      {entry.size} → {clampStock(entry.qty)}
+                    </span>
+                  ))}
+                  {bulkStock.ignored.map((token) => (
+                    <span key={token} className="dc-bulk-stock__chip dc-bulk-stock__chip--off">
+                      {token} ✕
+                    </span>
+                  ))}
+                  {bulkStock.positional ? <span className="dc-bulk-stock__note">Read in size order</span> : null}
+                </div>
+              ) : null}
+            </div>
           </div>
         ) : null}
 
         {sizeList.length === 0 ? (
-          <span style={{ font: `400 13px/1.4 ${FONT}`, color: 'var(--ink-3)' }}>
-            Pick sizes above to see each variant here.
-          </span>
+          <div className="dc-vx-empty">Pick sizes above to see each variant here.</div>
         ) : (
-          <div style={{ overflow: 'auto', maxHeight: 420, border: '1px solid var(--line)', borderRadius: 12 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: showBarcode ? 640 : 520 }}>
+          <div className="dc-variant-matrix dc-vx-scroll">
+            <table className="dc-vx-grid">
               <thead>
                 <tr>
-                  <th style={th}>Size</th>
-                  <th style={th}>SKU</th>
-                  {showBarcode ? <th style={th}>Barcode</th> : null}
-                  <th style={{ ...th, textAlign: 'right' }}>Price</th>
-                  <th style={{ ...th, textAlign: 'right' }}>Stock</th>
+                  <th>Variant</th>
+                  <th className="dc-vx-num">Price</th>
+                  <th className="dc-vx-num">Available</th>
                 </tr>
               </thead>
               <tbody>
@@ -707,7 +759,6 @@ export function CreateVariantMatrix({
                       showHeader={multiColour && Boolean(label)}
                       sizes={sizeList}
                       resolved={resolved}
-                      showBarcode={showBarcode}
                       onBump={bumpStock}
                       onApplyStock={applyStockToColour}
                       onPatch={patch}
@@ -718,8 +769,10 @@ export function CreateVariantMatrix({
             </table>
           </div>
         )}
+        <div className="dc-vx-total">
+          <span>Total inventory: {totalStock} available</span>
         </div>
-      </details>
+      </div>
     </div>
   )
 }
@@ -730,7 +783,6 @@ function ColourBlock({
   showHeader,
   sizes,
   resolved,
-  showBarcode,
   onBump,
   onApplyStock,
   onPatch,
@@ -740,43 +792,31 @@ function ColourBlock({
   showHeader: boolean
   sizes: string[]
   resolved: Record<string, ResolvedRow>
-  showBarcode: boolean
   onBump: (key: string, delta: number) => void
   onApplyStock: (colorId: string) => void
   onPatch: (key: string, field: LockField, value: string) => void
 }) {
-  const cols = showBarcode ? 5 : 4
-  const chipBtn: CSSProperties = {
-    height: 26,
-    padding: '0 8px',
-    borderRadius: 999,
-    border: '1px solid transparent',
-    background: 'var(--dc-btn-fill)',
-    color: 'var(--ink)',
-    cursor: 'pointer',
-    font: `700 12px/1 ${FONT}`,
-  }
+  const groupQty = sizes.reduce((sum, size) => sum + (Number(resolved[rowKey(color.id, size)]?.stock) || 0), 0)
   return (
     <>
       {showHeader ? (
-        <tr style={{ background: 'var(--surface-2)' }}>
-          <td colSpan={cols} style={{ padding: '8px 12px' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span
-                style={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: 4,
-                  border: '1px solid var(--line-2)',
-                  background: swatchCss(color.hex),
-                }}
-              />
-              <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>{label}</span>
-              <button type="button" onClick={() => onApplyStock(color.id)} style={chipBtn}>
-                Same stock all sizes
-              </button>
+        <tr className="dc-vx-group">
+          <td>
+            <span className="dc-vx-group__btn" style={{ cursor: 'default' }}>
+              <span className="dc-vx-swatch" style={{ background: swatchCss(color.hex) }} aria-hidden />
+              <span className="dc-vx-group__text">
+                <span className="dc-vx-group__name">{label}</span>
+                <span className="dc-vx-group__sub">
+                  {sizes.length} variant{sizes.length === 1 ? '' : 's'} ·
+                  <button type="button" className="dc-vx-link" onClick={() => onApplyStock(color.id)}>
+                    Same stock all sizes
+                  </button>
+                </span>
+              </span>
             </span>
           </td>
+          <td />
+          <td className="dc-vx-num dc-vx-group__qty">{groupQty}</td>
         </tr>
       ) : null}
       {sizes.map((size) => {
@@ -785,114 +825,53 @@ function ColourBlock({
         const qty = Number(row?.stock) || 0
         const tone = stockTone(qty)
         const sku = row?.sku ?? ''
+        const barcode = row?.barcode ?? ''
         const priceNum = Number(row?.price) || 0
         return (
-          <tr key={key} style={{ borderBottom: '1px solid var(--line)' }}>
-            <td style={{ padding: '10px 12px' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <tr key={key} className="dc-vx-row" data-flat={showHeader ? undefined : 'true'}>
+            <td>
+              <div className="dc-vx-variant">
                 {label ? (
-                  <span
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: 99,
-                      background: swatchCss(color.hex),
-                      border: '1px solid var(--line-2)',
-                    }}
-                  />
-                ) : null}
-                <span style={{ font: `600 13px/1 ${FONT}`, color: 'var(--ink)' }}>{size}</span>
-                <span
-                  style={{
-                    padding: '2px 6px',
-                    borderRadius: 99,
-                    background: tone.bg,
-                    color: tone.fg,
-                    font: `600 11.5px/1.4 ${FONT}`,
-                  }}
-                >
-                  {tone.label}
+                  <span className="dc-vx-thumb" style={{ background: swatchCss(color.hex), cursor: 'default' }} aria-hidden />
+                ) : (
+                  <span className="dc-vx-thumb" style={{ cursor: 'default' }} aria-hidden>
+                    <DcIcon name="icon-image" size={16} />
+                  </span>
+                )}
+                <span className="dc-vx-variant__text">
+                  <span className="dc-vx-variant__line">
+                    <span className="dc-vx-variant__size">{size || 'One size'}</span>
+                    {tone.label !== 'In' ? (
+                      <span className="dc-vx-stock-note" style={{ marginTop: 0 }}>
+                        {tone.label === 'Out' ? 'Out of stock' : 'Low stock'}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="dc-vx-variant__sub">
+                    {label ? <span>{label}</span> : null}
+                    {sku ? (
+                      <button type="button" className="dc-vx-code" title="Copy SKU" onClick={() => void copyText('SKU', sku)}>
+                        SKU {sku}
+                      </button>
+                    ) : null}
+                    {barcode ? <span>Barcode {barcode}</span> : null}
+                  </span>
                 </span>
-              </span>
+              </div>
             </td>
-            <td style={{ padding: '8px 12px' }}>
-              {sku ? (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ font: `600 12.5px/1 ${MONO}`, color: 'var(--ink)' }}>{sku}</span>
-                  <button
-                    type="button"
-                    title="Copy SKU"
-                    onClick={() => void copyText('SKU', sku)}
-                    style={{
-                      width: 28,
-                      height: 28,
-                      border: 0,
-                      background: 'transparent',
-                      color: 'var(--ink-3)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <DcIcon name="icon-copy" size={13} />
-                  </button>
-                </span>
-              ) : (
-                <span style={{ font: `400 12.5px/1 ${FONT}`, color: 'var(--ink-3)' }}>—</span>
-              )}
-            </td>
-            {showBarcode ? (
-              <td style={{ padding: '8px 12px', font: `500 12.5px/1 ${MONO}`, color: 'var(--ink-2)' }}>
-                {row?.barcode || '—'}
-              </td>
-            ) : null}
-            <td
-              style={{
-                padding: '8px 12px',
-                textAlign: 'right',
-                font: `600 13px/1 ${MONO}`,
-                color: priceNum > 0 ? 'var(--ink)' : 'var(--ink-3)',
-              }}
-            >
-              {priceNum > 0 ? formatTaka(priceNum) : '—'}
-            </td>
-            <td style={{ padding: '6px 12px', textAlign: 'right' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
-                <button
-                  type="button"
-                  onClick={() => onBump(key, -1)}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 999,
-                    border: '1px solid transparent',
-                    background: 'var(--dc-btn-fill)',
-                    color: 'var(--ink)',
-                    cursor: 'pointer',
-                    font: `700 14px/1 ${FONT}`,
-                  }}
-                >
+            <td className="dc-vx-num dc-vx-price">{priceNum > 0 ? formatTaka(priceNum) : '—'}</td>
+            <td className="dc-vx-num">
+              <span className="dc-vx-stock" data-tone={qty <= 0 ? 'out' : qty < 5 ? 'low' : undefined}>
+                <button type="button" className="dc-vx-step" aria-label="One less" onClick={() => onBump(key, -1)}>
                   −
                 </button>
-                <DcInput
-                  mono
+                <input
                   inputMode="numeric"
+                  aria-label="Available"
                   value={row?.stock ?? '0'}
                   onChange={(e) => onPatch(key, 'stock', e.target.value.replace(/[^\d]/g, ''))}
-                  style={{ height: 32, width: 72, minWidth: 72, padding: '0 8px', textAlign: 'right' }}
                 />
-                <button
-                  type="button"
-                  onClick={() => onBump(key, 1)}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 999,
-                    border: '1px solid transparent',
-                    background: 'var(--dc-btn-fill)',
-                    color: 'var(--ink)',
-                    cursor: 'pointer',
-                    font: `700 14px/1 ${FONT}`,
-                  }}
-                >
+                <button type="button" className="dc-vx-step" aria-label="One more" onClick={() => onBump(key, 1)}>
                   +
                 </button>
               </span>
