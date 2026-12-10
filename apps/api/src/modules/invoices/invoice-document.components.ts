@@ -1,4 +1,4 @@
-import type { InvoiceViewModel } from './invoice.helpers'
+import type { InvoiceTone, InvoiceViewModel } from './invoice.helpers'
 import { escapeHtml, formatBdt } from './invoice.helpers'
 
 export interface InvoiceDocumentProps {
@@ -25,7 +25,15 @@ function productThumbnail(item: InvoiceViewModel['items'][number]): string {
     </span>`
 }
 
-function metaIcon(kind: 'calendar' | 'clock' | 'card' | 'receipt' | 'status'): string {
+type MetaIconKind = 'calendar' | 'clock' | 'card' | 'receipt' | 'status' | 'truck' | 'parcel'
+
+function metaIcon(kind: MetaIconKind): string {
+  if (kind === 'truck') {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h10v9h-10zM13.5 9.5h3.6l2.9 3.2v2.8h-6.5"/><circle cx="7" cy="17" r="1.7"/><circle cx="16.8" cy="17" r="1.7"/></svg>`
+  }
+  if (kind === 'parcel') {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19.5 7.5v9L12 20.5 4.5 16.5v-9Z"/><path d="M4.5 7.5 12 11.5l7.5-4M12 11.5v9"/></svg>`
+  }
   if (kind === 'calendar') {
     return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4.5 9.25h15M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5Z"/></svg>`
   }
@@ -54,11 +62,7 @@ function footerIcon(kind: 'pin' | 'web' | 'phone' | 'mail'): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="1.6"/><path d="m4.2 7.2 7.8 6.2 7.8-6.2"/></svg>`
 }
 
-function factRow(
-  icon: 'calendar' | 'clock' | 'card' | 'receipt' | 'status',
-  label: string,
-  value: string,
-): string {
+function factRow(icon: MetaIconKind, label: string, value: string): string {
   if (!value || value === '—') return ''
   return `
     <div class="invoice-fact">
@@ -87,7 +91,20 @@ export function InvoiceHeader({ model, logoUrl }: InvoiceDocumentProps): string 
       <p class="invoice-header__number">
         <span>#</span><strong>${escapeHtml(model.invoiceNumber)}</strong>
       </p>
+      <p class="invoice-chips">
+        ${statusChip('Order', model.orderStatus, model.orderTone)}
+        ${statusChip('Payment', model.paymentLabel, model.paymentTone)}
+      </p>
     </header>`
+}
+
+function statusChip(label: string, value: string, tone: InvoiceTone): string {
+  return `
+    <span class="invoice-chip invoice-chip--${tone}">
+      <span class="invoice-chip__dot" aria-hidden="true"></span>
+      <span class="invoice-chip__label">${escapeHtml(label)}</span>
+      <strong>${escapeHtml(value)}</strong>
+    </span>`
 }
 
 export function InvoiceMeta({ model }: Pick<InvoiceDocumentProps, 'model'>): string {
@@ -118,8 +135,9 @@ export function InvoiceMeta({ model }: Pick<InvoiceDocumentProps, 'model'>): str
 
       <dl class="invoice-facts">
         ${factRow('calendar', 'Invoice date', escapeHtml(model.issueDate))}
-        ${factRow('clock', 'Due date', escapeHtml(model.dueDate))}
-        ${factRow('card', 'Payment method', escapeHtml(model.paymentMethod))}
+        ${factRow('card', 'Payment', escapeHtml(model.paymentMethod))}
+        ${factRow('truck', 'Delivery', escapeHtml(model.deliveryLabel))}
+        ${factRow('parcel', 'Courier', escapeHtml(model.courierLabel))}
       </dl>
     </section>`
 }
@@ -132,7 +150,9 @@ export function InvoiceItemsTable({ model }: Pick<InvoiceDocumentProps, 'model'>
         ? 'invoice-items--sparse'
       : model.items.length === 4
         ? 'invoice-items--balanced'
-        : ''
+        : model.items.length >= 8
+          ? 'invoice-items--dense'
+          : ''
   const rows = model.items
     .map((item) => {
       const variant = itemVariant(item)
@@ -188,44 +208,79 @@ function summaryRow(label: string, value: string, className = ''): string {
     </div>`
 }
 
+function summaryLabel(label: string, hint: string): string {
+  return hint
+    ? `${escapeHtml(label)} <span class="invoice-summary__hint">${escapeHtml(hint)}</span>`
+    : escapeHtml(label)
+}
+
+function summaryRowHtml(labelHtml: string, value: string, className = ''): string {
+  return `
+    <div${className ? ` class="${className}"` : ''}>
+      <dt>${labelHtml}</dt>
+      <dd>${value}</dd>
+    </div>`
+}
+
 export function InvoiceSummary({ model }: Pick<InvoiceDocumentProps, 'model'>): string {
+  const units = model.itemCount === 1 ? '1 item' : `${model.itemCount} items`
   const rows: string[] = [
-    summaryRow('Subtotal', formatBdt(model.subtotal)),
-    summaryRow('Shipping', formatBdt(model.deliveryCharge)),
+    summaryRowHtml(summaryLabel('Subtotal', units), formatBdt(model.subtotal)),
+    summaryRowHtml(summaryLabel('Delivery', model.deliveryArea), formatBdt(model.deliveryCharge)),
   ]
 
+  // A "- ৳0" discount line is noise on a printed bill; show it only when it applies.
   if (model.discount > 0) {
-    const discountLabel = model.couponCode ? `Discount (${model.couponCode})` : 'Discount'
-    rows.push(summaryRow(discountLabel, `- ${formatBdt(model.discount)}`))
-  } else {
-    rows.push(summaryRow('Discount', `- ${formatBdt(0)}`))
+    rows.push(
+      summaryRowHtml(
+        summaryLabel('Discount', model.couponCode),
+        `- ${formatBdt(model.discount)}`,
+        'invoice-summary__saving',
+      ),
+    )
   }
-
-  const showPartial =
-    model.advancePaid > 0 && model.dueAmount > 0 && model.dueAmount !== model.grandTotal
 
   rows.push(`<div class="invoice-summary__divider" aria-hidden="true"><span></span></div>`)
 
-  if (showPartial) {
-    rows.push(summaryRow('Amount paid', formatBdt(model.advancePaid)))
-    rows.push(summaryRow('Amount due', formatBdt(model.dueAmount), 'invoice-summary__total'))
-  } else {
-    if (model.advancePaid > 0) {
-      rows.push(summaryRow('Amount paid', formatBdt(model.advancePaid)))
-    }
+  const partlyPaid = model.amountPaid > 0 && model.amountDue > 0
+  if (partlyPaid) {
+    rows.push(summaryRow('Total', formatBdt(model.grandTotal), 'invoice-summary__subtotal'))
+    rows.push(summaryRow('Advance paid', `- ${formatBdt(model.amountPaid)}`))
+    rows.push(
+      summaryRow(
+        model.isCashOnDelivery ? 'Due on delivery' : 'Balance due',
+        formatBdt(model.amountDue),
+        'invoice-summary__total',
+      ),
+    )
+  } else if (model.stamp === 'Paid') {
+    rows.push(summaryRow('Total paid', formatBdt(model.grandTotal), 'invoice-summary__total'))
+  } else if (model.stamp) {
     rows.push(summaryRow('Total', formatBdt(model.grandTotal), 'invoice-summary__total'))
+  } else {
+    rows.push(summaryRow('Total payable', formatBdt(model.grandTotal), 'invoice-summary__total'))
   }
+
+  const customerNote = model.customerNote
+    ? `<p class="invoice-note"><span>Your note</span>${escapeHtml(model.customerNote)}</p>`
+    : ''
+  const stamp = model.stamp
+    ? `<p class="invoice-stamp invoice-stamp--${model.stamp.toLowerCase()}" aria-label="${escapeHtml(model.stamp)}">${escapeHtml(model.stamp)}</p>`
+    : ''
 
   return `
     <section class="invoice-closing" aria-label="Invoice summary">
       <div class="invoice-thanks invoice-panel">
         <p class="invoice-thanks__title">Thank you</p>
-        <p>for your trust and continued support.</p>
+        <p class="invoice-thanks__sub">for your trust and continued support.</p>
+        <p class="invoice-pay-note invoice-pay-note--${model.paymentTone}">${escapeHtml(model.paymentNote)}</p>
+        ${customerNote}
       </div>
 
       <dl class="invoice-summary invoice-panel">
         ${rows.join('')}
       </dl>
+      ${stamp}
     </section>`
 }
 
@@ -239,19 +294,26 @@ export function InvoiceFooter({ model }: Pick<InvoiceDocumentProps, 'model'>): s
     { icon: 'mail' as const, text: email },
   ].filter((item) => item.text)
 
+  const returnsUrl = `${model.brand.websiteDisplay.replace(/\/$/, '')}/returns`
+
   return `
-    <footer class="invoice-footer">
-      <address>
-        ${items
-          .map(
-            (item) => `
-          <span class="invoice-footer__item">
-            <span class="invoice-footer__icon">${footerIcon(item.icon)}</span>
-            ${escapeHtml(item.text)}
-          </span>`,
-          )
-          .join('')}
-      </address>
+    <footer class="invoice-footer-wrap">
+      <div class="invoice-footer">
+        <address>
+          ${items
+            .map(
+              (item) => `
+            <span class="invoice-footer__item">
+              <span class="invoice-footer__icon">${footerIcon(item.icon)}</span>
+              ${escapeHtml(item.text)}
+            </span>`,
+            )
+            .join('')}
+        </address>
+      </div>
+      <p class="invoice-fineprint">
+        Computer-generated invoice — no signature required · Exchange &amp; returns: ${escapeHtml(returnsUrl)}
+      </p>
     </footer>`
 }
 

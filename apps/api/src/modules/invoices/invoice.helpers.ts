@@ -66,7 +66,28 @@ export interface InvoiceViewModel {
   adminNote: string
   showToolbar: boolean
   autoPrint: boolean
+  /** Units across every line (a line with quantity 3 counts 3). */
+  itemCount: number
+  /** "Inside Dhaka", "Outside Dhaka · Same day", … */
+  deliveryLabel: string
+  /** Provider + tracking, only for a real booking (never DEV-* stubs or failed bookings). */
+  courierLabel: string
+  /** Short customer-facing payment state, e.g. "Pay on delivery", "Paid". */
+  paymentLabel: string
+  paymentTone: InvoiceTone
+  orderTone: InvoiceTone
+  /** What the customer has actually paid towards this invoice. */
+  amountPaid: number
+  /** What is still owed. 0 for settled, cancelled and refunded orders. */
+  amountDue: number
+  /** Plain-English payment instruction shown beside the totals. */
+  paymentNote: string
+  /** Big stamp over the totals, only for a final state the data proves. */
+  stamp: '' | 'Paid' | 'Cancelled' | 'Refunded'
+  isCashOnDelivery: boolean
 }
+
+export type InvoiceTone = 'positive' | 'neutral' | 'attention' | 'negative'
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH_ON_DELIVERY: 'Cash on Delivery',
@@ -126,15 +147,192 @@ function normalizeAddressToken(value: string): string {
   return value.toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
+/** Lowercased words of a locality, punctuation dropped. Unicode-aware so Bangla works too. */
+function localityWords(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+}
+
+/**
+ * True when the street line already names this place as whole words —
+ * "…Uttara, Dhaka 1230" already says "Dhaka", so appending the district again
+ * printed "…Dhaka 1230, Bangladesh, Dhaka" on the invoice.
+ *
+ * Kept local to the invoice on purpose: the shared `formatCleanAddress` treats
+ * "Dhaka 1230" and "Dhaka" as different places, which is right for courier
+ * address composition and is covered by its own tests.
+ */
+function streetAlreadyNames(street: string, place: string | null | undefined): boolean {
+  const needle = localityWords(place ?? '')
+  if (!needle) return true
+  return ` ${localityWords(street)} `.includes(` ${needle} `)
+}
+
 /** Dedupe street / city / district crumbs so invoice addresses stay readable. */
 function formatShippingAddress(order: InvoiceOrder): string {
-  return formatCleanAddress(
-    order.shippingAddress,
+  const street = order.shippingAddress ?? ''
+  const extras = [
     order.shippingCity,
     order.shippingDistrict,
     order.shippingDivision,
     order.shippingPostal,
-  )
+  ].filter((place) => !streetAlreadyNames(street, place))
+  return formatCleanAddress(street, ...extras)
+}
+
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  PENDING: 'Pending',
+  CONFIRMED: 'Confirmed',
+  PROCESSING: 'Processing',
+  PACKED: 'Packed',
+  SHIPPED: 'Shipped',
+  COURIER_BOOKED: 'Handed to courier',
+  PICKED_UP: 'Picked up',
+  IN_TRANSIT: 'In transit',
+  OUT_FOR_DELIVERY: 'Out for delivery',
+  DELIVERED: 'Delivered',
+  RETURNED: 'Returned',
+  CANCELLED: 'Cancelled',
+  REFUNDED: 'Refunded',
+}
+
+function orderTone(status: string): InvoiceTone {
+  if (status === 'DELIVERED') return 'positive'
+  if (status === 'CANCELLED' || status === 'RETURNED' || status === 'REFUNDED') return 'negative'
+  if (status === 'PENDING') return 'attention'
+  return 'neutral'
+}
+
+const COURIER_LABELS: Record<string, string> = {
+  STEADFAST: 'Steadfast',
+  PATHAO: 'Pathao',
+  REDX: 'RedX',
+  PAPERFLY: 'Paperfly',
+  SUNDARBAN: 'Sundarban',
+  SA_PARIBAHAN: 'SA Paribahan',
+  MANUAL: 'Courier',
+}
+
+/** Real courier booking only: a DEV-* stub or a failed booking is not a tracking number. */
+function courierLabel(order: InvoiceOrder): string {
+  const courier = order.courier
+  if (!courier) return ''
+  if (courier.status === 'FAILED' || courier.status === 'CANCELLED') return ''
+  const tracking = courier.trackingCode?.trim() || courier.consignmentId?.trim() || ''
+  if (!tracking || /^DEV-/i.test(tracking)) return ''
+  const provider = COURIER_LABELS[courier.provider] ?? humanizeEnum(courier.provider.toLowerCase())
+  return `${provider} · ${tracking}`
+}
+
+interface PaymentPicture {
+  amountPaid: number
+  amountDue: number
+  paymentLabel: string
+  paymentTone: InvoiceTone
+  paymentNote: string
+  stamp: InvoiceViewModel['stamp']
+}
+
+/**
+ * One honest reading of "what is paid, what is owed" for the invoice.
+ *
+ * Gateway orders (bKash, SSLCommerz…) are marked PAID without an advance
+ * amount, so PAID alone means the whole total was received. A COD order can
+ * carry an advance (usually the delivery charge) while still UNPAID.
+ */
+function paymentPicture(order: InvoiceOrder, grandTotal: number, method: string): PaymentPicture {
+  const advance = Math.max(0, Number(order.advanceAmount ?? 0))
+  const isCod = order.paymentMethod === 'CASH_ON_DELIVERY'
+  const cancelled = order.status === 'CANCELLED'
+  const refunded = order.paymentStatus === 'REFUNDED' || order.status === 'REFUNDED'
+
+  if (cancelled) {
+    return {
+      amountPaid: 0,
+      amountDue: 0,
+      paymentLabel: refunded ? 'Refunded' : 'Cancelled',
+      paymentTone: 'negative',
+      paymentNote: refunded
+        ? 'This order was cancelled and the payment refunded. Nothing is payable.'
+        : 'This order was cancelled. Nothing is payable on this invoice.',
+      stamp: 'Cancelled',
+    }
+  }
+
+  if (refunded) {
+    return {
+      amountPaid: 0,
+      amountDue: 0,
+      paymentLabel: 'Refunded',
+      paymentTone: 'negative',
+      paymentNote: 'The payment for this order was refunded. Nothing is payable.',
+      stamp: 'Refunded',
+    }
+  }
+
+  const paidInFull = order.paymentStatus === 'PAID' || (advance > 0 && advance >= grandTotal)
+  if (paidInFull) {
+    return {
+      amountPaid: grandTotal,
+      amountDue: 0,
+      paymentLabel: 'Paid',
+      paymentTone: 'positive',
+      paymentNote: isCod
+        ? 'Paid in full. Nothing to pay on delivery.'
+        : `Paid in full via ${method}. Nothing to pay on delivery.`,
+      stamp: 'Paid',
+    }
+  }
+
+  const amountPaid = Math.min(advance, grandTotal)
+  const amountDue = Math.max(0, grandTotal - amountPaid)
+  const due = formatBdt(amountDue)
+
+  if (amountPaid > 0) {
+    return {
+      amountPaid,
+      amountDue,
+      paymentLabel: 'Advance paid',
+      paymentTone: 'attention',
+      paymentNote: isCod
+        ? `${formatBdt(amountPaid)} advance received. Please pay the remaining ${due} in cash when your parcel arrives.`
+        : `${formatBdt(amountPaid)} advance received. ${due} is still due.`,
+      stamp: '',
+    }
+  }
+
+  if (order.paymentStatus === 'FAILED') {
+    return {
+      amountPaid: 0,
+      amountDue,
+      paymentLabel: 'Payment failed',
+      paymentTone: 'negative',
+      paymentNote: `The ${method} payment did not go through. ${due} is still due.`,
+      stamp: '',
+    }
+  }
+
+  if (isCod) {
+    return {
+      amountPaid: 0,
+      amountDue,
+      paymentLabel: 'Pay on delivery',
+      paymentTone: 'attention',
+      paymentNote: `Please pay ${due} in cash when you receive your parcel.`,
+      stamp: '',
+    }
+  }
+
+  return {
+    amountPaid: 0,
+    amountDue,
+    paymentLabel: order.paymentStatus === 'PENDING' ? 'Payment pending' : 'Unpaid',
+    paymentTone: 'attention',
+    paymentNote: `${due} is due via ${method}.`,
+    stamp: '',
+  }
 }
 
 function formatShippingCityArea(order: InvoiceOrder): string {
@@ -191,6 +389,8 @@ export function buildInvoiceViewModel(input: {
 
   const shippingAddress = formatShippingAddress(order)
   const shippingCityArea = formatShippingCityArea(order)
+  const payment = paymentPicture(order, grandTotal, paymentMethod)
+  const deliveryArea = order.isInsideDhaka ? 'Inside Dhaka' : 'Outside Dhaka'
 
   return {
     brand: SPLARO_INVOICE_BRAND,
@@ -200,7 +400,7 @@ export function buildInvoiceViewModel(input: {
     orderId: order.id,
     issueDate: formatInvoiceDate(order.createdAt),
     dueDate: formatInvoiceDate(order.createdAt),
-    orderStatus: humanizeEnum(order.status),
+    orderStatus: ORDER_STATUS_LABELS[order.status] ?? humanizeEnum(order.status.toLowerCase()),
     orderStatusKey: order.status,
     paymentStatus: humanizeEnum(order.paymentStatus),
     paymentStatusKey: order.paymentStatus,
@@ -214,7 +414,7 @@ export function buildInvoiceViewModel(input: {
     shippingPhone: order.shippingPhone,
     shippingAddress,
     shippingCityArea: shippingCityArea || order.shippingCity,
-    deliveryArea: order.isInsideDhaka ? 'Inside Dhaka' : 'Outside Dhaka',
+    deliveryArea,
     courierPartner: order.courier?.provider ? humanizeEnum(order.courier.provider) : '—',
     courierTracking:
       order.courier?.trackingCode?.trim() ||
@@ -234,6 +434,17 @@ export function buildInvoiceViewModel(input: {
     adminNote: order.adminNotes?.trim() || '',
     showToolbar: input.showToolbar ?? true,
     autoPrint: input.autoPrint ?? false,
+    itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+    deliveryLabel: order.isSameDay ? `${deliveryArea} · Same day` : deliveryArea,
+    courierLabel: courierLabel(order),
+    paymentLabel: payment.paymentLabel,
+    paymentTone: payment.paymentTone,
+    orderTone: orderTone(order.status),
+    amountPaid: payment.amountPaid,
+    amountDue: payment.amountDue,
+    paymentNote: payment.paymentNote,
+    stamp: payment.stamp,
+    isCashOnDelivery: order.paymentMethod === 'CASH_ON_DELIVERY',
   }
 }
 

@@ -112,8 +112,14 @@ const invoiceStyles = `
 
   .invoice-toolbar {
     position: sticky; top: 10px; z-index: 20;
-    display: flex; justify-content: center;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
     width: min(170mm, 100%); margin: 0 auto 12px;
+  }
+
+  .invoice-toolbar button.invoice-toolbar__ghost {
+    background: rgba(255, 250, 242, 0.92);
+    color: var(--invoice-espresso);
+    box-shadow: 0 6px 16px rgba(30, 22, 16, 0.08);
   }
 
   .invoice-toolbar button {
@@ -202,7 +208,8 @@ const invoiceStyles = `
 
   .invoice-edge-ribbon {
     position: absolute;
-    z-index: 3;
+    /* Behind the content layer: the ribbon shows in the gaps but never crosses text. */
+    z-index: 1;
     width: 112mm;
     height: 40mm;
     overflow: visible;
@@ -230,7 +237,7 @@ const invoiceStyles = `
 
   .invoice-edge-ribbon--bottom {
     right: -22mm;
-    bottom: -6mm;
+    bottom: -13mm;
     transform: rotate(-5deg);
   }
 
@@ -347,6 +354,53 @@ const invoiceStyles = `
     font-variant-numeric: tabular-nums;
   }
 
+  .invoice-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.6mm;
+    margin-top: 1.6mm;
+  }
+
+  .invoice-chip {
+    --chip-ink: var(--invoice-gold-deep);
+    --chip-line: rgba(154, 120, 68, 0.45);
+    --chip-fill: rgba(255, 250, 240, 0.62);
+    display: inline-flex;
+    align-items: center;
+    gap: 1.1mm;
+    padding: 0.7mm 2.4mm 0.7mm 1.8mm;
+    border: 0.22mm solid var(--chip-line);
+    border-radius: 999px;
+    background: var(--chip-fill);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+    color: var(--invoice-muted);
+    font-size: 1.85mm;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+  }
+
+  .invoice-chip strong {
+    color: var(--chip-ink);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .invoice-chip__label { text-transform: uppercase; letter-spacing: 0.14em; font-size: 1.6mm; }
+
+  .invoice-chip__dot {
+    width: 1.5mm;
+    height: 1.5mm;
+    border-radius: 50%;
+    background: var(--chip-ink);
+    box-shadow: 0 0 0 0.5mm color-mix(in srgb, var(--chip-ink) 18%, transparent);
+  }
+
+  .invoice-chip--positive { --chip-ink: #3f6a3c; --chip-line: rgba(63, 106, 60, 0.42); --chip-fill: rgba(236, 244, 230, 0.75); }
+  .invoice-chip--negative { --chip-ink: #8a3a2c; --chip-line: rgba(138, 58, 44, 0.42); --chip-fill: rgba(248, 232, 226, 0.75); }
+  .invoice-chip--attention { --chip-ink: #8a5a14; --chip-line: rgba(160, 112, 40, 0.5); --chip-fill: rgba(252, 241, 216, 0.8); }
+
   .invoice-status {
     margin-top: 1.4mm;
     padding: 0.7mm 2.4mm;
@@ -452,10 +506,11 @@ const invoiceStyles = `
 
   .invoice-fact {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* Label keeps its width; a long value (courier + tracking) wraps instead of overlapping it. */
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 3mm;
-    min-height: 10mm;
+    min-height: 8.6mm;
     border-bottom: 0.2mm dashed rgba(154, 120, 68, 0.3);
   }
 
@@ -475,7 +530,7 @@ const invoiceStyles = `
     font-size: 2.55mm;
     font-weight: 700;
     text-align: right;
-    max-width: 42mm;
+    min-width: 0;
     overflow-wrap: anywhere;
   }
 
@@ -587,6 +642,25 @@ const invoiceStyles = `
     height: 20mm;
   }
 
+  /* Long orders: tighter rows so ~10 lines still print on one sheet. */
+  .invoice-items--dense td {
+    height: 13mm;
+    padding-top: 1.4mm;
+    padding-bottom: 1.4mm;
+  }
+
+  .invoice-items--dense .invoice-item__thumb {
+    width: 10mm;
+    height: 10.5mm;
+  }
+
+  .invoice-items--dense .invoice-item__copy strong {
+    font-size: 2.8mm;
+    -webkit-line-clamp: 1;
+  }
+
+  .invoice-items--dense .invoice-item__copy::after { display: none; }
+
   .invoice-item { display: flex; align-items: center; gap: 2.8mm; }
 
   .invoice-item__thumb {
@@ -659,8 +733,9 @@ const invoiceStyles = `
   .invoice-items__empty { color: var(--invoice-muted); text-align: center; }
 
   .invoice-closing {
+    position: relative;
     display: grid;
-    grid-template-columns: 58mm minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
     align-items: stretch;
     gap: 4mm;
     margin-top: 0;
@@ -669,13 +744,84 @@ const invoiceStyles = `
     page-break-inside: avoid;
   }
 
+  .invoice-thanks > * { position: relative; z-index: 1; }
+
+  .invoice-thanks__sub {
+    margin-top: 1mm;
+    color: var(--invoice-muted);
+    font-size: 1.85mm;
+  }
+
+  .invoice-pay-note {
+    width: 100%;
+    margin-top: 2.2mm;
+    padding: 1.6mm 2.4mm;
+    border: 0.22mm solid rgba(154, 120, 68, 0.42);
+    border-left-width: 0.9mm;
+    border-radius: 1.2mm;
+    background: rgba(255, 251, 244, 0.78);
+    color: var(--invoice-espresso);
+    font-size: 2.1mm;
+    font-weight: 600;
+    line-height: 1.45;
+    text-align: left;
+  }
+
+  .invoice-pay-note--positive { border-color: rgba(63, 106, 60, 0.5); }
+  .invoice-pay-note--negative { border-color: rgba(138, 58, 44, 0.5); }
+  .invoice-pay-note--attention { border-color: rgba(160, 112, 40, 0.6); }
+
+  .invoice-note {
+    width: 100%;
+    margin-top: 1.4mm;
+    color: var(--invoice-muted);
+    font-size: 1.95mm;
+    line-height: 1.45;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .invoice-note span {
+    display: block;
+    color: var(--invoice-gold-deep);
+    font-size: 1.6mm;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .invoice-stamp {
+    position: absolute;
+    z-index: 4;
+    top: -4mm;
+    right: 4mm;
+    padding: 1.2mm 3.6mm;
+    border: 0.6mm double currentColor;
+    border-radius: 1.4mm;
+    color: rgba(63, 106, 60, 0.82);
+    font-family: var(--invoice-serif);
+    font-size: 4.4mm;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-indent: 0.24em;
+    line-height: 1;
+    text-transform: uppercase;
+    transform: rotate(-9deg);
+    background: rgba(255, 252, 246, 0.35);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+
+  .invoice-stamp--cancelled,
+  .invoice-stamp--refunded { color: rgba(138, 58, 44, 0.8); }
+
   .invoice-thanks {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 2mm 3mm;
+    padding: 3mm 3.6mm;
     max-width: none;
     min-height: 25mm;
     background-image:
@@ -728,6 +874,23 @@ const invoiceStyles = `
   .invoice-summary dd {
     color: var(--invoice-espresso);
     font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  .invoice-summary__hint {
+    margin-left: 0.8mm;
+    color: rgba(68, 56, 47, 0.72);
+    font-size: 1.75mm;
+    font-weight: 500;
+  }
+
+  .invoice-summary__hint::before { content: "· "; color: var(--invoice-gold); }
+
+  .invoice-summary__saving dd { color: #3f6a3c; }
+
+  .invoice-summary__subtotal dt,
+  .invoice-summary__subtotal dd {
+    color: var(--invoice-espresso);
     font-weight: 700;
   }
 
@@ -787,6 +950,20 @@ const invoiceStyles = `
     color: #ffe4ab;
     filter: none;
     text-shadow: 0 1px 0 rgba(0,0,0,0.3);
+  }
+
+  .invoice-footer-wrap {
+    display: grid;
+    gap: 1.6mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .invoice-fineprint {
+    color: rgba(68, 56, 47, 0.78);
+    font-size: 1.7mm;
+    letter-spacing: 0.03em;
+    text-align: center;
   }
 
   .invoice-footer {
@@ -900,6 +1077,8 @@ const invoiceStyles = `
     }
 
     .invoice-document {
+      display: flex;
+      flex-direction: column;
       width: 100%;
       min-height: 297mm;
       padding: 10mm 15mm 9mm;
@@ -907,9 +1086,40 @@ const invoiceStyles = `
       box-shadow: none;
     }
 
-    .invoice-document__content { min-height: 0; }
+    /* Spare page height goes above the footer, so the contact strip always sits at the foot of the sheet. */
+    .invoice-document__content { flex: 1 1 auto; min-height: 0; }
     .invoice-closing { margin-top: 0; }
-    .invoice-footer { margin-top: 0; }
+    .invoice-footer-wrap { margin-top: auto; }
+
+    /* Ink-saver print: white paper, no leather texture or ribbons — same layout, crisp gold lines. */
+    html.invoice-ink, html.invoice-ink body { background: #fff !important; }
+    html.invoice-ink body::before { background: #fff; }
+    html.invoice-ink body::after { border-style: solid; border-width: 0.25mm; border-color: rgba(150, 118, 70, 0.5); }
+    html.invoice-ink .invoice-document { background: #fff; }
+    html.invoice-ink .invoice-document__leather,
+    html.invoice-ink .invoice-document__light,
+    html.invoice-ink .invoice-document__stitch--inner,
+    html.invoice-ink .invoice-edge-ribbon { display: none; }
+    html.invoice-ink .invoice-document__stitch--outer { display: none; }
+    html.invoice-ink .invoice-panel,
+    html.invoice-ink .invoice-footer,
+    html.invoice-ink .invoice-items th,
+    html.invoice-ink .invoice-thanks,
+    html.invoice-ink .invoice-header__number,
+    html.invoice-ink .invoice-pay-note {
+      background: #fff !important;
+      box-shadow: none !important;
+    }
+    html.invoice-ink .invoice-panel::before,
+    html.invoice-ink .invoice-footer::before { border-style: solid; border-width: 0.15mm; border-color: rgba(150, 118, 70, 0.28); }
+    html.invoice-ink .invoice-summary__total {
+      background: #fff !important;
+      border: 0.4mm solid var(--invoice-gold-deep);
+    }
+    html.invoice-ink .invoice-summary__total dt { color: var(--invoice-gold-deep); }
+    html.invoice-ink .invoice-summary__total dd { color: var(--invoice-espresso); text-shadow: none; }
+    html.invoice-ink .invoice-header__logo { filter: none; }
+    html.invoice-ink .invoice-stamp { background: transparent; }
 
     .invoice-items { overflow: visible; }
     .invoice-items thead { display: table-header-group; }
@@ -926,6 +1136,43 @@ const invoiceStyles = `
   }
 `
 
+/** Item row heights (mm) per table density class — mirrors `.invoice-items--*` in the styles. */
+function itemRowHeightMm(count: number): number {
+  if (count <= 2) return 23
+  if (count === 3) return 28
+  if (count === 4) return 24
+  if (count >= 8) return 13
+  return 17.5
+}
+
+/**
+ * Sheet height for print / PDF, sized to the content so a one-item bill is not
+ * a mostly blank A4 page. Every optional block that adds height is counted, and
+ * a safety margin keeps a slightly taller render on one sheet — spare space
+ * ends up above the footer, which is pinned to the bottom of the page. Long
+ * orders cap at A4 and flow onto further A4 pages with the table head repeated.
+ */
+export function estimatePrintPageHeightMm(model: InvoiceViewModel): number {
+  const count = Math.max(1, model.items.length)
+  const BASE = 160 // header, bill-to, table head, totals, footer and page padding
+  const SAFETY = 8
+  let height = BASE + count * itemRowHeightMm(count) + SAFETY
+
+  // The thank-you panel and the totals panel sit side by side, so the taller one wins.
+  const partlyPaid = model.amountPaid > 0 && model.amountDue > 0
+  const noteLines = model.customerNote ? Math.ceil(model.customerNote.length / 70) : 0
+  const leftGrowth = (noteLines ? 4 + noteLines * 3 : 0) + (partlyPaid ? 3 : 0)
+  const rightGrowth = (model.discount > 0 ? 4.5 : 0) + (partlyPaid ? 9 : 0)
+  height += Math.max(leftGrowth, rightGrowth)
+
+  // Bill-to address wraps at roughly 70 characters a line.
+  if (model.customerAddress.length > 70) {
+    height += 4 * Math.ceil((model.customerAddress.length - 70) / 70)
+  }
+
+  return Math.min(297, Math.ceil(height))
+}
+
 /**
  * Premium A4 invoice document. Existing service architecture remains unchanged:
  * order -> typed view model -> semantic document components -> HTML/PDF.
@@ -940,9 +1187,7 @@ export function generateInvoiceHTML(
   const autoPrint = options.autoPrint ?? model.autoPrint
   const logoUrl = premiumLogoUrl(model.siteUrl)
   const leatherUrl = invoiceLeatherGrainDataUri(model.siteUrl)
-  const printableItemCount = Math.max(1, model.items.length)
-  const printPageHeightMm =
-    printableItemCount >= 5 ? 297 : 190 + (printableItemCount - 1) * 27
+  const printPageHeightMm = estimatePrintPageHeightMm(model)
   const dynamicPrintStyles = `
     @media print {
       @page { size: 210mm ${printPageHeightMm}mm; margin: 0; }
@@ -965,7 +1210,10 @@ export function generateInvoiceHTML(
 <body>
   ${
     showToolbar
-      ? '<div class="invoice-toolbar"><button type="button" onclick="window.print()">Print / Save PDF</button></div>'
+      ? `<div class="invoice-toolbar">
+    <button type="button" data-print="full">Print / Save PDF</button>
+    <button type="button" class="invoice-toolbar__ghost" data-print="ink" title="White paper, no texture — saves printer ink">Ink-saver print</button>
+  </div>`
       : ''
   }
   <main class="invoice-shell">${document}</main>
@@ -986,6 +1234,15 @@ export function generateInvoiceHTML(
       fitInvoiceToViewport();
       window.addEventListener('resize', fitInvoiceToViewport, { passive: true });
       window.addEventListener('orientationchange', fitInvoiceToViewport, { passive: true });
+
+      const root = document.documentElement;
+      window.addEventListener('afterprint', () => root.classList.remove('invoice-ink'));
+      document.querySelectorAll('[data-print]').forEach((button) => {
+        button.addEventListener('click', () => {
+          root.classList.toggle('invoice-ink', button.getAttribute('data-print') === 'ink');
+          window.print();
+        });
+      });
     })();
   </script>
   ${
