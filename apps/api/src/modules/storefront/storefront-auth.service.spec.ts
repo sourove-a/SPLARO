@@ -516,6 +516,37 @@ describe('StorefrontAuthService signup', () => {
     expect(result.user.needsPhone).toBe(true)
   })
 
+  it('mails a verification link right after an email signup, without waiting on it', async () => {
+    const { service, customers } = buildService({})
+    customers.registerWithoutPhone.mockResolvedValue(created)
+    const send = jest
+      .spyOn(service, 'sendEmailVerification')
+      .mockResolvedValue({ success: true, message: 'sent', expiresIn: 7200 })
+
+    const result = await service.signup('store-1', {
+      name: 'Shopper Example',
+      email: 'shopper@example.com',
+      password: 'secret123',
+    })
+
+    expect(send).toHaveBeenCalledWith('store-1', 'session-token')
+    expect(result.sessionToken).toBe('session-token')
+  })
+
+  it('still signs the shopper up when the verification email fails', async () => {
+    const { service, customers } = buildService({})
+    customers.registerWithoutPhone.mockResolvedValue(created)
+    jest.spyOn(service, 'sendEmailVerification').mockRejectedValue(new Error('SMTP down'))
+
+    const result = await service.signup('store-1', {
+      name: 'Shopper Example',
+      email: 'shopper@example.com',
+      password: 'secret123',
+    })
+
+    expect(result.sessionToken).toBe('session-token')
+  })
+
   it('still rejects a malformed phone when one is given', async () => {
     const { service, customers } = buildService({})
     await expect(

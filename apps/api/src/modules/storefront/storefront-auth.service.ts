@@ -185,6 +185,7 @@ export class StorefrontAuthService {
     if (!phone) {
       const created = await this.customers.registerWithoutPhone({ name, email, passwordHash })
       const session = await this.createSession(created.id)
+      this.sendWelcomeVerification(storeId, session.sessionToken)
       return {
         sessionToken: session.sessionToken,
         expiresAt: session.expiresAt.toISOString(),
@@ -224,11 +225,21 @@ export class StorefrontAuthService {
     if (!persisted) throw new BadRequestException('Signup failed — account was not saved')
 
     const session = await this.createSession(user.id)
+    this.sendWelcomeVerification(storeId, session.sessionToken)
     return {
       sessionToken: session.sessionToken,
       expiresAt: session.expiresAt.toISOString(),
       user: this.toAuthUser(user, customer.id, customer.loyaltyTier),
     }
+  }
+
+  /**
+   * Email signups get a verification link straight away. Verifying is optional
+   * (it only adds the badge), so this never blocks or fails the signup — a send
+   * error is logged and the shopper can resend from their account.
+   */
+  private sendWelcomeVerification(storeId: string, sessionToken: string) {
+    fireAndForget(this.sendEmailVerification(storeId, sessionToken), 'signup verification email')
   }
 
   async login(storeId: string, input: { identifier: string; password: string }) {
