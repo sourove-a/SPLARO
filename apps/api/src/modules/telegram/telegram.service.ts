@@ -28,10 +28,14 @@ import { TelegramIntegrationService } from '../integrations/telegram-integration
 import TelegramBot from 'node-telegram-bot-api'
 import type {
   Chat,
+  ForceReply,
   InlineKeyboardMarkup,
   Message,
+  ReplyKeyboardMarkup,
+  ReplyKeyboardRemove,
   Update,
 } from 'node-telegram-bot-api'
+import { buildIconMap, decorateMarkup, keyboardHasIcons, toClassicHtml, toRichHtml, type TgIconMap } from './telegram-rich'
 import { escapeTelegramHtml, mapStaffRoleToTelegram, maskTelegramId, stripTelegramHtml } from './telegram.util'
 import {
   formatNewOrderTelegramMessage,
@@ -178,8 +182,25 @@ interface TelegramCtx extends TgScreenTarget {
   toast?: (text?: string, alert?: boolean) => Promise<boolean>
 }
 
-/** Telegram refuses the whole message over one bad entity — same class as a parse error. */
-const TG_ENTITY_ERROR = /can't parse entities|unsupported start tag|ENTITY_TEXT_INVALID|CUSTOM_EMOJI_INVALID/i
+/** The message an edit aimed at is gone or can no longer change — draw a new one. */
+const TG_EDIT_GONE =
+  /message to edit not found|message can't be edited|MESSAGE_ID_INVALID|there is no text in the message to edit/i
+
+type TgAnyMarkup = InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply
+
+/** One way of drawing a screen; `deliver` tries them best first. */
+interface TgAttempt {
+  look: 'rich-icons' | 'rich' | 'classic-icons' | 'classic' | 'plain'
+  /** Rich message HTML — set for the two rich looks. */
+  rich?: string
+  /** Message text for the classic and plain looks. */
+  text?: string
+  /** Send `text` with parse_mode HTML. */
+  html?: boolean
+  markup?: TgAnyMarkup
+  /** This look carries live icons (buttons or heading). */
+  icons?: boolean
+}
 
 /** 🎉 confetti — Telegram's public message effect, private chats only. */
 const TG_EFFECT_CONFETTI = '5046509860389126442'
@@ -202,6 +223,12 @@ function tgErrorDetail(err: unknown, fallback: string): string {
 export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
   private readonly logger = new Logger(TelegramService.name)
   private bot: TelegramBot | null = null
+  /** Telegram's topic icons by emoji — the live icons on buttons and headings. */
+  private topicIcons: TgIconMap = new Map()
+  /** 'unknown' until Telegram's first reply to a decorated keyboard shows whether icons stay. */
+  private iconsState: 'unknown' | 'on' | 'off' = 'unknown'
+  private richFailStreak = 0
+  private richPausedUntil = 0
   private botTokenSource: 'env' | 'database' | 'none' = 'none'
   private lastDeliveryStatus: 'success' | 'failed' | 'none' = 'none'
   private lastDeliveryError: string | null = null
@@ -260,6 +287,7 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
       pollingEnv !== '0'
     this.bot = new TelegramBot(token, usePolling ? { polling: true } : {})
     void this.bot.setMyCommands(BOT_COMMANDS).catch(() => undefined)
+    void this.loadTopicIcons()
     this.registerCommands()
 
     if (webhookUrl) {
@@ -396,14 +424,13 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
 
 
   /**
-   * Send with parse_mode HTML, and fall back to plain text when Telegram
-   * rejects the markup.
+   * Send a screen and report whether it arrived.
    *
    * Telegram answers 400 "can't parse entities" for the *whole* message if any
    * interpolated value contains a stray `<` or `&` — a customer named
    * "…<Udman>!" silently killed every /start reply, so the bot looked dead.
-   * Escaping at the template is the real fix; this is the net that stops one
-   * missed escape from ever losing a message again.
+   * Escaping at the template is the real fix; `deliver` is the net that stops
+   * one missed escape from ever losing a message again.
    */
   private async sendHtmlWithPlainFallback(
     chatId: string,
@@ -415,38 +442,217 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
 
   /**
    * sendHtmlWithPlainFallback that also returns the new message id, so the
-   * screen it drew can be edited in place by the next tap.
+   * screen it drew can be edited in place by the next tap. `classic` keeps
+   * the message a plain text message — input prompts need that, because the
+   * reply handler reads the prompt back from `reply_to_message.text`.
    */
   private async sendScreen(
     chatId: string,
     html: string,
     options: Record<string, unknown> = {},
+    look: { classic?: boolean } = {},
   ): Promise<number | null> {
-    if (!this.bot) return null
-    try {
-      const sent = await this.bot.sendMessage(chatId, html, { parse_mode: 'HTML', ...options })
-      return sent?.message_id ?? 0
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'unknown'
-      // ENTITY_TEXT_INVALID / CUSTOM_EMOJI_INVALID are the same class of failure
-      // as a parse error — Telegram refuses the whole message over one bad
-      // entity — so they must degrade to plain text instead of dropping a reply.
-      if (!TG_ENTITY_ERROR.test(message)) {
-        this.logger.error(`Telegram send failed (${maskTelegramId(chatId)}): ${message}`)
-        return null
+    const { reply_markup, link_preview_options, ...extra } = options as {
+      reply_markup?: TgAnyMarkup
+      link_preview_options?: { is_disabled?: boolean }
+    } & Record<string, unknown>
+    const result = await this.deliver(chatId, html, {
+      replyMarkup: reply_markup,
+      preview: link_preview_options ? link_preview_options.is_disabled === false : false,
+      classic: look.classic,
+      extra,
+    })
+    return result.ok ? result.messageId : null
+  }
+
+  /**
+   * Draw one screen as a new message or over `messageId`, best look first:
+   *
+   *   rich message with live icons → rich message → classic HTML with icons
+   *   → classic HTML → plain text
+   *
+   * A rich message draws real tables and headings (Bot API 10.1); button and
+   * heading icons need a Premium owner. Only a 400 moves to the next look —
+   * a network error, a 429 or a blocked bot fails at once instead of firing
+   * five requests. What failed is remembered: icons that Telegram dropped or
+   * refused switch off for the process, and rich messages pause for 15
+   * minutes after three screens in a row could not be drawn rich.
+   */
+  private async deliver(
+    chatId: string,
+    html: string,
+    opts: {
+      messageId?: number
+      replyMarkup?: TgAnyMarkup
+      /** A link preview is wanted — classic only, a rich message has none. */
+      preview?: boolean
+      classic?: boolean
+      /** Extra sendMessage fields (message_effect_id, reply_parameters…). */
+      extra?: Record<string, unknown>
+    } = {},
+  ): Promise<{ ok: true; messageId: number } | { ok: false; gone: boolean; error: string }> {
+    const bot = this.bot
+    if (!bot) return { ok: false, gone: false, error: 'Telegram bot is not running' }
+
+    const markup = opts.replyMarkup
+    const iconsOn = this.iconsState !== 'off' && this.topicIcons.size > 0
+    const decorated = iconsOn ? decorateMarkup(markup, this.topicIcons) : null
+    const classic = toClassicHtml(html)
+    const attempts: TgAttempt[] = []
+    if (!opts.classic && !opts.preview && Date.now() >= this.richPausedUntil) {
+      const richPlain = toRichHtml(html)
+      if (iconsOn) {
+        const richIcons = toRichHtml(html, this.topicIcons)
+        if (decorated?.changed || richIcons !== richPlain) {
+          attempts.push({ look: 'rich-icons', rich: richIcons, markup: decorated?.markup ?? markup, icons: true })
+        }
       }
-      this.logger.warn(
-        `Telegram HTML rejected (${maskTelegramId(chatId)}): ${message} — resending as plain text`,
+      attempts.push({ look: 'rich', rich: richPlain, markup })
+    }
+    if (decorated?.changed) attempts.push({ look: 'classic-icons', text: classic, html: true, markup: decorated.markup, icons: true })
+    attempts.push({ look: 'classic', text: classic, html: true, markup })
+    attempts.push({ look: 'plain', text: stripTelegramHtml(classic), markup })
+
+    const where = maskTelegramId(chatId)
+    const verb = opts.messageId ? 'edit' : 'send'
+    let lastError = 'unknown'
+    for (const attempt of attempts) {
+      try {
+        const sent = await this.sendAttempt(bot, chatId, attempt, opts)
+        this.noteDelivered(attempts[0]!, attempt, sent, decorated?.changed === true, chatId)
+        const messageId = typeof sent === 'object' && sent ? sent.message_id : undefined
+        return { ok: true, messageId: messageId ?? opts.messageId ?? 0 }
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : 'unknown'
+        // A Refresh with nothing new is still a success — the screen is current.
+        if (opts.messageId && /message is not modified/i.test(lastError)) {
+          return { ok: true, messageId: opts.messageId }
+        }
+        if (opts.messageId && TG_EDIT_GONE.test(lastError)) return { ok: false, gone: true, error: lastError }
+        if (!/\b400\b|Bad Request/i.test(lastError)) break
+        this.logger.warn(`Telegram ${attempt.look} ${verb} rejected (${where}): ${lastError}`)
+      }
+    }
+    this.logger.error(`Telegram ${verb} failed (${where}): ${lastError}`)
+    return { ok: false, gone: false, error: lastError }
+  }
+
+  private sendAttempt(
+    bot: TelegramBot,
+    chatId: string,
+    attempt: TgAttempt,
+    opts: { messageId?: number; preview?: boolean; extra?: Record<string, unknown> },
+  ): Promise<Message | boolean> {
+    const preview = { is_disabled: !opts.preview }
+    if (opts.messageId) {
+      // Passing no keyboard on an edit removes the old one — loading frames
+      // rely on that so a second tap cannot fire the same action twice.
+      const form = {
+        chat_id: chatId,
+        message_id: opts.messageId,
+        ...(attempt.markup ? { reply_markup: attempt.markup as InlineKeyboardMarkup } : {}),
+      }
+      if (attempt.rich !== undefined) return bot.editMessageText({ ...form, rich_message: { html: attempt.rich } })
+      return bot.editMessageText(attempt.text ?? '', {
+        ...form,
+        link_preview_options: preview,
+        ...(attempt.html ? { parse_mode: 'HTML' } : {}),
+      })
+    }
+    if (attempt.rich !== undefined) {
+      const { message_effect_id, reply_parameters, disable_notification } = (opts.extra ?? {}) as Record<string, never>
+      return bot.sendRichMessage(
+        chatId,
+        { html: attempt.rich },
+        {
+          ...(attempt.markup ? { reply_markup: attempt.markup } : {}),
+          ...(message_effect_id ? { message_effect_id } : {}),
+          ...(reply_parameters ? { reply_parameters } : {}),
+          ...(disable_notification ? { disable_notification } : {}),
+        },
       )
     }
+    return bot.sendMessage(chatId, attempt.text ?? '', {
+      ...opts.extra,
+      link_preview_options: preview,
+      ...(attempt.html ? { parse_mode: 'HTML' } : {}),
+      ...(attempt.markup ? { reply_markup: attempt.markup } : {}),
+    } as Parameters<TelegramBot['sendMessage']>[2])
+  }
+
+  /** Learn from which look got through, so the next screen starts with one that works. */
+  private noteDelivered(
+    first: TgAttempt,
+    used: TgAttempt,
+    sent: Message | boolean,
+    keyboardDecorated: boolean,
+    chatId: string,
+  ): void {
+    const usedRich = used.rich !== undefined
+    if (usedRich) {
+      this.richFailStreak = 0
+    } else if (first.rich !== undefined) {
+      this.richFailStreak += 1
+      if (this.richFailStreak >= 3) {
+        this.richFailStreak = 0
+        this.richPausedUntil = Date.now() + 15 * 60 * 1000
+        this.logger.warn('Telegram rich messages failed 3 screens in a row — classic look for 15 minutes')
+      }
+    }
+
+    if (first.icons && !used.icons && this.iconsState !== 'off') {
+      this.iconsState = 'off'
+      this.logger.warn('Telegram refused the live icons (owner needs Premium) — buttons keep their emoji')
+      return
+    }
+    if (!used.icons || !keyboardDecorated || typeof sent !== 'object' || !sent) return
+    if (keyboardHasIcons(sent.reply_markup)) {
+      if (this.iconsState === 'unknown') {
+        this.iconsState = 'on'
+        this.logger.log('Telegram live button icons are on')
+      }
+      return
+    }
+    // Telegram accepted the keyboard but dropped the icons: the buttons now
+    // show no emoji at all, so put the emoji back on this message too.
+    this.iconsState = 'off'
+    this.logger.warn('Telegram dropped the live button icons — buttons keep their emoji')
+    const plainKeyboard = this.undecoratedMarkup(used.markup)
+    if (plainKeyboard) {
+      void this.bot
+        ?.editMessageReplyMarkup(plainKeyboard, { chat_id: chatId, message_id: sent.message_id })
+        .catch(() => undefined)
+    }
+  }
+
+  /** Put each icon's emoji back in front of the button text. */
+  private undecoratedMarkup(markup: TgAnyMarkup | undefined): InlineKeyboardMarkup | null {
+    if (!markup || !('inline_keyboard' in markup)) return null
+    const byId = new Map([...this.topicIcons.entries()].map(([emoji, icon]) => [icon.id, emoji]))
+    return {
+      inline_keyboard: markup.inline_keyboard.map((row) =>
+        row.map((button) => {
+          if (!button.icon_custom_emoji_id) return button
+          const { icon_custom_emoji_id, ...rest } = button
+          const emoji = byId.get(icon_custom_emoji_id)
+          return emoji ? { ...rest, text: `${emoji} ${rest.text}` } : rest
+        }),
+      ),
+    }
+  }
+
+  /** Read Telegram's topic icon set once per bot start; no icons is a fine fallback. */
+  private async loadTopicIcons(): Promise<void> {
+    const bot = this.bot
+    if (!bot) return
     try {
-      const sent = await this.bot.sendMessage(chatId, stripTelegramHtml(html), options)
-      return sent?.message_id ?? 0
+      const stickers = await bot.getForumTopicIconStickers()
+      this.topicIcons = buildIconMap(Array.isArray(stickers) ? stickers : [])
+      this.iconsState = 'unknown'
+      this.logger.log(`Telegram topic icons loaded (${this.topicIcons.size})`)
     } catch (err) {
-      this.logger.error(
-        `Telegram plain fallback failed (${maskTelegramId(chatId)}): ${err instanceof Error ? err.message : 'unknown'}`,
-      )
-      return null
+      this.topicIcons = new Map()
+      this.logger.warn(`Telegram topic icons unavailable: ${err instanceof Error ? err.message : 'unknown'}`)
     }
   }
 
@@ -466,44 +672,20 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
     opts: { fresh?: boolean; preview?: boolean } = {},
   ): Promise<number | null> {
     if (!this.bot) return null
-    const linkPreview = { is_disabled: !opts.preview }
     if (target.messageId && target.editable !== false && !opts.fresh) {
-      const form = {
-        chat_id: target.chatId,
-        message_id: target.messageId,
-        link_preview_options: linkPreview,
-        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-      }
-      try {
-        await this.bot.editMessageText(html, { ...form, parse_mode: 'HTML' })
-        return target.messageId
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'unknown'
-        // A Refresh with nothing new is still a success — the screen is current.
-        if (/message is not modified/i.test(message)) return target.messageId
-        if (TG_ENTITY_ERROR.test(message)) {
-          try {
-            await this.bot.editMessageText(stripTelegramHtml(html), form)
-            return target.messageId
-          } catch {
-            /* fall through to a fresh message */
-          }
-        } else {
-          this.logger.warn(
-            `Telegram edit failed (${maskTelegramId(target.chatId)}): ${message} — sending a new message`,
-          )
-        }
-      }
+      const edited = await this.deliver(target.chatId, html, {
+        messageId: target.messageId,
+        replyMarkup,
+        preview: opts.preview,
+      })
+      if (edited.ok) return target.messageId
+      // Gone, too old or refused — the screen continues in a new message.
     }
-    const id = await this.sendScreen(target.chatId, html, {
-      link_preview_options: linkPreview,
-      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-    })
-    if (id) {
-      target.messageId = id
-      target.editable = true
-    }
-    return id
+    const sent = await this.deliver(target.chatId, html, { replyMarkup, preview: opts.preview })
+    if (!sent.ok) return null
+    target.messageId = sent.messageId
+    target.editable = true
+    return sent.messageId
   }
 
   /**
@@ -532,9 +714,7 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
             tick += 1
             const frame = loadingFrame(title, detail, tick, Math.floor((Date.now() - started) / 1000))
             inflight = inflight.then(() =>
-              this.bot
-                ?.editMessageText(frame, { chat_id: target.chatId, message_id: messageId, parse_mode: 'HTML' })
-                .catch(() => undefined),
+              stopped ? undefined : this.deliver(target.chatId, frame, { messageId }).catch(() => undefined),
             )
           }, 1500)
     try {
@@ -557,26 +737,16 @@ export class TelegramService implements OnModuleInit, OnApplicationBootstrap {
     const config = await this.prisma.telegramConfig.findUnique({ where: { storeId } })
     if (!config?.isActive || !this.bot) return false
 
-    try {
-      await this.bot.sendMessage(config.chatId, message, {
-        parse_mode: 'HTML',
-        link_preview_options: {
-          is_disabled: extras?.disableWebPagePreview ?? true,
-        },
-        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-      })
-      await this.prisma.telegramLog.create({
-        data: { configId: config.id, type: 'NOTIFICATION', message, success: true },
-      })
-      return true
-    } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'Unknown error'
-      this.logger.error(`Telegram send failed: ${errMsg}`)
-      await this.prisma.telegramLog.create({
-        data: { configId: config.id, type: 'ERROR', message: errMsg, success: false },
-      })
-      return false
-    }
+    const result = await this.deliver(config.chatId, message, {
+      replyMarkup,
+      preview: extras?.disableWebPagePreview === false,
+    })
+    await this.prisma.telegramLog.create({
+      data: result.ok
+        ? { configId: config.id, type: 'NOTIFICATION', message, success: true }
+        : { configId: config.id, type: 'ERROR', message: result.error, success: false },
+    })
+    return result.ok
   }
 
   /** Sends invoice PDF (or HTML fallback) to a Telegram chat after order confirm. */
@@ -1516,7 +1686,10 @@ Customer was charged AFTER this order was ${input.orderStatus}.
           ...base,
           messageId: msg.message_id,
           // Photo/document messages (and ones too old for Telegram to show) cannot become a text screen.
-          editable: 'text' in msg && typeof msg.text === 'string',
+          // A rich message (tables, headings) carries `rich_message` instead of `text`.
+          editable:
+            ('text' in msg && typeof msg.text === 'string') ||
+            ('rich_message' in msg && (msg as { rich_message?: unknown }).rich_message != null),
           toast: answer,
         }
         await this.handleCallback(ctx, data, msg, query.from.first_name)
@@ -1737,7 +1910,7 @@ Customer was charged AFTER this order was ${input.orderStatus}.
    */
   private async sendPrompt(ctx: TelegramCtx, kind: TgPromptKind): Promise<void> {
     if (kind === 'ai') this.setAiMode(ctx.chatId, true)
-    await this.sendScreen(ctx.chatId, promptMessage(kind), { reply_markup: promptMarkup(kind) })
+    await this.sendScreen(ctx.chatId, promptMessage(kind), { reply_markup: promptMarkup(kind) }, { classic: true })
   }
 
   private async handlePromptReply(

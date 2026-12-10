@@ -3,7 +3,6 @@ import { formatBDT } from '../../common/utils/currency'
 import { escapeTelegramHtml } from './telegram.util'
 import {
   tgCard,
-  tgExpandableCard,
   tgPrettyPayment,
   tgPrettyStatus,
   tgStatusEmoji,
@@ -164,7 +163,7 @@ export function loadingFrame(title: string, detail?: string, tick = 0, elapsedSe
   const bar = SWEEP[((tick % SWEEP.length) + SWEEP.length) % SWEEP.length]
   const lines = [`⏳ <b>${escapeTelegramHtml(title)}</b>`]
   if (detail?.trim()) lines.push(`<i>${escapeTelegramHtml(detail.trim())}</i>`)
-  lines.push(`<code>${bar}</code>${elapsedSec > 0 ? `  ${elapsedSec}s` : ''}`)
+  lines.push(`${bar}${elapsedSec > 0 ? `  ·  ${elapsedSec}s` : ''}`)
   return lines.join('\n')
 }
 
@@ -217,13 +216,18 @@ function shortTime(value: Date): string {
 
 // ── Aligned numbers ────────────────────────────────────────────────────────
 
-/** Monospace two-column table — labels left, values right-aligned. */
+/**
+ * Two-column card: label | value, values bold and right-aligned. Drawn as a
+ * bordered table in a rich message and as "label · value" lines in a quote
+ * card in classic HTML (telegram-rich). A leading emoji on a label becomes a
+ * live icon.
+ */
 export function tgStatTable(rows: Array<[string, string]>): string {
   if (rows.length === 0) return ''
-  const lw = Math.max(...rows.map(([l]) => l.length))
-  const vw = Math.max(...rows.map(([, v]) => v.length))
-  const body = rows.map(([l, v]) => `${l.padEnd(lw + 2)}${v.padStart(vw)}`).join('\n')
-  return `<pre>${escapeTelegramHtml(body)}</pre>`
+  const body = rows
+    .map(([l, v]) => `<tr><td>${escapeTelegramHtml(l)}</td><td align="right"><b>${escapeTelegramHtml(v)}</b></td></tr>`)
+    .join('')
+  return `<table>${body}</table>`
 }
 
 function plural(n: number, one: string, many = `${one}s`): string {
@@ -259,20 +263,20 @@ export function homeMessage(
   if (!stats) {
     return `${head}\n\n<i>Live numbers are unavailable right now — every desk below still works.</i>`
   }
-  const rows: Array<[string, string]> = [['Orders today', String(stats.ordersToday)]]
-  if (stats.revenueToday != null) rows.push(['Revenue', formatBDT(stats.revenueToday)])
+  const rows: Array<[string, string]> = [['🛒 Orders today', String(stats.ordersToday)]]
+  if (stats.revenueToday != null) rows.push(['💰 Revenue', formatBDT(stats.revenueToday)])
   rows.push(
-    ['Pending', String(stats.pending)],
-    ['To book', String(stats.toBook)],
-    ['Low stock', String(stats.lowStock)],
+    ['⏳ Pending', String(stats.pending)],
+    ['🚚 To book', String(stats.toBook)],
+    ['📉 Low stock', String(stats.lowStock)],
   )
   const board = tgStatTable(rows)
   const attention: string[] = []
   if (stats.pending > 0) attention.push(`⏳ <b>${plural(stats.pending, 'order')}</b> waiting to confirm`)
   if (stats.toBook > 0) attention.push(`🚚 <b>${plural(stats.toBook, 'parcel')}</b> ready to book`)
   if (stats.lowStock > 0) attention.push(`📉 <b>${plural(stats.lowStock, 'variant')}</b> low on stock`)
-  const footer = attention.length ? attention.join('\n') : '✅ All clear — nothing is waiting on you.'
-  return `${head}\n\n${board}\n${footer}`
+  const footer = attention.length ? tgCard(attention) : '✅ All clear — nothing is waiting on you.'
+  return `${head}\n\n${board}\n\n${footer}`
 }
 
 // ── Order progress + timeline ──────────────────────────────────────────────
@@ -307,6 +311,17 @@ const TERMINAL: Record<string, { icon: string; label: string }> = {
 }
 
 const PROGRESS_PCT: Record<number, number> = { 0: 20, 1: 40, 2: 50, 3: 60, 4: 80, 5: 100 }
+
+/** Checklist ticks — a native checkbox in a rich message, ☑️ / ⬜️ in classic HTML. */
+const TICK_DONE = '<input type="checkbox" checked/>'
+const TICK_OPEN = '<input type="checkbox"/>'
+
+/** Timeline lines as a checklist block. */
+export function tgChecklist(lines: string[]): string {
+  const items = lines.filter((l) => l.trim().length > 0)
+  if (items.length === 0) return ''
+  return `<ul>${items.map((l) => `<li>${l}</li>`).join('')}</ul>`
+}
 
 /** "▰▰▰▰▱▱▱▱▱▱  40%" for an open order; null once it is cancelled/returned. */
 export function orderProgressBar(status: string): string | null {
@@ -348,9 +363,9 @@ export function orderTimeline(input: {
     const when = at ? ` · ${escapeTelegramHtml(shortTime(at))}` : ''
     if (reached) {
       const isCurrent = !terminal && step.rank === currentRank
-      lines.push(isCurrent ? `🟢 <b>${step.label}</b>${when}` : `🟢 ${step.label}${when}`)
+      lines.push(`${TICK_DONE} ${isCurrent ? `<b>${step.label}</b>` : step.label}${when}`)
     } else {
-      lines.push(`⚪️ <i>${step.label}</i>`)
+      lines.push(`${TICK_OPEN} <i>${step.label}</i>`)
     }
   }
   if (terminal) {
@@ -390,12 +405,12 @@ export function salesSummaryMessage(s: TgSalesSummary): string {
   const avg = s.orders > 0 ? Math.round(s.revenue / s.orders) : 0
   const head = `📊 <b>Today at SPLARO</b>\n<i>${escapeTelegramHtml(tgLiveStamp(s.now))} · live</i>`
   const table = tgStatTable([
-    ['Orders', String(s.orders)],
-    ['Revenue', formatBDT(s.revenue)],
-    ['Avg order', formatBDT(avg)],
-    ['Delivered', `${s.delivered.count} · ${formatBDT(s.delivered.value)}`],
-    ['COD', `${s.cod.count} · ${formatBDT(s.cod.value)}`],
-    ['Prepaid', `${s.prepaid.count} · ${formatBDT(s.prepaid.value)}`],
+    ['🛒 Orders', String(s.orders)],
+    ['💰 Revenue', formatBDT(s.revenue)],
+    ['📈 Avg order', formatBDT(avg)],
+    ['🎉 Delivered', `${s.delivered.count} · ${formatBDT(s.delivered.value)}`],
+    ['💵 COD', `${s.cod.count} · ${formatBDT(s.cod.value)}`],
+    ['💸 Prepaid', `${s.prepaid.count} · ${formatBDT(s.prepaid.value)}`],
   ])
   const delta = deltaLine(s.revenue, s.yesterday.revenue)
 
@@ -476,7 +491,7 @@ export function orderCardMessage(
   const head = [
     `${tgStatusEmoji(status)} <b>${escapeTelegramHtml(order.invoiceNumber)}</b> · ${escapeTelegramHtml(tgPrettyStatus(status))}`,
     `<i>${escapeTelegramHtml(meta)}</i>`,
-    ...(bar ? [`<code>${bar}</code>`] : []),
+    ...(bar ? [bar] : []),
   ].join('\n')
 
   const courierRows: string[] = []
@@ -496,18 +511,14 @@ export function orderCardMessage(
     order.address.trim() ? `📍 <code>${escapeTelegramHtml(order.address.trim())}</code>` : '',
   ])
 
-  const itemLines = order.items.map((item, i) => {
+  const itemRows = order.items.map((item, i) => {
     const variant = item.variantName?.trim()
     const amount = formatBDT(item.quantity > 1 ? item.subtotal : item.price)
-    return [
-      `${i + 1}. <b>${escapeTelegramHtml(item.productName)}</b>`,
-      ...(variant ? [escapeTelegramHtml(variant)] : []),
-      `×${item.quantity}`,
-      `<b>${escapeTelegramHtml(amount)}</b>`,
-    ].join(' · ')
+    const label = [`${i + 1}. <b>${escapeTelegramHtml(item.productName)}</b>`, ...(variant ? [escapeTelegramHtml(variant)] : []), `×${item.quantity}`].join(' · ')
+    return `<tr><td>${label}</td><td align="right"><b>${escapeTelegramHtml(amount)}</b></td></tr>`
   })
-  const items = itemLines.length
-    ? `🧾 <b>Items</b> · ${plural(itemLines.length, 'line')}\n${itemLines.length > 4 ? tgExpandableCard(itemLines) : tgCard(itemLines)}`
+  const items = itemRows.length
+    ? `🧾 <b>Items</b> · ${plural(itemRows.length, 'line')}\n<table>${itemRows.join('')}</table>`
     : ''
 
   const money: Array<[string, string]> = [
@@ -529,7 +540,7 @@ export function orderCardMessage(
     customer,
     items,
     tgStatTable(money),
-    timeline.length ? `<b>Timeline</b>\n${tgCard(timeline)}` : '',
+    timeline.length ? `<b>Timeline</b>\n${tgChecklist(timeline)}` : '',
     order.notes?.trim() ? `📝 <i>${escapeTelegramHtml(order.notes.trim())}</i>` : '',
     `<i>Updated ${escapeTelegramHtml(tgLiveStamp(opts.now ?? new Date()))}</i>`,
   ]
@@ -764,7 +775,10 @@ export function stockCardMessage(p: TgStockCardInput, now: Date = new Date()): s
 
   const shown = p.variants.slice(0, STOCK_TABLE_MAX)
   const table = tgStatTable(
-    shown.map((v) => [v.label || 'Default', v.stock <= 0 ? '0  out' : v.stock <= TG_LOW_STOCK_THRESHOLD ? `${v.stock}  low` : String(v.stock)]),
+    shown.map((v) => [
+      v.label || 'Default',
+      v.stock <= 0 ? '🔴 0 · out' : v.stock <= TG_LOW_STOCK_THRESHOLD ? `🟠 ${v.stock} · low` : `🟢 ${v.stock}`,
+    ]),
   )
   const more = p.variants.length > shown.length ? `<i>+${p.variants.length - shown.length} more variants in the admin panel.</i>` : ''
 
@@ -813,8 +827,8 @@ export function dailyClosingMessage(closing: TgDailyClosing): string {
   return [
     `🔒 <b>Day closed · ${escapeTelegramHtml(day)}</b>\n<i>Locked in admin · Finance → Daily Closing</i>`,
     tgStatTable([
-      ['Orders', String(closing.totalOrders)],
-      ['Revenue', formatBDT(Number.isFinite(revenue) ? revenue : 0)],
+      ['🛒 Orders', String(closing.totalOrders)],
+      ['💰 Revenue', formatBDT(Number.isFinite(revenue) ? revenue : 0)],
     ]),
     '<i>Expenses and profit are in the admin panel.</i>',
   ].join('\n\n')

@@ -55,6 +55,11 @@ function build(data: {
       sent.push({ text, options })
       return Promise.resolve({})
     }),
+    // Screens go out as rich messages; the card text is the rich HTML.
+    sendRichMessage: jest.fn((_chat: string, rich: { html: string }, options?: Record<string, unknown>) => {
+      sent.push({ text: rich.html, options })
+      return Promise.resolve({})
+    }),
   }
   inner.checkUserPermission = jest.fn().mockResolvedValue(true)
   inner.logCommand = jest.fn().mockResolvedValue(undefined)

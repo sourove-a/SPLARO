@@ -1,4 +1,5 @@
 import { TelegramService } from './telegram.service'
+import { buildIconMap } from './telegram-rich'
 
 /**
  * The screen engine and the gates around it, with the bot and Prisma stubbed:
@@ -17,10 +18,20 @@ type Ctx = Target & {
   toast?: jest.Mock
 }
 
-function build(opts: { edit?: jest.Mock; prisma?: Record<string, unknown>; courier?: unknown; orderStatus?: unknown } = {}) {
+function build(
+  opts: {
+    edit?: jest.Mock
+    rich?: jest.Mock
+    prisma?: Record<string, unknown>
+    courier?: unknown
+    orderStatus?: unknown
+  } = {},
+) {
   const bot = {
     editMessageText: opts.edit ?? jest.fn().mockResolvedValue(true),
+    editMessageReplyMarkup: jest.fn().mockResolvedValue(true),
     sendMessage: jest.fn().mockResolvedValue({ message_id: 777 }),
+    sendRichMessage: opts.rich ?? jest.fn().mockResolvedValue({ message_id: 777 }),
   }
   const prisma = {
     order: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
@@ -42,7 +53,7 @@ function build(opts: { edit?: jest.Mock; prisma?: Record<string, unknown>; couri
   inner.logCommand = jest.fn().mockResolvedValue(undefined)
   const call = <T>(name: string, ...args: unknown[]) =>
     (inner[name] as (...a: unknown[]) => Promise<T>).apply(service, args)
-  return { bot, prisma, call }
+  return { bot, prisma, call, inner }
 }
 
 const ctx = (over: Partial<Ctx> = {}): Ctx => ({
@@ -59,45 +70,55 @@ const ctx = (over: Partial<Ctx> = {}): Ctx => ({
 
 const KB = { inline_keyboard: [[{ text: '🏠 Home', callback_data: 'menu:main' }]] }
 
+const bad = (what: string) => new Error(`ETELEGRAM: 400 Bad Request: ${what}`)
+
 describe('screen engine', () => {
-  it('edits the tapped message in place', async () => {
+  it('edits the tapped message in place as a rich message', async () => {
     const { bot, call } = build()
     const id = await call<number>('show', ctx(), '<b>Hi</b>', KB)
     expect(id).toBe(42)
     expect(bot.sendMessage).not.toHaveBeenCalled()
-    expect(bot.editMessageText).toHaveBeenCalledWith('<b>Hi</b>', expect.objectContaining({
+    expect(bot.sendRichMessage).not.toHaveBeenCalled()
+    expect(bot.editMessageText).toHaveBeenCalledWith({
       chat_id: '100',
       message_id: 42,
-      parse_mode: 'HTML',
       reply_markup: KB,
-    }))
+      // A bold first line is the screen's heading.
+      rich_message: { html: '<h3>Hi</h3>' },
+    })
   })
 
   it('treats a Refresh with nothing new as success', async () => {
-    const edit = jest.fn().mockRejectedValue(new Error('ETELEGRAM: 400 Bad Request: message is not modified'))
+    const edit = jest.fn().mockRejectedValue(bad('message is not modified'))
     const { bot, call } = build({ edit })
     expect(await call<number>('show', ctx(), 'same', KB)).toBe(42)
+    expect(edit).toHaveBeenCalledTimes(1)
     expect(bot.sendMessage).not.toHaveBeenCalled()
+    expect(bot.sendRichMessage).not.toHaveBeenCalled()
   })
 
-  it('retries a rejected HTML edit as plain text on the same message', async () => {
+  it('falls back to classic HTML, then plain text, on the same message', async () => {
     const edit = jest
       .fn()
-      .mockRejectedValueOnce(new Error("ETELEGRAM: 400 Bad Request: can't parse entities"))
+      .mockRejectedValueOnce(bad('rich message is invalid'))
+      .mockRejectedValueOnce(bad("can't parse entities"))
       .mockResolvedValueOnce(true)
     const { bot, call } = build({ edit })
     expect(await call<number>('show', ctx(), '<b>x</b> & <i>y', KB)).toBe(42)
-    expect(edit).toHaveBeenCalledTimes(2)
-    expect(edit.mock.calls[1][1]).not.toHaveProperty('parse_mode')
+    expect(edit).toHaveBeenCalledTimes(3)
+    expect(edit.mock.calls[1]).toEqual(['<b>x</b> & <i>y', expect.objectContaining({ parse_mode: 'HTML', reply_markup: KB })])
+    expect(edit.mock.calls[2][1]).not.toHaveProperty('parse_mode')
     expect(bot.sendMessage).not.toHaveBeenCalled()
   })
 
-  it('sends a fresh message when the edit fails, and edits that one next time', async () => {
-    const edit = jest.fn().mockRejectedValue(new Error('ETELEGRAM: 400 Bad Request: message to edit not found'))
+  it('sends a fresh message when the edit target is gone, and edits that one next time', async () => {
+    const edit = jest.fn().mockRejectedValue(bad('message to edit not found'))
     const { bot, call } = build({ edit })
     const target = ctx()
     expect(await call<number>('show', target, 'card', KB)).toBe(777)
-    expect(bot.sendMessage).toHaveBeenCalledWith('100', 'card', expect.objectContaining({ reply_markup: KB }))
+    // A gone message is not retried in other looks.
+    expect(edit).toHaveBeenCalledTimes(1)
+    expect(bot.sendRichMessage).toHaveBeenCalledWith('100', { html: '<p>card</p>' }, { reply_markup: KB })
     expect(target.messageId).toBe(777)
   })
 
@@ -107,7 +128,93 @@ describe('screen engine', () => {
     await call('show', ctx(), 'b', undefined, { fresh: true })
     await call('show', ctx({ messageId: undefined }), 'c')
     expect(bot.editMessageText).not.toHaveBeenCalled()
+    expect(bot.sendRichMessage).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not retry a network error in other looks', async () => {
+    const rich = jest.fn().mockRejectedValue(new Error('EFATAL: Error: socket hang up'))
+    const { bot, call } = build({ rich })
+    expect(await call('deliver', '100', 'x')).toEqual({ ok: false, gone: false, error: 'EFATAL: Error: socket hang up' })
+    expect(rich).toHaveBeenCalledTimes(1)
+    expect(bot.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('keeps input prompts as text messages so a reply can be read back', async () => {
+    const { bot, call } = build()
+    await call('sendPrompt', ctx(), 'order')
+    expect(bot.sendRichMessage).not.toHaveBeenCalled()
+    expect(bot.sendMessage).toHaveBeenCalledWith(
+      '100',
+      expect.stringContaining('Find an order'),
+      expect.objectContaining({ parse_mode: 'HTML', reply_markup: expect.objectContaining({ force_reply: true }) }),
+    )
+  })
+
+  it('keeps a screen that wants a link preview classic', async () => {
+    const { bot, call } = build()
+    await call('show', ctx({ messageId: undefined }), 'see <a href="https://splaro.co">this</a>', undefined, { preview: true })
+    expect(bot.sendRichMessage).not.toHaveBeenCalled()
+    expect(bot.sendMessage).toHaveBeenCalledWith('100', expect.any(String), expect.objectContaining({ link_preview_options: { is_disabled: false } }))
+  })
+
+  it('pauses rich messages after three screens in a row fell back to classic', async () => {
+    const rich = jest.fn().mockRejectedValue(bad('rich message is invalid'))
+    const { bot, call } = build({ rich })
+    for (let i = 0; i < 3; i += 1) await call('show', ctx({ messageId: undefined }), `s${i}`)
+    expect(rich).toHaveBeenCalledTimes(3)
     expect(bot.sendMessage).toHaveBeenCalledTimes(3)
+    await call('show', ctx({ messageId: undefined }), 's3')
+    expect(rich).toHaveBeenCalledTimes(3)
+    expect(bot.sendMessage).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('live icons', () => {
+  const ICONS = buildIconMap([{ emoji: '🏠', custom_emoji_id: '5350305691942788492' }])
+  const ICON_KB = {
+    inline_keyboard: [[{ text: 'Home', callback_data: 'menu:main', icon_custom_emoji_id: '5350305691942788492' }]],
+  }
+  const withIcons = (edit: jest.Mock) => {
+    const built = build({ edit })
+    built.inner.topicIcons = ICONS
+    return built
+  }
+
+  it('puts the button emoji in Telegram’s icon slot and learns that icons stay', async () => {
+    const edit = jest.fn().mockResolvedValue({ message_id: 42, reply_markup: ICON_KB })
+    const { bot, call, inner } = withIcons(edit)
+    await call('show', ctx(), '🏠 <b>Home</b>', KB)
+    expect(edit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reply_markup: ICON_KB,
+        rich_message: { html: '<h3><tg-emoji emoji-id="5350305691942788492">🏠</tg-emoji> Home</h3>' },
+      }),
+    )
+    expect(inner.iconsState).toBe('on')
+    expect(bot.editMessageReplyMarkup).not.toHaveBeenCalled()
+  })
+
+  it('turns icons off and puts the emoji back when Telegram drops them', async () => {
+    const edit = jest.fn().mockResolvedValue({
+      message_id: 42,
+      reply_markup: { inline_keyboard: [[{ text: 'Home', callback_data: 'menu:main' }]] },
+    })
+    const { bot, call, inner } = withIcons(edit)
+    await call('show', ctx(), '🏠 <b>Home</b>', KB)
+    expect(inner.iconsState).toBe('off')
+    expect(bot.editMessageReplyMarkup).toHaveBeenCalledWith(KB, { chat_id: '100', message_id: 42 })
+    edit.mockClear()
+    await call('show', ctx(), '🏠 <b>Home</b>', KB)
+    expect(edit).toHaveBeenCalledWith(expect.objectContaining({ reply_markup: KB, rich_message: { html: '<h3>🏠 Home</h3>' } }))
+  })
+
+  it('turns icons off when Telegram refuses them and keeps the rich look', async () => {
+    const edit = jest.fn().mockRejectedValueOnce(bad('CUSTOM_EMOJI_INVALID')).mockResolvedValueOnce(true)
+    const { call, inner } = withIcons(edit)
+    expect(await call<number>('show', ctx(), '🏠 <b>Home</b>', KB)).toBe(42)
+    expect(edit).toHaveBeenCalledTimes(2)
+    expect(edit).toHaveBeenLastCalledWith(expect.objectContaining({ reply_markup: KB, rich_message: { html: '<h3>🏠 Home</h3>' } }))
+    expect(inner.iconsState).toBe('off')
   })
 })
 
@@ -178,7 +285,11 @@ describe('daily closing summary switch', () => {
   it('posts to the store chat when the switch is on', async () => {
     const { bot, call } = withConfig({ id: 'cfg-1', isActive: true, reportDaily: true, chatId: '-100500' })
     expect(await call<boolean>('sendDailyClosingSummary', 'store-1', closing)).toBe(true)
-    expect(bot.sendMessage).toHaveBeenCalledWith('-100500', expect.stringContaining('Day closed'), expect.anything())
+    expect(bot.sendRichMessage).toHaveBeenCalledWith(
+      '-100500',
+      { html: expect.stringContaining('Day closed') },
+      expect.anything(),
+    )
   })
 
   it.each([
@@ -189,5 +300,6 @@ describe('daily closing summary switch', () => {
     const { bot, call } = withConfig(config)
     expect(await call<boolean>('sendDailyClosingSummary', 'store-1', closing)).toBe(false)
     expect(bot.sendMessage).not.toHaveBeenCalled()
+    expect(bot.sendRichMessage).not.toHaveBeenCalled()
   })
 })

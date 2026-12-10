@@ -26,6 +26,7 @@ import {
   type TgOrderCardInput,
   type TgPromptKind,
 } from './telegram-screens'
+import { toClassicHtml, toRichHtml } from './telegram-rich'
 import {
   courierQueueKeyboard,
   inlineAdminMenu,
@@ -174,7 +175,8 @@ describe('order progress and timeline', () => {
     })
     expect(lines.join('\n')).not.toContain('Packed')
     expect(lines.find((l) => l.includes('Courier booked'))).toContain('<b>')
-    expect(lines.filter((l) => l.startsWith('⚪️'))).toHaveLength(2)
+    // Not reached yet: On the way and Delivered, drawn as open checklist items.
+    expect(lines.filter((l) => l.startsWith('<input type="checkbox"/>'))).toHaveLength(2)
   })
 
   it('ends a cancelled order where it stopped', () => {
@@ -229,7 +231,7 @@ describe('live order card', () => {
     expect(html).toContain('&lt;Admin&gt;')
   })
 
-  it('stays under Telegram’s 4096-character limit with a long order', () => {
+  it('fits Telegram’s limits with a long order, rich or classic', () => {
     const items = Array.from({ length: 30 }, (_, i) => ({
       productName: `Hand-woven Jamdani Saree number ${i}`,
       variantName: 'Royal Blue / Free size',
@@ -237,7 +239,10 @@ describe('live order card', () => {
       price: 4500,
       subtotal: 9000,
     }))
-    expect(orderCardMessage({ ...ORDER, items }).length).toBeLessThan(4096)
+    const card = orderCardMessage({ ...ORDER, items })
+    // Classic text counts visible characters (4096); a rich message allows 32768 with markup.
+    expect(stripTelegramHtml(toClassicHtml(card)).length).toBeLessThan(4096)
+    expect(toRichHtml(card).length).toBeLessThan(32768)
   })
 })
 
@@ -364,8 +369,8 @@ describe('queues and stock screens', () => {
   it('aligns variant stock and caps a very long product', () => {
     const variants = Array.from({ length: 35 }, (_, i) => ({ label: `V${i}`, stock: i % 7 }))
     const html = stockCardMessage({ name: 'Saree', basePrice: 2050, variants })
-    expect(html).toContain('<pre>')
-    expect(html).toContain('0  out')
+    expect(html).toContain('<table>')
+    expect(html).toContain('🔴 0 · out')
     expect(html).toContain('low')
     expect(html).toContain('+5 more variants')
   })
@@ -414,7 +419,7 @@ describe('daily closing summary', () => {
   it('reports the closing’s own orders and revenue, and keeps profit in admin', () => {
     const html = dailyClosingMessage(closing)
     expect(html).toContain('Day closed')
-    expect(html).toMatch(/Orders\s+12/)
+    expect(html).toContain('<tr><td>🛒 Orders</td><td align="right"><b>12</b></td></tr>')
     expect(html).toContain('24,500')
     expect(html).not.toMatch(/Net profit|Expenses\s+\S*\d/)
   })
