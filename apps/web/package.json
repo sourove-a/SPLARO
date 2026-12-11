@@ -18,7 +18,7 @@
     "test": "pnpm run test:unit"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.9.0",
+    "@hookform/resolvers": "^5.9.2",
     "@radix-ui/react-accordion": "^1.2.0",
     "@radix-ui/react-checkbox": "^1.1.1",
     "@radix-ui/react-dialog": "^1.1.1",
@@ -32,7 +32,7 @@
     "@react-three/fiber": "^9.6.1",
     "@splaro/config": "workspace:*",
     "@splaro/types": "workspace:*",
-    "axios": "^1.7.2",
+    "axios": "^1.22.0",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "ioredis": "^5.11.1",
@@ -43,15 +43,15 @@
     "next-sitemap": "^4.2.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-hook-form": "^7.52.1",
+    "react-hook-form": "^7.55.0",
     "react-hot-toast": "^2.4.1",
     "react-intersection-observer": "^9.13.0",
     "react-zoom-pan-pinch": "^3.4.0",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.6",
     "swiper": "^12.2.0",
     "tailwind-merge": "^2.4.0",
     "three": "^0.184.0",
-    "zod": "^3.23.8",
+    "zod": "^4.6.7",
     "zustand": "^4.5.4"
   },
   "devDependencies": {
