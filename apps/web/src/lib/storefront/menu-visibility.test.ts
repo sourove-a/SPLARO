@@ -23,6 +23,20 @@ describe('applyMenuHidesToChannels', () => {
     assert.equal(isCollectionSlugAccessible('men-panjabi', next), false)
   })
 
+  it('keeps Men\'s Shoes open when Men is hidden — men-footwear lives under Footwear', () => {
+    const next = applyMenuHidesToChannels(channels, [
+      { href: '/collections/men', hidden: true },
+      { href: '/collections/women', hidden: true },
+      { href: '/collections/kids', hidden: true },
+    ])
+    for (const slug of ['men-footwear', 'women-footwear', 'kids-footwear']) {
+      assert.equal(isCollectionSlugAccessible(slug, next), true, slug)
+    }
+    const noFootwear = applyMenuHidesToChannels(next, [{ href: '/c/footwear', hidden: true }])
+    assert.equal(isCollectionSlugAccessible('men-footwear', noFootwear), false)
+    assert.equal(isCollectionSlugAccessible('kids-ghagra-lehenga', next), false)
+  })
+
   it('matches /collections/, trailing slash and the /accessories page', () => {
     const next = applyMenuHidesToChannels(channels, [
       { href: '/collections/kids/', hidden: true },

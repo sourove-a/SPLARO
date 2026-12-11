@@ -95,7 +95,17 @@ export function isCollectionSlugAccessible(
   if (direct) return direct.published
 
   const parent = channels.find((entry) => slug.startsWith(`${entry.slug}-`))
-  if (parent) return parent.published
+  if (parent) {
+    if (parent.published) return true
+    // `men-footwear` lives under Footwear, not Men: a sub-slug that names
+    // another channel follows that channel, so hiding Men keeps Men's Shoes.
+    const rest = slug.slice(parent.slug.length + 1)
+    const owner = channels.find(
+      (entry) =>
+        entry.slug !== parent.slug && (rest === entry.slug || rest.startsWith(`${entry.slug}-`)),
+    )
+    return owner ? owner.published : false
+  }
 
   return true
 }
