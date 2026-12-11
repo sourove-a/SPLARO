@@ -468,6 +468,7 @@ function HeroStaticBackdrop({
       fetchPriority={priority ? 'high' : 'auto'}
       className="hero-bg-image"
       withBlur={false}
+      reveal={false}
       style={mediaStyle}
       draggable={false}
       allowStockMedia

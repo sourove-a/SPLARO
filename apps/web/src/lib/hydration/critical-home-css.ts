@@ -12,7 +12,7 @@ html,body{background:#fff;color:#111;scroll-behavior:auto!important}
 @keyframes home-flow-marquee{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 @media (prefers-reduced-motion:reduce){html[data-os=windows] .home-flow-strip__track{animation:home-flow-marquee 36s linear infinite!important;animation-duration:36s!important}}
 @media (max-width:767px){.home-flow-strip{display:none!important}}
-.home-hero-slider{position:relative;overflow:hidden;background:#111}
+.home-hero-slider{position:relative;overflow:hidden;background:radial-gradient(120% 95% at 50% 42%,#fbfaf7 0%,#f2eee8 58%,#e8e2d9 100%)}
 @media (min-width:1024px){.home-hero-slider{min-height:clamp(420px,72vh,760px)}}
 @media (max-width:1023px){.home-hero-slider{min-height:0;margin:.55rem .7rem .75rem;border-radius:.95rem}}
 .home-hero-slider .hero-slide{position:absolute;inset:0}

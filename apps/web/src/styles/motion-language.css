@@ -280,3 +280,76 @@ html[data-scroll-profile='mobile'] #main-content[data-route-enter='on'] {
     transition: none;
   }
 }
+
+/* ── Image entrance ───────────────────────────────────────────────
+   StorefrontImage sets data-sf-reveal while a `fill` photo loads:
+   pending → hidden, slightly zoomed in, over the light blur canvas
+   shown   → fades in while it settles back to its own size
+   The attribute is dropped ~1.2s later, so each component's own
+   opacity / transform / transition rules are back in charge. */
+.sf-image[data-sf-reveal='pending'] {
+  opacity: 0 !important;
+  transform: scale(1.06) translateZ(0) !important;
+}
+
+.sf-image[data-sf-reveal='shown'] {
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+html[data-perf='lite'] .sf-image[data-sf-reveal='pending'] {
+  transform: scale(1.03) translateZ(0) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-image[data-sf-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ── Route progress (components/layout/RouteProgress.tsx) ─────────
+   Hairline along the top edge while the next page loads. Eases toward
+   86% and waits there; the landing sweeps it to 100% and fades it. */
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 2px;
+  z-index: 2147483000;
+  pointer-events: none;
+}
+
+.route-progress__bar {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(16, 17, 20, 0.35), #101114 70%, #9a7848);
+  box-shadow: 0 0 8px rgba(154, 120, 72, 0.35);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  transition: none;
+}
+
+.route-progress[data-phase='running'] .route-progress__bar {
+  transform: scaleX(0.86);
+  opacity: 1;
+  transition:
+    transform 7s cubic-bezier(0.08, 0.82, 0.17, 1),
+    opacity 0.2s ease-out;
+}
+
+.route-progress[data-phase='finishing'] .route-progress__bar {
+  transform: scaleX(1);
+  opacity: 0;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease-out 0.14s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-progress[data-phase='running'] .route-progress__bar {
+    transition: opacity 0.2s ease-out;
+  }
+}
