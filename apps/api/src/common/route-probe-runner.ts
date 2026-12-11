@@ -22,6 +22,34 @@ export type RouteProbeOptions = {
 }
 
 const DEFAULT_TIMEOUT_MS = 8_000
+const REASON_MAX_CHARS = 160
+
+/**
+ * The reason a route gave for a non-2xx answer (Nest error body `message`),
+ * so health shows "HTTP 400 — Google token expired…" instead of a bare code
+ * that sends the admin hunting for a broken route. Plain text, one line,
+ * capped; empty when the body is not a Nest-style JSON error.
+ */
+export async function readProbeFailureReason(res: Response): Promise<string> {
+  try {
+    const text = await res.text()
+    if (!text) return ''
+    const body = JSON.parse(text) as { message?: unknown }
+    const raw = Array.isArray(body.message)
+      ? body.message.filter((m): m is string => typeof m === 'string').join('; ')
+      : typeof body.message === 'string'
+        ? body.message
+        : ''
+    const oneLine = raw.replace(/\s+/g, ' ').trim()
+    // Nest's own generic texts add nothing to the status code.
+    if (!oneLine || /^(internal server error|bad request|not found|forbidden|unauthorized)$/i.test(oneLine)) {
+      return ''
+    }
+    return oneLine.length > REASON_MAX_CHARS ? `${oneLine.slice(0, REASON_MAX_CHARS - 1)}…` : oneLine
+  } catch {
+    return ''
+  }
+}
 const DEFAULT_CONCURRENCY = 4
 
 function isTimeoutError(err: unknown): boolean {
@@ -113,14 +141,17 @@ export async function runApiRouteProbes(options: RouteProbeOptions): Promise<Rou
           (probe.allowUnauthorized === true && res.status === 401) ||
           // Feature gate race: flag on in env but guard still 403
           (probe.requiresFeature !== undefined && res.status === 403)
+      const latencyMs = Date.now() - t0
+      const code = isWrite ? `${method} ${res.status}` : `HTTP ${res.status}`
+      const reason = ok ? '' : await readProbeFailureReason(res)
       return {
         id: probe.id,
         name: probe.name,
         group: probe.group,
         endpoint,
         status: ok ? ('healthy' as const) : res.status >= 500 ? ('down' as const) : ('degraded' as const),
-        latencyMs: Date.now() - t0,
-        message: isWrite ? `${method} ${res.status}` : `HTTP ${res.status}`,
+        latencyMs,
+        message: reason ? `${code} — ${reason}` : code,
       }
     } catch (err) {
       const timedOut = isTimeoutError(err)

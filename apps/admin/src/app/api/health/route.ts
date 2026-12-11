@@ -88,7 +88,12 @@ function probeAuthHeaders(authHeader: string | null): Record<string, string> {
 }
 
 function fixHintForCheck(c: { id: string; group: string; message?: string }): string {
-  if (c.message?.includes('401')) {
+  // The route works; the Google account behind it needs signing in again.
+  if (/reconnect google|token expired or revoked/i.test(c.message ?? '')) {
+    return 'Reconnect Google: Google Workspace → Connect Google Account'
+  }
+  // Match the status code itself, not a 401 that appears inside a reason text.
+  if (/^(HTTP|GET|POST|PUT|PATCH|DELETE) 401\b/.test(c.message ?? '') || c.message === '401') {
     return 'Admin session expired — log out and log in again'
   }
   if (c.message?.includes('timeout') || c.message?.includes('aborted')) {
