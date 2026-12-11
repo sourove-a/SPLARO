@@ -77,14 +77,25 @@ describe('storefront header navigation', () => {
     expect(healed[accessoriesIdx]?.label).toBe('Accessories')
   })
 
-  it('heal-on-read unhides Accessories and accepts /c/accessories alias', () => {
+  it('heal-on-read keeps an owner hide on Accessories and accepts /c/accessories alias', () => {
     const healed = ensureEssentialHeaderDepartments([
       { label: 'Shop', href: '/shop' },
       { label: 'Accessories', href: '/c/accessories', hidden: true },
     ])
-    const acc = healed.find((l) => l.label === 'Accessories')
-    expect(acc?.hidden).toBeUndefined()
-    expect(acc?.href).toBe('/accessories')
+    const acc = healed.filter((l) => l.label === 'Accessories')
+    expect(acc).toHaveLength(1)
+    expect(acc[0]?.hidden).toBe(true)
+    expect(acc[0]?.href).toBe('/accessories')
+  })
+
+  it('heal-on-read never un-hides a department the owner switched off', () => {
+    const healed = ensureEssentialHeaderDepartments([
+      { label: 'Shop', href: '/shop' },
+      { label: 'Men', href: '/c/men', hidden: true },
+      { label: 'Kids', href: '/c/kids', hidden: true },
+    ])
+    expect(healed.find((l) => l.href === '/c/men')?.hidden).toBe(true)
+    expect(healed.find((l) => l.href === '/c/kids')?.hidden).toBe(true)
   })
 })
 

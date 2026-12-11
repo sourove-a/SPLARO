@@ -424,12 +424,15 @@ export function ensureEssentialHeaderDepartments(nav: NavLink[] | undefined): Na
       continue
     }
 
-    if (isAccessories && next[idx]?.hidden) {
+    // A missing link comes back (above); a link the owner switched off stays
+    // off. Menu control's "Hide from site" must stick for Accessories too —
+    // only the legacy `/c/accessories` alias is normalised.
+    if (isAccessories && normalizeHeaderPath(next[idx]!.href) !== '/accessories') {
       const current = next[idx]!
       next[idx] = {
+        ...current,
         label: current.label?.trim() || 'Accessories',
         href: '/accessories',
-        ...(current.megaMenu ? { megaMenu: current.megaMenu } : {}),
       }
     }
   }
