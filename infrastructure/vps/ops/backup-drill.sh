@@ -4,7 +4,8 @@
 #   1. pg_dump the mirror (Neon) → restore into a scratch DB here (splaro_drill)
 #   2. row counts of every table: scratch DB == mirror
 #   3. newest daily snapshot (db + kit) in splaro_ops.snapshots: download,
-#      sha256 matches what was stored; the db snapshot is a readable dump
+#      sha256 matches what was stored; both are age-encrypted (a legacy plain
+#      db snapshot must at least be a readable dump)
 #   4. drop the scratch DB, report on Telegram
 #
 # Touches nothing live: the scratch DB is separate and always dropped.
@@ -56,8 +57,13 @@ for name in $names; do
     psql_q "$url" "select encode(data,'base64') from splaro_ops.snapshots where id=$sid" | base64 -d > "$WORK/snap.$kind"
     got="$(sha256sum "$WORK/snap.$kind" | cut -d' ' -f1)"
     if [ "$got" != "$ssha" ]; then report+=("❌ $name: $kind snapshot $sat checksum mismatch"); failed=1; continue; fi
-    if [ "$kind" = db ] && ! "$PG_BIN/pg_restore" --list "$WORK/snap.db" >/dev/null 2>&1; then
-      report+=("❌ $name: db snapshot $sat is not a readable dump"); failed=1; continue
+    # db snapshots are age-encrypted to the owner's key since 2026-12-11, so this
+    # server can only prove they are intact (checksum above) and encrypted; the
+    # restore itself is proven by the mirror drill above. Older plain ones must
+    # still read as a dump.
+    if [ "$kind" = db ] && ! head -c 21 "$WORK/snap.db" | grep -q 'age-encryption.org/v1' \
+        && ! "$PG_BIN/pg_restore" --list "$WORK/snap.db" >/dev/null 2>&1; then
+      report+=("❌ $name: db snapshot $sat is neither encrypted nor a readable dump"); failed=1; continue
     fi
     if [ "$kind" = kit ] && ! head -c 21 "$WORK/snap.kit" | grep -q 'age-encryption.org/v1'; then
       report+=("❌ $name: kit snapshot $sat is not age-encrypted"); failed=1; continue

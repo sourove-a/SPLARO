@@ -196,17 +196,9 @@ export class NavBuilderService {
     const flat = visibleCategoryRows(rows)
     const tree = buildCategoryTree(flat)
     const deptBySlug = new Map(tree.filter((n) => !n.parentId).map((n) => [n.slug, n]))
-    const accessoriesCount = deptBySlug.get('accessories')
-      ? totalVisibleProducts(deptBySlug.get('accessories')!)
-      : 0
-
-    const departments = (overrides.departments ?? []).map((d) => {
-      if (d.departmentSlug !== 'accessories' || !d.hidden) return d
-      if (shouldHideEmptyNavNode({ hideEmptyCategories: hideEmpty, forceVisible: d.forceVisible, productCount: accessoriesCount })) {
-        return d
-      }
-      return { ...d, hidden: false, forceVisible: true }
-    })
+    // The owner's "Hide department" is final for every department, Accessories
+    // included — the storefront drops a hidden department everywhere.
+    const departments = overrides.departments ?? []
 
     return Promise.all(
       headerNav.map(async (item) => {

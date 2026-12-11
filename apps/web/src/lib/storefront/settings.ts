@@ -21,6 +21,10 @@ import {
   beautifyStoreAddress,
 } from '@/lib/storefront/defaults'
 import { healAccessoriesHeaderNav } from '@/lib/storefront/accessories-nav'
+import {
+  applyMenuHidesToChannels,
+  dropHiddenHeaderLinksFromFooter,
+} from '@/lib/storefront/menu-visibility'
 import { EDITORIAL } from '@/lib/assets/editorial-images'
 import {
   DEFAULT_HOMEPAGE_CATALOG,
@@ -576,10 +580,15 @@ function applyStoreDefaults(settings: StorefrontSettings): StorefrontSettings {
     healAccessoriesHeaderNav(ensureHomeNavLink(headerNav ?? [])),
   )
 
-  const catalogChannels = mergeCatalogChannels(
-    settings.config.catalogChannels ?? FALLBACK_SETTINGS.config.catalogChannels,
-  ).map((channel) =>
-    channel.slug === 'summer-edition' ? { ...channel, published: false } : channel,
+  // A department hidden in Menu control unpublishes its channel, so the footer,
+  // home page rows, Shop filters and the department page all drop it too.
+  const catalogChannels = applyMenuHidesToChannels(
+    mergeCatalogChannels(
+      settings.config.catalogChannels ?? FALLBACK_SETTINGS.config.catalogChannels,
+    ).map((channel) =>
+      channel.slug === 'summer-edition' ? { ...channel, published: false } : channel,
+    ),
+    normalizedHeaderNav,
   )
   const filteredHeaderNav = filterHeaderNavByCatalogChannels(
     normalizedHeaderNav,
@@ -591,7 +600,7 @@ function applyStoreDefaults(settings: StorefrontSettings): StorefrontSettings {
     ),
   )
   const filteredFooterGroups = filterFooterGroupsByCatalogChannels(
-    footerGroupsSource,
+    dropHiddenHeaderLinksFromFooter(footerGroupsSource, normalizedHeaderNav),
     catalogChannels,
   )
 

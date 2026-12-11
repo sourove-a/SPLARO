@@ -22,7 +22,8 @@ import { DcTable } from '@/components/dc/primitives/DcTable'
 import type { DcBlock } from '@/components/dc/blocks/types'
 import { DcStat as Kpi } from '@/components/dc/primitives/DcStat'
 import { FONT, MONO, formatCount, formatTaka, toneStyle, type DcTone } from '@/components/dc/tokens'
-import { toastFail, toastOk } from '@/lib/admin/feedback'
+import { toastFail, toastOk, toastWarn } from '@/lib/admin/feedback'
+import { productVisibilityMessage } from '@/lib/admin/product-visibility'
 import {
   BULK_CSV_OPEN_LABEL,
   BULK_CSV_WORKSPACE_LABEL,
@@ -39,6 +40,7 @@ import { buildCategoryPicker } from '@/lib/admin/category-picker'
 import { useAdminConnection } from '@/lib/hooks/use-admin-connection'
 import { useListQueryState } from '@/lib/hooks/use-list-query-state'
 import {
+  bulkPublishProducts,
   deleteProduct,
   fetchProduct,
   permanentlyDeleteProduct,
@@ -176,6 +178,7 @@ function DcProductsBody() {
   const [zeroStockTarget, setZeroStockTarget] = useState<ApiProduct | null>(null)
   const [zeroingStock, setZeroingStock] = useState(false)
   const [codeModalOpen, setCodeModalOpen] = useState(false)
+  const [visibilityBusy, setVisibilityBusy] = useState<ReadonlySet<string>>(new Set())
   const zeroStockMutation = useZeroProductStock()
 
   const handleExportMetaCsv = async () => {
@@ -193,6 +196,41 @@ function DcProductsBody() {
       toastFail(e instanceof Error ? e.message : 'Could not export Facebook Catalog CSV.')
     } finally {
       setExportingMeta(false)
+    }
+  }
+
+  /**
+   * Hide from store = Draft (nothing deleted: photos, variants, prices and
+   * orders all stay). Show on store = Active again. Toast tone follows the
+   * count the API actually changed.
+   */
+  const setStoreVisibility = async (ids: string[], show: boolean) => {
+    if (ids.length === 0 || visibilityBusy.size > 0) return
+    setVisibilityBusy(new Set(ids))
+    try {
+      const { updated } = await bulkPublishProducts(ids, show)
+      const msg = productVisibilityMessage(show ? 'show' : 'hide', ids.length, updated)
+      if (msg.tone === 'ok') toastOk(msg.text)
+      else if (msg.tone === 'warn') toastWarn(msg.text)
+      else toastFail(msg.text)
+      if (updated > 0) {
+        setSelected((prev) => {
+          if (prev.size === 0) return prev
+          const next = new Set(prev)
+          for (const id of ids) next.delete(id)
+          return next
+        })
+        void products.refetch()
+        void stats.refetch()
+      }
+    } catch (err) {
+      toastFail(
+        err instanceof Error
+          ? err.message
+          : `Could not ${show ? 'show' : 'hide'} the products — nothing changed.`,
+      )
+    } finally {
+      setVisibilityBusy(new Set())
     }
   }
 
@@ -853,6 +891,37 @@ function DcProductsBody() {
                               <DcIcon name="icon-zap" size={13} />
                             </button>
                           ) : null}
+                          {p.status !== 'ARCHIVED' ? (
+                            <button
+                              type="button"
+                              title={
+                                p.isPublished
+                                  ? 'Hide from store — keeps the product, moves it to Draft'
+                                  : 'Show on store — make it Active again'
+                              }
+                              aria-label={`${p.isPublished ? 'Hide' : 'Show'} ${p.name} ${p.isPublished ? 'from' : 'on'} the store`}
+                              disabled={visibilityBusy.size > 0}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                void setStoreVisibility([p.id], !p.isPublished)
+                              }}
+                              className="dc-hover-line"
+                              style={{
+                                display: 'grid',
+                                placeItems: 'center',
+                                width: 32,
+                                height: 32,
+                                borderRadius: 999,
+                                border: '1px solid transparent',
+                                background: 'var(--dc-btn-fill)',
+                                color: 'var(--ink)',
+                                cursor: visibilityBusy.size > 0 ? 'wait' : 'pointer',
+                                opacity: visibilityBusy.has(p.id) ? 0.5 : 1,
+                              }}
+                            >
+                              <DcIcon name={p.isPublished ? 'icon-eye-off' : 'icon-eye'} size={13} />
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             title={`Remove ${p.name}`}
@@ -973,6 +1042,20 @@ function DcProductsBody() {
           label="Print stickers"
           icon="icon-printer"
           onClick={printSelectedStickers}
+        />
+        <DcBulkButton
+          label="Hide from store"
+          icon="icon-eye-off"
+          title="Move to Draft — nothing is deleted"
+          disabled={visibilityBusy.size > 0}
+          onClick={() => void setStoreVisibility(Array.from(selected), false)}
+        />
+        <DcBulkButton
+          label="Show on store"
+          icon="icon-eye"
+          title="Make Active again"
+          disabled={visibilityBusy.size > 0}
+          onClick={() => void setStoreVisibility(Array.from(selected), true)}
         />
         <DcBulkButton
           label="Zero stock"

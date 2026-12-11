@@ -14,6 +14,7 @@ import { Providers } from '@/components/layout/Providers'
 import { StorefrontChrome } from '@/components/layout/StorefrontChrome'
 import { Toaster } from '@/components/ui/Toast/Toaster'
 import { GlobalPressFeedback } from '@/components/ui/GlobalPressFeedback'
+import { RouteProgress } from '@/components/layout/RouteProgress'
 import { StorefrontSettingsProvider } from '@/components/providers/StorefrontSettingsProvider'
 import { AnalyticsScripts } from '@/components/analytics/AnalyticsScripts'
 import { GoogleAnalyticsHead, GA_ENV_ID } from '@/components/analytics/GoogleAnalyticsHead'
@@ -22,6 +23,7 @@ import { RouteAnalyticsTracker } from '@/components/analytics/RouteAnalyticsTrac
 import { STRIP_EXTENSION_ATTRS_SCRIPT } from '@/lib/hydration/strip-extension-attrs'
 import { WINDOWS_NATIVE_SCROLL_SCRIPT } from '@/lib/hydration/windows-native-scroll-script'
 import { CHUNK_RECOVERY_SCRIPT } from '@/lib/hydration/chunk-recovery-script'
+import { HERO_INTRO_SCRIPT } from '@/lib/hydration/hero-intro-script'
 import { CRITICAL_HOME_CSS } from '@/lib/hydration/critical-home-css'
 import { getBuildId } from '@/lib/build-id'
 import { SPLARO_TAB_ICONS, splaroMetadataIcons } from '@splaro/config'
@@ -348,6 +350,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: STRIP_EXTENSION_ATTRS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: WINDOWS_NATIVE_SCROLL_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: HERO_INTRO_SCRIPT }} />
         <Providers>
           <StorefrontSettingsProvider settings={settings}>
             <AnalyticsScripts envGaId={GA_ENV_ID} />
@@ -356,6 +359,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <StorefrontChrome>{children}</StorefrontChrome>
             <Toaster />
             <GlobalPressFeedback />
+            <RouteProgress />
           </StorefrontSettingsProvider>
         </Providers>
       </body>

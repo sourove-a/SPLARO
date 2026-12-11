@@ -334,11 +334,9 @@ function DcMenuControlBody() {
 
   const visibleCount = draft?.headerNav.filter((l) => !l.hidden).length ?? 0
   const hiddenCount = (draft?.headerNav.length ?? 0) - visibleCount
-  const accessoriesAlert =
-    accessoriesMissingFromHeader ||
-    accessoriesHiddenOnSite ||
-    accessoriesDeptHidden ||
-    !accessoriesRoot
+  // Hiding Accessories is a normal owner choice now — warn only when it went
+  // missing by accident (no header link, or no department in the tree).
+  const accessoriesAlert = accessoriesMissingFromHeader || !accessoriesRoot
 
   return (
     <>
@@ -504,7 +502,9 @@ function DcMenuControlBody() {
                   }}
                 >
                   Each row is one link in the storefront header. Drag the handle or use the arrows.
-                  Order saves immediately. Use Restore default links if Accessories (or Shop/Men/…) disappeared.
+                  Order saves immediately. Hide from site takes a department off the whole site —
+                  header, mobile menu, footer, home page and Shop filters. Nothing is deleted; Show
+                  on site brings it back. Use Restore default links if Accessories (or Shop/Men/…) disappeared.
                 </p>
 
                 {draft.headerNav.length === 0 ? (
@@ -683,7 +683,7 @@ function DcMenuControlBody() {
                       label={`${dept.name} department`}
                       sub={
                         deptHidden
-                          ? 'hidden from the header mega menu'
+                          ? 'hidden everywhere on the site — nothing deleted'
                           : deptAutoHidden
                             ? 'auto-hidden — 0 live products'
                             : 'shown in the header mega menu'

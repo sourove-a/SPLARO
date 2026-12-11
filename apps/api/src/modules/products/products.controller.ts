@@ -1991,10 +1991,41 @@ export class ProductsController {
     @Body() body: { ids: string[]; isPublished: boolean },
   ) {
     const sid = await resolveStoreId(this.prisma, storeId)
-    const { count } = await this.prisma.product.updateMany({
-      where: { id: { in: body.ids }, storeId: sid },
-      data: { isPublished: body.isPublished },
-    })
+    const ids = Array.isArray(body?.ids)
+      ? body.ids.filter((id): id is string => typeof id === 'string' && id.length > 0)
+      : []
+    if (!ids.length || typeof body?.isPublished !== 'boolean') {
+      throw new BadRequestException('ids and isPublished are required')
+    }
+    // Same meaning as the product page's Status card: Show = Active (live now),
+    // Hide = Draft (kept with all its data, just off the shop). Draft also stops
+    // a pending schedule and drops the product from status-keyed surfaces such
+    // as the funnel drop. Archived products are left archived.
+    const where: Prisma.ProductWhereInput = {
+      id: { in: ids },
+      storeId: sid,
+      status: { not: 'ARCHIVED' },
+    }
+    const count = body.isPublished
+      ? (
+          await this.prisma.$transaction([
+            this.prisma.product.updateMany({
+              where,
+              data: { isPublished: true, isHidden: false, status: 'PUBLISHED' },
+            }),
+            // "Show" means live now — a future publish date would keep it off.
+            this.prisma.product.updateMany({
+              where: { ...where, publishAt: { gt: new Date() } },
+              data: { publishAt: null },
+            }),
+          ])
+        )[0].count
+      : (
+          await this.prisma.product.updateMany({
+            where,
+            data: { isPublished: false, status: 'DRAFT' },
+          })
+        ).count
     if (this.search) fireAndForget(this.search.indexProducts(sid), 'search.indexProducts')
     await this.bustProductCache(sid)
     return { updated: count }

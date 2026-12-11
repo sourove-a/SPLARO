@@ -6,11 +6,12 @@ Ek page. Shob command Mac theke, project folder e (`~/Desktop/Website/SPLARO-BRA
 
 | Ki | Kokhon | Kothay |
 |----|--------|--------|
-| Database backup + Neon e copy + row-by-row milano | proti ghontay (:17) | VPS `/var/backups/splaro/hourly` (48 h), `daily` (30 din), Neon |
+| Database backup + Neon e copy + row-by-row milano — VPS e rakha dump tomar SSH key diye encrypt (`.dump.age`) | proti ghontay (:17) | VPS `/var/backups/splaro/hourly` (48 h), `daily` (30 din), Neon |
 | Server kit (`.env`, SSL cert, nginx) — tomar SSH key diye encrypt | protidin 03:47 + kichu bodlale | VPS `/var/backups/splaro/kit` + Neon |
 | Upload image → Cloudflare R2 | proti ghontay (:37) | R2 bucket `uploads/…` |
 | Restore drill (Neon theke ashol restore kore dekhe) | proti Robibar 04:30 | Telegram e result |
 | Watchdog (app/nginx/postgres/redis bondho hole chalu kore) | proti 5 min + reboot | — |
+| File watch: `.env`, backup, Neon URL keu porle ba SSH key/sshd/audit bodlale Telegram alert (cron + GitHub deploy bade) | shob shomoy (auditd) | `/var/log/splaro/file-watch.log` |
 | Auto-deploy | `main` e push → CI green → Deploy VPS | GitHub Actions |
 
 Kono kichu fail korle **Telegram e lal alert** ashe (prothombar, tarpor proti 6 ghontay, thik hole shobuj).
@@ -20,6 +21,15 @@ Protidin shokal 10 tar por ekta "backup ok" heartbeat ashe — **heartbeat na as
 (move er majhe old box, ba mara VPS abar chalu hole) Neon overwrite korte gele thame + Telegram alert dey.
 Move er shomoy `vps:move` nijei notun box ke primary kore. `--cutover` er por old box e `/etc/splaro-retired`
 thake — tokhon oi box e deploy, backup, watchdog kichui chole na.
+
+**Encrypted backup kholar niyom (Mac e):** VPS root o egula porte pare na — chabi shudhu `~/.ssh/splaro_vps` e.
+
+```bash
+scp -i ~/.ssh/splaro_vps root@13.140.236.7:/var/backups/splaro/hourly/splaro_db-YYYY-MM-DD-HHMM.dump.age .
+age -d -i ~/.ssh/splaro_vps splaro_db-YYYY-MM-DD-HHMM.dump.age > db.dump
+```
+
+`~/.ssh/splaro_vps` harale purono encrypted backup ar khola jabe na — key ta Mac er baire ekta nirapod jaygay (password manager / USB) copy rekho.
 
 Shob script git e (`infrastructure/vps/`). Proti deploy e `install-ops.sh` chole, tai server shob shomoy git er moto thake.
 

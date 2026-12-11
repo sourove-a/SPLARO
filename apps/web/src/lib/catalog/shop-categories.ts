@@ -6,9 +6,10 @@ export function deriveShopFilterCategories(
   channels: CatalogChannel[],
   products: StorefrontProduct[] = [],
 ): Category[] {
-  const fromChannels = getPublishedShopCategories(channels)
-  if (fromChannels.length) {
-    return ['All', ...dedupeCategories(fromChannels)] as Category[]
+  // Channels configured → they decide, even when the owner hid every one of
+  // them (a hidden department must not come back as a chip from product data).
+  if (channels.length) {
+    return ['All', ...dedupeCategories(getPublishedShopCategories(channels))] as Category[]
   }
 
   if (products.length) {

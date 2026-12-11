@@ -100,6 +100,8 @@ ensure_service postgresql@16-main.service PostgreSQL || true
 ensure_service redis-server.service Redis || true
 ensure_service meilisearch.service Meilisearch || true
 ensure_service nginx.service Nginx || true
+# File watch (ops/file-watch.sh): auditd down means nobody is told when secrets are read.
+ensure_service auditd.service "file watch (auditd)" || true
 
 api_ok() {
   curl -sf -m 8 http://127.0.0.1:4000/api/v1/health >/dev/null 2>&1
