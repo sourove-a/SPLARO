@@ -3,7 +3,10 @@
 # Installed to /opt/splaro/ssh-login-alert.sh by install-ops.sh; wired into
 # /etc/pam.d/sshd as: session optional pam_exec.so quiet /opt/splaro/ssh-login-alert.sh
 [ "$PAM_TYPE" = "open_session" ] || exit 0
-ENV=/var/www/splaro/.env
+# Telegram-only copy (install-ops.sh) first: reading .env here would make the
+# file watch report every login twice.
+ENV=/etc/splaro/telegram.env
+[ -r "$ENV" ] || ENV=/var/www/splaro/.env
 [ -r "$ENV" ] || exit 0
 TOK="$(grep -E '^TELEGRAM_BOT_TOKEN=' "$ENV" | cut -d= -f2-)"
 CHAT="$(grep -E '^TELEGRAM_ADMIN_CHAT_ID=' "$ENV" | cut -d= -f2-)"

@@ -14,6 +14,13 @@
 #   5. Status → /var/lib/splaro/backup-status.json; Telegram on failure,
 #      on recovery, and one "backup OK" summary per day.
 #
+# Every dump kept on disk (and the daily snapshot sent to the mirror) is
+# encrypted with age to the owner's SSH key(s) in /opt/splaro/ops/recipients.txt,
+# like the server kit. Only that private key on the owner's Mac opens it, so
+# root on this server cannot read old backups. The plain dump lives only for
+# the few seconds the checks and the mirror restore need it.
+#   decrypt:  age -d -i ~/.ssh/splaro_vps splaro_db-….dump.age > db.dump
+#
 # Never reads from a mirror back into the local database.
 set -euo pipefail
 umask 077
@@ -28,7 +35,19 @@ mkdir -p "$HOURLY" "$DAILY"
 STAMP="$(date +%F-%H%M)"
 FILE="$HOURLY/splaro_db-$STAMP.dump"
 STATUS="$SPLARO_STATE_DIR/backup-status.json"
+RECIPIENTS="${SPLARO_KIT_RECIPIENTS:-/opt/splaro/ops/recipients.txt}"
+ENC="$FILE.age"
 problems=()
+
+# encrypt_dump PLAIN OUT → age-encrypt to the owner's key; succeeds only if OUT
+# is a real age file. The caller removes PLAIN once this has succeeded.
+encrypt_dump() {
+  age -R "$RECIPIENTS" -o "$2.part" "$1" \
+    && head -c 21 "$2.part" | grep -q 'age-encryption.org/v1' \
+    && mv "$2.part" "$2"
+}
+# The plain copy never outlives this run once the encrypted one exists.
+trap '[ -s "$ENC" ] && rm -f "$FILE"; rm -f "$FILE.part" "$ENC.part"' EXIT
 
 trap 'alert_fail db-backup "database backup crashed at line $LINENO — see /var/log/splaro/db-backup.log"' ERR
 
@@ -46,16 +65,36 @@ count_of() { printf '%s\n' "$COUNTS" | awk -F'|' -v t="$1" '$1==t {print $2}'; }
 ops_log "ok $(du -h "$FILE" | cut -f1) — $TABLES tables, $ROWS rows"
 [ "$TABLES" -gt 0 ] || problems+=("local dump has no tables")
 
+# ── 1b. encrypt to the owner's key ─────────────────────────────
+# Without age or recipients the backup is still kept (plain) and we alert:
+# a readable backup beats no backup.
+KEEP="$FILE"
+if command -v age >/dev/null && [ -s "$RECIPIENTS" ] && encrypt_dump "$FILE" "$ENC"; then
+  KEEP="$ENC"
+  ops_log "encrypted → $(basename "$ENC")"
+  # One-time move to encrypted storage: older plain dumps (and any left by a
+  # run that could not encrypt) are converted, never just deleted.
+  while IFS= read -r old; do
+    if encrypt_dump "$old" "$old.age"; then
+      touch -r "$old" "$old.age"; rm -f "$old"; ops_log "converted $(basename "$old") → .age"
+    else
+      problems+=("could not encrypt older dump $(basename "$old")")
+    fi
+  done < <(find "$SPLARO_BACKUP_DIR" -path "$SPLARO_BACKUP_DIR/kit" -prune -o -type f -name '*.dump' ! -path "$FILE" -print)
+else
+  problems+=("dump NOT encrypted (age or $RECIPIENTS missing) — backup kept readable on this server")
+fi
+
 TODAY="$(date +%F)"
 DAILY_NEW=0
-if ! ls "$DAILY"/splaro_db-"$TODAY"-*.dump >/dev/null 2>&1; then
-  cp -a "$FILE" "$DAILY/"
+if ! ls "$DAILY"/splaro_db-"$TODAY"-*.dump* >/dev/null 2>&1; then
+  cp -a "$KEEP" "$DAILY/"
   DAILY_NEW=1
 fi
-find "$HOURLY" -name 'splaro_db-*.dump' -mmin +$((48 * 60)) -delete
-find "$DAILY" -name 'splaro_db-*.dump' -mtime +30 -delete
+find "$HOURLY" -name 'splaro_db-*.dump*' -mmin +$((48 * 60)) -delete
+find "$DAILY" -name 'splaro_db-*.dump*' -mtime +30 -delete
 # Dumps from the previous single-folder layout (pg_dump 18 format) age out here.
-find "$SPLARO_BACKUP_DIR" -maxdepth 1 -name 'splaro_db-*.dump' -mtime +14 -delete
+find "$SPLARO_BACKUP_DIR" -maxdepth 1 -name 'splaro_db-*.dump*' -mtime +14 -delete
 
 # ── 2–4. mirrors ───────────────────────────────────────────────
 mirror_json=""
@@ -91,7 +130,7 @@ for name in $(mirror_names); do
   if [ "$state" = "ok" ]; then
     ops_log "$name verified — $TABLES tables, $ROWS rows match"
     if [ "$DAILY_NEW" = "1" ] || ! psql_q "$url" "select 1 from splaro_ops.snapshots where kind='db' and taken_at::date = current_date limit 1" 2>/dev/null | grep -q 1; then
-      if mirror_store_blob "$url" db 30 "$FILE"; then
+      if mirror_store_blob "$url" db 30 "$KEEP"; then
         ops_log "$name daily snapshot stored"
       else
         state="snapshot-failed"; detail="could not store daily dump in splaro_ops.snapshots"
@@ -106,7 +145,7 @@ done
 # ── 5. status + alerts ─────────────────────────────────────────
 N_PRODUCTS="$(count_of Product)"; N_ORDERS="$(count_of Order)"; N_CUSTOMERS="$(count_of Customer)"
 cat > "$STATUS.tmp" <<JSON
-{"at":"$(date -Is)","file":"$(basename "$FILE")","bytes":$DUMP_BYTES,"sha256":"$DUMP_SHA","tables":$TABLES,"rows":$ROWS,"products":${N_PRODUCTS:-0},"orders":${N_ORDERS:-0},"customers":${N_CUSTOMERS:-0},"mirrors":{${mirror_json}},"problems":${#problems[@]}}
+{"at":"$(date -Is)","file":"$(basename "$KEEP")","encrypted":$([ "$KEEP" = "$ENC" ] && echo true || echo false),"bytes":$DUMP_BYTES,"sha256":"$DUMP_SHA","tables":$TABLES,"rows":$ROWS,"products":${N_PRODUCTS:-0},"orders":${N_ORDERS:-0},"customers":${N_CUSTOMERS:-0},"mirrors":{${mirror_json}},"problems":${#problems[@]}}
 JSON
 mv "$STATUS.tmp" "$STATUS"
 
@@ -127,7 +166,7 @@ if [ "$(TZ=Asia/Dhaka date +%H)" -ge 10 ] && [ "$(cat "$HB" 2>/dev/null)" != "$(
   tg_send "✅ SPLARO backup OK ($(hostname))
 products ${N_PRODUCTS:-0} · orders ${N_ORDERS:-0} · customers ${N_CUSTOMERS:-0}
 off-site: $(mirror_names | tr '\n' ' ')verified $(date '+%H:%M')
-local: 48 hourly + 30 daily dumps"
+local: 48 hourly + 30 daily dumps, encrypted to the owner's key"
   TZ=Asia/Dhaka date +%F > "$HB"
 fi
 

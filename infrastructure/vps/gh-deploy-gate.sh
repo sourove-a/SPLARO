@@ -34,5 +34,12 @@ if [ -z "$sha" ]; then
   exit 2
 fi
 echo "$(date -Is) DEPLOY sha=$sha from=$from" >> "$LOG"
+# Tell the file watch (ops/file-watch.sh) this login session is a deploy, so
+# the deploy reading .env and rewriting /opt/splaro is not reported as an intruder.
+if [ -r /proc/self/sessionid ]; then
+  { cat /proc/self/sessionid; echo; } >> /var/lib/splaro/gate-sessions 2>/dev/null || true
+  tail -n 500 /var/lib/splaro/gate-sessions > /var/lib/splaro/gate-sessions.tmp 2>/dev/null \
+    && mv /var/lib/splaro/gate-sessions.tmp /var/lib/splaro/gate-sessions
+fi
 export SPLARO_DEPLOY_SHA="$sha"
 exec /bin/bash /opt/splaro/deploy.sh

@@ -273,8 +273,17 @@ on "$NEW" 'mkdir -p /root/move && chmod 700 /root/move'
 if [ "$SOURCE" = live ]; then
   on "$OLD" 'sudo -u postgres /usr/lib/postgresql/16/bin/pg_dump -Fc --no-owner --no-privileges splaro_db' | on "$NEW" 'cat > /root/move/db.dump'
 elif [ -n "$SNAPSHOT" ]; then
+  # Daily db snapshots are age-encrypted to this Mac's key (older ones are plain).
+  snap="$(mktemp)"
   psql "$NURL" -XAt -c "select encode(data,'base64') from splaro_ops.snapshots where kind='db' and taken_at::date = '$SNAPSHOT'::date order by taken_at desc limit 1" \
-    | base64 -d | on "$NEW" 'cat > /root/move/db.dump'
+    | base64 -d > "$snap"
+  [ -s "$snap" ] || { rm -f "$snap"; die "no db snapshot for $SNAPSHOT in Neon"; }
+  if head -c 21 "$snap" | grep -q 'age-encryption.org/v1'; then
+    age -d -i "$KEY" "$snap" | on "$NEW" 'cat > /root/move/db.dump'
+  else
+    on "$NEW" 'cat > /root/move/db.dump' < "$snap"
+  fi
+  rm -f "$snap"
 else
   on "$NEW" "bash -s" <<EOS
 $RLIB

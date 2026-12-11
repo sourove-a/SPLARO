@@ -9,6 +9,7 @@
 #   deploy gate  /opt/splaro/gh-deploy-gate.sh     (GitHub Actions key, restricted)
 #   deploy entry /opt/splaro/deploy.sh             (deploy-wrapper.sh)
 #   SSH alert    /opt/splaro/ssh-login-alert.sh    (PAM → Telegram)
+#   file watch   /opt/splaro/ops/file-watch.sh     (auditd plugin → Telegram)
 #
 # deploy.sh runs this on every release, so the server always matches git and a
 # brand-new VPS gets all of it on its first deploy.
@@ -23,6 +24,7 @@ log() { echo "[install-ops] $*"; }
 need=()
 command -v age >/dev/null || need+=(age)
 command -v rclone >/dev/null || need+=(rclone)
+command -v auditctl >/dev/null || need+=(auditd)
 if [ "${#need[@]}" -gt 0 ]; then
   log "apt install ${need[*]}"
   DEBIAN_FRONTEND=noninteractive timeout 600 apt-get -o DPkg::Lock::Timeout=180 install -y -q "${need[@]}" >/dev/null \
@@ -35,6 +37,8 @@ install -d -m 755 /var/log/splaro
 for f in common.sh db-backup.sh server-kit.sh uploads-sync.sh backup-drill.sh; do
   install -m 700 "$SRC/ops/$f" "/opt/splaro/ops/$f"
 done
+# auditd refuses a plugin that is not exactly mode 0750.
+install -m 750 "$SRC/ops/file-watch.sh" /opt/splaro/ops/file-watch.sh
 # Who can open the server kit: the owner's SSH key(s), same as SSH access.
 cat "$SRC"/authorized-keys/*.pub > /opt/splaro/ops/recipients.txt.new
 chmod 600 /opt/splaro/ops/recipients.txt.new
@@ -50,6 +54,31 @@ ln -sfn /opt/splaro/ops/db-backup.sh /opt/splaro/splaro-db-backup.sh   # old pat
 # ── Telegram alert on every SSH login ─────────────────────────
 if [ -f /etc/pam.d/sshd ] && ! grep -q 'ssh-login-alert' /etc/pam.d/sshd; then
   echo 'session optional pam_exec.so quiet /opt/splaro/ssh-login-alert.sh' >> /etc/pam.d/sshd
+fi
+
+# ── file watch: auditd reports reads of secrets/backups ───────
+# Telegram-only copy of the bot credentials for the watch + SSH login alert,
+# so alerting never has to read the watched .env.
+if [ -r /var/www/splaro/.env ]; then
+  install -d -m 700 /etc/splaro
+  grep -E '^TELEGRAM_(BOT_TOKEN|ADMIN_CHAT_ID|ADMIN_USER_ID)=' /var/www/splaro/.env > /etc/splaro/telegram.env.new || true
+  chmod 600 /etc/splaro/telegram.env.new
+  mv /etc/splaro/telegram.env.new /etc/splaro/telegram.env
+fi
+touch /var/lib/splaro/gate-sessions && chmod 600 /var/lib/splaro/gate-sessions
+if command -v auditctl >/dev/null && [ -d /etc/audit/rules.d ]; then
+  changed=0
+  cmp -s "$SRC/audit/90-splaro.rules" /etc/audit/rules.d/90-splaro.rules || changed=1
+  cmp -s "$SRC/audit/splaro-watch.conf" /etc/audit/plugins.d/splaro-watch.conf || changed=1
+  install -m 640 "$SRC/audit/90-splaro.rules" /etc/audit/rules.d/90-splaro.rules
+  install -m 640 "$SRC/audit/splaro-watch.conf" /etc/audit/plugins.d/splaro-watch.conf
+  systemctl enable --quiet auditd 2>/dev/null || true
+  if [ "$changed" = 1 ] || ! systemctl is-active --quiet auditd; then
+    augenrules --load >/dev/null 2>&1 || log "WARN: augenrules failed"
+    # auditd only rereads plugins on restart; "service" is the supported way.
+    service auditd restart >/dev/null 2>&1 || systemctl restart auditd || log "WARN: auditd restart failed"
+    log "file watch rules loaded"
+  fi
 fi
 
 # ── GitHub Actions key may only run the deploy gate ───────────

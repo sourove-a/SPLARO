@@ -1,0 +1,15 @@
+## SPLARO file watch — installed to /etc/audit/rules.d/ by install-ops.sh.
+## Events are reported on Telegram by /opt/splaro/ops/file-watch.sh (auditd plugin).
+
+# Reading secrets or backups
+-w /var/www/splaro/.env -p r -k splaro-secret
+-w /root/.splaro-mirrors -p r -k splaro-secret
+-w /var/backups/splaro -p r -k splaro-secret
+
+# Changing who can log in, the audit setup itself, or the ops scripts
+-w /root/.ssh/authorized_keys -p wa -k splaro-tamper
+-w /etc/ssh/sshd_config -p wa -k splaro-tamper
+-w /etc/ssh/sshd_config.d -p wa -k splaro-tamper
+-w /etc/pam.d/sshd -p wa -k splaro-tamper
+-w /etc/audit -p wa -k splaro-tamper
+-w /opt/splaro -p wa -k splaro-tamper
